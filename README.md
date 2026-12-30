@@ -18,7 +18,9 @@ Vue + Capacitor (Android first, iOS possible later). One app, data stored on the
 4. Ideas: voice logging, web version for other people, dismissible swipe cards suggesting what to do (bonus, for fun).
 
 ## Program file
-`program.csv` columns: Date, Day, Session, Goal session, 15-minute minimum, Type, Effort.
+`program.csv` columns: Date, Day, Session, Goal session, 15-minute minimum, Type, Effort, Exercises.
+
+`Exercises` is optional: the exact prescription, one per exercise, separated by `;`, such as `Squat 3×5 95kg RPE 7; Row 1500 m; Plank 0:30; Dips 3×10 bodyweight`. These appear in the log as "Not done yet", each with a Did it button. If there is a weight, time or distance and no range, one tap logs it. Otherwise the form opens for the real numbers. A planned RPE is never logged as the actual one. Runs and yoga are left out, because they arrive from Garmin.
 
 - Type sets the colour and pattern: `running` (red, waves), `powerlifting` (circles), `calisthenics` (straight lines), `bodybuilding` (chevrons), `yoga` (green, petals) or `conditioning` (zigzags, for metcons and competitions).
 - Effort sets the tile size on All days and the label in the notification: `1` easy (easy runs, yoga, core circuits, primers), `2` solid (lighter lifting, intervals, partial metcons) or `3` big (heavy lifting, full metcons, competitions).
@@ -26,10 +28,9 @@ Vue + Capacitor (Android first, iOS possible later). One app, data stored on the
 Colours are set in `src/style.css`. Light, dark or following the phone is chosen in Settings.
 
 ## Log format
-Version 0 stores `id, date, logged_at, raw_text`, one entry per line typed, in the app's private storage. The file (`log.jsonl`) is only ever added to; a deletion is an extra line. Uninstalling the app deletes it, so export first: All days, then Export log (CSV).
+One entry per exercise: `id, date, logged_at, raw_text`, plus `exercise` with what was typed: name, sets, reps, weight, time, distance, RPE and notes. `raw_text` is the same as one readable line. Entries from before version 0.0.14 have only `raw_text`. It is in the app's private storage. The file (`log.jsonl`) is only ever added to; an edit or deletion is an extra line. Uninstalling the app deletes it, so export first: All days, then Export log (CSV).
 
-From version 1:
-One row per working set: `date, session_id, exercise, set_number, reps, weight_kg, duration_min, distance_m, notes, raw_text`. Warm-ups are not logged.
+The profile is in `profile.json`, with a backup copy beside it.
 
 ## Garmin
 

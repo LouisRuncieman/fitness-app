@@ -11,6 +11,7 @@ import AllDays from './screens/AllDays.vue'
 import DayPlan from './screens/DayPlan.vue'
 import LogBox from './screens/LogBox.vue'
 import NotificationSettings from './screens/NotificationSettings.vue'
+import ProfileScreen from './screens/ProfileScreen.vue'
 import ThemeSettings from './screens/ThemeSettings.vue'
 import WatchSettings from './screens/WatchSettings.vue'
 import SideMenu, { type View } from './screens/SideMenu.vue'
@@ -23,13 +24,14 @@ const notificationProblem = ref(false)
 const date = ref(today.value)
 const shownEntries = ref<LogEntry[]>([])
 const logVersion = ref(0)
+const logBox = ref<InstanceType<typeof LogBox>>()
 // There is nothing to log on a day that has not come yet.
 const canLog = computed(() => view.value === 'day' && date.value <= today.value)
 
 const onToday = computed(() => view.value === 'day' && date.value === today.value)
 const title = computed(() => {
   if (view.value === 'day') return onToday.value ? 'Today' : 'Day plan'
-  return { all: 'All days', settings: 'Settings', about: 'About' }[view.value]
+  return { all: 'All days', profile: 'Profile', settings: 'Settings', about: 'About' }[view.value]
 })
 const planned = program.map((day) => day.date)
 const first = computed(() => [today.value, ...planned].sort()[0]!)
@@ -67,7 +69,7 @@ let touch: { x: number; y: number } | undefined
 
 function onTouchStart(event: TouchEvent) {
   const [point] = event.touches
-  const inText = (event.target as Element).closest('textarea')
+  const inText = (event.target as Element).closest('textarea, input')
   touch = point && event.touches.length === 1 && !inText ? { x: point.clientX, y: point.clientY } : undefined
 }
 
@@ -137,13 +139,14 @@ onUnmounted(() => {
         <p>Your morning notifications need attention.</p>
         <button class="button-quiet" @click="show('settings')">Open Settings</button>
       </div>
-      <DayPlan :key="date" class="enter" :date="date" :today="today" :entries="canLog ? shownEntries : []" />
+      <DayPlan :key="date" class="enter" :date="date" :today="today" :entries="canLog ? shownEntries : []" @tick="logBox?.tick()" />
     </template>
     <AllDays v-else-if="view === 'all'" :key="logVersion" class="enter" :today="today" @open="open" />
+    <ProfileScreen v-else-if="view === 'profile'" class="enter" />
     <AboutScreen v-else-if="view === 'about'" class="enter px-2" />
 
     <!-- These stay alive while hidden: the log box may be saving, and the settings schedule the notifications and log watch workouts. -->
-    <LogBox v-show="canLog" :date="date > today ? today : date" :version="logVersion" @shown="shownEntries = $event" />
+    <LogBox ref="logBox" v-show="canLog" :date="date > today ? today : date" :version="logVersion" @shown="shownEntries = $event" />
     <section v-show="view === 'settings'" class="space-y-3">
       <h1 class="sr-only">Settings</h1>
       <ThemeSettings />

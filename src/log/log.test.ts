@@ -1,28 +1,31 @@
 import { describe, expect, it } from 'vitest'
-import { createEntries, decodeLog, encodeDeletion, encodeEntries } from './log'
+import { createEntry, decodeLog, editEntry, encodeDeletion, encodeEntries } from './log'
 
 const now = new Date('2026-12-30T18:00:00Z')
 
-function entriesFor(text: string) {
-  let id = 0
-  return createEntries(text, '2026-12-30', now, () => `id${++id}`)
-}
+const entry = (id: string, name: string) => createEntry(id, '2026-12-30', now, { name })
 
-describe('createEntries', () => {
-  it('makes one entry per line and keeps the text exactly', () => {
-    expect(entriesFor('Squat 3×5 @ 95kg, "easy"\n\n  \r\n  plank 30s ')).toEqual([
-      { id: 'id1', date: '2026-12-30', logged_at: '2026-12-30T18:00:00.000Z', raw_text: 'Squat 3×5 @ 95kg, "easy"' },
-      { id: 'id2', date: '2026-12-30', logged_at: '2026-12-30T18:00:00.000Z', raw_text: '  plank 30s ' },
-    ])
+describe('entries', () => {
+  it('keep the fields and a readable line', () => {
+    expect(createEntry('a', '2026-12-30', now, { name: ' Squat ', sets: '3', reps: '5', weight: '95', rpe: '7', notes: ' ', time: '' })).toEqual({
+      id: 'a',
+      date: '2026-12-30',
+      logged_at: '2026-12-30T18:00:00.000Z',
+      raw_text: 'Squat 3×5 95kg · RPE 7',
+      exercise: { name: 'Squat', sets: '3', reps: '5', weight: '95', rpe: '7' },
+    })
   })
 
-  it('makes nothing from blank text', () => {
-    expect(entriesFor(' \n\n')).toEqual([])
+  it('can be edited in place, but the watch keeps its own summary', () => {
+    const edited = editEntry(entry('a', 'Squat'), { name: 'Squat', weight: '100' })
+    expect(decodeLog(encodeEntries([entry('a', 'Squat'), entry('b', 'Run')]) + encodeEntries([edited])).entries).toEqual([edited, entry('b', 'Run')])
+    const run = { ...entry('w', ''), raw_text: 'Run · 20:00', watch: { kind: 'running', seconds: 1200 } }
+    expect(editEntry(run, { name: '', rpe: '6' })).toMatchObject({ raw_text: 'Run · 20:00', exercise: { rpe: '6' } })
   })
 })
 
 describe('the log file', () => {
-  const entries = entriesFor('Run 5km\nPush-ups 3×20')
+  const entries = [entry('id1', 'Run'), entry('id2', 'Push-ups')]
 
   it('reads back what was written, in order', () => {
     expect(decodeLog(encodeEntries(entries))).toMatchObject({ entries, unreadable: 0 })

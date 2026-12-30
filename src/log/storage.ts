@@ -35,6 +35,10 @@ export const addChosen = (choose: (contents: LogContents) => LogEntry[]) =>
     return entries.length
   })
 
+/** Changes an entry as it is now, because the watch may have updated it since it was shown. */
+export const updateEntry = (id: string, change: (entry: LogEntry) => LogEntry) =>
+  addChosen(({ entries }) => entries.filter((entry) => entry.id === id).map(change))
+
 let draftVersion = 0
 
 export async function readDraft(): Promise<Draft | undefined> {

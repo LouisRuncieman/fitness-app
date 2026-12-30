@@ -10,6 +10,7 @@ import QuarterRing from './QuarterRing.vue'
 import TypePattern from './TypePattern.vue'
 
 const props = defineProps<{ date: string; today: string; entries: LogEntry[] }>()
+const emit = defineEmits<{ tick: [] }>()
 
 const result = computed(() => lookUp(program, props.date))
 
@@ -68,11 +69,12 @@ const heading = computed(() => {
       </template>
     </div>
 
-    <div class="panel mt-3 flex items-center gap-4">
+    <div class="panel mt-3 flex flex-wrap items-center gap-4">
       <QuarterRing v-if="showMinutes" :minutes="progress.minutes ?? settings.minimumMinutes" :done="progress.done" />
-      <div>
+      <div class="flex-[1_1_9rem]">
         <h2 class="font-display text-xl">{{ heading }}</h2>
         <p class="mt-1 first-letter:uppercase">{{ minimum }}</p>
+        <button v-if="showMinutes && date <= today && progress.done < 1" class="button-quiet mt-3 px-5" @click="emit('tick')">Tick it off</button>
       </div>
     </div>
   </section>

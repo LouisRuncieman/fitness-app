@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { exportLog } from '../log/export'
 import type { LogEntry } from '../log/log'
 import { readLog } from '../log/storage'
 import { program } from '../program/bundled'
 import { listDays, type DayRow } from '../program/days'
 import { EFFORT_LABELS, formatDate, formatShortDate } from '../program/program'
+import settings from '../settings.json'
+import { dayProgress } from '../watch/workout'
+import DaysTrained from './DaysTrained.vue'
 import TypePattern from './TypePattern.vue'
 
 const props = defineProps<{ today: string }>()
@@ -17,7 +20,6 @@ const exporting = ref(false)
 const message = ref('')
 const loadError = ref('')
 const exportError = ref('')
-const tiles = ref<HTMLOListElement>()
 
 const days = computed(() => listDays(program, entries.value, props.today))
 
@@ -45,16 +47,17 @@ onMounted(async () => {
   } catch (cause) {
     loadError.value = `The saved log could not be read. ${describe(cause)}`
   }
-  await nextTick()
-  tiles.value?.querySelector('[aria-current]')?.scrollIntoView({ block: 'center' })
 })
 
 const nothingLogged = (day: DayRow) => loaded.value && day.date < props.today && day.entries.length === 0
 
+const minimumDone = (day: DayRow) => dayProgress(day.entries, settings.minimumMinutes).done === 1
+
 function describeDay(day: DayRow) {
   const parts = [day.plan ? `${day.plan.session}, ${EFFORT_LABELS[day.plan.effort]}` : 'no session planned']
   if (day.date === props.today) parts.push('today')
-  if (day.entries.length > 0) parts.push('logged')
+  if (minimumDone(day)) parts.push('minimum done')
+  else if (day.entries.length > 0) parts.push('minimum not reached')
   else if (nothingLogged(day)) parts.push('nothing logged')
   return `Open ${formatDate(day.date)}: ${parts.join(', ')}`
 }
@@ -65,8 +68,10 @@ function describeDay(day: DayRow) {
     <h1 class="sr-only">All days</h1>
     <p v-if="loadError" class="mb-3" role="alert">{{ loadError }}</p>
 
+    <DaysTrained v-if="loaded" :entries="entries" :first="program[0]?.date ?? today" :today="today" @open="emit('open', $event)" />
+
     <!-- Tiles share each row in proportion to their effort, so the order never changes and no gaps appear. -->
-    <ol ref="tiles" class="flex flex-wrap gap-2">
+    <ol class="flex flex-wrap gap-2">
       <li
         v-for="day in days"
         :key="day.date"
@@ -86,7 +91,7 @@ function describeDay(day: DayRow) {
           <TypePattern v-if="day.plan" :type="day.plan.type" />
           <span class="relative flex w-full justify-between gap-1 text-[0.8125rem] leading-tight font-semibold">
             {{ day.date === today ? 'Today' : formatShortDate(day.date) }}
-            <svg v-if="day.entries.length > 0" class="size-5 shrink-0 fill-none stroke-current stroke-[3.5]" viewBox="0 0 24 24">
+            <svg v-if="minimumDone(day)" class="size-5 shrink-0 fill-none stroke-current stroke-[3.5]" viewBox="0 0 24 24">
               <path d="M4 13l5 5L20 6" />
             </svg>
           </span>

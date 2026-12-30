@@ -2,7 +2,7 @@
 import { ref, watch } from 'vue'
 import AppMark from './AppMark.vue'
 
-export type View = 'day' | 'all' | 'settings' | 'about'
+export type View = 'day' | 'all' | 'profile' | 'settings' | 'about'
 
 const props = defineProps<{ open: boolean; current: View | undefined }>()
 const emit = defineEmits<{ close: []; choose: [view: View] }>()
@@ -10,6 +10,7 @@ const emit = defineEmits<{ close: []; choose: [view: View] }>()
 const items: { view: View; label: string }[] = [
   { view: 'day', label: 'Today' },
   { view: 'all', label: 'All days' },
+  { view: 'profile', label: 'Profile' },
   { view: 'settings', label: 'Settings' },
   { view: 'about', label: 'About' },
 ]

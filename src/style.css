@@ -146,6 +146,52 @@
     background: var(--ink);
     color: var(--page);
   }
+  .field-label {
+    display: block;
+    min-width: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  .field {
+    margin-top: 0.25rem;
+    width: 100%;
+    min-height: 3rem;
+    border-radius: 1rem;
+    background: var(--page);
+    padding-inline: 0.875rem;
+    font-size: 1rem;
+    font-weight: 500;
+  }
+  .field::placeholder {
+    color: var(--muted);
+  }
+  .day-dot {
+    display: grid;
+    width: min(2.25rem, 100% - 4px);
+    aspect-ratio: 1;
+    place-items: center;
+    border-radius: 99px;
+    /* Seven must fit side by side, even with large text. */
+    font-size: min(0.875rem, 4.5vw);
+    font-weight: 600;
+  }
+  .day-dot.is-done {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .day-dot.is-part {
+    border: 2px solid var(--accent);
+  }
+  .day-dot.is-none {
+    background: var(--page);
+  }
+  .day-dot.is-later {
+    color: var(--muted);
+  }
+  .day-dot.is-today {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
   .footer-button {
     display: flex;
     align-items: center;

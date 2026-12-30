@@ -113,7 +113,7 @@ describe('moving between days', () => {
   })
 
   it('does not swipe from inside the text box', async () => {
-    await swipe(-150, 'textarea')
+    await swipe(-150, 'form input')
     expect(heading()).toBe('Easy run')
   })
 
@@ -122,7 +122,7 @@ describe('moving between days', () => {
     expect(app.findAll('.tile')).toHaveLength(26)
     expect(app.find('.tile[aria-current]').text()).toContain('Easy run')
     const label = (tile: number) => app.findAll('.tile button')[tile]!.attributes('aria-label')
-    expect(label(0)).toBe('Open Tuesday 29 December: Squat, big day, logged')
+    expect(label(0)).toBe('Open Tuesday 29 December: Squat, big day, minimum done')
     expect(label(1)).toBe('Open Wednesday 30 December: Easy run, easy day, today')
     expect(app.findAll('.tile')[0]!.classes()).toContain('effort-3')
     await press('ATHX competition')

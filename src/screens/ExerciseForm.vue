@@ -1,0 +1,66 @@
+<script setup lang="ts">
+import { computed, useId } from 'vue'
+import { formatLoad, LOAD_FIELDS, type Exercise } from '../log/exercise'
+import type { lastTime } from '../log/history'
+import { formatDate } from '../program/program'
+
+const props = defineProps<{
+  exercise: Exercise
+  disabled?: boolean
+  /** Shown as hints in empty fields. */
+  plan?: Exercise
+  names?: string[]
+  last?: ReturnType<typeof lastTime>
+  /** A workout from the watch: its numbers are fixed, so only how it felt can be added. */
+  feelOnly?: boolean
+}>()
+const emit = defineEmits<{ change: [exercise: Exercise] }>()
+
+const id = useId()
+const fields = [
+  { key: 'sets', label: 'Sets', hint: '', mode: 'numeric' },
+  { key: 'reps', label: 'Reps', hint: '', mode: 'text' },
+  { key: 'weight', label: 'Weight', hint: 'kg', mode: 'decimal' },
+  { key: 'time', label: 'Time', hint: 'min', mode: 'text' },
+  { key: 'distance', label: 'Distance', hint: '5 km', mode: 'text' },
+  { key: 'rpe', label: 'RPE', hint: '1–10', mode: 'decimal' },
+] as const
+const visible = computed(() => (props.feelOnly ? fields.filter(({ key }) => key === 'rpe') : fields))
+
+// Not v-model, which ignores the word still being typed on Android keyboards.
+const set = (key: keyof Exercise, event: Event) =>
+  emit('change', { ...props.exercise, [key]: (event.target as HTMLInputElement | HTMLTextAreaElement).value })
+
+function copyLast(from: Exercise) {
+  const copy = { ...props.exercise }
+  for (const field of LOAD_FIELDS) copy[field] = from[field] ?? ''
+  emit('change', copy)
+}
+</script>
+
+<template>
+  <div class="space-y-3">
+    <label v-if="!feelOnly" class="field-label">
+      Exercise
+      <input class="field" :value="exercise.name" :readonly="disabled" :list="`${id}-names`" autocapitalize="sentences" autocomplete="off" placeholder="Squat, row, yoga…" @input="set('name', $event)" />
+      <datalist :id="`${id}-names`"><option v-for="name in names" :key="name" :value="name" /></datalist>
+    </label>
+    <div v-if="last" class="rounded-2xl border-2 border-line p-3">
+      <p class="text-sm text-muted">Last time, {{ formatDate(last.date) }}</p>
+      <div v-for="(done, index) in last.exercises" :key="index" class="flex flex-wrap items-center justify-between gap-x-3">
+        <p class="log-text font-semibold">{{ [formatLoad(done), done.rpe && `RPE ${done.rpe}`, done.notes].filter(Boolean).join(' · ') || 'No numbers' }}</p>
+        <button v-if="formatLoad(done)" type="button" class="press min-h-12 shrink-0 px-2 text-sm font-semibold underline" :disabled="disabled" @click="copyLast(done)">Use these</button>
+      </div>
+    </div>
+    <div class="grid grid-cols-[repeat(auto-fit,minmax(min(5.5rem,100%),1fr))] gap-3">
+      <label v-for="{ key, label, hint, mode } in visible" :key="key" class="field-label">
+        {{ label }}
+        <input class="field" :value="exercise[key] ?? ''" :readonly="disabled" :inputmode="mode" autocomplete="off" :placeholder="plan?.[key] ?? hint" @input="set(key, $event)" />
+      </label>
+    </div>
+    <label class="field-label">
+      Notes
+      <textarea class="field block resize-none py-3" rows="2" :value="exercise.notes ?? ''" :readonly="disabled" :placeholder="plan?.notes ?? ''" @input="set('notes', $event)" />
+    </label>
+  </div>
+</template>

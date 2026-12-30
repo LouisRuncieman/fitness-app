@@ -18,15 +18,15 @@ const version = import.meta.env.VITE_APP_VERSION ?? 'dev'
     <h2 class="pt-2 font-display text-xl">How to use it</h2>
     <ul class="list-disc space-y-1 pl-5">
       <li>Read the day’s goal and minimum on Today.</li>
-      <li>Log what you did, one exercise per line. You can fill in past days too.</li>
+      <li>Tap Did it for planned exercises, or log your own. You can fill in past days too.</li>
       <li>Connect {{ settings.watch.name }} in Settings to log its workouts automatically.</li>
       <li>Swipe left or right to see other days, or open All days for the whole plan.</li>
     </ul>
 
     <h2 class="pt-2 font-display text-xl">Your data</h2>
     <p>
-      Your log is stored in the app on this phone, and the app has no server. Uninstalling the app deletes the log, so
-      export it from All days first.
+      Your log and profile are stored in the app on this phone, and the app has no server. Uninstalling the app deletes both, so
+      export the log from All days first.
     </p>
 
     <p class="text-muted">Version {{ version }}</p>

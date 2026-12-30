@@ -1,3 +1,5 @@
+import { formatExercise, tidy, type Exercise } from './exercise'
+
 /** What the watch recorded, kept as numbers for later use. */
 export interface WatchDetails {
   kind: string
@@ -12,10 +14,16 @@ export interface LogEntry {
   date: string
   /** When it was saved, ISO 8601 in UTC. */
   logged_at: string
-  /** Exactly what was typed, or a summary of the watch's workout. */
+  /** The entry as one readable line: what was typed, or a summary of the watch's workout. */
   raw_text: string
   /** Only on entries that came from the watch. */
   watch?: WatchDetails
+  /** The typed fields. With `watch`, only the RPE and notes added to it, and no name. */
+  exercise?: Exercise
+  /** The planned exercise this was logged from, in case its name was changed. */
+  planned?: string
+  /** A plain tick for the daily minimum. */
+  minimum?: true
 }
 
 export interface LogContents {
@@ -26,18 +34,21 @@ export interface LogContents {
   seenIds: Set<string>
 }
 
-/** Splits the box into entries, one per line, skipping blank lines. */
-export function createEntries(text: string, date: string, now: Date, newId: () => string): LogEntry[] {
-  return text
-    .split(/\r\n|\r|\n/)
-    .filter((line) => line.trim() !== '')
-    .map((raw_text) => ({ id: newId(), date, logged_at: now.toISOString(), raw_text }))
+export function createEntry(id: string, date: string, now: Date, typed: Exercise): LogEntry {
+  const exercise = tidy(typed)
+  return { id, date, logged_at: now.toISOString(), raw_text: formatExercise(exercise), exercise }
+}
+
+/** An edited entry keeps its id, day and first save time. The watch's own summary cannot be changed. */
+export function editEntry(entry: LogEntry, typed: Exercise): LogEntry {
+  const exercise = tidy(typed)
+  return { ...entry, exercise, raw_text: entry.watch ? entry.raw_text : formatExercise(exercise) }
 }
 
 /*
  * The file has one JSON object per line: an entry, or { "deleted": id }. It is only ever
- * added to: a later entry with the same id replaces the earlier one. Each addition starts with a line break, so a line cut short by a crash cannot
- * damage the next one.
+ * added to: a later entry with the same id replaces the earlier one.
+ * Each addition starts with a line break, so a line cut short by a crash cannot damage the next one.
  */
 export const encodeEntries = (entries: LogEntry[]) => entries.map((entry) => `\n${JSON.stringify(entry)}`).join('')
 export const encodeDeletion = (id: string) => `\n${JSON.stringify({ deleted: id })}`

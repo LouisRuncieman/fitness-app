@@ -63,6 +63,11 @@ describe('newEntries', () => {
     expect(newEntries([lifting], decodeLog(encodeEntries([entry()])))).toEqual([lifting])
   })
 
+  it('keeps the RPE and notes the user added', () => {
+    const noted = { ...partial, exercise: { name: '', rpe: '6' } }
+    expect(newEntries([entry()], decodeLog(encodeEntries([noted])))).toEqual([{ ...entry(), exercise: noted.exercise }])
+  })
+
   it('adds a repeated workout once', () => {
     expect(newEntries([partial, entry()], decodeLog(''))).toEqual([entry()])
   })
@@ -74,5 +79,9 @@ it('dayProgress fills with watch minutes, or at once with something typed', () =
   expect(dayProgress([typed], 15)).toEqual({ done: 1 })
   expect(dayProgress([entry({ seconds: 6 * 60 })], 15)).toEqual({ done: 0.4, minutes: 6 })
   expect(dayProgress([entry({ seconds: 6 * 60 }), entry({ seconds: 9 * 60 })], 15)).toEqual({ done: 1, minutes: 15 })
+  const row = { ...typed, exercise: { name: 'Row', time: '7:30' } }
+  expect(dayProgress([row], 15)).toEqual({ done: 7 / 15, minutes: 7 })
+  // Probably the same workout, so not added up.
+  expect(dayProgress([entry({ seconds: 6 * 60 }), row], 15).minutes).toBe(7)
   expect(dayProgress([entry({ seconds: 6 * 60 }), typed], 15)).toEqual({ done: 1, minutes: 6 })
 })

@@ -1,4 +1,5 @@
 import type { LogContents, LogEntry, WatchDetails } from '../log/log'
+import { minutesOf } from '../log/exercise'
 import { localDate } from '../program/program'
 
 /** How each kind of workout is shown. Kinds that are not listed, such as walking, do not count. */
@@ -60,24 +61,32 @@ const keepsDetails = (logged: LogEntry, entry: LogEntry) =>
  */
 export function newEntries(found: LogEntry[], { entries, seenIds }: LogContents): LogEntry[] {
   const unique = new Map(found.map((entry) => [entry.id, entry]))
-  return [...unique.values()].filter((entry) => {
+  return [...unique.values()].flatMap((entry) => {
     const logged = entries.find(({ id }) => id === entry.id)
-    if (!logged) return !seenIds.has(entry.id)
-    return logged.raw_text !== entry.raw_text && keepsDetails(logged, entry)
+    if (!logged) return seenIds.has(entry.id) ? [] : entry
+    if (logged.raw_text === entry.raw_text || !keepsDetails(logged, entry)) return []
+    // The RPE and notes were typed by the user.
+    return logged.exercise ? { ...entry, exercise: logged.exercise } : entry
   })
 }
 
 export interface DayProgress {
   /** 0 to 1, for the ring. */
   done: number
-  /** Whole minutes from the watch, if it recorded any. */
+  /** Whole minutes from the watch or typed in, if there are any. */
   minutes?: number
 }
 
-/** Something typed in counts as done, because it has no reliable time. */
+/**
+ * Something typed without a time counts as done, because there is no telling how long it took.
+ * Typed times are often of the workout the watch also recorded, so the two are not added up.
+ */
 export function dayProgress(entries: LogEntry[], minimumMinutes: number): DayProgress {
-  const timed = entries.flatMap(({ watch }) => watch?.seconds ?? [])
-  const minutes = Math.floor(timed.reduce((sum, seconds) => sum + seconds, 0) / 60)
-  const done = entries.length > timed.length ? 1 : Math.min(1, minutes / minimumMinutes)
-  return timed.length > 0 ? { done, minutes } : { done }
+  const watched = entries.flatMap(({ watch }) => (watch ? watch.seconds / 60 : []))
+  const typed = entries.filter(({ watch }) => !watch).map(({ exercise }) => minutesOf(exercise?.time))
+  const timed = typed.filter((minutes) => minutes !== undefined)
+  const sum = (values: number[]) => values.reduce((total, value) => total + value, 0)
+  const minutes = Math.floor(Math.max(sum(watched), sum(timed)))
+  const done = typed.length > timed.length ? 1 : Math.min(1, minutes / minimumMinutes)
+  return watched.length + timed.length > 0 ? { done, minutes } : { done }
 }

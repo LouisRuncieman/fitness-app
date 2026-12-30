@@ -1,0 +1,111 @@
+<script setup lang="ts">
+import { onMounted } from 'vue'
+import {
+  damagedCopy,
+  editProfile,
+  loaded,
+  loadError,
+  loadProfile,
+  parseKg,
+  profile,
+  saved,
+  saveError,
+  type ProfileField,
+} from '../profile/profile'
+
+interface Box {
+  field: ProfileField
+  label: string
+  placeholder: string
+}
+
+const GOALS: Box = { field: 'goals', label: 'Goals', placeholder: 'What you want from the next few months' }
+const LIFTS: Box[] = [
+  { field: 'squatKg', label: 'Squat', placeholder: 'kg' },
+  { field: 'benchPressKg', label: 'Bench press', placeholder: 'kg' },
+  { field: 'deadliftKg', label: 'Deadlift', placeholder: 'kg' },
+  { field: 'overheadPressKg', label: 'Overhead press', placeholder: 'kg' },
+]
+const RUNS: Box[] = [
+  { field: 'run5km', label: '5 km', placeholder: 'mm:ss' },
+  { field: 'run10km', label: '10 km', placeholder: 'mm:ss' },
+]
+const DETAILS: Box[] = [
+  { field: 'equipment', label: 'Equipment and gym access', placeholder: 'What you can train with, and when' },
+  { field: 'injuries', label: 'Injuries or limits', placeholder: 'Anything to avoid or work around' },
+  { field: 'coaches', label: 'Coaches and programs I like', placeholder: 'Whose style of training suits you' },
+  { field: 'other', label: 'Anything else', placeholder: 'Anything else that should shape your training' },
+]
+
+const isBadWeight = (field: ProfileField) => profile.value[field].trim() !== '' && parseKg(profile.value[field]) === undefined
+
+// Not v-model, which ignores the word still being typed on Android keyboards.
+const onInput = (field: ProfileField, event: Event) =>
+  void editProfile(field, (event.target as HTMLInputElement | HTMLTextAreaElement).value)
+
+onMounted(loadProfile)
+</script>
+
+<template>
+  <section class="space-y-3">
+    <h1 class="sr-only">Profile</h1>
+    <div v-if="loadError" class="panel space-y-3 border-2 border-accent">
+      <p role="alert">{{ loadError }}</p>
+      <button class="button-quiet" @click="loadProfile">Try again</button>
+    </div>
+    <p v-if="damagedCopy" class="panel border-2 border-accent wrap-anywhere" role="alert">
+      Your saved profile is damaged, so this page is empty. The old file is kept, and is copied to {{ damagedCopy }} when
+      you type something new.
+    </p>
+
+    <template v-for="box in [GOALS, ...DETAILS]" :key="box.field">
+      <div class="panel space-y-2">
+        <h2 class="font-display text-xl"><label :for="`profile-${box.field}`">{{ box.label }}</label></h2>
+        <textarea
+          :id="`profile-${box.field}`"
+          class="block field-sizing-content min-h-20 w-full resize-none rounded-2xl bg-page p-4 placeholder:text-muted"
+          rows="2"
+          :value="profile[box.field]"
+          :readonly="!loaded"
+          :placeholder="box.placeholder"
+          @input="onInput(box.field, $event)"
+        />
+      </div>
+
+      <div v-if="box === GOALS" class="panel space-y-4">
+        <fieldset v-for="group in [{ title: 'Best lifts (kg)', boxes: LIFTS }, { title: 'Best run times', boxes: RUNS }]" :key="group.title">
+          <legend class="mb-2 font-display text-xl">{{ group.title }}</legend>
+          <!-- Columns in rem, so large text gets one column instead of cramped boxes. -->
+          <div class="grid grid-cols-[repeat(auto-fit,minmax(min(8rem,100%),1fr))] gap-3">
+            <div v-for="{ field, label, placeholder } in group.boxes" :key="field" class="min-w-0">
+              <label class="mb-1 block" :for="`profile-${field}`">{{ label }}</label>
+              <input
+                :id="`profile-${field}`"
+                class="min-h-12 w-full rounded-2xl bg-page px-4 placeholder:text-muted"
+                type="text"
+                :inputmode="group.boxes === LIFTS ? 'decimal' : undefined"
+                autocomplete="off"
+                :value="profile[field]"
+                :readonly="!loaded"
+                :placeholder="placeholder"
+                :aria-invalid="group.boxes === LIFTS && isBadWeight(field) ? 'true' : undefined"
+                :aria-describedby="group.boxes === LIFTS && isBadWeight(field) ? `profile-${field}-hint` : undefined"
+                @input="onInput(field, $event)"
+              />
+              <p v-if="group.boxes === LIFTS && isBadWeight(field)" :id="`profile-${field}-hint`" class="mt-1 text-sm">
+                Use a number, such as 42.5
+              </p>
+            </div>
+          </div>
+        </fieldset>
+      </div>
+    </template>
+
+    <!-- Stays in view, because the page is longer than the screen. -->
+    <div class="pointer-events-none sticky bottom-3 flex min-h-8 justify-end">
+      <p v-if="saveError" class="panel w-full border-2 border-accent wrap-anywhere" role="alert">{{ saveError }}</p>
+      <!-- Not announced: it changes with every letter typed. -->
+      <p v-else-if="saved" class="rounded-full border border-line bg-card px-3 py-1 text-sm text-muted">Saved</p>
+    </div>
+  </section>
+</template>

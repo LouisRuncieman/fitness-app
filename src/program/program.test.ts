@@ -35,6 +35,7 @@ describe('the bundled program', () => {
       minimum: '15 min total. Warm up, then 3×5 light squats at RPE 5–6.',
       type: 'powerlifting',
       effort: 3,
+      exercises: [{ name: 'Squat', sets: '3', reps: '5', weight: '90–100', rpe: '6' }],
     })
   })
 })

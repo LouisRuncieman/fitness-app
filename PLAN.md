@@ -19,6 +19,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 9. Side menu with Today, All days, Settings and About. Notification controls move to Settings. (Added after the original plan.)
 10. Visual design: name, icon, colours and patterns per type of training, All days as tiles sized by effort, light and dark. (Added after the original plan.) The test notification button, no longer needed, was removed.
 11. Garmin workouts through Health Connect, and logging on past days. (Brought forward from version 2.)
+12. Logging with fields, editing, last time's numbers, planned exercises to tick off, days trained, and a profile page.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.
