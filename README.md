@@ -44,7 +44,7 @@ Garmin Connect writes workouts to Health Connect on the phone, and the app reads
 ## Known limits
 - If the phone is off, or restarted and not yet unlocked, at the notification time, that day's notification is not shown. Later days are.
 - After installing an update or changing time zone, open the app once so notifications are scheduled afresh.
-- The CSV keeps the log exactly as typed, so a spreadsheet may read a line starting with `-`, `+` or `=` as a formula.
+- The CSV keeps the log exactly as typed, so a spreadsheet may read a line starting with `-`, `+` or `=` as a formula, and reps such as `6-8` as a date.
 
 ## Setup and build
 Needs Node 24. `npm ci`, then `npm run dev` for the browser or `npm run sync` to copy the app into `android/`. `npm test` runs the unit tests.

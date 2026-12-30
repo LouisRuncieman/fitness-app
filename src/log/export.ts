@@ -9,10 +9,11 @@ const COLUMNS = ['id', 'date', 'logged_at', 'raw_text'] as const
 
 export const logToCsv = (entries: LogEntry[]) =>
   formatCsv([
-    [...COLUMNS, 'exercise', ...EXERCISE_FIELDS.slice(1)],
+    [...COLUMNS, 'exercise', ...EXERCISE_FIELDS.slice(1), 'original_text'],
     ...entries.map((entry) => [
       ...COLUMNS.map((column) => entry[column]),
       ...EXERCISE_FIELDS.map((field) => entry.exercise?.[field] ?? ''),
+      entry.original_text ?? '',
     ]),
   ])
 

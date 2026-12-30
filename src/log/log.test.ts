@@ -19,6 +19,10 @@ describe('entries', () => {
   it('can be edited in place, but the watch keeps its own summary', () => {
     const edited = editEntry(entry('a', 'Squat'), { name: 'Squat', weight: '100' })
     expect(decodeLog(encodeEntries([entry('a', 'Squat'), entry('b', 'Run')]) + encodeEntries([edited])).entries).toEqual([edited, entry('b', 'Run')])
+    const old = { id: 'o', date: '', logged_at: '', raw_text: 'Squat 3x5 @ 90kg' }
+    expect(editEntry(old, { name: 'Squat', sets: '3', reps: '5', weight: '90' })).toBe(old)
+    const changed = editEntry(old, { name: 'Squat', weight: '95' })
+    expect(editEntry(changed, { name: 'Squat', weight: '96' })).toMatchObject({ raw_text: 'Squat 96kg', original_text: 'Squat 3x5 @ 90kg' })
     const run = { ...entry('w', ''), raw_text: 'Run · 20:00', watch: { kind: 'running', seconds: 1200 } }
     expect(editEntry(run, { name: '', rpe: '6' })).toMatchObject({ raw_text: 'Run · 20:00', exercise: { rpe: '6' } })
   })

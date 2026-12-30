@@ -83,8 +83,8 @@ export interface DayProgress {
  */
 export function dayProgress(entries: LogEntry[], minimumMinutes: number): DayProgress {
   const watched = entries.flatMap(({ watch }) => (watch ? watch.seconds / 60 : []))
-  const typed = entries.filter(({ watch }) => !watch).map(({ exercise }) => minutesOf(exercise?.time))
-  const timed = typed.filter((minutes) => minutes !== undefined)
+  const typed = entries.filter(({ watch }) => !watch).map(({ exercise }) => exercise?.time && (minutesOf(exercise.time) ?? 0))
+  const timed = typed.filter((minutes) => typeof minutes === 'number')
   const sum = (values: number[]) => values.reduce((total, value) => total + value, 0)
   const minutes = Math.floor(Math.max(sum(watched), sum(timed)))
   const done = typed.length > timed.length ? 1 : Math.min(1, minutes / minimumMinutes)

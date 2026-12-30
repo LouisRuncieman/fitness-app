@@ -13,6 +13,28 @@ export interface Draft {
   exercise: Exercise
 }
 
+/** A planned exercise being logged, or a saved entry being changed. */
+export interface Editor {
+  /** Of the entry that saving writes. */
+  id: string
+  date: string
+  exercise: Exercise
+  /** The planned exercise it came from. Without it, a saved entry is being changed. */
+  plan?: Exercise
+  /** The watch's summary, if only RPE and notes can be changed. */
+  watchText?: string
+}
+
+export function decodeEditor(text: string): Editor | undefined {
+  try {
+    const value = JSON.parse(text) as Partial<Editor> | null
+    const isWhole = [value?.id, value?.date, value?.exercise?.name].every((field) => typeof field === 'string')
+    return isWhole ? (value as Editor) : undefined
+  } catch {
+    return undefined
+  }
+}
+
 export const createDraft = (date: string, exercise: Exercise = { name: '' }): Draft => ({ batch: crypto.randomUUID(), date, exercise })
 
 export const isBlank = ({ exercise }: Draft) => EXERCISE_FIELDS.every((field) => !exercise[field]?.trim())
@@ -39,7 +61,7 @@ export function decodeDraft(text: string): { draft: Draft; version: number } | u
     if (typeof typed !== 'string') return undefined
     // Up to version 0.0.13 the draft was free text.
     const [name = '', ...rest] = typed.trim().split('\n')
-    return { draft: createDraft(date, { name, notes: rest.join('\n') }), version }
+    return { draft: { batch, date, exercise: { name, notes: rest.join('\n') } }, version }
   } catch {
     return undefined
   }

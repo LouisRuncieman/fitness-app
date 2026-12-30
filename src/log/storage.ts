@@ -1,6 +1,6 @@
 import { Capacitor } from '@capacitor/core'
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
-import { decodeDraft, encodeDraft, type Draft } from './draft'
+import { decodeDraft, decodeEditor, encodeDraft, type Draft, type Editor } from './draft'
 import { decodeLog, encodeDeletion, encodeEntries, type LogContents, type LogEntry } from './log'
 
 // Private app storage: kept across updates, deleted if the app is uninstalled.
@@ -60,6 +60,21 @@ export function writeDraft(draft: Draft): Promise<void> {
     draftVersion = version
   })
   draftWrites = write.catch(() => undefined)
+  return write
+}
+
+const EDITOR = { ...LOCATION, path: 'editor.json' }
+
+export const readEditor = async () => decodeEditor((await readText(EDITOR)) ?? '')
+
+let editorWrites: Promise<unknown> = Promise.resolve()
+
+/** Writes in the order called. Without an editor, the stored one is cleared. */
+export function writeEditor(editor: Editor | undefined): Promise<void> {
+  const write = editorWrites.then(async () => {
+    await Filesystem.writeFile({ ...EDITOR, data: JSON.stringify(editor ?? null) })
+  })
+  editorWrites = write.catch(() => undefined)
   return write
 }
 

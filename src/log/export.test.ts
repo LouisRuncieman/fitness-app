@@ -26,19 +26,19 @@ beforeEach(() => {
 describe('logToCsv', () => {
   it('quotes commas and quotes, and keeps ×', () => {
     const [header, , squat, said] = logToCsv(entries).split('\r\n')
-    expect(header).toBe('\uFEFFid,date,logged_at,raw_text,exercise,sets,reps,weight,time,distance,rpe,notes')
-    expect(squat).toBe('"Squat 3×5, 95kg",2026-12-30,2026-12-30T18:00:00.000Z,"Squat 3×5, 95kg",,,,,,,,')
+    expect(header).toBe('\uFEFFid,date,logged_at,raw_text,exercise,sets,reps,weight,time,distance,rpe,notes,original_text')
+    expect(squat).toBe('"Squat 3×5, 95kg",2026-12-30,2026-12-30T18:00:00.000Z,"Squat 3×5, 95kg",,,,,,,,,')
     expect(said).toContain(',"Said ""easy""",')
   })
 
   it('reads back exactly as logged', () => {
     const [, ...rows] = parseCsv(logToCsv(entries))
-    expect(rows).toEqual(entries.map(({ id, date, logged_at, raw_text }) => [id, date, logged_at, raw_text, ...Array(8).fill('')]))
+    expect(rows).toEqual(entries.map(({ id, date, logged_at, raw_text }) => [id, date, logged_at, raw_text, ...Array(9).fill('')]))
   })
 
   it('gives each field its own column', () => {
     const exercise = { name: 'Squat', sets: '3', reps: '5', weight: '95', notes: 'a, b' }
-    expect(parseCsv(logToCsv([{ ...entry('x'), exercise }]))[1]!.slice(4)).toEqual(['Squat', '3', '5', '95', '', '', '', 'a, b'])
+    expect(parseCsv(logToCsv([{ ...entry('x'), exercise }]))[1]!.slice(4)).toEqual(['Squat', '3', '5', '95', '', '', '', 'a, b', ''])
   })
 })
 

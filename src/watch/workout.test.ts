@@ -81,6 +81,7 @@ it('dayProgress fills with watch minutes, or at once with something typed', () =
   expect(dayProgress([entry({ seconds: 6 * 60 }), entry({ seconds: 9 * 60 })], 15)).toEqual({ done: 1, minutes: 15 })
   const row = { ...typed, exercise: { name: 'Row', time: '7:30' } }
   expect(dayProgress([row], 15)).toEqual({ done: 7 / 15, minutes: 7 })
+  expect(dayProgress([{ ...typed, exercise: { name: 'Plank', time: 'a bit' } }], 15).done).toBe(0)
   // Probably the same workout, so not added up.
   expect(dayProgress([entry({ seconds: 6 * 60 }), row], 15).minutes).toBe(7)
   expect(dayProgress([entry({ seconds: 6 * 60 }), typed], 15)).toEqual({ done: 1, minutes: 6 })

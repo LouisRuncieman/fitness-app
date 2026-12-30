@@ -14,6 +14,14 @@ describe('parseExercise', () => {
     ['Run 5.02 km 27:31', { name: 'Run', distance: '5.02 km', time: '27:31' }],
     ['Yoga 20–30 min', { name: 'Yoga', time: '20–30' }],
     ['Sandbag carry 50kg 30 m', { name: 'Sandbag carry', weight: '50', distance: '30 m' }],
+    // Whatever does not fit an empty field stays as text.
+    ['Dips 3×10 bodyweight +10kg', { name: 'Dips', sets: '3', reps: '10', weight: 'bodyweight', notes: '+10kg' }],
+    ['Row 7:30 then 20 min easy', { name: 'Row', time: '7:30', notes: 'then 20 min easy' }],
+    ['Push-ups 3x15, then 20 reps', { name: 'Push-ups', sets: '3', reps: '15', notes: 'then 20 reps' }],
+    ['Run 10x400m', { name: 'Run 10x400m' }],
+    ['Plank 3×30s', { name: 'Plank 3×30s' }],
+    ['Assisted pull-ups -20kg', { name: 'Assisted pull-ups -20kg' }],
+    ['Plank 30 sec', { name: 'Plank', time: '30 sec' }],
     ['Felt rough, stopped early', { name: 'Felt rough, stopped early' }],
     ['5km run', { name: '5km run' }],
   ])('%s', (text, expected) => expect(parseExercise(text)).toEqual(expected))
@@ -23,9 +31,8 @@ it('every prescription in the program is read in full', () => {
   const planned = program.flatMap(({ exercises }) => exercises)
   expect(planned.length).toBeGreaterThan(30)
   for (const plan of planned) {
-    expect(plan.notes, formatExercise(plan)).toBeUndefined()
-    // Digits left in a name would be numbers that were not understood.
-    expect(plan.name.replace('S2OH', '')).not.toMatch(/\d/)
+    // Digits left over would be numbers that were not understood.
+    expect(`${plan.name} ${plan.notes}`.replace('S2OH', '')).not.toMatch(/\d/)
   }
 })
 
@@ -40,7 +47,7 @@ it('sameExercise ignores case, hyphens and plurals', () => {
 })
 
 it('minutesOf', () => {
-  expect(['20', '7:30', '1:05:00', '12,5 min', 'ages', '15–20', undefined].map(minutesOf)).toEqual([20, 7.5, 65, 12.5, undefined, undefined, undefined])
+  expect(['20', '7:30', '1:05:00', '12,5 min', '30 sec', '1h', 'ages', '15–20', undefined].map(minutesOf)).toEqual([20, 7.5, 65, 12.5, 0.5, 60, undefined, undefined, undefined])
 })
 
 it('a plan never fills in a range or the effort', () => {
