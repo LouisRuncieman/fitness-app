@@ -1,12 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import {
-  TEST_DELAY_SECONDS,
   getStatus,
   requestExactAlarms,
   requestNotifications,
   scheduleProgram,
-  scheduleTest,
   type NotificationStatus,
 } from '../notifications/notifications'
 import { program } from '../program/bundled'
@@ -17,7 +15,6 @@ const emit = defineEmits<{ problem: [present: boolean] }>()
 
 const status = ref<NotificationStatus>()
 const next = ref<Date>()
-const message = ref('')
 const error = ref('')
 
 // Told to the rest of the app, because this screen is usually hidden.
@@ -38,7 +35,6 @@ async function refresh() {
 }
 
 async function run(action: () => Promise<unknown>) {
-  message.value = ''
   error.value = ''
   try {
     await action()
@@ -47,12 +43,6 @@ async function run(action: () => Promise<unknown>) {
     error.value = `Notifications failed: ${cause instanceof Error ? cause.message : String(cause)}`
   }
 }
-
-const sendTest = () =>
-  run(async () => {
-    const at = await scheduleTest()
-    message.value = `Test due at ${at.toLocaleTimeString()}. Close the app now and wait.`
-  })
 
 // Reschedule on every return to the app: permissions, the date or the time zone may have changed.
 const onVisible = () => {
@@ -94,11 +84,9 @@ onUnmounted(() => document.removeEventListener('visibilitychange', onVisible))
             <p>Exact alarms are blocked, so notifications may be late.</p>
             <button class="button-quiet" @click="run(requestExactAlarms)">Allow exact alarms</button>
           </template>
-          <button class="button-quiet" @click="sendTest">Send test notification ({{ TEST_DELAY_SECONDS }} seconds)</button>
         </template>
       </template>
     </template>
-    <p v-if="message" role="status">{{ message }}</p>
     <p v-if="error" role="alert">{{ error }}</p>
   </section>
 </template>

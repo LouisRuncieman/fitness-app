@@ -13,10 +13,10 @@
 }
 
 /*
- * Palettes. Running is always the red one and yoga always the green one.
+ * Running is always the red one and yoga always the green one.
  * The training colours stay the same in light and dark, so a day is always recognisable.
  */
-[data-palette='ember'] {
+:root {
   --running: #ff4b36;
   --on-running: #17100d;
   --powerlifting: #f5b82e;
@@ -30,50 +30,7 @@
   --conditioning: #7a2e9e;
   --on-conditioning: #fff;
 }
-[data-palette='doubloon'] {
-  --running: #e2553d;
-  --on-running: #15110a;
-  --powerlifting: #f2b632;
-  --on-powerlifting: #15110a;
-  --calisthenics: #2f5673;
-  --on-calisthenics: #fff;
-  --bodybuilding: #c3bcab;
-  --on-bodybuilding: #15110a;
-  --yoga: #6fa58c;
-  --on-yoga: #15110a;
-  --conditioning: #8a4a20;
-  --on-conditioning: #fff;
-}
-[data-palette='signal'] {
-  --running: #d9202a;
-  --on-running: #fff;
-  --powerlifting: #ffd200;
-  --on-powerlifting: #0a1a33;
-  --calisthenics: #1c5ce0;
-  --on-calisthenics: #fff;
-  --bodybuilding: #a9c7ee;
-  --on-bodybuilding: #0a1a33;
-  --yoga: #0b7a55;
-  --on-yoga: #fff;
-  --conditioning: #ff7d1f;
-  --on-conditioning: #0a1a33;
-}
-[data-palette='coral'] {
-  --running: #ff5340;
-  --on-running: #1b1320;
-  --powerlifting: #6d35a0;
-  --on-powerlifting: #fff;
-  --calisthenics: #1f6bd0;
-  --on-calisthenics: #fff;
-  --bodybuilding: #e79fd2;
-  --on-bodybuilding: #1b1320;
-  --yoga: #1d7d59;
-  --on-yoga: #fff;
-  --conditioning: #ffc22e;
-  --on-conditioning: #1b1320;
-}
-
-:root[data-palette='ember'] {
+:root {
   --page: #f5eee3;
   --card: #fffaf2;
   --ink: #17100d;
@@ -81,7 +38,7 @@
   --accent: #d92b20;
   --on-accent: #fff;
 }
-:root[data-palette='ember'][data-mode='dark'] {
+:root[data-mode='dark'] {
   --page: #120d0b;
   --card: #231b18;
   --ink: #f8efe3;
@@ -89,53 +46,6 @@
   --accent: #ff4b36;
   --on-accent: #17100d;
 }
-:root[data-palette='doubloon'] {
-  --page: #f6f0dd;
-  --card: #fffcf1;
-  --ink: #15110a;
-  --muted: #645b46;
-  --accent: #f2b632;
-  --on-accent: #15110a;
-  --ring: var(--ink);
-}
-:root[data-palette='doubloon'][data-mode='dark'] {
-  --ring: var(--accent);
-  --page: #0d0c09;
-  --card: #1e1b14;
-  --ink: #f8f0da;
-  --muted: #b3a88e;
-}
-:root[data-palette='signal'] {
-  --page: #edf1f5;
-  --card: #fff;
-  --ink: #0a1a33;
-  --muted: #50607a;
-  --accent: #ffd200;
-  --on-accent: #0a1a33;
-  --ring: var(--ink);
-}
-:root[data-palette='signal'][data-mode='dark'] {
-  --ring: var(--accent);
-  --page: #071327;
-  --card: #122440;
-  --ink: #f3f6fa;
-  --muted: #a3b4cc;
-}
-:root[data-palette='coral'] {
-  --page: #fff3ed;
-  --card: #fff;
-  --ink: #1b1320;
-  --muted: #6b5a66;
-  --accent: #ff5340;
-  --on-accent: #1b1320;
-}
-:root[data-palette='coral'][data-mode='dark'] {
-  --page: #150e1a;
-  --card: #281c30;
-  --ink: #fbf0ec;
-  --muted: #b9a8bd;
-}
-
 .type-running {
   background: var(--running);
   color: var(--on-running);
@@ -168,6 +78,8 @@
     color: var(--ink);
     -webkit-tap-highlight-color: transparent;
     overscroll-behavior: none;
+    /* Keeps the text box clear of the footer when the keyboard scrolls it into view. */
+    scroll-padding-bottom: 5rem;
   }
   :root[data-mode='dark'] {
     color-scheme: dark;
@@ -230,21 +142,37 @@
   :is(.button, .button-quiet):disabled {
     opacity: 0.45;
   }
-  .choice {
-    background: var(--page);
-  }
   .choice:has(:checked) {
     background: var(--ink);
     color: var(--page);
   }
+  .footer-button {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 3rem;
+    padding-inline: 0.75rem;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .footer-button:active:not(:disabled) {
+    color: var(--ink);
+  }
+  .footer-button:disabled {
+    opacity: 0.35;
+  }
+  .footer-button svg {
+    width: 1.125rem;
+    flex-shrink: 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 2.5;
+  }
   .log-text {
     overflow-wrap: anywhere;
     white-space: pre-wrap;
-  }
-
-  /* Yellow is too faint on a white card, so light themes that use it have a dark ring. */
-  .ring {
-    stroke: var(--ring, var(--accent));
   }
 
   .tile {

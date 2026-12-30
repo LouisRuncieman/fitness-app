@@ -46,7 +46,7 @@ describe('findLeftovers', () => {
   const leftovers = (pending: number[], now: Date) =>
     findLeftovers(pending, planNotifications(program, '07:30', now), program, now)
 
-  it('clears past and removed days but not future days, today or the test notification', () => {
+  it('clears past and removed days but not future days, today or ids that are not program days', () => {
     const now = new Date(2027, 0, 5, 7, 35)
     expect(leftovers([20270104, 20270105, 20270106, 20270301, 1_000_000], now)).toEqual([20270104, 20270301])
   })

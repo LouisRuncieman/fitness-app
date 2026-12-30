@@ -4,7 +4,7 @@ import { Capacitor, type PluginListenerHandle } from '@capacitor/core'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { onNotificationTap } from './notifications/notifications'
 import { program } from './program/bundled'
-import { addDays, localDate } from './program/program'
+import { addDays, formatShortDate, localDate } from './program/program'
 import AboutScreen from './screens/AboutScreen.vue'
 import AllDays from './screens/AllDays.vue'
 import DayLog from './screens/DayLog.vue'
@@ -30,6 +30,9 @@ const title = computed(() => {
 const planned = program.map((day) => day.date)
 const first = computed(() => [today.value, ...planned].sort()[0]!)
 const last = computed(() => [today.value, ...planned].sort().at(-1)!)
+
+const previous = computed(() => (date.value > first.value ? formatShortDate(addDays(date.value, -1)) : ''))
+const next = computed(() => (date.value < last.value ? formatShortDate(addDays(date.value, 1)) : ''))
 
 function show(target: View) {
   menuOpen.value = false
@@ -120,7 +123,7 @@ onUnmounted(() => {
 
   <!-- Fills the screen, so a swipe works below the text on short days, and leaves sideways movement to that swipe. -->
   <main
-    class="flex-1 touch-pan-y touch-pinch-zoom pt-1 pr-[calc(0.75rem+env(safe-area-inset-right))] pb-[calc(1.5rem+env(safe-area-inset-bottom))] pl-[calc(0.75rem+env(safe-area-inset-left))]"
+    class="flex-1 touch-pan-y touch-pinch-zoom pt-1 pr-[calc(0.75rem+env(safe-area-inset-right))] pb-[calc(4.5rem+env(safe-area-inset-bottom))] pl-[calc(0.75rem+env(safe-area-inset-left))]"
     @touchstart.passive="onTouchStart"
     @touchend.passive="onTouchEnd"
     @touchcancel.passive="touch = undefined"
@@ -143,11 +146,23 @@ onUnmounted(() => {
       <ThemeSettings />
       <NotificationSettings @problem="notificationProblem = $event" />
     </section>
-
-    <nav v-if="view === 'day'" class="mt-3 flex flex-wrap gap-2" aria-label="Days">
-      <button class="button-quiet flex-1" :disabled="date <= first" @click="step(-1)">‹ Previous</button>
-      <button v-if="!onToday" class="button-quiet flex-1" @click="open(today)">Today</button>
-      <button class="button-quiet flex-1" :disabled="date >= last" @click="step(1)">Next ›</button>
-    </nav>
   </main>
+
+  <nav
+    v-if="view === 'day'"
+    class="fixed inset-x-0 bottom-0 z-10 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] border-t border-line bg-page pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] text-sm font-semibold"
+    aria-label="Days"
+  >
+    <button class="footer-button justify-start" :disabled="date <= first" :aria-label="`Previous day ${previous}`.trim()" @click="step(-1)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+      <span class="truncate">{{ previous }}</span>
+    </button>
+    <button class="footer-button px-5" :class="{ 'text-ink': onToday }" :aria-current="onToday ? 'date' : undefined" @click="open(today)">
+      Today
+    </button>
+    <button class="footer-button justify-end" :disabled="date >= last" :aria-label="`Next day ${next}`.trim()" @click="step(1)">
+      <span class="truncate">{{ next }}</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+    </button>
+  </nav>
 </template>

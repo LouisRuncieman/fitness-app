@@ -32,7 +32,7 @@ beforeEach(() => {
 
 it('follows the phone until light or dark is chosen', async () => {
   const theme = await start()
-  expect(shown()).toEqual({ mode: 'light', palette: 'ember' })
+  expect(shown()).toEqual({ mode: 'light' })
   phone.matches = true
   phone.change()
   expect(shown().mode).toBe('dark')
@@ -47,11 +47,10 @@ it('follows the phone until light or dark is chosen', async () => {
 it('remembers the choice, and ignores a stored value it does not know', async () => {
   const theme = await start()
   theme.mode.value = 'dark'
-  theme.palette.value = 'signal'
   await nextTick()
   await start()
-  expect(shown()).toEqual({ mode: 'dark', palette: 'signal' })
-  localStorage.setItem('palette', 'toString')
+  expect(shown()).toEqual({ mode: 'dark' })
+  localStorage.setItem('mode', 'toString')
   await start()
-  expect(shown()).toEqual({ mode: 'dark', palette: 'ember' })
+  expect(shown()).toEqual({ mode: 'light' })
 })

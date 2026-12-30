@@ -35,7 +35,7 @@ const showMinutes = computed(() => new RegExp(`\\b${settings.minimumMinutes} min
       :class="result.kind === 'session' ? `type-${result.day.type}` : 'bg-card'"
     >
       <TypePattern v-if="result.kind === 'session'" :type="result.day.type" />
-      <div class="relative flex items-start justify-between gap-3 font-semibold">
+      <div class="relative flex flex-wrap items-start justify-between gap-3 font-semibold">
         <p>{{ formatDate(date) }}</p>
         <p v-if="otherDay" class="other-day shrink-0 rounded-full border-2 border-current px-3">{{ otherDay }}</p>
       </div>

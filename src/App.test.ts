@@ -98,6 +98,18 @@ describe('moving between days', () => {
     expect(label()).toBe('Yesterday')
   })
 
+  it('moves with the footer, which stops at the ends of the plan', async () => {
+    const footer = () => app.findAll('nav[aria-label="Days"] button')
+    expect(footer().map((button) => button.text())).toEqual(['Tue 29 Dec', 'Today', 'Thu 31 Dec'])
+    await footer()[0]!.trigger('click')
+    expect(heading()).toBe('Squat')
+    expect(footer()[0]!.attributes('disabled')).toBeDefined()
+    await footer()[1]!.trigger('click')
+    expect(heading()).toBe('Easy run')
+    await choose('Settings')
+    expect(footer()).toHaveLength(0)
+  })
+
   it('does not swipe from inside the text box', async () => {
     await swipe(-150, 'textarea')
     expect(heading()).toBe('Easy run')

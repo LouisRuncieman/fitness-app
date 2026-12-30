@@ -4,12 +4,10 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import NotificationSettings from './NotificationSettings.vue'
 
 const api = vi.hoisted(() => ({
-  TEST_DELAY_SECONDS: 60,
   getStatus: vi.fn(),
   requestNotifications: vi.fn(),
   requestExactAlarms: vi.fn(),
   scheduleProgram: vi.fn(),
-  scheduleTest: vi.fn(),
 }))
 vi.mock('../notifications/notifications', () => api)
 
