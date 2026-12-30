@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import {
   TEST_DELAY_SECONDS,
   getStatus,
@@ -12,10 +12,20 @@ import {
 import { program } from '../program/bundled'
 import settings from '../settings.json'
 
+// This also schedules the notifications, so keep it mounted even while its screen is hidden.
+const emit = defineEmits<{ problem: [present: boolean] }>()
+
 const status = ref<NotificationStatus>()
 const next = ref<Date>()
 const message = ref('')
 const error = ref('')
+
+// Told to the rest of the app, because this screen is usually hidden.
+const hasProblem = computed(() => {
+  const { supported, notificationsAllowed, exactAlarmsAllowed, channelMuted } = status.value ?? {}
+  return error.value !== '' || (!!supported && (!notificationsAllowed || !exactAlarmsAllowed || !!channelMuted))
+})
+watch(hasProblem, (present) => emit('problem', present))
 
 async function refresh() {
   const current = await getStatus()

@@ -5,27 +5,41 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { onNotificationTap } from './notifications/notifications'
 import { program } from './program/bundled'
 import { addDays, localDate } from './program/program'
+import AboutScreen from './screens/AboutScreen.vue'
 import AllDays from './screens/AllDays.vue'
 import DayLog from './screens/DayLog.vue'
 import DayPlan from './screens/DayPlan.vue'
 import LogBox from './screens/LogBox.vue'
 import NotificationSettings from './screens/NotificationSettings.vue'
+import SideMenu, { type View } from './screens/SideMenu.vue'
 import { swipeStep } from './swipe'
 
-const version = import.meta.env.VITE_APP_VERSION ?? 'dev'
 const today = ref(localDate(new Date()))
-const view = ref<'day' | 'all'>('day')
+const view = ref<View>('day')
+const menuOpen = ref(false)
+const notificationProblem = ref(false)
 const date = ref(today.value)
 
 const onToday = computed(() => view.value === 'day' && date.value === today.value)
+const title = computed(() => {
+  if (view.value === 'day') return onToday.value ? 'Today' : 'Day plan'
+  return { all: 'All days', settings: 'Settings', about: 'About' }[view.value]
+})
 const planned = program.map((day) => day.date)
 const first = computed(() => [today.value, ...planned].sort()[0]!)
 const last = computed(() => [today.value, ...planned].sort().at(-1)!)
 
-function open(target: string) {
-  view.value = 'day'
-  date.value = target
+function show(target: View) {
+  menuOpen.value = false
+  view.value = target
+  // The menu's day item always means today.
+  if (target === 'day') date.value = today.value
   window.scrollTo(0, 0)
+}
+
+function open(target: string) {
+  show('day')
+  date.value = target
 }
 
 function step(days: number) {
@@ -70,7 +84,8 @@ onMounted(() => {
   })
   if (Capacitor.isNativePlatform()) {
     backButton = NativeApp.addListener('backButton', () => {
-      if (onToday.value) void NativeApp.minimizeApp()
+      if (menuOpen.value) menuOpen.value = false
+      else if (onToday.value) void NativeApp.minimizeApp()
       else open(today.value)
     })
   }
@@ -84,27 +99,41 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <main @touchstart.passive="onTouchStart" @touchend.passive="onTouchEnd" @touchcancel.passive="touch = undefined">
-    <nav aria-label="Views">
-      <button :aria-current="onToday ? 'page' : undefined" @click="open(today)">Today</button>
-      <button :aria-current="view === 'all' ? 'page' : undefined" @click="view = 'all'">All days</button>
-    </nav>
+  <header>
+    <button class="menu-button" aria-label="Menu" aria-haspopup="dialog" @click="menuOpen = true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+    </button>
+    <span>{{ title }}</span>
+  </header>
+  <SideMenu
+    :open="menuOpen"
+    :current="view === 'day' && !onToday ? undefined : view"
+    @close="menuOpen = false"
+    @choose="show"
+  />
 
-    <AllDays v-if="view === 'all'" :today="today" @open="open" />
-    <template v-else>
+  <main @touchstart.passive="onTouchStart" @touchend.passive="onTouchEnd" @touchcancel.passive="touch = undefined">
+    <template v-if="view === 'day'">
+      <div v-if="notificationProblem" class="warning" role="alert">
+        <p>Your morning notifications need attention.</p>
+        <button @click="show('settings')">Open Settings</button>
+      </div>
       <nav aria-label="Days">
         <button :disabled="date <= first" @click="step(-1)">‹ Previous</button>
+        <button v-if="!onToday" @click="open(today)">Today</button>
         <button :disabled="date >= last" @click="step(1)">Next ›</button>
       </nav>
       <DayPlan :date="date" :today="today" />
       <DayLog v-if="date < today" :key="date" :date="date" />
     </template>
+    <AllDays v-else-if="view === 'all'" :today="today" @open="open" />
+    <AboutScreen v-else-if="view === 'about'" />
 
-    <!-- Kept alive while hidden, so moving between days never interrupts a save. -->
-    <div v-show="onToday">
-      <LogBox :date="today" />
-      <NotificationSettings />
-      <p class="version">Version {{ version }}</p>
-    </div>
+    <!-- These stay alive while hidden: the log box may be saving, and the settings schedule the notifications. -->
+    <LogBox v-show="onToday" :date="today" />
+    <section v-show="view === 'settings'">
+      <h1>Settings</h1>
+      <NotificationSettings @problem="notificationProblem = $event" />
+    </section>
   </main>
 </template>

@@ -8,9 +8,112 @@ body {
   margin: 0;
 }
 
+#app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+header {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: calc(0.25rem + env(safe-area-inset-top)) calc(1rem + env(safe-area-inset-right)) 0.25rem
+    calc(0.5rem + env(safe-area-inset-left));
+  border-bottom: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  background: Canvas;
+  font-size: 1.1rem;
+  font-weight: bold;
+}
+
+.menu-button {
+  width: 3rem;
+  padding: 0.75rem;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
+.menu-button svg {
+  display: block;
+  width: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 2;
+}
+
 main {
-  padding: calc(1.5rem + env(safe-area-inset-top)) calc(1.5rem + env(safe-area-inset-right))
-    calc(1.5rem + env(safe-area-inset-bottom)) calc(1.5rem + env(safe-area-inset-left));
+  padding: 1rem calc(1.5rem + env(safe-area-inset-right)) calc(1.5rem + env(safe-area-inset-bottom))
+    calc(1.5rem + env(safe-area-inset-left));
+}
+
+.menu {
+  box-sizing: border-box;
+  width: min(80vw, 20rem);
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.menu::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+
+.menu-content {
+  box-sizing: border-box;
+  min-height: 100%;
+  padding: calc(1rem + env(safe-area-inset-top)) 0 calc(1rem + env(safe-area-inset-bottom)) env(safe-area-inset-left);
+}
+
+.menu-title {
+  padding: 0 1.5rem;
+  font-size: 1.3rem;
+  font-weight: bold;
+}
+
+.menu nav {
+  flex-direction: column;
+  gap: 0;
+}
+
+.menu button {
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 0.5rem 1.5rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+
+.menu [aria-current='page'] {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.warning {
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  border: 2px solid currentColor;
+  border-radius: 0.5rem;
+}
+
+.points {
+  margin: 0;
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+
+.points li {
+  display: list-item;
 }
 
 .version {
@@ -76,9 +179,7 @@ li span {
 
 main {
   /* Fills the screen, so a swipe works below the text on short days. */
-  box-sizing: border-box;
-  min-height: 100vh;
-  min-height: 100dvh;
+  flex: 1;
   /* Leaves sideways movement to the day swipe. */
   touch-action: pan-y pinch-zoom;
 }
