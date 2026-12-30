@@ -25,8 +25,8 @@ describe('the log file', () => {
   const entries = entriesFor('Run 5km\nPush-ups 3×20')
 
   it('reads back what was written, in order', () => {
-    expect(decodeLog(encodeEntries(entries))).toEqual({ entries, unreadable: 0 })
-    expect(decodeLog('')).toEqual({ entries: [], unreadable: 0 })
+    expect(decodeLog(encodeEntries(entries))).toMatchObject({ entries, unreadable: 0 })
+    expect(decodeLog('')).toMatchObject({ entries: [], unreadable: 0 })
   })
 
   it('leaves out deleted entries', () => {
@@ -35,7 +35,7 @@ describe('the log file', () => {
 
   it('survives a line cut short, and counts it', () => {
     const cut = encodeEntries([entries[0]!]).slice(0, -10)
-    expect(decodeLog(cut + encodeEntries([entries[1]!]))).toEqual({ entries: [entries[1]], unreadable: 1 })
+    expect(decodeLog(cut + encodeEntries([entries[1]!]))).toMatchObject({ entries: [entries[1]], unreadable: 1 })
     expect(decodeLog('\nnull\n5\n{"id":1}').unreadable).toBe(3)
   })
 })

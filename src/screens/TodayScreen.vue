@@ -1,15 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { program } from '../program/bundled'
-import { lookUp } from '../program/program'
+import { formatDate, lookUp } from '../program/program'
 import settings from '../settings.json'
 
 const props = defineProps<{ date: string }>()
 
 const result = computed(() => lookUp(program, props.date))
-
-const formatDate = (date: string) =>
-  new Date(`${date}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
 </script>
 
 <template>

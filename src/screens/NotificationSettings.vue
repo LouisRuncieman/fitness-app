@@ -18,8 +18,13 @@ const message = ref('')
 const error = ref('')
 
 async function refresh() {
-  status.value = await getStatus()
-  next.value = await scheduleProgram(program, settings.notificationTime)
+  const current = await getStatus()
+  try {
+    next.value = await scheduleProgram(program, settings.notificationTime)
+  } finally {
+    // Shown only once scheduling has finished, so the screen never says "none left" too early.
+    status.value = current
+  }
 }
 
 async function run(action: () => Promise<unknown>) {

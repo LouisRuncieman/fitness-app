@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { program } from '../program/bundled'
-import { isDayId, planNotifications } from './plan'
+import { findLeftovers, planNotifications } from './plan'
 
 describe('planNotifications', () => {
   afterEach(() => vi.unstubAllEnvs())
@@ -17,7 +17,6 @@ describe('planNotifications', () => {
       at: new Date(2026, 11, 31, 7, 30),
     })
     expect(new Set(planned.map(({ id }) => id)).size).toBe(24)
-    expect(planned.every(({ id }) => isDayId(id))).toBe(true)
   })
 
   it('includes today only before the notification time', () => {
@@ -40,5 +39,15 @@ describe('planNotifications', () => {
 
   it('rejects an invalid time', () => {
     expect(() => planNotifications(program, '7.30', new Date())).toThrow('7.30')
+  })
+})
+
+describe('findLeftovers', () => {
+  const leftovers = (pending: number[], now: Date) =>
+    findLeftovers(pending, planNotifications(program, '07:30', now), program, now)
+
+  it('clears past and removed days but not future days, today or the test notification', () => {
+    const now = new Date(2027, 0, 5, 7, 35)
+    expect(leftovers([20270104, 20270105, 20270106, 20270301, 1_000_000], now)).toEqual([20270104, 20270301])
   })
 })

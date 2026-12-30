@@ -67,3 +67,6 @@ export function lookUp(program: ProgramDay[], date: string): Lookup {
   if (date > lastDay.date) return { kind: 'after', lastDay }
   return { kind: 'gap' }
 }
+
+export const formatDate = (date: string) =>
+  new Date(`${date}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })

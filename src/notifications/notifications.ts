@@ -1,7 +1,7 @@
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import type { ProgramDay } from '../program/program'
-import { isDayId, planNotifications } from './plan'
+import { findLeftovers, planNotifications } from './plan'
 
 const CHANNEL_ID = 'training'
 // Outside the range of ids the program days use.
@@ -57,7 +57,8 @@ async function syncProgram(program: ProgramDay[], time: string): Promise<Date | 
   const status = await getStatus()
   if (!status.notificationsAllowed) return undefined
 
-  const planned = planNotifications(program, time, new Date())
+  const now = new Date()
+  const planned = planNotifications(program, time, now)
   // Schedule before clearing leftovers, so being interrupted never leaves days without one.
   if (planned.length > 0) {
     await createChannel()
@@ -75,10 +76,9 @@ async function syncProgram(program: ProgramDay[], time: string): Promise<Date | 
     })
   }
 
-  const wanted = new Set(planned.map(({ id }) => id))
   const { notifications: pending } = await LocalNotifications.getPending()
-  const leftovers = pending.filter(({ id }) => isDayId(id) && !wanted.has(id)).map(({ id }) => ({ id }))
-  if (leftovers.length > 0) await LocalNotifications.cancel({ notifications: leftovers })
+  const leftovers = findLeftovers(pending.map(({ id }) => id), planned, program, now)
+  if (leftovers.length > 0) await LocalNotifications.cancel({ notifications: leftovers.map((id) => ({ id })) })
 
   return planned[0]?.at
 }

@@ -12,6 +12,8 @@ export interface LogContents {
   entries: LogEntry[]
   /** Lines that could not be read. They stay in the file. */
   unreadable: number
+  /** Every id ever saved, including deleted entries. */
+  seenIds: Set<string>
 }
 
 /** Splits the box into entries, one per line, skipping blank lines. */
@@ -32,15 +34,18 @@ export const encodeDeletion = (id: string) => `\n${JSON.stringify({ deleted: id 
 
 export function decodeLog(text: string): LogContents {
   const entries = new Map<string, LogEntry>()
+  const seenIds = new Set<string>()
   let unreadable = 0
   for (const line of text.split('\n')) {
     if (line.trim() === '') continue
     const value = parseLine(line)
-    if (isEntry(value)) entries.set(value.id, value)
-    else if (typeof value?.deleted === 'string') entries.delete(value.deleted)
+    if (isEntry(value)) {
+      entries.set(value.id, value)
+      seenIds.add(value.id)
+    } else if (typeof value?.deleted === 'string') entries.delete(value.deleted)
     else unreadable++
   }
-  return { entries: [...entries.values()], unreadable }
+  return { entries: [...entries.values()], unreadable, seenIds }
 }
 
 function parseLine(line: string): Record<string, unknown> | undefined {
