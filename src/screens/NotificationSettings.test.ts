@@ -58,3 +58,23 @@ it('reschedules when the time or days change, and ignores a cleared time', async
   expect([time.element.value, api.scheduleNotifications.mock.calls.length]).toEqual(['06:15', calls])
   wrapper.unmount()
 })
+
+it('shows the stored choice again when a new one cannot be stored', async () => {
+  localStorage.clear()
+  api.getStatus.mockResolvedValue(good)
+  const wrapper = mount(NotificationSettings)
+  await flushPromises()
+  const rest = () => wrapper.find<HTMLInputElement>('input[type=checkbox]')
+  const shown = rest().element.checked
+  vi.stubGlobal('localStorage', {
+    setItem() {
+      throw new Error('full')
+    },
+  })
+  await rest().setValue(!shown)
+  await flushPromises()
+  vi.unstubAllGlobals()
+  expect(rest().element.checked).toBe(shown)
+  expect(wrapper.find('[role=alert]').text()).toContain('full')
+  wrapper.unmount()
+})

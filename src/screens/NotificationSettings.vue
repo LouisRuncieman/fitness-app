@@ -45,7 +45,18 @@ async function run(action: () => Promise<unknown>, changed = false) {
   }
 }
 
-const change = (next: Partial<NotificationChoices>) => run(async () => choose(next), true)
+/** Goes up to draw the controls afresh when a choice was not stored, or they would still show it. */
+const redraws = ref(0)
+
+const change = (next: Partial<NotificationChoices>) =>
+  run(async () => {
+    try {
+      choose(next)
+    } catch (cause) {
+      redraws.value++
+      throw cause
+    }
+  }, true)
 
 function onTime(event: Event) {
   const input = event.target as HTMLInputElement
@@ -93,30 +104,32 @@ onUnmounted(() => document.removeEventListener('visibilitychange', onVisible))
 <template>
   <section class="panel space-y-3">
     <h2 class="font-display text-xl">Notifications</h2>
-    <label class="field-label">
-      Time
-      <input class="field" type="time" required :value="choices.time" @change="onTime" />
-    </label>
-    <fieldset>
-      <legend class="mb-1 text-sm font-semibold">When</legend>
-      <div class="flex gap-1 rounded-full bg-page p-1">
-        <label v-for="(label, value) in MODES" :key="value" class="choice press flex-1 rounded-full py-3 text-center font-semibold">
-          <input class="sr-only" type="radio" name="notification-mode" :value="value" :checked="choices.mode === value" @change="change({ mode: value })" />{{ label }}
-        </label>
-      </div>
-    </fieldset>
-    <label v-if="choices.mode === 'program'" class="flex min-h-12 items-center justify-between gap-3 font-semibold">
-      Include rest days
-      <input class="size-6 shrink-0 accent-accent" type="checkbox" :checked="choices.restDays" @change="change({ restDays: !choices.restDays })" />
-    </label>
-    <fieldset v-else>
-      <legend class="mb-1 text-sm font-semibold">Days</legend>
-      <div class="grid grid-cols-7 gap-1">
-        <label v-for="{ day, name } in WEEKDAYS" :key="day" class="day-choice choice press grid min-h-12 place-items-center rounded-2xl text-[min(1rem,5vw)] font-semibold">
-          <input class="sr-only" type="checkbox" :aria-label="name" :checked="choices.days.includes(day)" @change="toggle(day)" />{{ name[0] }}
-        </label>
-      </div>
-    </fieldset>
+    <div :key="redraws" class="space-y-3">
+      <label class="field-label">
+        Time
+        <input class="field" type="time" required :value="choices.time" @change="onTime" />
+      </label>
+      <fieldset>
+        <legend class="mb-1 text-sm font-semibold">When</legend>
+        <div class="flex gap-1 rounded-full bg-page p-1">
+          <label v-for="(label, value) in MODES" :key="value" class="choice press flex-1 rounded-full py-3 text-center font-semibold">
+            <input class="sr-only" type="radio" name="notification-mode" :value="value" :checked="choices.mode === value" @change="change({ mode: value })" />{{ label }}
+          </label>
+        </div>
+      </fieldset>
+      <label v-if="choices.mode === 'program'" class="flex min-h-12 items-center justify-between gap-3 font-semibold">
+        Include rest days
+        <input class="size-6 shrink-0 accent-accent" type="checkbox" :checked="choices.restDays" @change="change({ restDays: !choices.restDays })" />
+      </label>
+      <fieldset v-else>
+        <legend class="mb-1 text-sm font-semibold">Days</legend>
+        <div class="grid grid-cols-7 gap-1">
+          <label v-for="{ day, name } in WEEKDAYS" :key="day" class="day-choice choice press grid min-h-12 place-items-center rounded-2xl text-[min(1rem,5vw)] font-semibold">
+            <input class="sr-only" type="checkbox" :aria-label="name" :checked="choices.days.includes(day)" @change="toggle(day)" />{{ name[0] }}
+          </label>
+        </div>
+      </fieldset>
+    </div>
     <template v-if="status">
       <p v-if="!status.supported">Notifications only work in the Android app.</p>
       <template v-else>

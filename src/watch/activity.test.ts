@@ -32,8 +32,10 @@ it.each(['5k 28 min', 'Treadmill 20 min', 'Jogging 3km', 'Ran 5k', 'Strides', 'F
   expect(names(dayActivity(run, [typed('Squat 3×5'), typed(text)], true))).toEqual(['Easy run', 'Gym'])
 })
 
-it('does not take a rowing distance for a run', () => {
-  expect(names(dayActivity(plan, [typed('5k row 20 min')], true))).toEqual(['Squat'])
+it('takes a line that starts with a distance for a run, unless it names another sport', () => {
+  const nameOf = (text: string) => names(dayActivity(plan, [typed(text)], true))
+  for (const text of ['5km 28 min', '5 km 28:30', '5k easy', '5k tempo 25 min']) expect(nameOf(text)).toEqual(['Run'])
+  for (const text of ['5k row 20 min', '5km row', '2 km rowing 8:00', '5 km bike']) expect(nameOf(text)).toEqual(['Squat'])
 })
 
 it('replaces the plan only once the day is over', () => {
