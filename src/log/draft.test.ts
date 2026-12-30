@@ -1,48 +1,53 @@
 import { describe, expect, it } from 'vitest'
-import { alreadySaved, decodeDraft, draftEntries, editDraft, emptyDraft, encodeDraft } from './draft'
+import { createDraft, decodeDraft, draftEntries, dropSaved, editDraft, encodeDraft } from './draft'
 import { decodeLog, encodeDeletion, encodeEntries } from './log'
 
 const now = new Date('2026-12-30T00:05:00Z')
 const TUESDAY = '2026-12-29'
 const WEDNESDAY = '2026-12-30'
+const draft = createDraft(TUESDAY, 'Squat\nRun')
+const file = encodeEntries(draftEntries(draft, now))
 
 describe('drafts', () => {
   it('keep the day they were started, even when finished after midnight', () => {
-    let draft = editDraft(emptyDraft(TUESDAY), 'Squat', TUESDAY)
-    draft = editDraft(draft, 'Squat\nRun', WEDNESDAY)
-    expect(draftEntries(draft, now).map(({ date }) => date)).toEqual([TUESDAY, TUESDAY])
+    const edited = editDraft(draft, 'Squat\nRun 5km', WEDNESDAY)
+    expect(draftEntries(edited, now).map(({ date }) => date)).toEqual([TUESDAY, TUESDAY])
   })
 
   it('take the current day when started from an empty box', () => {
-    expect(editDraft(emptyDraft(TUESDAY), 'Run', WEDNESDAY).date).toBe(WEDNESDAY)
-    const cleared = editDraft(editDraft(emptyDraft(TUESDAY), 'x', TUESDAY), '', WEDNESDAY)
-    expect(editDraft(cleared, 'Run', WEDNESDAY).date).toBe(WEDNESDAY)
-  })
-
-  it('are recognised as saved, including when an entry was then deleted', () => {
-    const draft = editDraft(emptyDraft(TUESDAY), 'Squat\nRun', TUESDAY)
-    const file = encodeEntries(draftEntries(draft, now))
-    expect(alreadySaved(draft, decodeLog(file).seenIds)).toBe(true)
-    expect(alreadySaved(draft, decodeLog(file + encodeDeletion(`${draft.batch}-1`)).seenIds)).toBe(true)
-  })
-
-  it('are kept when unsaved or only partly written', () => {
-    const draft = editDraft(emptyDraft(TUESDAY), 'Squat\nRun', TUESDAY)
-    const cut = encodeEntries(draftEntries(draft, now)).slice(0, -5)
-    expect(alreadySaved(draft, new Set())).toBe(false)
-    expect(alreadySaved(draft, decodeLog(cut).seenIds)).toBe(false)
-    expect(alreadySaved(emptyDraft(TUESDAY), new Set())).toBe(false)
+    expect(editDraft(createDraft(TUESDAY), 'Run', WEDNESDAY).date).toBe(WEDNESDAY)
+    expect(editDraft(editDraft(draft, '', WEDNESDAY), 'Run', WEDNESDAY).date).toBe(WEDNESDAY)
   })
 
   it('do not duplicate entries when saved twice', () => {
-    const draft = editDraft(emptyDraft(TUESDAY), 'Squat\nRun', TUESDAY)
-    const once = encodeEntries(draftEntries(draft, now))
-    expect(decodeLog(once + once).entries).toHaveLength(2)
+    expect(decodeLog(file + file).entries).toHaveLength(2)
+  })
+
+  it('never replace a saved entry once edited', () => {
+    const edited = editDraft(draft, 'Yoga', TUESDAY)
+    const { entries } = decodeLog(file + encodeEntries(draftEntries(edited, now)))
+    expect(entries.map(({ raw_text }) => raw_text)).toEqual(['Squat', 'Run', 'Yoga'])
   })
 
   it('survive storage, and damaged ones are ignored', () => {
-    const draft = editDraft(emptyDraft(TUESDAY), '3×5 "easy"\n', TUESDAY)
-    expect(decodeDraft(encodeDraft(draft))).toEqual(draft)
+    expect(decodeDraft(encodeDraft(draft, 7))).toEqual({ draft, version: 7 })
     for (const bad of ['', 'null', '{"batch":"a"', '{"text":"x"}']) expect(decodeDraft(bad)).toBeUndefined()
+  })
+})
+
+describe('dropSaved', () => {
+  it('leaves an unsaved draft alone', () => {
+    expect(dropSaved(draft, new Set())).toBe(draft)
+  })
+
+  it('empties a fully saved draft, including when an entry was then deleted', () => {
+    expect(dropSaved(draft, decodeLog(file).seenIds).text).toBe('')
+    expect(dropSaved(draft, decodeLog(file + encodeDeletion(`${draft.batch}-1`)).seenIds).text).toBe('')
+  })
+
+  it('keeps only the lines that were not written', () => {
+    const rest = dropSaved(draft, decodeLog(file.slice(0, -5)).seenIds)
+    expect(rest).toMatchObject({ text: 'Run', date: TUESDAY })
+    expect(rest.batch).not.toBe(draft.batch)
   })
 })

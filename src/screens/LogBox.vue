@@ -1,16 +1,18 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { alreadySaved, draftEntries, editDraft, emptyDraft, type Draft } from '../log/draft'
+import { createDraft, draftEntries, dropSaved, editDraft, type Draft } from '../log/draft'
 import type { LogEntry } from '../log/log'
 import { addEntries, deleteEntry, readDraft, readLog, writeDraft } from '../log/storage'
 import { formatDate } from '../program/program'
 
 const props = defineProps<{ date: string }>()
 
-const draft = ref(emptyDraft(props.date))
+const draft = ref(createDraft(props.date))
 const entries = ref<LogEntry[]>([])
 const unreadable = ref(0)
 const busy = ref(false)
+// Until the stored draft has been read, typing would overwrite it.
+const draftLoaded = ref(false)
 const message = ref('')
 const actionError = ref('')
 const loadError = ref('')
@@ -45,10 +47,10 @@ async function loadLog() {
     entries.value = contents.entries
     unreadable.value = contents.unreadable
     loadError.value = ''
-    return contents
+    const unsaved = dropSaved(draft.value, contents.seenIds)
+    if (unsaved !== draft.value) await setDraft(unsaved)
   } catch (cause) {
     loadError.value = `The saved log could not be read. ${describe(cause)}`
-    return undefined
   }
 }
 
@@ -68,21 +70,28 @@ async function run(action: () => Promise<void>, failure: string) {
 
 const load = () =>
   run(async () => {
-    const contents = await loadLog()
-    const stored = await readDraft()
-    if (!stored) return
-    if (contents && alreadySaved(stored, contents.seenIds)) await setDraft(emptyDraft(props.date))
-    else draft.value = stored
+    try {
+      if (!draftLoaded.value) draft.value = (await readDraft()) ?? draft.value
+      draftLoaded.value = true
+    } finally {
+      await loadLog()
+    }
   }, 'Unsaved text could not be restored.')
 
 const save = () =>
   run(async () => {
     const { date } = draft.value
-    await addEntries(draftEntries(draft.value, new Date()))
+    try {
+      await addEntries(draftEntries(draft.value, new Date()))
+    } catch (cause) {
+      // Some lines may have been written, so show what was and keep only the rest in the box.
+      await loadLog()
+      throw cause
+    }
     if (date !== props.date) message.value = `Saved for ${formatDate(date)}.`
-    await setDraft(emptyDraft(props.date))
+    await setDraft(createDraft(props.date))
     await loadLog()
-  }, 'Not saved. Your text is still in the box.')
+  }, 'Not everything was saved. The rest is still in the box.')
 
 const remove = (entry: LogEntry) =>
   run(async () => {
@@ -101,13 +110,13 @@ onMounted(load)
       id="log"
       :value="draft.text"
       rows="4"
-      :readonly="busy"
+      :readonly="busy || !draftLoaded"
       placeholder="One exercise per line"
       @input="onInput"
     />
     <template v-if="isOtherDay">
       <p>This will be logged for {{ formatDate(draft.date) }}, when you started writing it.</p>
-      <button :disabled="busy" @click="setDraft({ ...draft, date })">Log it for today instead</button>
+      <button :disabled="busy" @click="setDraft(createDraft(date, draft.text))">Log it for today instead</button>
     </template>
     <button :disabled="busy || isBlank" @click="save">Save</button>
     <p v-if="message" role="status">{{ message }}</p>
@@ -121,9 +130,7 @@ onMounted(load)
       </li>
     </ul>
     <p v-if="unreadable > 0">{{ unreadable }} damaged log lines could not be read. They are still in the file.</p>
-    <template v-if="loadError">
-      <p role="alert">{{ loadError }}</p>
-      <button :disabled="busy" @click="run(async () => void (await loadLog()), '')">Try again</button>
-    </template>
+    <p v-if="loadError" role="alert">{{ loadError }}</p>
+    <button v-if="loadError || (!draftLoaded && !busy)" :disabled="busy" @click="load">Try again</button>
   </section>
 </template>

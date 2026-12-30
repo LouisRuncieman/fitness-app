@@ -6,7 +6,8 @@ import { decodeLog, encodeDeletion, encodeEntries, type LogContents, type LogEnt
 // Private app storage: kept across updates, deleted if the app is uninstalled.
 const LOCATION = { directory: Directory.Data, encoding: Encoding.UTF8 }
 const LOG = { ...LOCATION, path: 'log.jsonl' }
-const DRAFT = { ...LOCATION, path: 'draft.json' }
+// Two copies, written in turn: a write cut short can only damage one of them.
+const DRAFTS = [0, 1].map((slot) => ({ ...LOCATION, path: `draft-${slot}.json` }))
 
 export async function readLog(): Promise<LogContents> {
   return decodeLog((await readText(LOG)) ?? '')
@@ -20,17 +21,25 @@ export async function deleteEntry(id: string): Promise<void> {
   await Filesystem.appendFile({ ...LOG, data: encodeDeletion(id) })
 }
 
+let draftVersion = 0
+
 export async function readDraft(): Promise<Draft | undefined> {
-  const text = await readText(DRAFT)
-  return text === undefined ? undefined : decodeDraft(text)
+  const texts = await Promise.all(DRAFTS.map(readText))
+  const copies = texts.flatMap((text) => decodeDraft(text ?? '') ?? [])
+  const newest = copies.sort((a, b) => b.version - a.version)[0]
+  draftVersion = newest?.version ?? 0
+  return newest?.draft
 }
 
 let draftWrites: Promise<unknown> = Promise.resolve()
 
-/** Writes in the order called, so an older draft never replaces a newer one. */
+/** Writes in the order called, always over the older copy. Read the draft once before writing. */
 export function writeDraft(draft: Draft): Promise<void> {
   const write = draftWrites.then(async () => {
-    await Filesystem.writeFile({ ...DRAFT, data: encodeDraft(draft) })
+    const version = draftVersion + 1
+    await Filesystem.writeFile({ ...DRAFTS[version % 2]!, data: encodeDraft(draft, version) })
+    // Only now, so that a failed write is retried over the same copy.
+    draftVersion = version
   })
   draftWrites = write.catch(() => undefined)
   return write

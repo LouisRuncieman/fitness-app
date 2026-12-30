@@ -13,20 +13,24 @@ export interface NotificationStatus {
   supported: boolean
   notificationsAllowed: boolean
   exactAlarmsAllowed: boolean
+  /** The app may notify, but its Training category is turned off in Android settings. */
+  channelMuted: boolean
 }
 
 export async function getStatus(): Promise<NotificationStatus> {
   if (!Capacitor.isNativePlatform()) {
-    return { supported: false, notificationsAllowed: false, exactAlarmsAllowed: false }
+    return { supported: false, notificationsAllowed: false, exactAlarmsAllowed: false, channelMuted: false }
   }
-  const [permission, exact] = await Promise.all([
+  const [permission, exact, { channels }] = await Promise.all([
     LocalNotifications.checkPermissions(),
     LocalNotifications.checkExactNotificationSetting(),
+    LocalNotifications.listChannels(),
   ])
   return {
     supported: true,
     notificationsAllowed: permission.display === 'granted',
     exactAlarmsAllowed: exact.exact_alarm === 'granted',
+    channelMuted: channels.some(({ id, importance }) => id === CHANNEL_ID && importance === 0),
   }
 }
 

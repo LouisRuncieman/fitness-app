@@ -74,6 +74,10 @@ onUnmounted(() => document.removeEventListener('visibilitychange', onVisible))
           <p>If nothing happens, open Android Settings, Apps, Fitness, Notifications and turn them on.</p>
         </template>
         <template v-else>
+          <p v-if="status.channelMuted">
+            Training notifications are turned off. Open Android Settings, Apps, Fitness, Notifications and turn on
+            Training.
+          </p>
           <p v-if="next">Next: {{ formatNext(next) }}</p>
           <p v-else-if="!error">No program days left to notify you about.</p>
           <template v-if="!status.exactAlarmsAllowed">
