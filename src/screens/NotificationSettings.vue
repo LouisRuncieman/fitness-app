@@ -94,7 +94,7 @@ onUnmounted(() => document.removeEventListener('visibilitychange', onVisible))
     <fieldset>
       <legend class="mb-1 text-sm font-semibold">Days</legend>
       <div class="grid grid-cols-7 gap-1">
-        <label v-for="{ day, name } in WEEKDAYS" :key="day" class="choice press grid min-h-12 place-items-center rounded-2xl bg-page text-[min(1rem,5vw)] font-semibold">
+        <label v-for="{ day, name } in WEEKDAYS" :key="day" class="day-choice choice press grid min-h-12 place-items-center rounded-2xl text-[min(1rem,5vw)] font-semibold">
           <input class="sr-only" type="checkbox" :aria-label="name" :checked="choices.days.includes(day)" @change="toggle(day)" />{{ name[0] }}
         </label>
       </div>

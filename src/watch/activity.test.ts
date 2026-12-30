@@ -32,6 +32,10 @@ it.each(['5k 28 min', 'Treadmill 20 min', 'Jogging 3km', 'Ran 5k', 'Strides', 'F
   expect(names(dayActivity(run, [typed('Squat 3×5'), typed(text)], true))).toEqual(['Easy run', 'Gym'])
 })
 
+it('does not take a rowing distance for a run', () => {
+  expect(names(dayActivity(plan, [typed('5k row 20 min')], true))).toEqual(['Squat'])
+})
+
 it('replaces the plan only once the day is over', () => {
   expect(dayActivity(plan, [watch('running')], true)).toMatchObject({ main: { label: 'Run', type: 'running' }, replaced: true })
   expect(names(dayActivity(plan, [watch('running')], false))).toEqual(['Squat', 'Run'])

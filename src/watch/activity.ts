@@ -28,7 +28,8 @@ const UNNAMED: Activity = { label: 'Workout', type: 'conditioning' }
 /** Lifting, circuits and rowing all happen in one gym session, so only runs and yoga stand apart. */
 const family = ({ type }: { type: TrainingType }) => (type === 'running' || type === 'yoga' ? type : 'gym')
 
-const RUN_NAME = /\b(runs?|running|ran|jog(s|ged|ging)?|treadmill|parkrun|strides)\b|^\d+([.,]\d+)?\s*km?\b/i
+// Only a distance, such as "5k", is a run. "5k row" is not.
+const RUN_NAME = /\b(runs?|running|ran|jog(s|ged|ging)?|treadmill|parkrun|strides)\b|^\d+([.,]\d+)?\s*km?$/i
 
 /** Undefined if there is no telling what it was, such as a tick, or typed text like "Stretching". */
 function activityOf(entry: LogEntry): Activity | undefined {

@@ -142,6 +142,9 @@
   :is(.button, .button-quiet):disabled {
     opacity: 0.45;
   }
+  .day-choice {
+    background: var(--page);
+  }
   .choice:has(:checked) {
     background: var(--ink);
     color: var(--page);

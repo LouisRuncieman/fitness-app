@@ -148,7 +148,7 @@ onUnmounted(() => {
       </svg>
     </button>
     <span class="min-w-0 truncate font-display text-xl">{{ title }}</span>
-    <button class="button-quiet ml-auto flex min-h-11 shrink-0 items-center gap-2 px-4" @click="show(view === 'all' ? 'day' : 'all')">
+    <button class="button-quiet ml-auto flex min-h-11 shrink-0 items-center gap-2 px-[min(1rem,3vw)]" @click="show(view === 'all' ? 'day' : 'all')">
       <svg v-if="view !== 'all'" class="size-5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M3 3h18v8H3zM3 13h8v8H3zM13 13h8v8h-8z" />
       </svg>
