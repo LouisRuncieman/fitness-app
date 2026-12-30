@@ -30,6 +30,7 @@ jobs:
           cache: gradle
 
       - run: npm ci
+      - run: npm test
       - run: npm run sync
 
       - name: Load signing key

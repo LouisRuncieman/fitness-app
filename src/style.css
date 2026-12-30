@@ -9,7 +9,8 @@ body {
 }
 
 main {
-  padding: calc(1.5rem + env(safe-area-inset-top)) 1.5rem calc(1.5rem + env(safe-area-inset-bottom));
+  padding: calc(1.5rem + env(safe-area-inset-top)) calc(1.5rem + env(safe-area-inset-right))
+    calc(1.5rem + env(safe-area-inset-bottom)) calc(1.5rem + env(safe-area-inset-left));
 }
 
 .version {
@@ -20,4 +21,142 @@ button {
   min-height: 3rem;
   padding: 0.5rem 1rem;
   font: inherit;
+}
+
+h1 {
+  margin: 0 0 1rem;
+  line-height: 1.2;
+}
+
+h2 {
+  margin: 1.5rem 0 0.25rem;
+  font-size: 1.1rem;
+}
+
+p {
+  margin: 0 0 0.75rem;
+}
+
+.date {
+  margin-bottom: 0.25rem;
+  opacity: 0.7;
+}
+
+/* The program text starts in lower case once its "Goal:" label is removed. */
+.sentence::first-letter {
+  text-transform: uppercase;
+}
+
+textarea {
+  box-sizing: border-box;
+  width: 100%;
+  margin-bottom: 0.5rem;
+  padding: 0.75rem;
+  font: inherit;
+}
+
+ul {
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.25rem 0;
+}
+
+li span {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+main {
+  /* Fills the screen, so a swipe works below the text on short days. */
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100dvh;
+  /* Leaves sideways movement to the day swipe. */
+  touch-action: pan-y pinch-zoom;
+}
+
+nav {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+nav button {
+  flex: 1;
+}
+
+[aria-current='page'] {
+  font-weight: bold;
+  text-decoration: underline;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 0.5rem;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  text-align: left;
+  vertical-align: top;
+}
+
+th[scope='row'] {
+  padding-top: 1rem;
+  font-weight: normal;
+  white-space: nowrap;
+}
+
+tr[aria-current] {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+tr[aria-current] th {
+  font-weight: bold;
+}
+
+td p {
+  margin: 0 0 0.25rem;
+  overflow-wrap: anywhere;
+}
+
+.link {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: bold;
+  text-align: left;
+  text-decoration: underline;
+}
+
+.faint {
+  opacity: 0.7;
+}
+
+.other-day {
+  display: inline-block;
+  margin-bottom: 0.5rem;
+  padding: 0.25rem 0.75rem;
+  border: 2px solid currentColor;
+  border-radius: 1rem;
+  font-weight: bold;
 }

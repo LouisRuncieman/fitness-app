@@ -9,20 +9,30 @@ Version 0 (proof of concept) is being built, one step at a time. See PLAN.md.
 Vue + Capacitor (Android first, iOS possible later). One app, data stored on the phone.
 
 ## Versions
-0. Proof of concept: 07:30 notification, Today screen, one-box log, CSV export.
+0. Proof of concept: 07:30 notification, Today screen, one-box log, CSV export, all days view.
 1. Program import, morning notification, Today screen, one-box log, CSV export. No AI in the app.
 2. Tap logging, timers, history, charts, competitions, local database (SQLite), connected apps (Garmin via Health Connect, Strava).
 3. Claude API coach: check-ins, reviews, shorthand parsing, program drafts, strict cost caps.
-4. Ideas: voice logging, web version for other people.
+4. Ideas: voice logging, web version for other people, dismissible swipe cards suggesting what to do (bonus, for fun).
 
 ## Program file
 `program.csv` columns: Date, Day, Session, Goal session, 15-minute minimum.
 
 ## Log format
+Version 0 stores `id, date, logged_at, raw_text`, one entry per line typed, in the app's private storage. The file (`log.jsonl`) is only ever added to; a deletion is an extra line. Uninstalling the app deletes it, so export first: All days, then Export log (CSV).
+
+From version 1:
 One row per working set: `date, session_id, exercise, set_number, reps, weight_kg, duration_min, distance_m, notes, raw_text`. Warm-ups are not logged.
 
+## Known limits
+- If the phone is off, or restarted and not yet unlocked, at the notification time, that day's notification is not shown. Later days are.
+- After installing an update or changing time zone, open the app once so notifications are scheduled afresh.
+- The CSV keeps the log exactly as typed, so a spreadsheet may read a line starting with `-`, `+` or `=` as a formula.
+
 ## Setup and build
-Needs Node 24. `npm ci`, then `npm run dev` for the browser or `npm run sync` to copy the app into `android/`.
+Needs Node 24. `npm ci`, then `npm run dev` for the browser or `npm run sync` to copy the app into `android/`. `npm test` runs the unit tests.
+
+The program is bundled from `program.csv` at build time. Personal settings are in `src/settings.json`.
 
 `.github/workflows/build.yml` builds the APK on every push to `main` or a `claude/` branch and attaches it to a GitHub release. The version number is the workflow run number.
 

@@ -16,6 +16,7 @@ Morning notification time: 07:30, phone local time.
 - Sign every Android build with the same keystore (stored in GitHub secrets, never committed), so updates install without wiping data.
 - GitHub Actions builds the APK for download on the phone.
 - Do not commit personal workout logs or API keys.
+- Before each release, have a reviewer in a fresh context (a new agent that has not seen the build conversation) challenge the diff. Fix real problems, then review again with another fresh reviewer until nothing serious is left.
 
 ## Tracking
 Tasks live in Notion: Fitness app > Build board. Keep ticket status up to date.

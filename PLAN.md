@@ -3,7 +3,7 @@
 Goal: installed on an Android phone, notifies at 07:30, logs exercises, exports CSV.
 
 In: bundled program.csv, daily notification, Today screen, one-box log with delete, CSV export via share sheet, test notification button.
-Out: AI, program import, timers, history, charts, Garmin, Strava, database, iOS.
+Out: AI, program import, timers, charts, Garmin, Strava, database, iOS.
 
 Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, Share). On open, clear and reschedule all remaining program days. Fixed message template. Log columns: id, date, logged_at, raw_text. Keep program and log code apart from screens.
 
@@ -15,6 +15,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 5. Schedule 07:30 notifications. Check: arrives next morning and after a restart.
 6. Log box. Check: entries survive closing and updating.
 7. CSV export with tests for commas, quotes and ×.
+8. See all days: swipe between days, and a full table of past and future plans with what was logged. (Added after the original plan.)
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.

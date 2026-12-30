@@ -1,0 +1,78 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { parseCsv } from '../csv'
+import { program } from './bundled'
+import { localDate, lookUp, parseProgram } from './program'
+
+const HEADER = 'Date,Day,Session,Goal session,15-minute minimum'
+
+describe('parseCsv', () => {
+  it('handles quoted commas, quotes and line breaks', () => {
+    expect(parseCsv('a,"b, c","say ""go""","x\ny"\r\n1,2,,4\n')).toEqual([
+      ['a', 'b, c', 'say "go"', 'x\ny'],
+      ['1', '2', '', '4'],
+    ])
+  })
+
+  it('ignores a byte order mark and blank lines', () => {
+    expect(parseCsv('\uFEFFa,b\n\n1,2')).toEqual([['a', 'b'], ['1', '2']])
+  })
+})
+
+describe('the bundled program', () => {
+  it('has one complete row for every day from 29 December to 23 January', () => {
+    expect(program).toHaveLength(26)
+    program.forEach((day, i) => {
+      expect(day.date).toBe(localDate(new Date(2026, 11, 29 + i)))
+      expect(day.session && day.goal && day.minimum).toBeTruthy()
+    })
+  })
+
+  it('keeps commas and × and drops the labels', () => {
+    expect(program[0]).toEqual({
+      date: '2026-12-29',
+      session: 'Squat',
+      goal: 'squat 3×5 at 90–100kg, RPE 6. If tired, use 90kg. Rest 2–3 min.',
+      minimum: '15 min total. Warm up, then 3×5 light squats at RPE 5–6.',
+    })
+  })
+})
+
+describe('parseProgram', () => {
+  it('rejects a missing column or a bad date', () => {
+    expect(() => parseProgram('Date,Session\n2026-12-29,Squat')).toThrow('Goal session')
+    expect(() => parseProgram(`${HEADER}\n29/12/2026,Tue,Squat,g,m`)).toThrow('29/12/2026')
+  })
+})
+
+describe('lookUp', () => {
+  it('finds the first, a middle and the last day', () => {
+    for (const [date, session] of [
+      ['2026-12-29', 'Squat'],
+      ['2027-01-01', 'Upper + core'],
+      ['2027-01-23', 'ATHX competition'],
+    ] as const) {
+      expect(lookUp(program, date)).toMatchObject({ kind: 'session', day: { date, session } })
+    }
+  })
+
+  it('reports days outside the program', () => {
+    expect(lookUp(program, '2026-12-28')).toMatchObject({ kind: 'before', firstDay: { date: '2026-12-29' } })
+    expect(lookUp(program, '2027-01-24')).toMatchObject({ kind: 'after', lastDay: { date: '2027-01-23' } })
+  })
+
+  it('reports a missing day and an empty program', () => {
+    const gappy = parseProgram(`${HEADER}\n2027-01-03,Sun,B,g,m\n2027-01-01,Fri,A,g,m`)
+    expect(lookUp(gappy, '2027-01-02')).toEqual({ kind: 'gap' })
+    expect(lookUp([], '2027-01-02')).toEqual({ kind: 'empty' })
+  })
+})
+
+describe('localDate', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  it.each(['Pacific/Auckland', 'America/Los_Angeles', 'Europe/London'])('uses the local day in %s', (zone) => {
+    vi.stubEnv('TZ', zone)
+    expect(localDate(new Date(2027, 0, 5, 0, 1))).toBe('2027-01-05')
+    expect(localDate(new Date(2027, 0, 5, 23, 59))).toBe('2027-01-05')
+  })
+})

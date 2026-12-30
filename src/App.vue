@@ -1,73 +1,110 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
-import {
-  TEST_DELAY_SECONDS,
-  getStatus,
-  requestExactAlarms,
-  requestNotifications,
-  scheduleTest,
-  type NotificationStatus,
-} from './notifications/notifications'
+import { App as NativeApp } from '@capacitor/app'
+import { Capacitor, type PluginListenerHandle } from '@capacitor/core'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { onNotificationTap } from './notifications/notifications'
+import { program } from './program/bundled'
+import { addDays, localDate } from './program/program'
+import AllDays from './screens/AllDays.vue'
+import DayLog from './screens/DayLog.vue'
+import DayPlan from './screens/DayPlan.vue'
+import LogBox from './screens/LogBox.vue'
+import NotificationSettings from './screens/NotificationSettings.vue'
+import { swipeStep } from './swipe'
 
 const version = import.meta.env.VITE_APP_VERSION ?? 'dev'
-const status = ref<NotificationStatus>()
-const message = ref('')
+const today = ref(localDate(new Date()))
+const view = ref<'day' | 'all'>('day')
+const date = ref(today.value)
 
-async function run(action: () => Promise<unknown>) {
-  message.value = ''
-  try {
-    await action()
-    status.value = await getStatus()
-  } catch (error) {
-    message.value = `Something went wrong: ${error instanceof Error ? error.message : String(error)}`
+const onToday = computed(() => view.value === 'day' && date.value === today.value)
+const planned = program.map((day) => day.date)
+const first = computed(() => [today.value, ...planned].sort()[0]!)
+const last = computed(() => [today.value, ...planned].sort().at(-1)!)
+
+function open(target: string) {
+  view.value = 'day'
+  date.value = target
+  window.scrollTo(0, 0)
+}
+
+function step(days: number) {
+  if (days < 0 ? date.value > first.value : date.value < last.value) open(addDays(date.value, days))
+}
+
+// Android can keep the app in memory for days, so check the date on return and at midnight.
+const refresh = () => {
+  const now = localDate(new Date())
+  if (now === today.value) return
+  today.value = now
+  open(now)
+}
+
+let touch: { x: number; y: number } | undefined
+
+function onTouchStart(event: TouchEvent) {
+  const [point] = event.touches
+  const inText = (event.target as Element).closest('textarea')
+  touch = point && event.touches.length === 1 && !inText ? { x: point.clientX, y: point.clientY } : undefined
+}
+
+function onTouchEnd(event: TouchEvent) {
+  const [point] = event.changedTouches
+  if (touch && point && view.value === 'day') {
+    const days = swipeStep(point.clientX - touch.x, point.clientY - touch.y)
+    if (days !== 0) step(days)
   }
+  touch = undefined
 }
 
-const sendTest = () =>
-  run(async () => {
-    const at = await scheduleTest()
-    message.value = `Test due at ${at.toLocaleTimeString()}. Close the app now and wait.`
-  })
-
-// Permissions can be changed in Android settings while the app is in the background.
-const onVisible = async () => {
-  if (document.visibilityState === 'visible') status.value = await getStatus()
-}
+let timer: ReturnType<typeof setInterval>
+let backButton: Promise<PluginListenerHandle> | undefined
+let stopTaps: () => void
 
 onMounted(() => {
-  document.addEventListener('visibilitychange', onVisible)
-  void run(async () => {
-    const current = await getStatus()
-    if (current.supported && !current.notificationsAllowed) await requestNotifications()
+  document.addEventListener('visibilitychange', refresh)
+  timer = setInterval(refresh, 30_000)
+  stopTaps = onNotificationTap(() => {
+    refresh()
+    open(today.value)
   })
+  if (Capacitor.isNativePlatform()) {
+    backButton = NativeApp.addListener('backButton', () => {
+      if (onToday.value) void NativeApp.minimizeApp()
+      else open(today.value)
+    })
+  }
 })
-onUnmounted(() => document.removeEventListener('visibilitychange', onVisible))
+onUnmounted(() => {
+  document.removeEventListener('visibilitychange', refresh)
+  clearInterval(timer)
+  stopTaps()
+  void backButton?.then((handle) => handle.remove())
+})
 </script>
 
 <template>
-  <main>
-    <h1>Fitness</h1>
+  <main @touchstart.passive="onTouchStart" @touchend.passive="onTouchEnd" @touchcancel.passive="touch = undefined">
+    <nav aria-label="Views">
+      <button :aria-current="onToday ? 'page' : undefined" @click="open(today)">Today</button>
+      <button :aria-current="view === 'all' ? 'page' : undefined" @click="view = 'all'">All days</button>
+    </nav>
 
-    <section v-if="status">
-      <h2>Notifications</h2>
-      <p v-if="!status.supported">Notifications only work in the Android app.</p>
-      <template v-else>
-        <p>Notifications: {{ status.notificationsAllowed ? 'allowed' : 'blocked' }}</p>
-        <button v-if="!status.notificationsAllowed" @click="run(requestNotifications)">Allow notifications</button>
-        <p v-if="!status.notificationsAllowed">
-          If nothing happens, open Android Settings, Apps, Fitness, Notifications and turn them on.
-        </p>
+    <AllDays v-if="view === 'all'" :today="today" @open="open" />
+    <template v-else>
+      <nav aria-label="Days">
+        <button :disabled="date <= first" @click="step(-1)">‹ Previous</button>
+        <button :disabled="date >= last" @click="step(1)">Next ›</button>
+      </nav>
+      <DayPlan :date="date" :today="today" />
+      <DayLog v-if="date < today" :key="date" :date="date" />
+    </template>
 
-        <p>Exact alarms: {{ status.exactAlarmsAllowed ? 'allowed' : 'blocked' }}</p>
-        <button v-if="!status.exactAlarmsAllowed" @click="run(requestExactAlarms)">Allow exact alarms</button>
-
-        <button :disabled="!status.notificationsAllowed" @click="sendTest">
-          Send test notification ({{ TEST_DELAY_SECONDS }} seconds)
-        </button>
-      </template>
-    </section>
-
-    <p v-if="message" role="status">{{ message }}</p>
-    <p class="version">Version {{ version }}</p>
+    <!-- Kept alive while hidden, so moving between days never interrupts a save. -->
+    <div v-show="onToday">
+      <LogBox :date="today" />
+      <NotificationSettings />
+      <p class="version">Version {{ version }}</p>
+    </div>
   </main>
 </template>

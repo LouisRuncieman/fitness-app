@@ -1,0 +1,124 @@
+// @vitest-environment happy-dom
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import App from './App.vue'
+import { encodeEntries } from './log/log'
+
+const native = vi.hoisted(() => ({ back: () => {}, tap: () => {}, minimizeApp: vi.fn() }))
+vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => true } }))
+vi.mock('@capacitor/app', () => ({
+  App: {
+    addListener: async (_event: string, listener: () => void) => {
+      native.back = listener
+      return { remove() {} }
+    },
+    minimizeApp: native.minimizeApp,
+  },
+}))
+vi.mock('./notifications/notifications', () => ({
+  onNotificationTap: (callback: () => void) => {
+    native.tap = callback
+    return () => {}
+  },
+}))
+vi.mock('./screens/NotificationSettings.vue', () => ({ default: { template: '<div />' } }))
+vi.mock('@capacitor/share', () => ({ Share: {} }))
+vi.mock('@capacitor/filesystem', () => ({
+  Directory: {},
+  Encoding: {},
+  Filesystem: {
+    readFile: async ({ path }: { path: string }) => ({
+      data: path === 'log.jsonl' ? encodeEntries([{ id: 'a', date: '2026-12-29', logged_at: '', raw_text: 'Squat 3×5' }]) : '',
+    }),
+    writeFile: async () => ({}),
+  },
+}))
+
+let app: VueWrapper
+const heading = () => app.find('h1').text()
+const press = async (label: string) => {
+  await app.findAll('button').find((button) => button.text().includes(label))!.trigger('click')
+  await flushPromises()
+}
+const swipe = async (dx: number, selector = 'h1') => {
+  const at = (clientX: number) => [{ clientX, clientY: 0 }]
+  await app.find(selector).trigger('touchstart', { touches: at(200) })
+  await app.find(selector).trigger('touchend', { changedTouches: at(200 + dx) })
+  await flushPromises()
+}
+const logBoxShown = () => (app.find('textarea').element.closest('div') as HTMLElement).style.display !== 'none'
+
+beforeEach(async () => {
+  vi.useFakeTimers({ now: new Date(2026, 11, 30, 12, 0), toFake: ['Date'] })
+  window.scrollTo = () => {}
+  Element.prototype.scrollIntoView = () => {}
+  native.minimizeApp.mockClear()
+  app = mount(App)
+  await flushPromises()
+})
+afterEach(() => app.unmount())
+
+describe('moving between days', () => {
+  it('swipes to a future plan and to a past day with its log', async () => {
+    expect([heading(), logBoxShown()]).toEqual(['Easy run', true])
+    await swipe(-150)
+    expect([heading(), logBoxShown()]).toEqual(['S2OH technique + upper', false])
+    await swipe(150)
+    await swipe(150)
+    expect([heading(), logBoxShown()]).toEqual(['Squat', false])
+    expect(app.text()).toContain('Squat 3×5')
+    await swipe(150)
+    expect(heading()).toBe('Squat')
+  })
+
+  it('labels every day except today', async () => {
+    const label = () => app.find('.other-day').exists() && app.find('.other-day').text()
+    expect(label()).toBe(false)
+    await swipe(-150)
+    expect(label()).toBe('Tomorrow')
+    await swipe(-150)
+    expect(label()).toBe('Not today')
+    await press('Today')
+    await swipe(150)
+    expect(label()).toBe('Yesterday')
+  })
+
+  it('does not swipe from inside the text box', async () => {
+    await swipe(-150, 'textarea')
+    expect(heading()).toBe('Easy run')
+  })
+
+  it('opens any day from the table', async () => {
+    await press('All days')
+    expect(app.findAll('tbody tr')).toHaveLength(26)
+    expect(app.find('tr[aria-current]').text()).toContain('Easy run')
+    expect(app.findAll('tbody tr')[0]!.text()).toContain('✓ Squat 3×5')
+    await press('ATHX competition')
+    expect(heading()).toBe('ATHX competition')
+  })
+
+  it('goes back to today first, then leaves the app', async () => {
+    await press('All days')
+    native.back()
+    await flushPromises()
+    expect(heading()).toBe('Easy run')
+    expect(native.minimizeApp).not.toHaveBeenCalled()
+    native.back()
+    expect(native.minimizeApp).toHaveBeenCalledOnce()
+  })
+
+  it('shows today when the notification is tapped', async () => {
+    await swipe(-150)
+    native.tap()
+    await flushPromises()
+    expect(heading()).toBe('Easy run')
+  })
+
+  it('returns to the new day when opened the next morning', async () => {
+    await press('All days')
+    vi.setSystemTime(new Date(2026, 11, 31, 7, 30))
+    document.dispatchEvent(new Event('visibilitychange'))
+    await flushPromises()
+    expect(heading()).toBe('S2OH technique + upper')
+  })
+})
