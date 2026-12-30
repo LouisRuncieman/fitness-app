@@ -144,7 +144,7 @@ onUnmounted(() => {
       <NotificationSettings @problem="notificationProblem = $event" />
     </section>
 
-    <nav v-if="view === 'day'" class="mt-3 flex gap-2" aria-label="Days">
+    <nav v-if="view === 'day'" class="mt-3 flex flex-wrap gap-2" aria-label="Days">
       <button class="button-quiet flex-1" :disabled="date <= first" @click="step(-1)">‹ Previous</button>
       <button v-if="!onToday" class="button-quiet flex-1" @click="open(today)">Today</button>
       <button class="button-quiet flex-1" :disabled="date >= last" @click="step(1)">Next ›</button>

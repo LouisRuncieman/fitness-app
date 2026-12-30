@@ -22,7 +22,7 @@ const paths: Record<TrainingType, string> = {
 
 <template>
   <svg
-    class="pointer-events-none absolute inset-0 size-full fill-none stroke-current stroke-[11] opacity-[0.17]"
+    class="pattern pointer-events-none absolute inset-0 size-full fill-none stroke-current stroke-[11] "
     viewBox="0 0 200 120"
     preserveAspectRatio="xMaxYMin slice"
     aria-hidden="true"

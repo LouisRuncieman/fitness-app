@@ -96,8 +96,10 @@
   --muted: #645b46;
   --accent: #f2b632;
   --on-accent: #15110a;
+  --ring: var(--ink);
 }
 :root[data-palette='doubloon'][data-mode='dark'] {
+  --ring: var(--accent);
   --page: #0d0c09;
   --card: #1e1b14;
   --ink: #f8f0da;
@@ -110,8 +112,10 @@
   --muted: #50607a;
   --accent: #ffd200;
   --on-accent: #0a1a33;
+  --ring: var(--ink);
 }
 :root[data-palette='signal'][data-mode='dark'] {
+  --ring: var(--accent);
   --page: #071327;
   --card: #122440;
   --ink: #f3f6fa;
@@ -189,6 +193,8 @@
     font-weight: 850;
     font-stretch: 118%;
     letter-spacing: -0.03em;
+    /* Android's large text setting can make a word wider than its card, which would cut it off. */
+    overflow-wrap: anywhere;
   }
   .panel {
     border-radius: 1.75rem;
@@ -236,6 +242,11 @@
     white-space: pre-wrap;
   }
 
+  /* Yellow is too faint on a white card, so light themes that use it have a dark ring. */
+  .ring {
+    stroke: var(--ring, var(--accent));
+  }
+
   .tile {
     min-width: 0;
     flex: 1 1 28%;
@@ -264,6 +275,13 @@
   }
   .faded {
     filter: saturate(0.25);
+  }
+  /* Keeps the small date readable on the greyed colour. */
+  .pattern {
+    opacity: 0.17;
+  }
+  .faded > .pattern {
+    opacity: 0.06;
   }
 
   .menu::backdrop {

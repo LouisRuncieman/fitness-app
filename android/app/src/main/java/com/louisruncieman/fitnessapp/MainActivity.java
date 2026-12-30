@@ -11,7 +11,7 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
-        // Without this the app flashes white while the page loads.
-        getBridge().getWebView().setBackgroundColor(ContextCompat.getColor(this, R.color.page));
+        // Without this the app flashes white while the page loads. There is no bridge if WebView is unavailable.
+        if (getBridge() != null) getBridge().getWebView().setBackgroundColor(ContextCompat.getColor(this, R.color.page));
     }
 }
