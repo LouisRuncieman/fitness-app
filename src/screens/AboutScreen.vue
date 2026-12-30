@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import settings from '../settings.json'
 import AppMark from './AppMark.vue'
 
 const version = import.meta.env.VITE_APP_VERSION ?? 'dev'
@@ -17,7 +18,8 @@ const version = import.meta.env.VITE_APP_VERSION ?? 'dev'
     <h2 class="pt-2 font-display text-xl">How to use it</h2>
     <ul class="list-disc space-y-1 pl-5">
       <li>Read the day’s goal and minimum on Today.</li>
-      <li>Log what you did, one exercise per line.</li>
+      <li>Log what you did, one exercise per line. You can fill in past days too.</li>
+      <li>Connect {{ settings.watch.name }} in Settings to log its workouts automatically.</li>
       <li>Swipe left or right to see other days, or open All days for the whole plan.</li>
     </ul>
 

@@ -13,13 +13,17 @@ export async function readLog(): Promise<LogContents> {
   return decodeLog((await readText(LOG)) ?? '')
 }
 
-export async function addEntries(entries: LogEntry[]): Promise<void> {
-  await Filesystem.appendFile({ ...LOG, data: encodeEntries(entries) })
+let logWrites: Promise<unknown> = Promise.resolve()
+
+/** One at a time, because a workout from the watch can arrive while something typed is being saved. */
+function append(data: string): Promise<void> {
+  const write = logWrites.then(() => Filesystem.appendFile({ ...LOG, data }))
+  logWrites = write.catch(() => undefined)
+  return write
 }
 
-export async function deleteEntry(id: string): Promise<void> {
-  await Filesystem.appendFile({ ...LOG, data: encodeDeletion(id) })
-}
+export const addEntries = (entries: LogEntry[]) => append(encodeEntries(entries))
+export const deleteEntry = (id: string) => append(encodeDeletion(id))
 
 let draftVersion = 0
 

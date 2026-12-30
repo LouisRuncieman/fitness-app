@@ -30,7 +30,7 @@ vi.mock('@capacitor/filesystem', () => ({
 async function open(date = '2026-12-30') {
   vi.resetModules()
   const { default: LogBox } = await import('./LogBox.vue')
-  const wrapper = mount(LogBox, { props: { date } })
+  const wrapper = mount(LogBox, { props: { date, version: 0 } })
   await flushPromises()
   const press = async (label: string) => {
     await wrapper.findAll('button').find((button) => button.text() === label)!.trigger('click')
@@ -74,6 +74,28 @@ describe('LogBox', () => {
     expect([again.box(), again.list()]).toEqual(['', ['Squat 3×5', 'Run 5km']])
   })
 
+  it('logs to a past day, and tells the app what is shown', async () => {
+    const app = await open('2026-12-30')
+    await app.wrapper.setProps({ date: '2026-12-29' })
+    await app.type('Squat')
+    await app.press('Save')
+    expect(app.list()).toEqual(['Squat'])
+    expect(app.wrapper.emitted('shown')!.at(-1)![0]).toMatchObject([{ date: '2026-12-29', raw_text: 'Squat' }])
+    await app.wrapper.setProps({ date: '2026-12-30' })
+    expect(app.list()).toEqual([])
+  })
+
+  it('shows what the watch logged without touching unsaved text', async () => {
+    const app = await open()
+    await app.type('Plank')
+    const run = { id: 'watch-1', date: '2026-12-30', logged_at: '', raw_text: 'Run', watch: { kind: 'running', seconds: 60 } }
+    files.set('log.jsonl', JSON.stringify(run))
+    await app.wrapper.setProps({ version: 1 })
+    await flushPromises()
+    expect([app.box(), app.list()]).toEqual(['Plank', ['Run']])
+    expect(app.wrapper.find('li').text()).toContain('From Garmin')
+  })
+
   it('keeps a deleted entry deleted', async () => {
     const app = await open()
     await app.type('Squat\nRun')
@@ -92,10 +114,10 @@ describe('LogBox', () => {
     expect((await open('2026-12-29')).list()).toEqual(['Squat'])
   })
 
-  it('can move a restored draft to today', async () => {
+  it('can move a restored draft to the day on screen', async () => {
     await (await open('2026-12-29')).type('Squat')
     const app = await open('2026-12-30')
-    await app.press('Log it for today instead')
+    await app.press('Log it for Wednesday 30 December instead')
     await app.press('Save')
     expect(app.list()).toEqual(['Squat'])
   })

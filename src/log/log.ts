@@ -1,11 +1,21 @@
+/** What the watch recorded, kept as numbers for later use. */
+export interface WatchDetails {
+  kind: string
+  seconds: number
+  metres?: number
+  heartRate?: number
+}
+
 export interface LogEntry {
   id: string
   /** The training day, YYYY-MM-DD in phone local time. */
   date: string
   /** When it was saved, ISO 8601 in UTC. */
   logged_at: string
-  /** Exactly what was typed. */
+  /** Exactly what was typed, or a summary of the watch's workout. */
   raw_text: string
+  /** Only on entries that came from the watch. */
+  watch?: WatchDetails
 }
 
 export interface LogContents {
@@ -26,7 +36,7 @@ export function createEntries(text: string, date: string, now: Date, newId: () =
 
 /*
  * The file has one JSON object per line: an entry, or { "deleted": id }. It is only ever
- * added to. Each addition starts with a line break, so a line cut short by a crash cannot
+ * added to: a later entry with the same id replaces the earlier one. Each addition starts with a line break, so a line cut short by a crash cannot
  * damage the next one.
  */
 export const encodeEntries = (entries: LogEntry[]) => entries.map((entry) => `\n${JSON.stringify(entry)}`).join('')

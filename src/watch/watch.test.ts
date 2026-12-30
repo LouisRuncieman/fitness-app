@@ -1,0 +1,61 @@
+import { beforeEach, expect, it, vi } from 'vitest'
+import type { LogEntry } from '../log/log'
+
+const GARMIN = 'com.garmin.android.apps.connectmobile'
+const { health, log } = vi.hoisted(() => ({
+  health: { isAvailable: vi.fn(), checkAuthorization: vi.fn(), queryWorkouts: vi.fn(), queryAggregated: vi.fn() },
+  log: { entries: [] as LogEntry[] },
+}))
+vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => true } }))
+vi.mock('@capgo/capacitor-health', () => ({ Health: health }))
+vi.mock('../log/storage', () => ({
+  readLog: async () => ({ entries: log.entries, unreadable: 0, seenIds: new Set(log.entries.map(({ id }) => id)) }),
+  addEntries: async (entries: LogEntry[]) => void log.entries.push(...entries),
+}))
+const { getAccess, syncWorkouts } = await import('./watch')
+
+const workout = (change: object = {}) => ({
+  workoutType: 'running',
+  startDate: '2026-12-30T12:00:00Z',
+  endDate: '2026-12-30T12:20:00Z',
+  duration: 1200,
+  totalDistance: 4000,
+  sourceId: GARMIN,
+  ...change,
+})
+
+beforeEach(() => {
+  log.entries = []
+  health.isAvailable.mockResolvedValue({ available: true })
+  health.queryAggregated.mockResolvedValue({ samples: [{ value: 150 }] })
+})
+
+it('tells full, partial and no access apart', async () => {
+  const granted = (...readAuthorized: string[]) => {
+    health.checkAuthorization.mockResolvedValue({ readAuthorized })
+    return getAccess()
+  }
+  expect(await granted('workouts', 'distance', 'heartRate', 'calories')).toBe('full')
+  expect(await granted('workouts')).toBe('partial')
+  expect(await granted('distance')).toBe('none')
+  health.isAvailable.mockResolvedValue({ available: false })
+  expect(await getAccess()).toBe('unsupported')
+})
+
+it('logs only what the watch recorded and what counts, once, even when checked twice at once', async () => {
+  health.queryWorkouts.mockResolvedValue({
+    workouts: [workout(), workout({ workoutType: 'walking' }), workout({ sourceId: 'com.strava' })],
+  })
+  const [first, second] = await Promise.all([syncWorkouts('full'), syncWorkouts('full')])
+  expect(first).toEqual({ added: 1, found: 2, otherApps: ['com.strava'] })
+  expect(second.added).toBe(0)
+  expect(log.entries.map(({ raw_text }) => raw_text)).toEqual(['Run 4.00 km · 20:00 · 5:00/km · avg HR 150'])
+})
+
+it('writes nothing when a read fails, and works the next time', async () => {
+  health.queryWorkouts.mockRejectedValueOnce(new Error('rate limited')).mockResolvedValue({ workouts: [workout()] })
+  await expect(syncWorkouts('full')).rejects.toThrow('rate limited')
+  expect(log.entries).toEqual([])
+  expect((await syncWorkouts('partial')).added).toBe(1)
+  expect(log.entries[0]!.raw_text).toBe('Run 4.00 km · 20:00 · 5:00/km')
+})

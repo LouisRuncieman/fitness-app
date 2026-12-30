@@ -4,14 +4,15 @@ import { Capacitor, type PluginListenerHandle } from '@capacitor/core'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { onNotificationTap } from './notifications/notifications'
 import { program } from './program/bundled'
+import type { LogEntry } from './log/log'
 import { addDays, formatShortDate, localDate } from './program/program'
 import AboutScreen from './screens/AboutScreen.vue'
 import AllDays from './screens/AllDays.vue'
-import DayLog from './screens/DayLog.vue'
 import DayPlan from './screens/DayPlan.vue'
 import LogBox from './screens/LogBox.vue'
 import NotificationSettings from './screens/NotificationSettings.vue'
 import ThemeSettings from './screens/ThemeSettings.vue'
+import WatchSettings from './screens/WatchSettings.vue'
 import SideMenu, { type View } from './screens/SideMenu.vue'
 import { swipeStep } from './swipe'
 
@@ -20,7 +21,10 @@ const view = ref<View>('day')
 const menuOpen = ref(false)
 const notificationProblem = ref(false)
 const date = ref(today.value)
-const loggedToday = ref(false)
+const shownEntries = ref<LogEntry[]>([])
+const logVersion = ref(0)
+// There is nothing to log on a day that has not come yet.
+const canLog = computed(() => view.value === 'day' && date.value <= today.value)
 
 const onToday = computed(() => view.value === 'day' && date.value === today.value)
 const title = computed(() => {
@@ -133,17 +137,17 @@ onUnmounted(() => {
         <p>Your morning notifications need attention.</p>
         <button class="button-quiet" @click="show('settings')">Open Settings</button>
       </div>
-      <DayPlan :key="date" class="enter" :date="date" :today="today" :logged="onToday && loggedToday" />
-      <DayLog v-if="date < today" :key="date" :date="date" />
+      <DayPlan :key="date" class="enter" :date="date" :today="today" :entries="canLog ? shownEntries : []" />
     </template>
-    <AllDays v-else-if="view === 'all'" class="enter" :today="today" @open="open" />
+    <AllDays v-else-if="view === 'all'" :key="logVersion" class="enter" :today="today" @open="open" />
     <AboutScreen v-else-if="view === 'about'" class="enter px-2" />
 
-    <!-- These stay alive while hidden: the log box may be saving, and the settings schedule the notifications. -->
-    <LogBox v-show="onToday" :date="today" @logged="loggedToday = $event" />
+    <!-- These stay alive while hidden: the log box may be saving, and the settings schedule the notifications and log watch workouts. -->
+    <LogBox v-show="canLog" :date="date > today ? today : date" :version="logVersion" @shown="shownEntries = $event" />
     <section v-show="view === 'settings'" class="space-y-3">
       <h1 class="sr-only">Settings</h1>
       <ThemeSettings />
+      <WatchSettings @logged="logVersion++" />
       <NotificationSettings @problem="notificationProblem = $event" />
     </section>
   </main>

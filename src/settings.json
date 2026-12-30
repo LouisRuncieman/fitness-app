@@ -1,4 +1,21 @@
 {
   "minimumMinutes": 15,
-  "notificationTime": "07:30"
+  "notificationTime": "07:30",
+  "watch": {
+    "name": "Garmin",
+    "app": "com.garmin.android.apps.connectmobile",
+    "daysToCheck": 14,
+    "counts": {
+      "running": { "label": "Run", "distance": true },
+      "runningTreadmill": { "label": "Treadmill run", "distance": true },
+      "rowingMachine": { "label": "Row", "distance": true },
+      "rowing": { "label": "Row", "distance": true },
+      "strengthTraining": { "label": "Strength", "distance": false },
+      "weightlifting": { "label": "Lifting", "distance": false },
+      "calisthenics": { "label": "Calisthenics", "distance": false },
+      "crossTraining": { "label": "HIIT", "distance": false },
+      "yoga": { "label": "Yoga", "distance": false },
+      "other": { "label": "Workout", "distance": false }
+    }
+  }
 }

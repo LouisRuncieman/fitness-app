@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest'
+import { decodeLog, encodeDeletion, encodeEntries } from '../log/log'
+import settings from '../settings.json'
+import { dayProgress, formatDuration, newEntries, workoutEntry, type WatchWorkout } from './workout'
+
+const now = new Date('2026-12-30T18:00:00Z')
+const run: WatchWorkout = { kind: 'running', start: '2026-12-30T12:00:00Z', seconds: 1651, metres: 5018, heartRate: 151.6 }
+const entry = (change: Partial<WatchWorkout> = {}) => workoutEntry({ ...run, ...change }, settings.watch.counts, now)!
+
+describe('workoutEntry', () => {
+  it('sums up a run', () => {
+    expect(entry()).toEqual({
+      id: 'watch-2026-12-30T12:00:00.000Z',
+      date: '2026-12-30',
+      logged_at: '2026-12-30T18:00:00.000Z',
+      raw_text: 'Run 5.02 km · 27:31 · 5:29/km · avg HR 152',
+      watch: { kind: 'running', seconds: 1651, metres: 5018, heartRate: 152 },
+    })
+  })
+
+  it('keeps only time and heart rate for lifting', () => {
+    const lifting = entry({ kind: 'strengthTraining', seconds: 3900, metres: 400, heartRate: 118 })
+    expect(lifting.raw_text).toBe('Strength · 1:05:00 · avg HR 118')
+    expect(lifting.watch).toEqual({ kind: 'strengthTraining', seconds: 3900, heartRate: 118 })
+  })
+
+  it('manages without distance or heart rate', () => {
+    expect(workoutEntry({ kind: 'running', start: run.start, seconds: 900 }, settings.watch.counts, now)!.raw_text).toBe('Run · 15:00')
+  })
+
+  it('leaves out walking and unknown kinds', () => {
+    for (const kind of ['walking', 'golf', 'toString']) expect(entry({ kind })).toBeUndefined()
+  })
+})
+
+it('formatDuration never shows 60 seconds', () => {
+  expect([59.6, 329.8, 3599.7].map(formatDuration)).toEqual(['1:00', '5:30', '1:00:00'])
+})
+
+describe('newEntries', () => {
+  const partial = workoutEntry({ kind: 'running', start: run.start, seconds: 1651 }, settings.watch.counts, now)!
+
+  it('logs each workout once', () => {
+    expect(newEntries([entry()], decodeLog(''))).toHaveLength(1)
+    expect(newEntries([entry()], decodeLog(encodeEntries([entry()])))).toEqual([])
+  })
+
+  it('does not bring back a deleted workout', () => {
+    expect(newEntries([entry()], decodeLog(encodeEntries([entry()]) + encodeDeletion(entry().id)))).toEqual([])
+  })
+
+  it('fills in details that arrive later, and never drops any', () => {
+    const log = encodeEntries([partial])
+    expect(newEntries([entry()], decodeLog(log))).toEqual([entry()])
+    expect(decodeLog(log + encodeEntries([entry()])).entries).toEqual([entry()])
+    expect(newEntries([partial], decodeLog(encodeEntries([entry()])))).toEqual([])
+  })
+})
+
+it('dayProgress fills with watch minutes, or at once with something typed', () => {
+  const typed = { id: 'a', date: '', logged_at: '', raw_text: 'Squat' }
+  expect(dayProgress([], 15)).toEqual({ done: 0 })
+  expect(dayProgress([typed], 15)).toEqual({ done: 1 })
+  expect(dayProgress([entry({ seconds: 6 * 60 })], 15)).toEqual({ done: 0.4, minutes: 6 })
+  expect(dayProgress([entry({ seconds: 6 * 60 }), entry({ seconds: 9 * 60 })], 15)).toEqual({ done: 1, minutes: 15 })
+  expect(dayProgress([entry({ seconds: 6 * 60 }), typed], 15)).toEqual({ done: 1, minutes: 6 })
+})

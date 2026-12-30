@@ -31,6 +31,15 @@ Version 0 stores `id, date, logged_at, raw_text`, one entry per line typed, in t
 From version 1:
 One row per working set: `date, session_id, exercise, set_number, reps, weight_kg, duration_min, distance_m, notes, raw_text`. Warm-ups are not logged.
 
+## Garmin
+
+Garmin Connect writes workouts to Health Connect on the phone, and the app reads them each time it is opened. There is no server and no Garmin login.
+
+- `watch` in `src/settings.json` sets which app to read from, how many days back to check, and which kinds of workout count. Kinds that are not listed, such as walking, are ignored.
+- Each workout becomes one log entry with an id made from its start time, so it is never logged twice. A deleted one stays deleted.
+- `AndroidManifest.xml` removes the plugin's unused health permissions. Check that list when updating `@capgo/capacitor-health`.
+- Garmin may only send workouts recorded after Health Connect was turned on. Fill in earlier days by hand: open the day and log it there.
+
 ## Known limits
 - If the phone is off, or restarted and not yet unlocked, at the notification time, that day's notification is not shown. Later days are.
 - After installing an update or changing time zone, open the app once so notifications are scheduled afresh.

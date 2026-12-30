@@ -31,6 +31,7 @@ vi.mock('./notifications/notifications', () => ({
 vi.mock('./screens/NotificationSettings.vue', () => ({
   default: { emits: ['problem'], render: () => 'notification settings' },
 }))
+vi.mock('./screens/WatchSettings.vue', () => ({ default: { emits: ['logged'], render: () => 'watch settings' } }))
 vi.mock('@capacitor/share', () => ({ Share: {} }))
 vi.mock('@capacitor/filesystem', () => ({
   Directory: {},
@@ -80,8 +81,9 @@ describe('moving between days', () => {
     expect([heading(), logBoxShown()]).toEqual(['S2OH technique + upper', false])
     await swipe(150)
     await swipe(150)
-    expect([heading(), logBoxShown()]).toEqual(['Squat', false])
+    expect([heading(), logBoxShown()]).toEqual(['Squat', true])
     expect(app.text()).toContain('Squat 3×5')
+    expect(app.text()).toContain('Minimum done')
     await swipe(150)
     expect(heading()).toBe('Squat')
   })

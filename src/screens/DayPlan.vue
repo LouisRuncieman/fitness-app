@@ -2,12 +2,14 @@
 import { computed } from 'vue'
 import { program } from '../program/bundled'
 import { addDays, EFFORT_LABELS, formatDate, lookUp } from '../program/program'
+import type { LogEntry } from '../log/log'
 import settings from '../settings.json'
 import { titleSize } from '../titleSize'
+import { dayProgress } from '../watch/workout'
 import QuarterRing from './QuarterRing.vue'
 import TypePattern from './TypePattern.vue'
 
-const props = defineProps<{ date: string; today: string; logged: boolean }>()
+const props = defineProps<{ date: string; today: string; entries: LogEntry[] }>()
 
 const result = computed(() => lookUp(program, props.date))
 
@@ -26,6 +28,13 @@ const minimum = computed(() =>
 )
 // Not on competition day, whose minimum asks for no extra training.
 const showMinutes = computed(() => new RegExp(`\\b${settings.minimumMinutes} min`).test(minimum.value))
+
+const progress = computed(() => dayProgress(props.entries, settings.minimumMinutes))
+const heading = computed(() => {
+  if (props.entries.length === 0) return 'At the very least'
+  if (progress.value.done === 1) return 'Minimum done'
+  return `${settings.minimumMinutes - (progress.value.minutes ?? 0)} min to go`
+})
 </script>
 
 <template>
@@ -59,9 +68,9 @@ const showMinutes = computed(() => new RegExp(`\\b${settings.minimumMinutes} min
     </div>
 
     <div class="panel mt-3 flex items-center gap-4">
-      <QuarterRing v-if="showMinutes" :minutes="settings.minimumMinutes" :full="logged" />
+      <QuarterRing v-if="showMinutes || progress.minutes !== undefined" :minutes="progress.minutes ?? settings.minimumMinutes" :done="progress.done" />
       <div>
-        <h2 class="font-display text-xl">{{ logged ? 'Logged today' : 'At the very least' }}</h2>
+        <h2 class="font-display text-xl">{{ heading }}</h2>
         <p class="mt-1 first-letter:uppercase">{{ minimum }}</p>
       </div>
     </div>

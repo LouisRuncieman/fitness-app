@@ -5,9 +5,11 @@ import type { LogEntry } from '../log/log'
 import { successBuzz } from '../haptics'
 import { addEntries, deleteEntry, readDraft, readLog, writeDraft } from '../log/storage'
 import { formatDate } from '../program/program'
+import settings from '../settings.json'
 
-const props = defineProps<{ date: string }>()
-const emit = defineEmits<{ logged: [anything: boolean] }>()
+/** `date` is the day on screen. A change of `version` means that something else wrote to the log. */
+const props = defineProps<{ date: string; version: number }>()
+const emit = defineEmits<{ shown: [entries: LogEntry[]] }>()
 
 const draft = ref(createDraft(props.date))
 const entries = ref<LogEntry[]>([])
@@ -20,8 +22,7 @@ const actionError = ref('')
 const loadError = ref('')
 const draftError = ref('')
 
-const todays = computed(() => entries.value.filter((entry) => entry.date === props.date))
-watch(todays, (list) => emit('logged', list.length > 0))
+const shown = computed(() => entries.value.filter((entry) => entry.date === props.date))
 const isBlank = computed(() => draft.value.text.trim() === '')
 const isOtherDay = computed(() => !isBlank.value && draft.value.date !== props.date)
 
@@ -56,6 +57,16 @@ async function loadLog() {
     loadError.value = `The saved log could not be read. ${describe(cause)}`
   }
 }
+
+watch(shown, (list) => emit('shown', list))
+watch(() => props.version, loadLog)
+watch(
+  () => props.date,
+  () => {
+    message.value = ''
+    actionError.value = ''
+  },
+)
 
 async function run(action: () => Promise<void>, failure: string) {
   if (busy.value) return
@@ -121,16 +132,19 @@ onMounted(load)
     />
     <template v-if="isOtherDay">
       <p>This will be logged for {{ formatDate(draft.date) }}, when you started writing it.</p>
-      <button class="button-quiet" :disabled="busy" @click="setDraft(createDraft(date, draft.text))">Log it for today instead</button>
+      <button class="button-quiet" :disabled="busy" @click="setDraft(createDraft(date, draft.text))">Log it for {{ formatDate(date) }} instead</button>
     </template>
     <button class="button" :disabled="busy || isBlank" @click="save">Save</button>
     <p v-if="message" role="status">{{ message }}</p>
     <p v-if="actionError" role="alert">{{ actionError }}</p>
     <p v-if="draftError" role="alert">{{ draftError }}</p>
 
-    <ul v-if="todays.length > 0" aria-label="Logged today" class="divide-y divide-line">
-      <li v-for="entry in todays" :key="entry.id" class="flex items-center justify-between gap-3">
-        <span class="log-text">{{ entry.raw_text }}</span>
+    <ul v-if="shown.length > 0" aria-label="Logged" class="divide-y divide-line">
+      <li v-for="entry in shown" :key="entry.id" class="flex items-center justify-between gap-3">
+        <div>
+          <span class="log-text">{{ entry.raw_text }}</span>
+          <p v-if="entry.watch" class="text-sm text-muted">From {{ settings.watch.name }}</p>
+        </div>
         <button class="press min-h-12 shrink-0 px-2 text-sm text-muted" :disabled="busy" :aria-label="`Delete ${entry.raw_text}`" @click="remove(entry)">Delete</button>
       </li>
     </ul>
