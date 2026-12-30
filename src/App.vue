@@ -2,6 +2,7 @@
 import { App as NativeApp } from '@capacitor/app'
 import { Capacitor, type PluginListenerHandle } from '@capacitor/core'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { onNotificationTap } from './notifications/notifications'
 import { program } from './program/bundled'
 import { addDays, localDate } from './program/program'
 import AllDays from './screens/AllDays.vue'
@@ -58,10 +59,15 @@ function onTouchEnd(event: TouchEvent) {
 
 let timer: ReturnType<typeof setInterval>
 let backButton: Promise<PluginListenerHandle> | undefined
+let stopTaps: () => void
 
 onMounted(() => {
   document.addEventListener('visibilitychange', refresh)
   timer = setInterval(refresh, 30_000)
+  stopTaps = onNotificationTap(() => {
+    refresh()
+    open(today.value)
+  })
   if (Capacitor.isNativePlatform()) {
     backButton = NativeApp.addListener('backButton', () => {
       if (onToday.value) void NativeApp.minimizeApp()
@@ -72,6 +78,7 @@ onMounted(() => {
 onUnmounted(() => {
   document.removeEventListener('visibilitychange', refresh)
   clearInterval(timer)
+  stopTaps()
   void backButton?.then((handle) => handle.remove())
 })
 </script>

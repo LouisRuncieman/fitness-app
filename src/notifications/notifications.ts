@@ -113,3 +113,10 @@ export async function scheduleTest(): Promise<Date> {
   })
   return at
 }
+
+/** Calls back when a notification is tapped, including the tap that opened the app. */
+export function onNotificationTap(callback: () => void): () => void {
+  if (!Capacitor.isNativePlatform()) return () => {}
+  const listener = LocalNotifications.addListener('localNotificationActionPerformed', callback)
+  return () => void listener.then((handle) => handle.remove())
+}

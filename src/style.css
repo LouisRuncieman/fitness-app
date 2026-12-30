@@ -75,6 +75,10 @@ li span {
 }
 
 main {
+  /* Fills the screen, so a swipe works below the text on short days. */
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100dvh;
   /* Leaves sideways movement to the day swipe. */
   touch-action: pan-y pinch-zoom;
 }

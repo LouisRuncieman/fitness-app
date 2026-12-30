@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App.vue'
 import { encodeEntries } from './log/log'
 
-const native = vi.hoisted(() => ({ back: () => {}, minimizeApp: vi.fn() }))
+const native = vi.hoisted(() => ({ back: () => {}, tap: () => {}, minimizeApp: vi.fn() }))
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => true } }))
 vi.mock('@capacitor/app', () => ({
   App: {
@@ -13,6 +13,12 @@ vi.mock('@capacitor/app', () => ({
       return { remove() {} }
     },
     minimizeApp: native.minimizeApp,
+  },
+}))
+vi.mock('./notifications/notifications', () => ({
+  onNotificationTap: (callback: () => void) => {
+    native.tap = callback
+    return () => {}
   },
 }))
 vi.mock('./screens/NotificationSettings.vue', () => ({ default: { template: '<div />' } }))
@@ -87,6 +93,13 @@ describe('moving between days', () => {
     expect(native.minimizeApp).not.toHaveBeenCalled()
     native.back()
     expect(native.minimizeApp).toHaveBeenCalledOnce()
+  })
+
+  it('shows today when the notification is tapped', async () => {
+    await swipe(-150)
+    native.tap()
+    await flushPromises()
+    expect(heading()).toBe('Easy run')
   })
 
   it('returns to the new day when opened the next morning', async () => {
