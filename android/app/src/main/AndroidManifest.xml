@@ -38,4 +38,6 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Granted automatically on Android 13+, so the 07:30 alarm needs no settings page. -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
 </manifest>
