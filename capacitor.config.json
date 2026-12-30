@@ -1,6 +1,6 @@
 {
   "appId": "com.louisruncieman.fitnessapp",
-  "appName": "Fitness",
+  "appName": "Quarter",
   "webDir": "dist",
   "plugins": {
     "LocalNotifications": {

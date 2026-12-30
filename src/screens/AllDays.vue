@@ -4,20 +4,20 @@ import { exportLog } from '../log/export'
 import type { LogEntry } from '../log/log'
 import { readLog } from '../log/storage'
 import { program } from '../program/bundled'
-import { listDays } from '../program/days'
-import { formatDate, formatShortDate } from '../program/program'
+import { listDays, type DayRow } from '../program/days'
+import { EFFORT_LABELS, formatDate, formatShortDate } from '../program/program'
+import TypePattern from './TypePattern.vue'
 
 const props = defineProps<{ today: string }>()
 const emit = defineEmits<{ open: [date: string] }>()
 
 const entries = ref<LogEntry[]>([])
 const loaded = ref(false)
-const showDetails = ref(false)
 const exporting = ref(false)
 const message = ref('')
 const loadError = ref('')
 const exportError = ref('')
-const table = ref<HTMLTableElement>()
+const tiles = ref<HTMLOListElement>()
 
 const days = computed(() => listDays(program, entries.value, props.today))
 
@@ -46,50 +46,59 @@ onMounted(async () => {
     loadError.value = `The saved log could not be read. ${describe(cause)}`
   }
   await nextTick()
-  table.value?.querySelector('[aria-current]')?.scrollIntoView({ block: 'center' })
+  tiles.value?.querySelector('[aria-current]')?.scrollIntoView({ block: 'center' })
 })
+
+const nothingLogged = (day: DayRow) => loaded.value && day.date < props.today && day.entries.length === 0
+
+function describeDay(day: DayRow) {
+  const parts = [day.plan ? `${day.plan.session}, ${EFFORT_LABELS[day.plan.effort]}` : 'no session planned']
+  if (day.date === props.today) parts.push('today')
+  if (day.entries.length > 0) parts.push('logged')
+  else if (nothingLogged(day)) parts.push('nothing logged')
+  return `Open ${formatDate(day.date)}: ${parts.join(', ')}`
+}
 </script>
 
 <template>
   <section>
-    <h1>All days</h1>
-    <p>Tap a session to open that day.</p>
-    <button :disabled="exporting" @click="exportCsv">Export log (CSV)</button>
-    <p v-if="message" role="status">{{ message }}</p>
-    <p v-if="exportError" role="alert">{{ exportError }}</p>
-    <p v-if="loadError" role="alert">{{ loadError }}</p>
-    <label class="check"><input v-model="showDetails" type="checkbox" /> Show goals and minimums</label>
+    <h1 class="sr-only">All days</h1>
+    <p v-if="loadError" class="mb-3" role="alert">{{ loadError }}</p>
 
-    <table ref="table">
-      <thead>
-        <tr>
-          <th scope="col">Date</th>
-          <th scope="col">Plan and log</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="day in days" :key="day.date" :aria-current="day.date === today ? 'date' : undefined">
-          <th scope="row">
-            {{ formatShortDate(day.date) }}
-            <template v-if="day.date === today"><br />Today</template>
-          </th>
-          <td>
-            <button
-              class="link"
-              :aria-label="`Open ${formatDate(day.date)}: ${day.plan?.session ?? 'no session planned'}`"
-              @click="emit('open', day.date)"
-            >
-              {{ day.plan?.session ?? 'No session planned' }}
-            </button>
-            <template v-if="showDetails && day.plan">
-              <p><strong>Goal:</strong> {{ day.plan.goal }}</p>
-              <p><strong>Minimum:</strong> {{ day.plan.minimum }}</p>
-            </template>
-            <p v-for="entry in day.entries" :key="entry.id" class="logged">✓ {{ entry.raw_text }}</p>
-            <p v-if="loaded && day.date < today && day.entries.length === 0" class="faint">Nothing logged</p>
-          </td>
-        </tr>
-      </tbody>
-    </table>
+    <!-- Tiles share each row in proportion to their effort, so the order never changes and no gaps appear. -->
+    <ol ref="tiles" class="flex flex-wrap gap-2">
+      <li
+        v-for="day in days"
+        :key="day.date"
+        class="tile flex"
+        :class="`effort-${day.plan?.effort ?? 1}`"
+        :aria-current="day.date === today ? 'date' : undefined"
+      >
+        <button
+          class="press relative flex w-full flex-col justify-between gap-2 overflow-hidden rounded-[1.25rem] p-3 text-left"
+          :class="[
+            day.plan ? `type-${day.plan.type}` : 'bg-card',
+            { faded: nothingLogged(day), 'outline-4 outline-offset-[-4px] outline-ink': day.date === today },
+          ]"
+          :aria-label="describeDay(day)"
+          @click="emit('open', day.date)"
+        >
+          <TypePattern v-if="day.plan" :type="day.plan.type" />
+          <span class="relative flex w-full justify-between gap-1 text-[0.8125rem] leading-tight font-semibold">
+            {{ day.date === today ? 'Today' : formatShortDate(day.date) }}
+            <svg v-if="day.entries.length > 0" class="size-5 shrink-0 fill-none stroke-current stroke-[3.5]" viewBox="0 0 24 24">
+              <path d="M4 13l5 5L20 6" />
+            </svg>
+          </span>
+          <span class="title relative font-display leading-none">{{ day.plan?.session ?? 'No session' }}</span>
+        </button>
+      </li>
+    </ol>
+
+    <div class="mt-4 space-y-3">
+      <button class="button-quiet w-full" :disabled="exporting" @click="exportCsv">Export log (CSV)</button>
+      <p v-if="message" role="status">{{ message }}</p>
+      <p v-if="exportError" role="alert">{{ exportError }}</p>
+    </div>
   </section>
 </template>

@@ -4,28 +4,47 @@ import { Capacitor, type PluginListenerHandle } from '@capacitor/core'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { onNotificationTap } from './notifications/notifications'
 import { program } from './program/bundled'
-import { addDays, localDate } from './program/program'
+import { addDays, formatShortDate, localDate } from './program/program'
+import AboutScreen from './screens/AboutScreen.vue'
 import AllDays from './screens/AllDays.vue'
 import DayLog from './screens/DayLog.vue'
 import DayPlan from './screens/DayPlan.vue'
 import LogBox from './screens/LogBox.vue'
 import NotificationSettings from './screens/NotificationSettings.vue'
+import ThemeSettings from './screens/ThemeSettings.vue'
+import SideMenu, { type View } from './screens/SideMenu.vue'
 import { swipeStep } from './swipe'
 
-const version = import.meta.env.VITE_APP_VERSION ?? 'dev'
 const today = ref(localDate(new Date()))
-const view = ref<'day' | 'all'>('day')
+const view = ref<View>('day')
+const menuOpen = ref(false)
+const notificationProblem = ref(false)
 const date = ref(today.value)
+const loggedToday = ref(false)
 
 const onToday = computed(() => view.value === 'day' && date.value === today.value)
+const title = computed(() => {
+  if (view.value === 'day') return onToday.value ? 'Today' : 'Day plan'
+  return { all: 'All days', settings: 'Settings', about: 'About' }[view.value]
+})
 const planned = program.map((day) => day.date)
 const first = computed(() => [today.value, ...planned].sort()[0]!)
 const last = computed(() => [today.value, ...planned].sort().at(-1)!)
 
-function open(target: string) {
-  view.value = 'day'
-  date.value = target
+const previous = computed(() => (date.value > first.value ? formatShortDate(addDays(date.value, -1)) : ''))
+const next = computed(() => (date.value < last.value ? formatShortDate(addDays(date.value, 1)) : ''))
+
+function show(target: View) {
+  menuOpen.value = false
+  view.value = target
+  // The menu's day item always means today.
+  if (target === 'day') date.value = today.value
   window.scrollTo(0, 0)
+}
+
+function open(target: string) {
+  show('day')
+  date.value = target
 }
 
 function step(days: number) {
@@ -70,7 +89,8 @@ onMounted(() => {
   })
   if (Capacitor.isNativePlatform()) {
     backButton = NativeApp.addListener('backButton', () => {
-      if (onToday.value) void NativeApp.minimizeApp()
+      if (menuOpen.value) menuOpen.value = false
+      else if (onToday.value) void NativeApp.minimizeApp()
       else open(today.value)
     })
   }
@@ -84,27 +104,65 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <main @touchstart.passive="onTouchStart" @touchend.passive="onTouchEnd" @touchcancel.passive="touch = undefined">
-    <nav aria-label="Views">
-      <button :aria-current="onToday ? 'page' : undefined" @click="open(today)">Today</button>
-      <button :aria-current="view === 'all' ? 'page' : undefined" @click="view = 'all'">All days</button>
-    </nav>
+  <header
+    class="sticky top-0 z-10 flex items-center gap-1 bg-page pt-[calc(0.25rem+env(safe-area-inset-top))] pr-[calc(1rem+env(safe-area-inset-right))] pb-1 pl-[calc(0.5rem+env(safe-area-inset-left))]"
+  >
+    <button class="menu-button press p-3" aria-label="Menu" aria-haspopup="dialog" @click="menuOpen = true">
+      <svg class="size-6 fill-none stroke-current stroke-[2.6]" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 7h16M4 12h16M4 17h10" />
+      </svg>
+    </button>
+    <span class="font-display text-xl">{{ title }}</span>
+  </header>
+  <SideMenu
+    :open="menuOpen"
+    :current="view === 'day' && !onToday ? undefined : view"
+    @close="menuOpen = false"
+    @choose="show"
+  />
 
-    <AllDays v-if="view === 'all'" :today="today" @open="open" />
-    <template v-else>
-      <nav aria-label="Days">
-        <button :disabled="date <= first" @click="step(-1)">‹ Previous</button>
-        <button :disabled="date >= last" @click="step(1)">Next ›</button>
-      </nav>
-      <DayPlan :date="date" :today="today" />
+  <!-- Fills the screen, so a swipe works below the text on short days, and leaves sideways movement to that swipe. -->
+  <main
+    class="flex-1 touch-pan-y touch-pinch-zoom pt-1 pr-[calc(0.75rem+env(safe-area-inset-right))] pb-[calc(4.5rem+env(safe-area-inset-bottom))] pl-[calc(0.75rem+env(safe-area-inset-left))]"
+    @touchstart.passive="onTouchStart"
+    @touchend.passive="onTouchEnd"
+    @touchcancel.passive="touch = undefined"
+  >
+    <template v-if="view === 'day'">
+      <div v-if="notificationProblem" class="warning panel mb-3 space-y-3 border-2 border-accent" role="alert">
+        <p>Your morning notifications need attention.</p>
+        <button class="button-quiet" @click="show('settings')">Open Settings</button>
+      </div>
+      <DayPlan :key="date" class="enter" :date="date" :today="today" :logged="onToday && loggedToday" />
       <DayLog v-if="date < today" :key="date" :date="date" />
     </template>
+    <AllDays v-else-if="view === 'all'" class="enter" :today="today" @open="open" />
+    <AboutScreen v-else-if="view === 'about'" class="enter px-2" />
 
-    <!-- Kept alive while hidden, so moving between days never interrupts a save. -->
-    <div v-show="onToday">
-      <LogBox :date="today" />
-      <NotificationSettings />
-      <p class="version">Version {{ version }}</p>
-    </div>
+    <!-- These stay alive while hidden: the log box may be saving, and the settings schedule the notifications. -->
+    <LogBox v-show="onToday" :date="today" @logged="loggedToday = $event" />
+    <section v-show="view === 'settings'" class="space-y-3">
+      <h1 class="sr-only">Settings</h1>
+      <ThemeSettings />
+      <NotificationSettings @problem="notificationProblem = $event" />
+    </section>
   </main>
+
+  <nav
+    v-if="view === 'day'"
+    class="fixed inset-x-0 bottom-0 z-10 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] border-t border-line bg-page pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] text-sm font-semibold"
+    aria-label="Days"
+  >
+    <button class="footer-button justify-start" :disabled="date <= first" :aria-label="`Previous day ${previous}`.trim()" @click="step(-1)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+      <span class="truncate">{{ previous }}</span>
+    </button>
+    <button class="footer-button px-5" :class="{ 'text-ink': onToday }" :aria-current="onToday ? 'date' : undefined" @click="open(today)">
+      Today
+    </button>
+    <button class="footer-button justify-end" :disabled="date >= last" :aria-label="`Next day ${next}`.trim()" @click="step(1)">
+      <span class="truncate">{{ next }}</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+    </button>
+  </nav>
 </template>

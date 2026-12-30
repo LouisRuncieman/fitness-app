@@ -1,162 +1,241 @@
+@import 'tailwindcss';
+
+@theme inline {
+  --color-page: var(--page);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: color-mix(in srgb, var(--ink) 16%, transparent);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --font-sans: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --font-display: 'Archivo Variable', system-ui, sans-serif;
+}
+
+/*
+ * Running is always the red one and yoga always the green one.
+ * The training colours stay the same in light and dark, so a day is always recognisable.
+ */
 :root {
-  color-scheme: light dark;
-  font-family: system-ui, sans-serif;
-  line-height: 1.5;
+  --running: #ff4b36;
+  --on-running: #17100d;
+  --powerlifting: #f5b82e;
+  --on-powerlifting: #17100d;
+  --calisthenics: #2450d6;
+  --on-calisthenics: #fff;
+  --bodybuilding: #f6a5c4;
+  --on-bodybuilding: #17100d;
+  --yoga: #1c7a50;
+  --on-yoga: #fff;
+  --conditioning: #7a2e9e;
+  --on-conditioning: #fff;
+}
+:root {
+  --page: #f5eee3;
+  --card: #fffaf2;
+  --ink: #17100d;
+  --muted: #655850;
+  --accent: #d92b20;
+  --on-accent: #fff;
+}
+:root[data-mode='dark'] {
+  --page: #120d0b;
+  --card: #231b18;
+  --ink: #f8efe3;
+  --muted: #b8a99e;
+  --accent: #ff4b36;
+  --on-accent: #17100d;
+}
+.type-running {
+  background: var(--running);
+  color: var(--on-running);
+}
+.type-powerlifting {
+  background: var(--powerlifting);
+  color: var(--on-powerlifting);
+}
+.type-calisthenics {
+  background: var(--calisthenics);
+  color: var(--on-calisthenics);
+}
+.type-bodybuilding {
+  background: var(--bodybuilding);
+  color: var(--on-bodybuilding);
+}
+.type-yoga {
+  background: var(--yoga);
+  color: var(--on-yoga);
+}
+.type-conditioning {
+  background: var(--conditioning);
+  color: var(--on-conditioning);
 }
 
-body {
-  margin: 0;
+@layer base {
+  :root {
+    color-scheme: light;
+    background: var(--page);
+    color: var(--ink);
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+    /* Keeps the text box clear of the footer when the keyboard scrolls it into view. */
+    scroll-padding-bottom: 5rem;
+  }
+  :root[data-mode='dark'] {
+    color-scheme: dark;
+  }
+  #app {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+  }
+  button,
+  label {
+    user-select: none;
+  }
+  :focus-visible,
+  .choice:has(:focus-visible) {
+    outline: 3px solid var(--ink);
+    outline-offset: 2px;
+  }
 }
 
-main {
-  padding: calc(1.5rem + env(safe-area-inset-top)) calc(1.5rem + env(safe-area-inset-right))
-    calc(1.5rem + env(safe-area-inset-bottom)) calc(1.5rem + env(safe-area-inset-left));
+@layer components {
+  .font-display {
+    font-weight: 850;
+    font-stretch: 118%;
+    letter-spacing: -0.03em;
+    /* Android's large text setting can make a word wider than its card, which would cut it off. */
+    overflow-wrap: anywhere;
+  }
+  .panel {
+    border-radius: 1.75rem;
+    background: var(--card);
+    padding: 1.25rem;
+  }
+  .press {
+    transition: scale 120ms;
+  }
+  .press:active:not(:disabled) {
+    scale: 0.96;
+  }
+  .button,
+  .button-quiet {
+    min-height: 3.25rem;
+    border-radius: 99px;
+    padding: 0.5rem 0.75rem;
+    white-space: nowrap;
+    font-weight: 700;
+    transition: scale 120ms;
+  }
+  .button {
+    width: 100%;
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .button-quiet {
+    border: 2px solid var(--color-line);
+  }
+  :is(.button, .button-quiet):active:not(:disabled) {
+    scale: 0.96;
+  }
+  :is(.button, .button-quiet):disabled {
+    opacity: 0.45;
+  }
+  .choice:has(:checked) {
+    background: var(--ink);
+    color: var(--page);
+  }
+  .footer-button {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 3rem;
+    padding-inline: 0.75rem;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .footer-button:active:not(:disabled) {
+    color: var(--ink);
+  }
+  .footer-button:disabled {
+    opacity: 0.35;
+  }
+  .footer-button svg {
+    width: 1.125rem;
+    flex-shrink: 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 2.5;
+  }
+  .log-text {
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+
+  .tile {
+    min-width: 0;
+    flex: 1 1 28%;
+    min-height: 5.75rem;
+  }
+  .tile .title {
+    font-size: 0.9375rem;
+    font-stretch: 104%;
+    hyphens: auto;
+  }
+  .tile.effort-2 {
+    flex: 1.7 1 46%;
+    min-height: 8rem;
+  }
+  .tile.effort-2 .title {
+    font-size: 1.25rem;
+  }
+  .tile.effort-3 {
+    flex-basis: 100%;
+    min-height: 11.5rem;
+  }
+  .tile.effort-3 .title {
+    font-size: 2.25rem;
+    font-stretch: 118%;
+    hyphens: manual;
+  }
+  .faded {
+    filter: saturate(0.25);
+  }
+  /* Keeps the small date readable on the greyed colour. */
+  .pattern {
+    opacity: 0.17;
+  }
+  .faded > .pattern {
+    opacity: 0.06;
+  }
+
+  .menu::backdrop {
+    background: rgb(0 0 0 / 55%);
+  }
 }
 
-.version {
-  opacity: 0.7;
+@media (prefers-reduced-motion: no-preference) {
+  .enter {
+    animation: enter 200ms ease-out;
+  }
+  .menu[open] {
+    animation: slide 200ms ease-out;
+  }
+  .ring {
+    transition: stroke-dasharray 700ms ease-out;
+  }
 }
-
-button {
-  min-height: 3rem;
-  padding: 0.5rem 1rem;
-  font: inherit;
+@keyframes enter {
+  from {
+    opacity: 0;
+    translate: 0 0.75rem;
+  }
 }
-
-h1 {
-  margin: 0 0 1rem;
-  line-height: 1.2;
-}
-
-h2 {
-  margin: 1.5rem 0 0.25rem;
-  font-size: 1.1rem;
-}
-
-p {
-  margin: 0 0 0.75rem;
-}
-
-.date {
-  margin-bottom: 0.25rem;
-  opacity: 0.7;
-}
-
-/* The program text starts in lower case once its "Goal:" label is removed. */
-.sentence::first-letter {
-  text-transform: uppercase;
-}
-
-textarea {
-  box-sizing: border-box;
-  width: 100%;
-  margin-bottom: 0.5rem;
-  padding: 0.75rem;
-  font: inherit;
-}
-
-ul {
-  margin: 1rem 0;
-  padding: 0;
-  list-style: none;
-}
-
-li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.25rem 0;
-}
-
-li span {
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-}
-
-main {
-  /* Fills the screen, so a swipe works below the text on short days. */
-  box-sizing: border-box;
-  min-height: 100vh;
-  min-height: 100dvh;
-  /* Leaves sideways movement to the day swipe. */
-  touch-action: pan-y pinch-zoom;
-}
-
-nav {
-  display: flex;
-  gap: 0.5rem;
-  margin-bottom: 1rem;
-}
-
-nav button {
-  flex: 1;
-}
-
-[aria-current='page'] {
-  font-weight: bold;
-  text-decoration: underline;
-}
-
-.check {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 3rem;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-th,
-td {
-  padding: 0.5rem;
-  border-bottom: 1px solid color-mix(in srgb, currentColor 25%, transparent);
-  text-align: left;
-  vertical-align: top;
-}
-
-th[scope='row'] {
-  padding-top: 1rem;
-  font-weight: normal;
-  white-space: nowrap;
-}
-
-tr[aria-current] {
-  background: color-mix(in srgb, currentColor 10%, transparent);
-}
-
-tr[aria-current] th {
-  font-weight: bold;
-}
-
-td p {
-  margin: 0 0 0.25rem;
-  overflow-wrap: anywhere;
-}
-
-.link {
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font-weight: bold;
-  text-align: left;
-  text-decoration: underline;
-}
-
-.faint {
-  opacity: 0.7;
-}
-
-.other-day {
-  display: inline-block;
-  margin-bottom: 0.5rem;
-  padding: 0.25rem 0.75rem;
-  border: 2px solid currentColor;
-  border-radius: 1rem;
-  font-weight: bold;
+@keyframes slide {
+  from {
+    translate: -100%;
+  }
 }

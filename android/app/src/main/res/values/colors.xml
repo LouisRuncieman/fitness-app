@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand">#17100D</color>
+    <!-- Shown until the web page draws. The same as the page colours in style.css. -->
+    <color name="page">#F5EEE3</color>
+</resources>

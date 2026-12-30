@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { createDraft, draftEntries, dropSaved, editDraft, type Draft } from '../log/draft'
 import type { LogEntry } from '../log/log'
+import { successBuzz } from '../haptics'
 import { addEntries, deleteEntry, readDraft, readLog, writeDraft } from '../log/storage'
 import { formatDate } from '../program/program'
 
 const props = defineProps<{ date: string }>()
+const emit = defineEmits<{ logged: [anything: boolean] }>()
 
 const draft = ref(createDraft(props.date))
 const entries = ref<LogEntry[]>([])
@@ -19,6 +21,7 @@ const loadError = ref('')
 const draftError = ref('')
 
 const todays = computed(() => entries.value.filter((entry) => entry.date === props.date))
+watch(todays, (list) => emit('logged', list.length > 0))
 const isBlank = computed(() => draft.value.text.trim() === '')
 const isOtherDay = computed(() => !isBlank.value && draft.value.date !== props.date)
 
@@ -88,6 +91,7 @@ const save = () =>
       await loadLog()
       throw cause
     }
+    successBuzz()
     if (date !== props.date) message.value = `Saved for ${formatDate(date)}.`
     await setDraft(createDraft(props.date))
     await loadLog()
@@ -104,10 +108,11 @@ onMounted(load)
 </script>
 
 <template>
-  <section>
-    <h2><label for="log">Log what you did</label></h2>
+  <section class="panel mt-3 space-y-3">
+    <h2 class="font-display text-xl"><label for="log">What did you do?</label></h2>
     <textarea
       id="log"
+      class="block w-full resize-none rounded-2xl bg-page p-4 placeholder:text-muted"
       :value="draft.text"
       rows="4"
       :readonly="busy || !draftLoaded"
@@ -116,21 +121,21 @@ onMounted(load)
     />
     <template v-if="isOtherDay">
       <p>This will be logged for {{ formatDate(draft.date) }}, when you started writing it.</p>
-      <button :disabled="busy" @click="setDraft(createDraft(date, draft.text))">Log it for today instead</button>
+      <button class="button-quiet" :disabled="busy" @click="setDraft(createDraft(date, draft.text))">Log it for today instead</button>
     </template>
-    <button :disabled="busy || isBlank" @click="save">Save</button>
+    <button class="button" :disabled="busy || isBlank" @click="save">Save</button>
     <p v-if="message" role="status">{{ message }}</p>
     <p v-if="actionError" role="alert">{{ actionError }}</p>
     <p v-if="draftError" role="alert">{{ draftError }}</p>
 
-    <ul v-if="todays.length > 0" aria-label="Logged today">
-      <li v-for="entry in todays" :key="entry.id">
-        <span>{{ entry.raw_text }}</span>
-        <button :disabled="busy" :aria-label="`Delete ${entry.raw_text}`" @click="remove(entry)">Delete</button>
+    <ul v-if="todays.length > 0" aria-label="Logged today" class="divide-y divide-line">
+      <li v-for="entry in todays" :key="entry.id" class="flex items-center justify-between gap-3">
+        <span class="log-text">{{ entry.raw_text }}</span>
+        <button class="press min-h-12 shrink-0 px-2 text-sm text-muted" :disabled="busy" :aria-label="`Delete ${entry.raw_text}`" @click="remove(entry)">Delete</button>
       </li>
     </ul>
     <p v-if="unreadable > 0">{{ unreadable }} damaged log lines could not be read. They are still in the file.</p>
     <p v-if="loadError" role="alert">{{ loadError }}</p>
-    <button v-if="loadError || (!draftLoaded && !busy)" :disabled="busy" @click="load">Try again</button>
+    <button class="button-quiet" v-if="loadError || (!draftLoaded && !busy)" :disabled="busy" @click="load">Try again</button>
   </section>
 </template>

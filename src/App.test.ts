@@ -3,9 +3,16 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App.vue'
 import { encodeEntries } from './log/log'
+import NotificationSettings from './screens/NotificationSettings.vue'
 
 const native = vi.hoisted(() => ({ back: () => {}, tap: () => {}, minimizeApp: vi.fn() }))
-vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => true } }))
+const bars = vi.hoisted(() => ({ setStyle: vi.fn(async () => {}) }))
+vi.mock('@capacitor/core', () => ({
+  Capacitor: { isNativePlatform: () => true },
+  SystemBars: bars,
+  SystemBarsStyle: { Dark: 'DARK', Light: 'LIGHT' },
+}))
+vi.mock('@capacitor/haptics', () => ({ Haptics: {}, NotificationType: {} }))
 vi.mock('@capacitor/app', () => ({
   App: {
     addListener: async (_event: string, listener: () => void) => {
@@ -21,7 +28,9 @@ vi.mock('./notifications/notifications', () => ({
     return () => {}
   },
 }))
-vi.mock('./screens/NotificationSettings.vue', () => ({ default: { template: '<div />' } }))
+vi.mock('./screens/NotificationSettings.vue', () => ({
+  default: { emits: ['problem'], render: () => 'notification settings' },
+}))
 vi.mock('@capacitor/share', () => ({ Share: {} }))
 vi.mock('@capacitor/filesystem', () => ({
   Directory: {},
@@ -40,13 +49,19 @@ const press = async (label: string) => {
   await app.findAll('button').find((button) => button.text().includes(label))!.trigger('click')
   await flushPromises()
 }
+const choose = async (item: string) => {
+  await app.find('.menu-button').trigger('click')
+  await app.findAll('.menu nav button').find((button) => button.text() === item)!.trigger('click')
+  await flushPromises()
+}
+const menuOpen = () => app.find('dialog').element.open
 const swipe = async (dx: number, selector = 'h1') => {
   const at = (clientX: number) => [{ clientX, clientY: 0 }]
   await app.find(selector).trigger('touchstart', { touches: at(200) })
   await app.find(selector).trigger('touchend', { changedTouches: at(200 + dx) })
   await flushPromises()
 }
-const logBoxShown = () => (app.find('textarea').element.closest('div') as HTMLElement).style.display !== 'none'
+const logBoxShown = () => (app.find('textarea').element.closest('section') as HTMLElement).style.display !== 'none'
 
 beforeEach(async () => {
   vi.useFakeTimers({ now: new Date(2026, 11, 30, 12, 0), toFake: ['Date'] })
@@ -78,9 +93,21 @@ describe('moving between days', () => {
     expect(label()).toBe('Tomorrow')
     await swipe(-150)
     expect(label()).toBe('Not today')
-    await press('Today')
+    await choose('Today')
     await swipe(150)
     expect(label()).toBe('Yesterday')
+  })
+
+  it('moves with the footer, which stops at the ends of the plan', async () => {
+    const footer = () => app.findAll('nav[aria-label="Days"] button')
+    expect(footer().map((button) => button.text())).toEqual(['Tue 29 Dec', 'Today', 'Thu 31 Dec'])
+    await footer()[0]!.trigger('click')
+    expect(heading()).toBe('Squat')
+    expect(footer()[0]!.attributes('disabled')).toBeDefined()
+    await footer()[1]!.trigger('click')
+    expect(heading()).toBe('Easy run')
+    await choose('Settings')
+    expect(footer()).toHaveLength(0)
   })
 
   it('does not swipe from inside the text box', async () => {
@@ -88,17 +115,20 @@ describe('moving between days', () => {
     expect(heading()).toBe('Easy run')
   })
 
-  it('opens any day from the table', async () => {
-    await press('All days')
-    expect(app.findAll('tbody tr')).toHaveLength(26)
-    expect(app.find('tr[aria-current]').text()).toContain('Easy run')
-    expect(app.findAll('tbody tr')[0]!.text()).toContain('✓ Squat 3×5')
+  it('opens any day from the tiles', async () => {
+    await choose('All days')
+    expect(app.findAll('.tile')).toHaveLength(26)
+    expect(app.find('.tile[aria-current]').text()).toContain('Easy run')
+    const label = (tile: number) => app.findAll('.tile button')[tile]!.attributes('aria-label')
+    expect(label(0)).toBe('Open Tuesday 29 December: Squat, big day, logged')
+    expect(label(1)).toBe('Open Wednesday 30 December: Easy run, easy day, today')
+    expect(app.findAll('.tile')[0]!.classes()).toContain('effort-3')
     await press('ATHX competition')
     expect(heading()).toBe('ATHX competition')
   })
 
   it('goes back to today first, then leaves the app', async () => {
-    await press('All days')
+    await choose('All days')
     native.back()
     await flushPromises()
     expect(heading()).toBe('Easy run')
@@ -114,11 +144,46 @@ describe('moving between days', () => {
     expect(heading()).toBe('Easy run')
   })
 
+  it('closes the open menu on Back without changing the screen', async () => {
+    await choose('About')
+    await app.find('.menu-button').trigger('click')
+    expect(menuOpen()).toBe(true)
+    native.back()
+    await flushPromises()
+    expect([menuOpen(), heading()]).toEqual([false, 'About'])
+  })
+
   it('returns to the new day when opened the next morning', async () => {
-    await press('All days')
+    await choose('All days')
     vi.setSystemTime(new Date(2026, 11, 31, 7, 30))
     document.dispatchEvent(new Event('visibilitychange'))
     await flushPromises()
     expect(heading()).toBe('S2OH technique + upper')
+  })
+})
+
+describe('the menu', () => {
+  it('opens each screen and closes itself', async () => {
+    for (const [item, title] of [['All days', 'All days'], ['About', 'About'], ['Today', 'Easy run']] as const) {
+      await choose(item)
+      expect([heading(), menuOpen()]).toEqual([title, false])
+      expect(logBoxShown()).toBe(item === 'Today')
+    }
+  })
+
+  it('keeps the notification settings alive on every screen, but only shows them in Settings', async () => {
+    const settings = () => app.findAll('main > section').find((section) => section.text().includes('notification settings'))!
+    for (const item of ['Today', 'All days', 'About', 'Settings']) {
+      await choose(item)
+      expect(settings().attributes('style') ?? '').toBe(item === 'Settings' ? '' : 'display: none;')
+    }
+  })
+
+  it('warns on Today when notifications have a problem', async () => {
+    expect(app.find('.warning').exists()).toBe(false)
+    app.findComponent(NotificationSettings).vm.$emit('problem', true)
+    await flushPromises()
+    await press('Open Settings')
+    expect(app.find('header').text()).toBe('Settings')
   })
 })

@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { program } from '../program/bundled'
-import { addDays, formatDate, lookUp } from '../program/program'
+import { addDays, EFFORT_LABELS, formatDate, lookUp } from '../program/program'
 import settings from '../settings.json'
+import { titleSize } from '../titleSize'
+import QuarterRing from './QuarterRing.vue'
+import TypePattern from './TypePattern.vue'
 
-const props = defineProps<{ date: string; today: string }>()
+const props = defineProps<{ date: string; today: string; logged: boolean }>()
 
 const result = computed(() => lookUp(program, props.date))
 
@@ -15,28 +18,52 @@ const otherDay = computed(() => {
   if (props.date === addDays(props.today, -1)) return 'Yesterday'
   return 'Not today'
 })
+
+const minimum = computed(() =>
+  result.value.kind === 'session'
+    ? result.value.day.minimum
+    : `Train for at least ${settings.minimumMinutes} minutes, and make it hard.`,
+)
+// Not on competition day, whose minimum asks for no extra training.
+const showMinutes = computed(() => new RegExp(`\\b${settings.minimumMinutes} min`).test(minimum.value))
 </script>
 
 <template>
   <section>
-    <p v-if="otherDay" class="other-day">{{ otherDay }}</p>
-    <p class="date">{{ formatDate(date) }}</p>
+    <div
+      class="@container relative flex min-h-72 flex-col overflow-hidden rounded-[1.75rem] p-5"
+      :class="result.kind === 'session' ? `type-${result.day.type}` : 'bg-card'"
+    >
+      <TypePattern v-if="result.kind === 'session'" :type="result.day.type" />
+      <div class="relative flex flex-wrap items-start justify-between gap-3 font-semibold">
+        <p>{{ formatDate(date) }}</p>
+        <p v-if="otherDay" class="other-day shrink-0 rounded-full border-2 border-current px-3">{{ otherDay }}</p>
+      </div>
 
-    <template v-if="result.kind === 'session'">
-      <h1>{{ result.day.session }}</h1>
-      <h2>Goal</h2>
-      <p class="sentence">{{ result.day.goal }}</p>
-      <h2>Minimum</h2>
-      <p class="sentence">{{ result.day.minimum }}</p>
-    </template>
+      <template v-if="result.kind === 'session'">
+        <p class="relative mt-auto pt-8 font-semibold first-letter:uppercase">
+          {{ result.day.type }} · {{ EFFORT_LABELS[result.day.effort] }}
+        </p>
+        <h1 class="relative font-display leading-[0.95]" :style="{ fontSize: titleSize(result.day.session) }">
+          {{ result.day.session }}
+        </h1>
+        <h2 class="sr-only">Goal</h2>
+        <p class="relative mt-3 font-medium first-letter:uppercase">{{ result.day.goal }}</p>
+      </template>
+      <template v-else>
+        <h1 class="mt-auto font-display text-4xl leading-none">No session planned</h1>
+        <p v-if="result.kind === 'before'" class="mt-3">The program starts on {{ formatDate(result.firstDay.date) }}.</p>
+        <p v-else-if="result.kind === 'after'" class="mt-3">The program finished on {{ formatDate(result.lastDay.date) }}.</p>
+        <p v-else class="mt-3">The program has nothing for this day.</p>
+      </template>
+    </div>
 
-    <template v-else>
-      <h1>No session planned</h1>
-      <p v-if="result.kind === 'before'">The program starts on {{ formatDate(result.firstDay.date) }}.</p>
-      <p v-else-if="result.kind === 'after'">The program finished on {{ formatDate(result.lastDay.date) }}.</p>
-      <p v-else>The program has nothing for this day.</p>
-      <h2>Minimum</h2>
-      <p>Train for at least {{ settings.minimumMinutes }} minutes, and make it hard.</p>
-    </template>
+    <div class="panel mt-3 flex items-center gap-4">
+      <QuarterRing v-if="showMinutes" :minutes="settings.minimumMinutes" :full="logged" />
+      <div>
+        <h2 class="font-display text-xl">{{ logged ? 'Logged today' : 'At the very least' }}</h2>
+        <p class="mt-1 first-letter:uppercase">{{ minimum }}</p>
+      </div>
+    </div>
   </section>
 </template>

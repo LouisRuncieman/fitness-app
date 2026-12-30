@@ -1,0 +1,44 @@
+<script setup lang="ts">
+import { ref, watch } from 'vue'
+import AppMark from './AppMark.vue'
+
+export type View = 'day' | 'all' | 'settings' | 'about'
+
+const props = defineProps<{ open: boolean; current: View | undefined }>()
+const emit = defineEmits<{ close: []; choose: [view: View] }>()
+
+const items: { view: View; label: string }[] = [
+  { view: 'day', label: 'Today' },
+  { view: 'all', label: 'All days' },
+  { view: 'settings', label: 'Settings' },
+  { view: 'about', label: 'About' },
+]
+
+// A modal dialog keeps focus and screen readers inside the menu while it is open.
+const dialog = ref<HTMLDialogElement>()
+watch(
+  () => props.open,
+  (open) => (open ? dialog.value?.showModal() : dialog.value?.close()),
+)
+</script>
+
+<template>
+  <!-- A tap on the dialog itself, not its contents, is a tap on the dimmed area outside. -->
+  <dialog ref="dialog" class="menu m-0 h-full max-h-none w-[min(80vw,20rem)] max-w-none bg-page text-ink" aria-label="Menu" @close="emit('close')" @click.self="emit('close')">
+    <div class="flex min-h-full flex-col px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))]">
+      <p class="mb-8 flex items-center gap-3 font-display text-2xl"><AppMark class="size-10" />Quarter</p>
+      <nav class="space-y-1" aria-label="Main">
+        <button
+          v-for="item in items"
+          :key="item.view"
+          class="press block min-h-14 w-full rounded-2xl px-4 text-left font-display text-xl aria-[current=page]:bg-accent aria-[current=page]:text-on-accent"
+          :aria-current="item.view === current ? 'page' : undefined"
+          @click="emit('choose', item.view)"
+        >
+          {{ item.label }}
+        </button>
+      </nav>
+      <button class="press mt-auto min-h-12 px-4 text-left text-muted" @click="emit('close')">Close menu</button>
+    </div>
+  </dialog>
+</template>

@@ -10,7 +10,7 @@ describe('planNotifications', () => {
     expect(planned).toHaveLength(24)
     expect(planned[0]).toEqual({
       id: 20261231,
-      title: 'S2OH technique + upper',
+      title: 'S2OH technique + upper · solid day',
       body:
         'Minimum: 15 min technique and light S2OH sets.\n' +
         'Goal: 5 min split jerk drills, S2OH 5×3 at RPE 6–7, DB bench 2×8 easy.',
@@ -46,7 +46,7 @@ describe('findLeftovers', () => {
   const leftovers = (pending: number[], now: Date) =>
     findLeftovers(pending, planNotifications(program, '07:30', now), program, now)
 
-  it('clears past and removed days but not future days, today or the test notification', () => {
+  it('clears past and removed days but not future days, today or ids that are not program days', () => {
     const now = new Date(2027, 0, 5, 7, 35)
     expect(leftovers([20270104, 20270105, 20270106, 20270301, 1_000_000], now)).toEqual([20270104, 20270301])
   })

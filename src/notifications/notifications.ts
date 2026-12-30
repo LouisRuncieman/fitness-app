@@ -4,9 +4,6 @@ import type { ProgramDay } from '../program/program'
 import { findLeftovers, planNotifications } from './plan'
 
 const CHANNEL_ID = 'training'
-// Outside the range of ids the program days use.
-const TEST_NOTIFICATION_ID = 1_000_000
-export const TEST_DELAY_SECONDS = 60
 
 export interface NotificationStatus {
   /** False in a desktop browser, where there is nothing to check. */
@@ -94,24 +91,6 @@ export function scheduleProgram(program: ProgramDay[], time: string): Promise<Da
   const result = queue.then(() => syncProgram(program, time))
   queue = result.catch(() => undefined)
   return result
-}
-
-/** Schedules a test through the same exact-alarm path as the daily notifications. */
-export async function scheduleTest(): Promise<Date> {
-  await createChannel()
-  const at = new Date(Date.now() + TEST_DELAY_SECONDS * 1000)
-  await LocalNotifications.schedule({
-    notifications: [
-      {
-        id: TEST_NOTIFICATION_ID,
-        title: 'Test notification',
-        body: 'It works, even with the app closed.',
-        channelId: CHANNEL_ID,
-        schedule: { at, allowWhileIdle: true },
-      },
-    ],
-  })
-  return at
 }
 
 /** Calls back when a notification is tapped, including the tap that opened the app. */

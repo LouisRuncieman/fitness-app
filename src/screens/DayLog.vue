@@ -19,14 +19,14 @@ onMounted(async () => {
 </script>
 
 <template>
-  <section>
-    <h2>Logged</h2>
+  <section class="panel mt-3">
+    <h2 class="font-display text-xl">Logged</h2>
     <p v-if="error" role="alert">{{ error }}</p>
     <template v-else-if="entries">
       <p v-if="entries.length === 0">Nothing logged.</p>
-      <ul v-else>
-        <li v-for="entry in entries" :key="entry.id">
-          <span>{{ entry.raw_text }}</span>
+      <ul v-else class="divide-y divide-line">
+        <li v-for="entry in entries" :key="entry.id" class="py-2">
+          <span class="log-text">{{ entry.raw_text }}</span>
         </li>
       </ul>
     </template>

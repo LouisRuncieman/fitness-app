@@ -1,11 +1,21 @@
 import { parseCsv } from '../csv'
 
+/** Each kind of training has its own colour and pattern. */
+export const TRAINING_TYPES = ['running', 'powerlifting', 'calisthenics', 'bodybuilding', 'yoga', 'conditioning'] as const
+export type TrainingType = (typeof TRAINING_TYPES)[number]
+
+/** How hard the goal session is: 1 easy, 2 solid, 3 big. Bigger days get bigger tiles. */
+export type Effort = 1 | 2 | 3
+export const EFFORT_LABELS: Record<Effort, string> = { 1: 'easy day', 2: 'solid day', 3: 'big day' }
+
 export interface ProgramDay {
   /** YYYY-MM-DD */
   date: string
   session: string
   goal: string
   minimum: string
+  type: TrainingType
+  effort: Effort
 }
 
 export type Lookup =
@@ -21,6 +31,8 @@ const COLUMNS = {
   session: 'Session',
   goal: 'Goal session',
   minimum: '15-minute minimum',
+  type: 'Type',
+  effort: 'Effort',
 } as const
 
 export function parseProgram(csv: string): ProgramDay[] {
@@ -35,17 +47,25 @@ export function parseProgram(csv: string): ProgramDay[] {
     session: index(COLUMNS.session),
     goal: index(COLUMNS.goal),
     minimum: index(COLUMNS.minimum),
+    type: index(COLUMNS.type),
+    effort: index(COLUMNS.effort),
   }
   return rows
     .map((row) => {
       const date = row[at.date] ?? ''
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error(`The program has an invalid date: "${date}"`)
+      const type = TRAINING_TYPES.find((known) => known === row[at.type])
+      if (!type) throw new Error(`The program has an unknown type on ${date}: "${row[at.type] ?? ''}"`)
+      const effort = ([1, 2, 3] as const).find((known) => String(known) === row[at.effort])
+      if (!effort) throw new Error(`The program needs an effort of 1, 2 or 3 on ${date}`)
       return {
         date,
         session: row[at.session] ?? '',
         // The screen has its own labels, so drop the ones written in the file.
         goal: (row[at.goal] ?? '').replace(/^Goal:\s*/, ''),
         minimum: (row[at.minimum] ?? '').replace(/^Minimum:\s*/, ''),
+        type,
+        effort,
       }
     })
     .sort((a, b) => a.date.localeCompare(b.date))
