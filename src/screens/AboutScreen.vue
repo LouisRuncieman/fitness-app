@@ -8,10 +8,10 @@ const version = import.meta.env.VITE_APP_VERSION ?? 'dev'
   <section>
     <h1>About</h1>
     <p>
-      Fitness is your personal training app. Each morning it tells you the day’s session and the least you can do and
+      Fitness is your personal training app. Each morning of your program it tells you the day’s session and the least you can do and
       still count it: at least {{ settings.minimumMinutes }} minutes, and hard.
     </p>
-    <p>It always asks you to train. Skipping is your choice, and a missed day is simply gone, not moved to tomorrow.</p>
+    <p>There is a session or a minimum for every day. Skipping is your choice, and a missed day is simply gone, not moved to tomorrow.</p>
 
     <h2>How to use it</h2>
     <ul class="points">
