@@ -1,0 +1,12 @@
+node_modules/
+dist/
+*.local
+.env*
+
+# Signing keys and personal data must never be committed
+*.keystore
+*.jks
+*.p12
+keystore.base64
+/logs/
+workout-log*.csv
