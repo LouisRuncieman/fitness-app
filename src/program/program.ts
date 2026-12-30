@@ -68,5 +68,16 @@ export function lookUp(program: ProgramDay[], date: string): Lookup {
   return { kind: 'gap' }
 }
 
+const atNoon = (date: string) => new Date(`${date}T12:00:00`)
+
+export function addDays(date: string, days: number): string {
+  const moved = atNoon(date)
+  moved.setDate(moved.getDate() + days)
+  return localDate(moved)
+}
+
 export const formatDate = (date: string) =>
-  new Date(`${date}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
+  atNoon(date).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
+
+export const formatShortDate = (date: string) =>
+  atNoon(date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })

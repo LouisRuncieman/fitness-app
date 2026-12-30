@@ -25,7 +25,7 @@ const result = computed(() => lookUp(program, props.date))
       <h1>No session planned</h1>
       <p v-if="result.kind === 'before'">The program starts on {{ formatDate(result.firstDay.date) }}.</p>
       <p v-else-if="result.kind === 'after'">The program finished on {{ formatDate(result.lastDay.date) }}.</p>
-      <p v-else>The program has nothing for today.</p>
+      <p v-else>The program has nothing for this day.</p>
       <h2>Minimum</h2>
       <p>Train for at least {{ settings.minimumMinutes }} minutes, and make it hard.</p>
     </template>

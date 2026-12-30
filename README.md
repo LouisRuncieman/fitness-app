@@ -9,17 +9,17 @@ Version 0 (proof of concept) is being built, one step at a time. See PLAN.md.
 Vue + Capacitor (Android first, iOS possible later). One app, data stored on the phone.
 
 ## Versions
-0. Proof of concept: 07:30 notification, Today screen, one-box log, CSV export.
+0. Proof of concept: 07:30 notification, Today screen, one-box log, CSV export, all days view.
 1. Program import, morning notification, Today screen, one-box log, CSV export. No AI in the app.
 2. Tap logging, timers, history, charts, competitions, local database (SQLite), connected apps (Garmin via Health Connect, Strava).
 3. Claude API coach: check-ins, reviews, shorthand parsing, program drafts, strict cost caps.
-4. Ideas: voice logging, web version for other people.
+4. Ideas: voice logging, web version for other people, dismissible swipe cards suggesting what to do (bonus, for fun).
 
 ## Program file
 `program.csv` columns: Date, Day, Session, Goal session, 15-minute minimum.
 
 ## Log format
-Version 0 stores `id, date, logged_at, raw_text`, one entry per line typed, in the app's private storage. The file (`log.jsonl`) is only ever added to; a deletion is an extra line. Uninstalling the app deletes it.
+Version 0 stores `id, date, logged_at, raw_text`, one entry per line typed, in the app's private storage. The file (`log.jsonl`) is only ever added to; a deletion is an extra line. Uninstalling the app deletes it, so export first: All days, then Export log (CSV).
 
 From version 1:
 One row per working set: `date, session_id, exercise, set_number, reps, weight_kg, duration_min, distance_m, notes, raw_text`. Warm-ups are not logged.

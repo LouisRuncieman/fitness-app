@@ -31,3 +31,10 @@ export function parseCsv(text: string): string[][] {
   endRow()
   return rows
 }
+
+/** Writes CSV text that spreadsheets open correctly, quoting cells only where needed. */
+export function formatCsv(rows: string[][]): string {
+  const cell = (value: string) => (/[",\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value)
+  // The byte order mark makes Excel read × and – correctly.
+  return '\uFEFF' + rows.map((row) => row.map(cell).join(',') + '\r\n').join('')
+}
