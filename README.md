@@ -19,6 +19,9 @@ Vue + Capacitor (Android first, iOS possible later). One app, data stored on the
 `program.csv` columns: Date, Day, Session, Goal session, 15-minute minimum.
 
 ## Log format
+Version 0 stores `id, date, logged_at, raw_text`, one entry per line typed, in the app's private storage. The file (`log.jsonl`) is only ever added to; a deletion is an extra line. Uninstalling the app deletes it.
+
+From version 1:
 One row per working set: `date, session_id, exercise, set_number, reps, weight_kg, duration_min, distance_m, notes, raw_text`. Warm-ups are not logged.
 
 ## Setup and build

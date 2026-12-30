@@ -45,3 +45,30 @@ p {
 .sentence::first-letter {
   text-transform: uppercase;
 }
+
+textarea {
+  box-sizing: border-box;
+  width: 100%;
+  margin-bottom: 0.5rem;
+  padding: 0.75rem;
+  font: inherit;
+}
+
+ul {
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.25rem 0;
+}
+
+li span {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}

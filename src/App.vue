@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
 import { localDate } from './program/program'
+import LogBox from './screens/LogBox.vue'
 import NotificationSettings from './screens/NotificationSettings.vue'
 import TodayScreen from './screens/TodayScreen.vue'
 
@@ -26,6 +27,7 @@ onUnmounted(() => {
 <template>
   <main>
     <TodayScreen :date="today" />
+    <LogBox :date="today" />
     <NotificationSettings />
     <p class="version">Version {{ version }}</p>
   </main>
