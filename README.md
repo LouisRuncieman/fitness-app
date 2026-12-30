@@ -3,7 +3,7 @@
 A personal Android training app: a morning notification with the day's session and the minimum, simple exercise logging, and CSV export. No server.
 
 ## Status
-Version 0 (proof of concept) is planned, not built yet. See PLAN.md.
+Version 0 (proof of concept) is being built, one step at a time. See PLAN.md.
 
 ## Stack
 Vue + Capacitor (Android first, iOS possible later). One app, data stored on the phone.
@@ -22,4 +22,16 @@ Vue + Capacitor (Android first, iOS possible later). One app, data stored on the
 One row per working set: `date, session_id, exercise, set_number, reps, weight_kg, duration_min, distance_m, notes, raw_text`. Warm-ups are not logged.
 
 ## Setup and build
-To be written with version 0.
+Needs Node 24. `npm ci`, then `npm run dev` for the browser or `npm run sync` to copy the app into `android/`.
+
+`.github/workflows/build.yml` builds the APK on every push to `main` or a `claude/` branch and attaches it to a GitHub release. The version number is the workflow run number.
+
+### Signing
+Two repository secrets are needed. Without them the workflow still builds, but publishes nothing.
+- `KEYSTORE_BASE64`: the PKCS12 keystore (key alias `fitness`), base64 encoded.
+- `KEYSTORE_PASSWORD`: its password.
+
+Never replace the key: Android refuses updates signed with a different one, and uninstalling to get round that deletes the log. Keep a private backup, because GitHub secrets cannot be read back.
+
+### Installing on the phone
+Open the repository's Releases page, tap the newest release, then `fitness.apk`. Allow installs from that app when Android asks.
