@@ -9,6 +9,7 @@ import {
   type NotificationStatus,
 } from '../notifications/notifications'
 import { program } from '../program/bundled'
+import { formatDate } from '../program/program'
 
 // This also schedules the notifications, so keep it mounted even while its screen is hidden.
 const emit = defineEmits<{ problem: [present: boolean] }>()
@@ -56,6 +57,8 @@ function onTime(event: Event) {
 const toggle = (day: number) =>
   change({ days: choices.value.days.includes(day) ? choices.value.days.filter((other) => other !== day) : [...choices.value.days, day] })
 
+const MODES = { program: 'Program', days: 'Pick days' } as const
+
 const WEEKDAYS = [
   { day: 1, name: 'Monday' },
   { day: 2, name: 'Tuesday' },
@@ -70,6 +73,9 @@ const WEEKDAYS = [
 const onVisible = () => {
   if (document.visibilityState === 'visible') void run(async () => {})
 }
+
+/** The last program day, if there will be nothing after it. */
+const stopsAfter = computed(() => (choices.value.mode === 'program' && !choices.value.restDays ? program.at(-1)?.date : undefined))
 
 const formatNext = (at: Date) =>
   at.toLocaleString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
@@ -92,6 +98,18 @@ onUnmounted(() => document.removeEventListener('visibilitychange', onVisible))
       <input class="field" type="time" required :value="choices.time" @change="onTime" />
     </label>
     <fieldset>
+      <legend class="mb-1 text-sm font-semibold">When</legend>
+      <div class="flex gap-1 rounded-full bg-page p-1">
+        <label v-for="(label, value) in MODES" :key="value" class="choice press flex-1 rounded-full py-3 text-center font-semibold">
+          <input class="sr-only" type="radio" name="notification-mode" :value="value" :checked="choices.mode === value" @change="change({ mode: value })" />{{ label }}
+        </label>
+      </div>
+    </fieldset>
+    <label v-if="choices.mode === 'program'" class="flex min-h-12 items-center justify-between gap-3 font-semibold">
+      Include rest days
+      <input class="size-6 shrink-0 accent-accent" type="checkbox" :checked="choices.restDays" @change="change({ restDays: !choices.restDays })" />
+    </label>
+    <fieldset v-else>
       <legend class="mb-1 text-sm font-semibold">Days</legend>
       <div class="grid grid-cols-7 gap-1">
         <label v-for="{ day, name } in WEEKDAYS" :key="day" class="day-choice choice press grid min-h-12 place-items-center rounded-2xl text-[min(1rem,5vw)] font-semibold">
@@ -113,7 +131,8 @@ onUnmounted(() => document.removeEventListener('visibilitychange', onVisible))
             Training.
           </p>
           <p v-if="next">Next: {{ formatNext(next) }}</p>
-          <p v-else-if="!error">No days chosen, so there are no notifications.</p>
+          <p v-else-if="!error">{{ choices.mode === 'days' ? 'No days chosen, so there are no notifications.' : 'No sessions left in the program. Include rest days to keep getting notifications.' }}</p>
+          <p v-if="next && stopsAfter" class="text-sm text-muted">These stop after {{ formatDate(stopsAfter) }}, when the program ends.</p>
           <template v-if="!status.exactAlarmsAllowed">
             <p>Exact alarms are blocked, so notifications may be late.</p>
             <button class="button-quiet" @click="run(requestExactAlarms)">Allow exact alarms</button>

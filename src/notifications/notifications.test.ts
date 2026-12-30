@@ -14,7 +14,7 @@ const plugin = vi.hoisted(() => ({
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => true } }))
 vi.mock('@capacitor/local-notifications', () => ({ LocalNotifications: plugin }))
 
-const daily = { time: '07:30', days: [0, 1, 2, 3, 4, 5, 6] }
+const daily = { time: '07:30', mode: 'program' as const, restDays: true, days: [0, 1, 2, 3, 4, 5, 6] }
 
 beforeEach(() => {
   vi.resetAllMocks()
@@ -43,7 +43,7 @@ describe('scheduleNotifications', () => {
   })
 
   it('clears days that are no longer chosen, today included', async () => {
-    await scheduleNotifications(program, { ...daily, days: [] }, true)
+    await scheduleNotifications(program, { ...daily, mode: 'days', days: [] }, true)
     expect(plugin.schedule).not.toHaveBeenCalled()
     expect(plugin.cancel).toHaveBeenCalledWith({ notifications: [{ id: 20270119 }, { id: 20270121 }, { id: 20270122 }] })
   })

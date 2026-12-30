@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { program } from '../program/bundled'
 import { findLeftovers, planNotifications } from './plan'
 
-const daily = { time: '07:30', days: [0, 1, 2, 3, 4, 5, 6] }
+const daily = { time: '07:30', mode: 'program' as const, restDays: true, days: [0, 1, 2, 3, 4, 5, 6] }
 
 describe('planNotifications', () => {
   afterEach(() => vi.unstubAllEnvs())
@@ -34,9 +34,17 @@ describe('planNotifications', () => {
   })
 
   it('keeps to the chosen days and time', () => {
-    const planned = planNotifications(program, { time: '18:05', days: [1, 4] }, new Date(2027, 0, 4, 12, 0))
+    const planned = planNotifications(program, { ...daily, time: '18:05', mode: 'days', days: [1, 4] }, new Date(2027, 0, 4, 12, 0))
     expect(planned.slice(0, 3).map(({ id }) => id)).toEqual([20270104, 20270107, 20270111])
     expect(planned[0]!.at).toEqual(new Date(2027, 0, 4, 18, 5))
+  })
+
+  it('can keep to the prescribed days, and calls a gap a rest day', () => {
+    const withGap = program.filter(({ date }) => date !== '2027-01-21')
+    const now = new Date(2027, 0, 20, 8, 0)
+    const titles = (restDays: boolean) => planNotifications(withGap, { ...daily, restDays }, now).map(({ title }) => title)
+    expect(titles(false)).toEqual(['Upper + core · easy day', 'ATHX competition · big day'])
+    expect(titles(true).slice(0, 4)).toEqual(['Rest day', 'Upper + core · easy day', 'ATHX competition · big day', 'Time to train'])
   })
 
   it('uses local time in every time zone', () => {

@@ -34,7 +34,7 @@ The profile is in `profile.json`, with a backup copy beside it.
 
 ## Notifications
 
-The time and days are chosen in Settings and kept on the phone. `notificationTime` in `src/settings.json` is only the starting time. Each opening of the app schedules the next four weeks. Days outside the program get a general reminder.
+The time and days are chosen in Settings and kept on the phone. `notificationTime` in `src/settings.json` is only the starting time. Each opening of the app schedules the next four weeks. They follow the program, with or without rest days, or chosen weekdays. A rest day is a date with no row in `program.csv`.
 
 ## Garmin
 

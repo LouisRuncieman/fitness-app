@@ -16,26 +16,30 @@ const DAYS_AHEAD = 28
 const dayId = (date: string) => Number(date.replace(/-/g, ''))
 
 /**
- * One notification for each chosen day whose time has not passed yet, in phone local time. Days
- * outside the program get one too, because there is something to do every day.
+ * One notification for each chosen day whose time has not passed yet, in phone local time. On a day
+ * without a session it asks for the daily minimum, because there is something to do every day.
  */
-export function planNotifications(program: ProgramDay[], { time, days }: NotificationChoices, now: Date): PlannedNotification[] {
+export function planNotifications(program: ProgramDay[], { time, mode, restDays, days }: NotificationChoices, now: Date): PlannedNotification[] {
   if (!isTime(time)) throw new Error(`Invalid notification time: "${time}"`)
   const today = localDate(now)
+  const lastDay = program.at(-1)?.date ?? ''
   return Array.from({ length: DAYS_AHEAD }, (_, index) => addDays(today, index))
     .map((date) => {
       const day = program.find((candidate) => candidate.date === date)
+      const restTitle = date < lastDay ? 'Rest day' : 'Time to train'
       return {
         id: dayId(date),
-        title: day ? `${day.session} · ${EFFORT_LABELS[day.effort]}` : 'Time to train',
+        title: day ? `${day.session} · ${EFFORT_LABELS[day.effort]}` : restTitle,
         body: day
           ? `Minimum: ${day.minimum}\nGoal: ${day.goal}`
           : `At least ${settings.minimumMinutes} minutes, and make it hard.`,
         // No time zone, so this is read as local time.
         at: new Date(`${date}T${time}:00`),
+        hasSession: day !== undefined,
       }
     })
-    .filter(({ at }) => at > now && days.includes(at.getDay()))
+    .filter(({ at, hasSession }) => at > now && (mode === 'days' ? days.includes(at.getDay()) : hasSession || restDays))
+    .map(({ id, title, body, at }) => ({ id, title, body, at }))
 }
 
 /**
