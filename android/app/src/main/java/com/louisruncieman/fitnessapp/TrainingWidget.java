@@ -7,6 +7,7 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -87,8 +88,11 @@ public class TrainingWidget extends AppWidgetProvider {
     private static void update(Context context, AppWidgetManager manager, int id) {
         Bundle options = manager.getAppWidgetOptions(id);
         // The size when the phone is upright.
-        int width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250);
-        int height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 110);
+        int width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH);
+        int height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT);
+        // Some launchers say 0 until the widget has been laid out.
+        if (width <= 0) width = 250;
+        if (height <= 0) height = 110;
         String data = context.getSharedPreferences("widget", Context.MODE_PRIVATE).getString(DATA, null);
         RemoteViews views = build(context, data, LocalDate.now(), width, height);
         Intent open = new Intent(context, MainActivity.class).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
@@ -111,16 +115,22 @@ public class TrainingWidget extends AppWidgetProvider {
         boolean tall = height >= 280 && width >= 120;
         if (!wide && !tall) {
             RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_one);
-            views.addView(R.id.widget_today, day(context, data, today, true, width, height));
+            put(views, R.id.widget_today, day(context, data, today, true, width, height));
             return views;
         }
         // Next to each other if there is room for that, or else below each other.
         int cardWidth = wide ? (width - 8) / 2 : width;
         int cardHeight = wide ? height : (height - 8) / 2;
         RemoteViews views = new RemoteViews(context.getPackageName(), wide ? R.layout.widget_wide : R.layout.widget_tall);
-        views.addView(R.id.widget_today, day(context, data, today, true, cardWidth, cardHeight));
-        views.addView(R.id.widget_tomorrow, day(context, data, today.plusDays(1), false, cardWidth, cardHeight));
+        put(views, R.id.widget_today, day(context, data, today, true, cardWidth, cardHeight));
+        put(views, R.id.widget_tomorrow, day(context, data, today.plusDays(1), false, cardWidth, cardHeight));
         return views;
+    }
+
+    /** The launcher reuses what is on screen, so without clearing it cards would pile up. */
+    private static void put(RemoteViews views, int container, RemoteViews card) {
+        views.removeAllViews(container);
+        views.addView(container, card);
     }
 
     private static RemoteViews day(Context context, JSONObject data, LocalDate date, boolean isToday, int width, int height)
@@ -144,8 +154,13 @@ public class TrainingWidget extends AppWidgetProvider {
 
         // A finished day turns into the box from the app.
         boolean isBox = isDone && layout != R.layout.widget_tiny && layout != R.layout.widget_small;
-        int background = isBox ? R.drawable.widget_box : backgroundOf(type);
-        int text = context.getColor(isBox ? R.color.on_widget_box : textOf(type));
+        // The box is the opposite of the phone's mode, as in the app. Its colours are fixed together here:
+        // the launcher would look up only some of them again when the mode changes.
+        boolean isNight = (context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        boolean hasType = !isBox && !type.isEmpty();
+        int background = hasType ? backgroundOf(type) : isNight ? R.drawable.widget_box_light : R.drawable.widget_box_dark;
+        int cardColor = context.getColor(hasType ? colorOf(type) : isNight ? R.color.box_light : R.color.box_dark);
+        int text = context.getColor(hasType ? textOf(type) : isNight ? R.color.box_dark : R.color.box_light);
         views.setInt(R.id.card, "setBackgroundResource", background);
 
         String title = plan == null ? "No session planned" : plan.getString("title");
@@ -154,7 +169,7 @@ public class TrainingWidget extends AppWidgetProvider {
 
         if (isToday) {
             int fill = isBox ? context.getColor(R.color.accent) : text;
-            int mark = isBox ? context.getColor(R.color.on_running) : context.getColor(colorOf(type));
+            int mark = isBox ? context.getColor(R.color.on_running) : cardColor;
             int size = layout == R.layout.widget_tiny ? Math.min(width, height) : 44;
             float density = context.getResources().getDisplayMetrics().density;
             views.setImageViewBitmap(R.id.ring, ring(Math.max(1, Math.round(size * density)), done, minimum, fill, mark));
@@ -291,8 +306,7 @@ public class TrainingWidget extends AppWidgetProvider {
             case "calisthenics": return R.drawable.widget_calisthenics;
             case "bodybuilding": return R.drawable.widget_bodybuilding;
             case "yoga": return R.drawable.widget_yoga;
-            case "conditioning": return R.drawable.widget_conditioning;
-            default: return R.drawable.widget_box;
+            default: return R.drawable.widget_conditioning;
         }
     }
 
@@ -303,8 +317,7 @@ public class TrainingWidget extends AppWidgetProvider {
             case "calisthenics": return R.color.calisthenics;
             case "bodybuilding": return R.color.bodybuilding;
             case "yoga": return R.color.yoga;
-            case "conditioning": return R.color.conditioning;
-            default: return R.color.widget_box;
+            default: return R.color.conditioning;
         }
     }
 
@@ -315,8 +328,7 @@ public class TrainingWidget extends AppWidgetProvider {
             case "calisthenics": return R.color.on_calisthenics;
             case "bodybuilding": return R.color.on_bodybuilding;
             case "yoga": return R.color.on_yoga;
-            case "conditioning": return R.color.on_conditioning;
-            default: return R.color.on_widget_box;
+            default: return R.color.on_conditioning;
         }
     }
 }

@@ -8,7 +8,9 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.RemoteViews;
 import android.widget.TextView;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -113,6 +115,33 @@ public class TrainingWidgetTest {
         show("big-text-done", GARMIN, TODAY, 276, 220);
         show("big-text-large", GARMIN, TODAY, 360, 220);
         show("big-text-3x1", TODO, TODAY, 203, 102);
+    }
+
+    @Test
+    public void staysReadableWhenThePhoneTurnsDark() throws Exception {
+        RemoteViews views = TrainingWidget.build(context, GARMIN.replace('\'', '"'), TODAY, 276, 220);
+        RuntimeEnvironment.setQualifiers("+night");
+        View view = views.apply(context, new FrameLayout(context));
+        int text = ((TextView) view.findViewById(R.id.title)).getCurrentTextColor();
+        assertEquals(context.getColor(R.color.box_light), text);
+        assertEquals(context.getColor(R.color.box_dark), backgroundColor(view.findViewById(R.id.card)));
+    }
+
+    private static int backgroundColor(View view) {
+        view.layout(0, 0, 100, 100);
+        Bitmap bitmap = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888);
+        view.getBackground().setBounds(0, 0, 100, 100);
+        view.getBackground().draw(new Canvas(bitmap));
+        return bitmap.getPixel(50, 50);
+    }
+
+    @Test
+    public void doesNotPileUpCards() throws Exception {
+        RemoteViews views = TrainingWidget.build(context, GARMIN.replace('\'', '"'), TODAY, 360, 220);
+        View view = views.apply(context, new FrameLayout(context));
+        views.reapply(context, view);
+        assertEquals(1, ((ViewGroup) view.findViewById(R.id.widget_today)).getChildCount());
+        assertEquals(1, ((ViewGroup) view.findViewById(R.id.widget_tomorrow)).getChildCount());
     }
 
     @Test

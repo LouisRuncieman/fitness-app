@@ -17,6 +17,8 @@
     <color name="conditioning">#7A2E9E</color>
     <color name="on_conditioning">#FFFFFF</color>
     <color name="accent">#FF4B36</color>
-    <color name="widget_box">#231B18</color>
-    <color name="on_widget_box">#F8EFE3</color>
+    <color name="box_dark">#231B18</color>
+    <color name="box_light">#FFFAF2</color>
+    <color name="widget_box">@color/box_dark</color>
+    <color name="on_widget_box">@color/box_light</color>
 </resources>
