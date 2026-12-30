@@ -77,7 +77,7 @@ public class TrainingWidget extends AppWidgetProvider {
     /** Does not wake the phone: being right when the screen is next on is enough. */
     private static void updateAfterMidnight(Context context) {
         long midnight = LocalDate.now().plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli();
-        context.getSystemService(AlarmManager.class).set(AlarmManager.RTC, midnight + 1000, updateIntent(context));
+        context.getSystemService(AlarmManager.class).setWindow(AlarmManager.RTC, midnight + 1000, 10 * 60_000, updateIntent(context));
     }
 
     private static PendingIntent updateIntent(Context context) {

@@ -50,7 +50,7 @@ export function widgetData(program: ProgramDay[], entries: LogEntry[], today: st
       done,
       ...(minutes !== undefined && { minutes }),
       title: whole ? summaryTitle(whole, counts) : (dayActivity(plan, logged, true).main?.label ?? 'Workout'),
-      stats: whole ? summaryStats(whole) : [],
+      stats: whole ? summaryStats(whole).filter(({ value }) => value) : [],
       lines: logged.filter(({ watch, summary }) => !watch && !summary).map(({ raw_text }) => raw_text),
     },
   }
