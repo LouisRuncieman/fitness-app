@@ -26,6 +26,12 @@ it('adds what was done besides the plan', () => {
   expect(names(dayActivity({ ...plan, session: 'Easy run', type: 'running' }, [watch('running')], true))).toEqual(['Easy run'])
 })
 
+it.each(['5k 28 min', 'Treadmill 20 min', 'Jogging 3km', 'Ran 5k', 'Strides', 'Felt good, 20 min'])('takes "%s" on a run day for the run', (text) => {
+  const run: ProgramDay = { ...plan, session: 'Easy run', type: 'running' }
+  expect(names(dayActivity(run, [typed(text)], true))).toEqual(['Easy run'])
+  expect(names(dayActivity(run, [typed('Squat 3×5'), typed(text)], true))).toEqual(['Easy run', 'Gym'])
+})
+
 it('replaces the plan only once the day is over', () => {
   expect(dayActivity(plan, [watch('running')], true)).toMatchObject({ main: { label: 'Run', type: 'running' }, replaced: true })
   expect(names(dayActivity(plan, [watch('running')], false))).toEqual(['Squat', 'Run'])

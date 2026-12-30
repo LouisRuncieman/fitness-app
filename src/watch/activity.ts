@@ -28,15 +28,16 @@ const UNNAMED: Activity = { label: 'Workout', type: 'conditioning' }
 /** Lifting, circuits and rowing all happen in one gym session, so only runs and yoga stand apart. */
 const family = ({ type }: { type: TrainingType }) => (type === 'running' || type === 'yoga' ? type : 'gym')
 
-/** A tick or a time typed in says that something was done, but not what. */
-const isUnnamed = ({ minimum, summary }: LogEntry) => Boolean(minimum || summary)
+const RUN_NAME = /\b(runs?|running|ran|jog(s|ged|ging)?|treadmill|parkrun|strides)\b|^\d+([.,]\d+)?\s*km?\b/i
 
+/** Undefined if there is no telling what it was, such as a tick, or typed text like "Stretching". */
 function activityOf(entry: LogEntry): Activity | undefined {
-  if (isUnnamed(entry)) return undefined
   if (entry.watch) return counts[entry.watch.kind] ?? GYM
-  const name = exerciseOf(entry)?.name ?? ''
-  if (/\b(run|runs|running|jog)\b/i.test(name)) return RUN
-  return /\byoga\b/i.test(name) ? YOGA : GYM
+  const exercise = exerciseOf(entry)
+  if (!exercise) return undefined
+  if (RUN_NAME.test(exercise.name)) return RUN
+  if (/\byoga\b/i.test(exercise.name)) return YOGA
+  return exercise.sets || exercise.reps || exercise.weight ? GYM : undefined
 }
 
 /** Names a day after what was done, so a run on a squat day shows up. Until the day is over, the plan still counts. */
@@ -50,7 +51,8 @@ export function dayActivity(plan: ProgramDay | undefined, entries: LogEntry[], i
   }
 
   const others = done.filter((activity) => family(activity) !== family(plan))
-  const wasDone = others.length < done.length || entries.some(isUnnamed)
+  // What cannot be named was most likely the plan.
+  const wasDone = others.length < done.length || entries.some((entry) => !activityOf(entry))
   if (isPast && !wasDone && others[0]) return { main: others[0], extras: others.slice(1), replaced: true }
   return { main: { label: plan.session, type: plan.type }, extras: others, replaced: false }
 }
