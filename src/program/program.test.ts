@@ -3,7 +3,7 @@ import { parseCsv } from '../csv'
 import { program } from './bundled'
 import { localDate, lookUp, parseProgram } from './program'
 
-const HEADER = 'Date,Day,Session,Goal session,15-minute minimum'
+const HEADER = 'Date,Day,Session,Goal session,15-minute minimum,Type,Effort'
 
 describe('parseCsv', () => {
   it('handles quoted commas, quotes and line breaks', () => {
@@ -33,6 +33,8 @@ describe('the bundled program', () => {
       session: 'Squat',
       goal: 'squat 3×5 at 90–100kg, RPE 6. If tired, use 90kg. Rest 2–3 min.',
       minimum: '15 min total. Warm up, then 3×5 light squats at RPE 5–6.',
+      type: 'powerlifting',
+      effort: 3,
     })
   })
 })
@@ -40,7 +42,9 @@ describe('the bundled program', () => {
 describe('parseProgram', () => {
   it('rejects a missing column or a bad date', () => {
     expect(() => parseProgram('Date,Session\n2026-12-29,Squat')).toThrow('Goal session')
-    expect(() => parseProgram(`${HEADER}\n29/12/2026,Tue,Squat,g,m`)).toThrow('29/12/2026')
+    expect(() => parseProgram(`${HEADER}\n29/12/2026,Tue,Squat,g,m,yoga,1`)).toThrow('29/12/2026')
+    expect(() => parseProgram(`${HEADER}\n2026-12-29,Tue,Squat,g,m,golf,1`)).toThrow('golf')
+    expect(() => parseProgram(`${HEADER}\n2026-12-29,Tue,Squat,g,m,yoga,4`)).toThrow('effort')
   })
 })
 
@@ -61,7 +65,7 @@ describe('lookUp', () => {
   })
 
   it('reports a missing day and an empty program', () => {
-    const gappy = parseProgram(`${HEADER}\n2027-01-03,Sun,B,g,m\n2027-01-01,Fri,A,g,m`)
+    const gappy = parseProgram(`${HEADER}\n2027-01-03,Sun,B,g,m,yoga,1\n2027-01-01,Fri,A,g,m,yoga,1`)
     expect(lookUp(gappy, '2027-01-02')).toEqual({ kind: 'gap' })
     expect(lookUp([], '2027-01-02')).toEqual({ kind: 'empty' })
   })

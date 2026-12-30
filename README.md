@@ -1,4 +1,6 @@
-# Fitness app
+# Quarter
+
+A personal training app. The name is a working title.
 
 A personal Android training app: a morning notification with the day's session and the minimum, simple exercise logging, and CSV export. No server.
 
@@ -16,7 +18,12 @@ Vue + Capacitor (Android first, iOS possible later). One app, data stored on the
 4. Ideas: voice logging, web version for other people, dismissible swipe cards suggesting what to do (bonus, for fun).
 
 ## Program file
-`program.csv` columns: Date, Day, Session, Goal session, 15-minute minimum.
+`program.csv` columns: Date, Day, Session, Goal session, 15-minute minimum, Type, Effort.
+
+- Type sets the colour and pattern: `running` (red, waves), `powerlifting` (circles), `calisthenics` (straight lines), `bodybuilding` (chevrons), `yoga` (green, petals) or `conditioning` (zigzags, for metcons and competitions).
+- Effort sets the tile size on All days and the label in the notification: `1` easy (easy runs, yoga, core circuits, primers), `2` solid (lighter lifting, intervals, partial metcons) or `3` big (heavy lifting, full metcons, competitions).
+
+Colours are set in `src/style.css` and named in `src/theme.ts`. Light, dark or following the phone is chosen in Settings.
 
 ## Log format
 Version 0 stores `id, date, logged_at, raw_text`, one entry per line typed, in the app's private storage. The file (`log.jsonl`) is only ever added to; a deletion is an extra line. Uninstalling the app deletes it, so export first: All days, then Export log (CSV).

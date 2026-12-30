@@ -1,4 +1,4 @@
-import { localDate, type ProgramDay } from '../program/program'
+import { EFFORT_LABELS, localDate, type ProgramDay } from '../program/program'
 
 export interface PlannedNotification {
   id: number
@@ -17,7 +17,7 @@ export function planNotifications(program: ProgramDay[], time: string, now: Date
   return program
     .map((day) => ({
       id: dayId(day.date),
-      title: day.session,
+      title: `${day.session} · ${EFFORT_LABELS[day.effort]}`,
       body: `Minimum: ${day.minimum}\nGoal: ${day.goal}`,
       // No time zone, so this is read as local time.
       at: new Date(`${day.date}T${time}:00`),

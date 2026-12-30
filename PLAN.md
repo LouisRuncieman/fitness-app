@@ -17,6 +17,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 7. CSV export with tests for commas, quotes and ×.
 8. See all days: swipe between days, and a full table of past and future plans with what was logged. (Added after the original plan.)
 9. Side menu with Today, All days, Settings and About. Notification controls move to Settings. (Added after the original plan.)
+10. Visual design: name, icon, colours and patterns per type of training, All days as tiles sized by effort, light and dark. (Added after the original plan.)
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.

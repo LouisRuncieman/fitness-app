@@ -10,7 +10,7 @@ describe('planNotifications', () => {
     expect(planned).toHaveLength(24)
     expect(planned[0]).toEqual({
       id: 20261231,
-      title: 'S2OH technique + upper',
+      title: 'S2OH technique + upper · solid day',
       body:
         'Minimum: 15 min technique and light S2OH sets.\n' +
         'Goal: 5 min split jerk drills, S2OH 5×3 at RPE 6–7, DB bench 2×8 easy.',

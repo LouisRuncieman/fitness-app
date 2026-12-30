@@ -6,7 +6,13 @@ import { encodeEntries } from './log/log'
 import NotificationSettings from './screens/NotificationSettings.vue'
 
 const native = vi.hoisted(() => ({ back: () => {}, tap: () => {}, minimizeApp: vi.fn() }))
-vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => true } }))
+const bars = vi.hoisted(() => ({ setStyle: vi.fn(async () => {}) }))
+vi.mock('@capacitor/core', () => ({
+  Capacitor: { isNativePlatform: () => true },
+  SystemBars: bars,
+  SystemBarsStyle: { Dark: 'DARK', Light: 'LIGHT' },
+}))
+vi.mock('@capacitor/haptics', () => ({ Haptics: {}, NotificationType: {} }))
 vi.mock('@capacitor/app', () => ({
   App: {
     addListener: async (_event: string, listener: () => void) => {
@@ -97,11 +103,14 @@ describe('moving between days', () => {
     expect(heading()).toBe('Easy run')
   })
 
-  it('opens any day from the table', async () => {
+  it('opens any day from the tiles', async () => {
     await choose('All days')
-    expect(app.findAll('tbody tr')).toHaveLength(26)
-    expect(app.find('tr[aria-current]').text()).toContain('Easy run')
-    expect(app.findAll('tbody tr')[0]!.text()).toContain('✓ Squat 3×5')
+    expect(app.findAll('.tile')).toHaveLength(26)
+    expect(app.find('.tile[aria-current]').text()).toContain('Easy run')
+    const label = (tile: number) => app.findAll('.tile button')[tile]!.attributes('aria-label')
+    expect(label(0)).toBe('Open Tuesday 29 December: Squat, big day, logged')
+    expect(label(1)).toBe('Open Wednesday 30 December: Easy run, easy day, today')
+    expect(app.findAll('.tile')[0]!.classes()).toContain('effort-3')
     await press('ATHX competition')
     expect(heading()).toBe('ATHX competition')
   })

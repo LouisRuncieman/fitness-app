@@ -11,6 +11,7 @@ import DayLog from './screens/DayLog.vue'
 import DayPlan from './screens/DayPlan.vue'
 import LogBox from './screens/LogBox.vue'
 import NotificationSettings from './screens/NotificationSettings.vue'
+import ThemeSettings from './screens/ThemeSettings.vue'
 import SideMenu, { type View } from './screens/SideMenu.vue'
 import { swipeStep } from './swipe'
 
@@ -19,6 +20,7 @@ const view = ref<View>('day')
 const menuOpen = ref(false)
 const notificationProblem = ref(false)
 const date = ref(today.value)
+const loggedToday = ref(false)
 
 const onToday = computed(() => view.value === 'day' && date.value === today.value)
 const title = computed(() => {
@@ -99,11 +101,15 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <header>
-    <button class="menu-button" aria-label="Menu" aria-haspopup="dialog" @click="menuOpen = true">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+  <header
+    class="sticky top-0 z-10 flex items-center gap-1 bg-page pt-[calc(0.25rem+env(safe-area-inset-top))] pr-[calc(1rem+env(safe-area-inset-right))] pb-1 pl-[calc(0.5rem+env(safe-area-inset-left))]"
+  >
+    <button class="menu-button press p-3" aria-label="Menu" aria-haspopup="dialog" @click="menuOpen = true">
+      <svg class="size-6 fill-none stroke-current stroke-[2.6]" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 7h16M4 12h16M4 17h10" />
+      </svg>
     </button>
-    <span>{{ title }}</span>
+    <span class="font-display text-xl">{{ title }}</span>
   </header>
   <SideMenu
     :open="menuOpen"
@@ -112,28 +118,36 @@ onUnmounted(() => {
     @choose="show"
   />
 
-  <main @touchstart.passive="onTouchStart" @touchend.passive="onTouchEnd" @touchcancel.passive="touch = undefined">
+  <!-- Fills the screen, so a swipe works below the text on short days, and leaves sideways movement to that swipe. -->
+  <main
+    class="flex-1 touch-pan-y touch-pinch-zoom pt-1 pr-[calc(0.75rem+env(safe-area-inset-right))] pb-[calc(1.5rem+env(safe-area-inset-bottom))] pl-[calc(0.75rem+env(safe-area-inset-left))]"
+    @touchstart.passive="onTouchStart"
+    @touchend.passive="onTouchEnd"
+    @touchcancel.passive="touch = undefined"
+  >
     <template v-if="view === 'day'">
-      <div v-if="notificationProblem" class="warning" role="alert">
+      <div v-if="notificationProblem" class="warning panel mb-3 space-y-3 border-2 border-accent" role="alert">
         <p>Your morning notifications need attention.</p>
-        <button @click="show('settings')">Open Settings</button>
+        <button class="button-quiet" @click="show('settings')">Open Settings</button>
       </div>
-      <nav aria-label="Days">
-        <button :disabled="date <= first" @click="step(-1)">‹ Previous</button>
-        <button v-if="!onToday" @click="open(today)">Today</button>
-        <button :disabled="date >= last" @click="step(1)">Next ›</button>
-      </nav>
-      <DayPlan :date="date" :today="today" />
+      <DayPlan :key="date" class="enter" :date="date" :today="today" :logged="onToday && loggedToday" />
       <DayLog v-if="date < today" :key="date" :date="date" />
     </template>
-    <AllDays v-else-if="view === 'all'" :today="today" @open="open" />
-    <AboutScreen v-else-if="view === 'about'" />
+    <AllDays v-else-if="view === 'all'" class="enter" :today="today" @open="open" />
+    <AboutScreen v-else-if="view === 'about'" class="enter px-2" />
 
     <!-- These stay alive while hidden: the log box may be saving, and the settings schedule the notifications. -->
-    <LogBox v-show="onToday" :date="today" />
-    <section v-show="view === 'settings'">
-      <h1>Settings</h1>
+    <LogBox v-show="onToday" :date="today" @logged="loggedToday = $event" />
+    <section v-show="view === 'settings'" class="space-y-3">
+      <h1 class="sr-only">Settings</h1>
+      <ThemeSettings />
       <NotificationSettings @problem="notificationProblem = $event" />
     </section>
+
+    <nav v-if="view === 'day'" class="mt-3 flex gap-2" aria-label="Days">
+      <button class="button-quiet flex-1" :disabled="date <= first" @click="step(-1)">‹ Previous</button>
+      <button v-if="!onToday" class="button-quiet flex-1" @click="open(today)">Today</button>
+      <button class="button-quiet flex-1" :disabled="date >= last" @click="step(1)">Next ›</button>
+    </nav>
   </main>
 </template>

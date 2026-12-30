@@ -73,28 +73,28 @@ onUnmounted(() => document.removeEventListener('visibilitychange', onVisible))
 </script>
 
 <template>
-  <section>
-    <h2>Notifications</h2>
+  <section class="panel space-y-3">
+    <h2 class="font-display text-xl">Notifications</h2>
     <template v-if="status">
       <p v-if="!status.supported">Notifications only work in the Android app.</p>
       <template v-else>
         <template v-if="!status.notificationsAllowed">
           <p>Notifications are blocked, so you will not get the morning session.</p>
-          <button @click="run(requestNotifications)">Allow notifications</button>
-          <p>If nothing happens, open Android Settings, Apps, Fitness, Notifications and turn them on.</p>
+          <button class="button-quiet" @click="run(requestNotifications)">Allow notifications</button>
+          <p>If nothing happens, open Android Settings, Apps, Quarter, Notifications and turn them on.</p>
         </template>
         <template v-else>
           <p v-if="status.channelMuted">
-            Training notifications are turned off. Open Android Settings, Apps, Fitness, Notifications and turn on
+            Training notifications are turned off. Open Android Settings, Apps, Quarter, Notifications and turn on
             Training.
           </p>
           <p v-if="next">Next: {{ formatNext(next) }}</p>
           <p v-else-if="!error">No program days left to notify you about.</p>
           <template v-if="!status.exactAlarmsAllowed">
             <p>Exact alarms are blocked, so notifications may be late.</p>
-            <button @click="run(requestExactAlarms)">Allow exact alarms</button>
+            <button class="button-quiet" @click="run(requestExactAlarms)">Allow exact alarms</button>
           </template>
-          <button @click="sendTest">Send test notification ({{ TEST_DELAY_SECONDS }} seconds)</button>
+          <button class="button-quiet" @click="sendTest">Send test notification ({{ TEST_DELAY_SECONDS }} seconds)</button>
         </template>
       </template>
     </template>
