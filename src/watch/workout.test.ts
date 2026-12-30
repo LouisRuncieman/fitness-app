@@ -54,6 +54,17 @@ describe('newEntries', () => {
     expect(newEntries([entry()], decodeLog(log))).toEqual([entry()])
     expect(decodeLog(log + encodeEntries([entry()])).entries).toEqual([entry()])
     expect(newEntries([partial], decodeLog(encodeEntries([entry()])))).toEqual([])
+    // The same number of details, but not the same ones.
+    expect(newEntries([entry({ metres: 0 })], decodeLog(encodeEntries([entry({ heartRate: 0 })])))).toEqual([])
+  })
+
+  it('follows a kind corrected in the watch app', () => {
+    const lifting = entry({ kind: 'strengthTraining' })
+    expect(newEntries([lifting], decodeLog(encodeEntries([entry()])))).toEqual([lifting])
+  })
+
+  it('adds a repeated workout once', () => {
+    expect(newEntries([partial, entry()], decodeLog(''))).toEqual([entry()])
   })
 })
 

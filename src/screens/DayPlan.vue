@@ -32,6 +32,7 @@ const showMinutes = computed(() => new RegExp(`\\b${settings.minimumMinutes} min
 const progress = computed(() => dayProgress(props.entries, settings.minimumMinutes))
 const heading = computed(() => {
   if (props.entries.length === 0) return 'At the very least'
+  if (!showMinutes.value) return 'Logged'
   if (progress.value.done === 1) return 'Minimum done'
   return `${settings.minimumMinutes - (progress.value.minutes ?? 0)} min to go`
 })
@@ -68,7 +69,7 @@ const heading = computed(() => {
     </div>
 
     <div class="panel mt-3 flex items-center gap-4">
-      <QuarterRing v-if="showMinutes || progress.minutes !== undefined" :minutes="progress.minutes ?? settings.minimumMinutes" :done="progress.done" />
+      <QuarterRing v-if="showMinutes" :minutes="progress.minutes ?? settings.minimumMinutes" :done="progress.done" />
       <div>
         <h2 class="font-display text-xl">{{ heading }}</h2>
         <p class="mt-1 first-letter:uppercase">{{ minimum }}</p>

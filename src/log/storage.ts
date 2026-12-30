@@ -16,14 +16,24 @@ export async function readLog(): Promise<LogContents> {
 let logWrites: Promise<unknown> = Promise.resolve()
 
 /** One at a time, because a workout from the watch can arrive while something typed is being saved. */
-function append(data: string): Promise<void> {
-  const write = logWrites.then(() => Filesystem.appendFile({ ...LOG, data }))
-  logWrites = write.catch(() => undefined)
-  return write
+function inTurn<T>(write: () => Promise<T>): Promise<T> {
+  const result = logWrites.then(write)
+  logWrites = result.catch(() => undefined)
+  return result
 }
+
+const append = (data: string) => inTurn(() => Filesystem.appendFile({ ...LOG, data }))
 
 export const addEntries = (entries: LogEntry[]) => append(encodeEntries(entries))
 export const deleteEntry = (id: string) => append(encodeDeletion(id))
+
+/** Adds entries chosen from what is in the log, with no other write in between. Returns how many. */
+export const addChosen = (choose: (contents: LogContents) => LogEntry[]) =>
+  inTurn(async () => {
+    const entries = choose(await readLog())
+    if (entries.length > 0) await Filesystem.appendFile({ ...LOG, data: encodeEntries(entries) })
+    return entries.length
+  })
 
 let draftVersion = 0
 

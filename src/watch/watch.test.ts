@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest'
-import type { LogEntry } from '../log/log'
+import type { LogContents, LogEntry } from '../log/log'
 
 const GARMIN = 'com.garmin.android.apps.connectmobile'
 const { health, log } = vi.hoisted(() => ({
@@ -9,8 +9,10 @@ const { health, log } = vi.hoisted(() => ({
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => true } }))
 vi.mock('@capgo/capacitor-health', () => ({ Health: health }))
 vi.mock('../log/storage', () => ({
-  readLog: async () => ({ entries: log.entries, unreadable: 0, seenIds: new Set(log.entries.map(({ id }) => id)) }),
-  addEntries: async (entries: LogEntry[]) => void log.entries.push(...entries),
+  addChosen: async (choose: (contents: LogContents) => LogEntry[]) => {
+    const seenIds = new Set(log.entries.map(({ id }) => id))
+    return log.entries.push(...choose({ entries: log.entries, unreadable: 0, seenIds })) - seenIds.size
+  },
 }))
 const { getAccess, syncWorkouts } = await import('./watch')
 
@@ -50,6 +52,13 @@ it('logs only what the watch recorded and what counts, once, even when checked t
   expect(first).toEqual({ added: 1, found: 2, otherApps: ['com.strava'] })
   expect(second.added).toBe(0)
   expect(log.entries.map(({ raw_text }) => raw_text)).toEqual(['Run 4.00 km · 20:00 · 5:00/km · avg HR 150'])
+})
+
+it('still logs a workout whose heart rate cannot be read', async () => {
+  health.queryWorkouts.mockResolvedValue({ workouts: [workout()] })
+  health.queryAggregated.mockRejectedValue(new Error('rate limited'))
+  expect((await syncWorkouts('full')).added).toBe(1)
+  expect(log.entries[0]!.raw_text).toBe('Run 4.00 km · 20:00 · 5:00/km')
 })
 
 it('writes nothing when a read fails, and works the next time', async () => {

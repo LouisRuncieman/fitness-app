@@ -50,17 +50,20 @@ export function workoutEntry(workout: WatchWorkout, counts: Counts, now: Date): 
   }
 }
 
-const detail = ({ watch }: LogEntry) => Object.keys(watch ?? {}).length
+/** A detail missing from a later reading was probably just unreadable, so the fuller entry stays. */
+const keepsDetails = (logged: LogEntry, entry: LogEntry) =>
+  logged.watch?.kind !== entry.watch?.kind || Object.keys(logged.watch ?? {}).every((key) => key in (entry.watch ?? {}))
 
 /**
- * What to add to the log. A deleted workout stays deleted. One already logged is replaced only when
- * it has changed without losing any detail, because distance and heart rate can arrive later.
+ * What to add to the log. A deleted workout stays deleted. One already logged is replaced when it
+ * has changed: distance and heart rate can arrive later, and its kind can be corrected.
  */
 export function newEntries(found: LogEntry[], { entries, seenIds }: LogContents): LogEntry[] {
-  return found.filter((entry) => {
+  const unique = new Map(found.map((entry) => [entry.id, entry]))
+  return [...unique.values()].filter((entry) => {
     const logged = entries.find(({ id }) => id === entry.id)
     if (!logged) return !seenIds.has(entry.id)
-    return logged.raw_text !== entry.raw_text && detail(entry) >= detail(logged)
+    return logged.raw_text !== entry.raw_text && keepsDetails(logged, entry)
   })
 }
 

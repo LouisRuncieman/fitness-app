@@ -1,6 +1,7 @@
 import { Health, type HealthDataType } from '@capgo/capacitor-health'
 import { Capacitor } from '@capacitor/core'
-import { addEntries, readLog } from '../log/storage'
+import type { LogEntry } from '../log/log'
+import { addChosen } from '../log/storage'
 import { addDays, localDate } from '../program/program'
 import settings from '../settings.json'
 import { newEntries, workoutEntry, type WatchWorkout } from './workout'
@@ -41,15 +42,20 @@ export interface SyncResult {
 }
 
 async function averageHeartRate(startDate: string, endDate: string): Promise<number | undefined> {
-  const { samples } = await Health.queryAggregated({
-    dataType: 'heartRate',
-    startDate,
-    endDate,
-    // Counted from the start of the workout, so one bucket covers all of it.
-    bucket: 'day',
-    aggregation: 'average',
-  })
-  return samples[0]?.value
+  try {
+    const { samples } = await Health.queryAggregated({
+      dataType: 'heartRate',
+      startDate,
+      endDate,
+      // Counted from the start of the workout, so one bucket covers all of it.
+      bucket: 'day',
+      aggregation: 'average',
+    })
+    return samples[0]?.value
+  } catch {
+    // Better to log the workout now. A later check fills this in.
+    return undefined
+  }
 }
 
 async function sync(access: WatchAccess): Promise<SyncResult> {
@@ -62,19 +68,18 @@ async function sync(access: WatchAccess): Promise<SyncResult> {
     limit: 500,
   })
   const fromWatch = workouts.filter(({ sourceId }) => sourceId === app)
-  const found = []
+  const found: LogEntry[] = []
   for (const { workoutType, startDate, endDate, duration, totalDistance } of fromWatch) {
     if (!Object.hasOwn(counts, workoutType)) continue
     const workout: WatchWorkout = { kind: workoutType, start: startDate, seconds: duration }
     if (totalDistance !== undefined) workout.metres = totalDistance
     if (access === 'full') workout.heartRate = await averageHeartRate(startDate, endDate)
-    found.push(workoutEntry(workout, counts, now) ?? [])
+    const entry = workoutEntry(workout, counts, now)
+    if (entry) found.push(entry)
   }
-  // Read only now, so that nothing saved meanwhile is missed.
-  const added = newEntries(found.flat(), await readLog())
-  if (added.length > 0) await addEntries(added)
+  const added = await addChosen((contents) => newEntries(found, contents))
   const otherApps = new Set(workouts.flatMap(({ sourceId }) => (sourceId && sourceId !== app ? sourceId : [])))
-  return { added: added.length, found: fromWatch.length, otherApps: [...otherApps] }
+  return { added, found: fromWatch.length, otherApps: [...otherApps] }
 }
 
 let queue: Promise<unknown> = Promise.resolve()

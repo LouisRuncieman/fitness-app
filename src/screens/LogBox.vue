@@ -131,7 +131,7 @@ onMounted(load)
       @input="onInput"
     />
     <template v-if="isOtherDay">
-      <p>This will be logged for {{ formatDate(draft.date) }}, when you started writing it.</p>
+      <p>This will be logged for {{ formatDate(draft.date) }}, the day you started it on.</p>
       <button class="button-quiet" :disabled="busy" @click="setDraft(createDraft(date, draft.text))">Log it for {{ formatDate(date) }} instead</button>
     </template>
     <button class="button" :disabled="busy || isBlank" @click="save">Save</button>
