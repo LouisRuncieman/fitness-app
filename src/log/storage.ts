@@ -1,6 +1,6 @@
 import { Capacitor } from '@capacitor/core'
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
-import { decodeDraft, encodeDraft, type Draft } from './draft'
+import { decodeDraft, decodeEditor, encodeDraft, type Draft, type Editor } from './draft'
 import { decodeLog, encodeDeletion, encodeEntries, type LogContents, type LogEntry } from './log'
 
 // Private app storage: kept across updates, deleted if the app is uninstalled.
@@ -13,13 +13,31 @@ export async function readLog(): Promise<LogContents> {
   return decodeLog((await readText(LOG)) ?? '')
 }
 
-export async function addEntries(entries: LogEntry[]): Promise<void> {
-  await Filesystem.appendFile({ ...LOG, data: encodeEntries(entries) })
+let logWrites: Promise<unknown> = Promise.resolve()
+
+/** One at a time, because a workout from the watch can arrive while something typed is being saved. */
+function inTurn<T>(write: () => Promise<T>): Promise<T> {
+  const result = logWrites.then(write)
+  logWrites = result.catch(() => undefined)
+  return result
 }
 
-export async function deleteEntry(id: string): Promise<void> {
-  await Filesystem.appendFile({ ...LOG, data: encodeDeletion(id) })
-}
+const append = (data: string) => inTurn(() => Filesystem.appendFile({ ...LOG, data }))
+
+export const addEntries = (entries: LogEntry[]) => append(encodeEntries(entries))
+export const deleteEntry = (id: string) => append(encodeDeletion(id))
+
+/** Adds entries chosen from what is in the log, with no other write in between. Returns how many. */
+export const addChosen = (choose: (contents: LogContents) => LogEntry[]) =>
+  inTurn(async () => {
+    const entries = choose(await readLog())
+    if (entries.length > 0) await Filesystem.appendFile({ ...LOG, data: encodeEntries(entries) })
+    return entries.length
+  })
+
+/** Changes an entry as it is now, because the watch may have updated it since it was shown. */
+export const updateEntry = (id: string, change: (entry: LogEntry) => LogEntry) =>
+  addChosen(({ entries }) => entries.filter((entry) => entry.id === id).map(change))
 
 let draftVersion = 0
 
@@ -42,6 +60,21 @@ export function writeDraft(draft: Draft): Promise<void> {
     draftVersion = version
   })
   draftWrites = write.catch(() => undefined)
+  return write
+}
+
+const EDITOR = { ...LOCATION, path: 'editor.json' }
+
+export const readEditor = async () => decodeEditor((await readText(EDITOR)) ?? '')
+
+let editorWrites: Promise<unknown> = Promise.resolve()
+
+/** Writes in the order called. Without an editor, the stored one is cleared. */
+export function writeEditor(editor: Editor | undefined): Promise<void> {
+  const write = editorWrites.then(async () => {
+    await Filesystem.writeFile({ ...EDITOR, data: JSON.stringify(editor ?? null) })
+  })
+  editorWrites = write.catch(() => undefined)
   return write
 }
 

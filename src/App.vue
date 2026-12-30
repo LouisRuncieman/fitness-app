@@ -1,17 +1,19 @@
 <script setup lang="ts">
 import { App as NativeApp } from '@capacitor/app'
 import { Capacitor, type PluginListenerHandle } from '@capacitor/core'
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { onNotificationTap } from './notifications/notifications'
 import { program } from './program/bundled'
+import type { LogEntry } from './log/log'
 import { addDays, formatShortDate, localDate } from './program/program'
 import AboutScreen from './screens/AboutScreen.vue'
 import AllDays from './screens/AllDays.vue'
-import DayLog from './screens/DayLog.vue'
 import DayPlan from './screens/DayPlan.vue'
 import LogBox from './screens/LogBox.vue'
 import NotificationSettings from './screens/NotificationSettings.vue'
+import ProfileScreen from './screens/ProfileScreen.vue'
 import ThemeSettings from './screens/ThemeSettings.vue'
+import WatchSettings from './screens/WatchSettings.vue'
 import SideMenu, { type View } from './screens/SideMenu.vue'
 import { swipeStep } from './swipe'
 
@@ -20,31 +22,68 @@ const view = ref<View>('day')
 const menuOpen = ref(false)
 const notificationProblem = ref(false)
 const date = ref(today.value)
-const loggedToday = ref(false)
+const shownEntries = ref<LogEntry[]>([])
+const earliestLogged = ref<string>()
+const logVersion = ref(0)
+const logBox = ref<InstanceType<typeof LogBox>>()
+// There is nothing to log on a day that has not come yet.
+const canLog = computed(() => view.value === 'day' && date.value <= today.value)
 
 const onToday = computed(() => view.value === 'day' && date.value === today.value)
 const title = computed(() => {
   if (view.value === 'day') return onToday.value ? 'Today' : 'Day plan'
-  return { all: 'All days', settings: 'Settings', about: 'About' }[view.value]
+  return { all: 'All days', profile: 'Profile', settings: 'Settings', about: 'About' }[view.value]
 })
 const planned = program.map((day) => day.date)
-const first = computed(() => [today.value, ...planned].sort()[0]!)
+const first = computed(() => [today.value, earliestLogged.value ?? today.value, ...planned].sort()[0]!)
 const last = computed(() => [today.value, ...planned].sort().at(-1)!)
 
 const previous = computed(() => (date.value > first.value ? formatShortDate(addDays(date.value, -1)) : ''))
 const next = computed(() => (date.value < last.value ? formatShortDate(addDays(date.value, 1)) : ''))
 
-function show(target: View) {
+/** Pages left behind, for the Back button. */
+let visited: { view: View; date: string; scroll: number }[] = []
+/** Where the page was scrolled to. All days needs it again once its log has been read. */
+let scrollBack = 0
+
+function go(target: View, day: string) {
   menuOpen.value = false
+  if (target === view.value && (target !== 'day' || day === date.value)) return
+  visited.push({ view: view.value, date: date.value, scroll: window.scrollY })
   view.value = target
-  // The menu's day item always means today.
-  if (target === 'day') date.value = today.value
+  date.value = day
+  scrollBack = 0
   window.scrollTo(0, 0)
 }
 
-function open(target: string) {
-  show('day')
-  date.value = target
+// The menu's day item always means today.
+const show = (target: View) => go(target, target === 'day' ? today.value : date.value)
+const open = (day: string) => go('day', day)
+
+async function back() {
+  if (menuOpen.value) {
+    menuOpen.value = false
+    return
+  }
+  const page = visited.pop()
+  if (page) {
+    view.value = page.view
+    date.value = page.date
+    scrollBack = page.scroll
+    await nextTick()
+    window.scrollTo(0, scrollBack)
+  } else void NativeApp.minimizeApp()
+}
+
+function onAllDaysReady() {
+  if (scrollBack > 0) window.scrollTo(0, scrollBack)
+  scrollBack = 0
+}
+
+/** A new day or a tapped notification starts afresh, as if the app was just opened. */
+function startAtToday() {
+  open(today.value)
+  visited = []
 }
 
 function step(days: number) {
@@ -56,14 +95,14 @@ const refresh = () => {
   const now = localDate(new Date())
   if (now === today.value) return
   today.value = now
-  open(now)
+  startAtToday()
 }
 
 let touch: { x: number; y: number } | undefined
 
 function onTouchStart(event: TouchEvent) {
   const [point] = event.touches
-  const inText = (event.target as Element).closest('textarea')
+  const inText = (event.target as Element).closest('textarea, input')
   touch = point && event.touches.length === 1 && !inText ? { x: point.clientX, y: point.clientY } : undefined
 }
 
@@ -85,14 +124,10 @@ onMounted(() => {
   timer = setInterval(refresh, 30_000)
   stopTaps = onNotificationTap(() => {
     refresh()
-    open(today.value)
+    startAtToday()
   })
   if (Capacitor.isNativePlatform()) {
-    backButton = NativeApp.addListener('backButton', () => {
-      if (menuOpen.value) menuOpen.value = false
-      else if (onToday.value) void NativeApp.minimizeApp()
-      else open(today.value)
-    })
+    backButton = NativeApp.addListener('backButton', () => void back())
   }
 })
 onUnmounted(() => {
@@ -112,7 +147,13 @@ onUnmounted(() => {
         <path d="M4 7h16M4 12h16M4 17h10" />
       </svg>
     </button>
-    <span class="font-display text-xl">{{ title }}</span>
+    <span class="min-w-0 truncate font-display text-xl">{{ title }}</span>
+    <button class="button-quiet ml-auto flex min-h-11 shrink-0 items-center gap-2 px-[min(1rem,3vw)]" @click="show(view === 'all' ? 'day' : 'all')">
+      <svg v-if="view !== 'all'" class="size-5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 3h18v8H3zM3 13h8v8H3zM13 13h8v8h-8z" />
+      </svg>
+      {{ view === 'all' ? 'Today' : 'All days' }}
+    </button>
   </header>
   <SideMenu
     :open="menuOpen"
@@ -133,17 +174,18 @@ onUnmounted(() => {
         <p>Your morning notifications need attention.</p>
         <button class="button-quiet" @click="show('settings')">Open Settings</button>
       </div>
-      <DayPlan :key="date" class="enter" :date="date" :today="today" :logged="onToday && loggedToday" />
-      <DayLog v-if="date < today" :key="date" :date="date" />
+      <DayPlan :key="date" class="enter" :date="date" :today="today" :entries="canLog ? shownEntries : []" @tick="logBox?.tick()" />
     </template>
-    <AllDays v-else-if="view === 'all'" class="enter" :today="today" @open="open" />
+    <AllDays v-else-if="view === 'all'" :key="logVersion" class="enter" :today="today" @open="open" @ready="onAllDaysReady" />
+    <ProfileScreen v-else-if="view === 'profile'" class="enter" />
     <AboutScreen v-else-if="view === 'about'" class="enter px-2" />
 
-    <!-- These stay alive while hidden: the log box may be saving, and the settings schedule the notifications. -->
-    <LogBox v-show="onToday" :date="today" @logged="loggedToday = $event" />
+    <!-- These stay alive while hidden: the log box may be saving, and the settings schedule the notifications and log watch workouts. -->
+    <LogBox ref="logBox" v-show="canLog" :date="date > today ? today : date" :version="logVersion" @shown="shownEntries = $event" @earliest="earliestLogged = $event" />
     <section v-show="view === 'settings'" class="space-y-3">
       <h1 class="sr-only">Settings</h1>
       <ThemeSettings />
+      <WatchSettings @logged="logVersion++" />
       <NotificationSettings @problem="notificationProblem = $event" />
     </section>
   </main>

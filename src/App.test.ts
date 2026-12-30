@@ -31,6 +31,7 @@ vi.mock('./notifications/notifications', () => ({
 vi.mock('./screens/NotificationSettings.vue', () => ({
   default: { emits: ['problem'], render: () => 'notification settings' },
 }))
+vi.mock('./screens/WatchSettings.vue', () => ({ default: { emits: ['logged'], render: () => 'watch settings' } }))
 vi.mock('@capacitor/share', () => ({ Share: {} }))
 vi.mock('@capacitor/filesystem', () => ({
   Directory: {},
@@ -50,6 +51,11 @@ const press = async (label: string) => {
   await flushPromises()
 }
 const choose = async (item: string) => {
+  if (item === 'All days') {
+    await app.find('header .button-quiet').trigger('click')
+    await flushPromises()
+    return
+  }
   await app.find('.menu-button').trigger('click')
   await app.findAll('.menu nav button').find((button) => button.text() === item)!.trigger('click')
   await flushPromises()
@@ -80,8 +86,9 @@ describe('moving between days', () => {
     expect([heading(), logBoxShown()]).toEqual(['S2OH technique + upper', false])
     await swipe(150)
     await swipe(150)
-    expect([heading(), logBoxShown()]).toEqual(['Squat', false])
+    expect([heading(), logBoxShown()]).toEqual(['Squat', true])
     expect(app.text()).toContain('Squat 3×5')
+    expect(app.text()).toContain('Minimum done')
     await swipe(150)
     expect(heading()).toBe('Squat')
   })
@@ -111,7 +118,7 @@ describe('moving between days', () => {
   })
 
   it('does not swipe from inside the text box', async () => {
-    await swipe(-150, 'textarea')
+    await swipe(-150, 'form input')
     expect(heading()).toBe('Easy run')
   })
 
@@ -120,20 +127,27 @@ describe('moving between days', () => {
     expect(app.findAll('.tile')).toHaveLength(26)
     expect(app.find('.tile[aria-current]').text()).toContain('Easy run')
     const label = (tile: number) => app.findAll('.tile button')[tile]!.attributes('aria-label')
-    expect(label(0)).toBe('Open Tuesday 29 December: Squat, big day, logged')
+    expect(label(0)).toBe('Open Tuesday 29 December: Squat, big day, minimum done')
     expect(label(1)).toBe('Open Wednesday 30 December: Easy run, easy day, today')
     expect(app.findAll('.tile')[0]!.classes()).toContain('effort-3')
     await press('ATHX competition')
     expect(heading()).toBe('ATHX competition')
   })
 
-  it('goes back to today first, then leaves the app', async () => {
+  it('goes back page by page, then leaves the app', async () => {
+    const back = async () => {
+      native.back()
+      await flushPromises()
+      return heading()
+    }
+    native.minimizeApp.mockClear()
     await choose('All days')
-    native.back()
-    await flushPromises()
-    expect(heading()).toBe('Easy run')
+    await press('ATHX competition')
+    await choose('About')
+    await choose('About')
+    expect([await back(), await back(), await back()]).toEqual(['ATHX competition', 'All days', 'Easy run'])
     expect(native.minimizeApp).not.toHaveBeenCalled()
-    native.back()
+    await back()
     expect(native.minimizeApp).toHaveBeenCalledOnce()
   })
 
@@ -142,6 +156,9 @@ describe('moving between days', () => {
     native.tap()
     await flushPromises()
     expect(heading()).toBe('Easy run')
+    native.minimizeApp.mockClear()
+    native.back()
+    expect(native.minimizeApp).toHaveBeenCalledOnce()
   })
 
   it('closes the open menu on Back without changing the screen', async () => {
@@ -159,6 +176,14 @@ describe('moving between days', () => {
     document.dispatchEvent(new Event('visibilitychange'))
     await flushPromises()
     expect(heading()).toBe('S2OH technique + upper')
+  })
+})
+
+describe('export', () => {
+  it('is in the menu, and says when there is nothing to export', async () => {
+    await app.find('.menu-button').trigger('click')
+    await press('Export log')
+    expect(app.find('dialog [role=status], dialog [role=alert]').exists()).toBe(true)
   })
 })
 
@@ -184,6 +209,6 @@ describe('the menu', () => {
     app.findComponent(NotificationSettings).vm.$emit('problem', true)
     await flushPromises()
     await press('Open Settings')
-    expect(app.find('header').text()).toBe('Settings')
+    expect(app.find('header span').text()).toBe('Settings')
   })
 })

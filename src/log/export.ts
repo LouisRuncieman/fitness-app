@@ -1,13 +1,21 @@
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
 import { Share } from '@capacitor/share'
 import { formatCsv } from '../csv'
+import { EXERCISE_FIELDS } from './exercise'
 import type { LogEntry } from './log'
 import { readLog } from './storage'
 
 const COLUMNS = ['id', 'date', 'logged_at', 'raw_text'] as const
 
 export const logToCsv = (entries: LogEntry[]) =>
-  formatCsv([[...COLUMNS], ...entries.map((entry) => COLUMNS.map((column) => entry[column]))])
+  formatCsv([
+    [...COLUMNS, 'exercise', ...EXERCISE_FIELDS.slice(1), 'original_text'],
+    ...entries.map((entry) => [
+      ...COLUMNS.map((column) => entry[column]),
+      ...EXERCISE_FIELDS.map((field) => entry.exercise?.[field] ?? ''),
+      entry.original_text ?? '',
+    ]),
+  ])
 
 export interface ExportResult {
   exported: number

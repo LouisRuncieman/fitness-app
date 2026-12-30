@@ -1,24 +1,50 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
+import { exportLog } from '../log/export'
+import { localDate } from '../program/program'
 import AppMark from './AppMark.vue'
 
-export type View = 'day' | 'all' | 'settings' | 'about'
+export type View = 'day' | 'all' | 'profile' | 'settings' | 'about'
 
 const props = defineProps<{ open: boolean; current: View | undefined }>()
 const emit = defineEmits<{ close: []; choose: [view: View] }>()
 
 const items: { view: View; label: string }[] = [
   { view: 'day', label: 'Today' },
-  { view: 'all', label: 'All days' },
+  { view: 'profile', label: 'Profile' },
   { view: 'settings', label: 'Settings' },
   { view: 'about', label: 'About' },
 ]
+
+const exporting = ref(false)
+const message = ref('')
+const exportError = ref('')
+
+async function exportCsv() {
+  exporting.value = true
+  message.value = ''
+  exportError.value = ''
+  try {
+    const { exported, unreadable } = await exportLog(localDate(new Date()))
+    if (exported === 0) message.value = 'There is nothing in the log to export yet.'
+    if (unreadable > 0) message.value += ` ${unreadable} damaged log lines could not be included.`
+  } catch (cause) {
+    exportError.value = `The log could not be exported. ${cause instanceof Error ? cause.message : String(cause)}`
+  } finally {
+    exporting.value = false
+  }
+}
 
 // A modal dialog keeps focus and screen readers inside the menu while it is open.
 const dialog = ref<HTMLDialogElement>()
 watch(
   () => props.open,
-  (open) => (open ? dialog.value?.showModal() : dialog.value?.close()),
+  (open) => {
+    message.value = ''
+    exportError.value = ''
+    if (open) dialog.value?.showModal()
+    else dialog.value?.close()
+  },
 )
 </script>
 
@@ -38,7 +64,11 @@ watch(
           {{ item.label }}
         </button>
       </nav>
-      <button class="press mt-auto min-h-12 px-4 text-left text-muted" @click="emit('close')">Close menu</button>
+      <div class="mt-auto space-y-2 pt-8">
+        <p v-if="message" role="status">{{ message }}</p>
+        <p v-if="exportError" role="alert">{{ exportError }}</p>
+        <button class="button-quiet w-full" :disabled="exporting" @click="exportCsv">Export log</button>
+      </div>
     </div>
   </dialog>
 </template>

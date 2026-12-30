@@ -1,5 +1,5 @@
 import type { LogEntry } from '../log/log'
-import type { ProgramDay } from './program'
+import { addDays, type ProgramDay } from './program'
 
 export interface DayRow {
   date: string
@@ -7,7 +7,7 @@ export interface DayRow {
   entries: LogEntry[]
 }
 
-/** Every program day, plus today and any other day with something logged, in date order. */
+/** Every day from the first one planned or logged to the last, with none left out. */
 export function listDays(program: ProgramDay[], entries: LogEntry[], today: string): DayRow[] {
   const rows = new Map<string, DayRow>()
   const rowFor = (date: string) => {
@@ -18,5 +18,7 @@ export function listDays(program: ProgramDay[], entries: LogEntry[], today: stri
   rowFor(today)
   for (const plan of program) rowFor(plan.date).plan = plan
   for (const entry of entries) rowFor(entry.date).entries.push(entry)
+  const dates = [...rows.keys()].sort()
+  for (let date = dates[0]!; date < dates.at(-1)!; date = addDays(date, 1)) rowFor(date)
   return [...rows.values()].sort((a, b) => a.date.localeCompare(b.date))
 }

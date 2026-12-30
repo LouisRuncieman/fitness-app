@@ -20,6 +20,7 @@
     "@capacitor/haptics": "^9.0.0",
     "@capacitor/local-notifications": "^9.0.1",
     "@capacitor/share": "^9.0.3",
+    "@capgo/capacitor-health": "^9.0.1",
     "@fontsource-variable/archivo": "^6.0.2",
     "@fontsource-variable/hanken-grotesk": "^6.0.2",
     "vue": "^3.5.48"

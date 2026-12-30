@@ -30,7 +30,7 @@ vi.mock('@capacitor/filesystem', () => ({
 async function open(date = '2026-12-30') {
   vi.resetModules()
   const { default: LogBox } = await import('./LogBox.vue')
-  const wrapper = mount(LogBox, { props: { date } })
+  const wrapper = mount(LogBox, { props: { date, version: 0 } })
   await flushPromises()
   const press = async (label: string) => {
     await wrapper.findAll('button').find((button) => button.text() === label)!.trigger('click')
@@ -39,12 +39,19 @@ async function open(date = '2026-12-30') {
   return {
     wrapper,
     press,
-    type: async (text: string) => {
-      await wrapper.find('textarea').setValue(text)
+    type: async (text: string, field = 'Exercise', within = 'form') => {
+      const label = wrapper.findAll(`${within} label`).find((item) => item.text().startsWith(field))!
+      await label.find('input, textarea').setValue(text)
       await flushPromises()
     },
-    box: () => wrapper.find('textarea').element.value,
-    list: () => wrapper.findAll('li span').map((item) => item.text()),
+    save: async () => {
+      await wrapper.find('form').trigger('submit')
+      await flushPromises()
+    },
+    box: () => wrapper.find('form').find('input').element.value,
+    list: () => wrapper.findAll('[aria-label=Logged] span.log-text').map((item) => item.text()),
+    planned: () => wrapper.findAll('[aria-label^=Planned] li').map((item) => item.find('.log-text').text()),
+    summary: () => wrapper.find('[aria-label="Workout summary"]').text(),
     alerts: () => wrapper.findAll('[role=alert]').map((item) => item.text()).join(' '),
   }
 }
@@ -62,22 +69,50 @@ beforeEach(() => {
   files.clear()
   works()
   window.confirm = () => true
+  Element.prototype.scrollIntoView = () => {}
 })
 
 describe('LogBox', () => {
   it('saves, clears the box, and still shows the entries after reopening', async () => {
     const app = await open()
-    await app.type('Squat 3×5\nRun 5km')
-    await app.press('Save')
+    await app.type('Squat 3×5')
+    await app.save()
+    await app.type('Run 5km')
+    await app.save()
     expect([app.box(), app.list()]).toEqual(['', ['Squat 3×5', 'Run 5km']])
     const again = await open()
     expect([again.box(), again.list()]).toEqual(['', ['Squat 3×5', 'Run 5km']])
   })
 
+  it('logs to a past day, and tells the app what is shown', async () => {
+    const app = await open('2026-12-30')
+    await app.wrapper.setProps({ date: '2026-12-29' })
+    await app.type('Squat')
+    await app.save()
+    expect(app.list()).toEqual(['Squat'])
+    expect(app.wrapper.emitted('shown')!.at(-1)![0]).toMatchObject([{ date: '2026-12-29', raw_text: 'Squat' }])
+    await app.wrapper.setProps({ date: '2026-12-30' })
+    expect(app.list()).toEqual([])
+  })
+
+  it('shows what the watch logged without touching unsaved text', async () => {
+    const app = await open()
+    await app.type('Plank')
+    const run = { id: 'watch-1', date: '2026-12-30', logged_at: '', raw_text: 'Run', watch: { kind: 'running', seconds: 60 } }
+    files.set('log.jsonl', JSON.stringify(run))
+    await app.wrapper.setProps({ version: 1 })
+    await flushPromises()
+    // It is the whole workout, so it is not listed as an exercise.
+    expect([app.box(), app.list()]).toEqual(['Plank', []])
+    expect(app.summary()).toContain('RunFrom Garmin')
+  })
+
   it('keeps a deleted entry deleted', async () => {
     const app = await open()
-    await app.type('Squat\nRun')
-    await app.press('Save')
+    await app.type('Squat')
+    await app.save()
+    await app.type('Run')
+    await app.save()
     await app.press('Delete')
     expect((await open()).list()).toEqual(['Run'])
   })
@@ -87,16 +122,16 @@ describe('LogBox', () => {
     const app = await open('2026-12-30')
     expect(app.box()).toBe('Squat')
     expect(app.wrapper.text()).toContain('Tuesday 29 December')
-    await app.press('Save')
+    await app.save()
     expect(app.wrapper.text()).toContain('Saved for Tuesday 29 December')
     expect((await open('2026-12-29')).list()).toEqual(['Squat'])
   })
 
-  it('can move a restored draft to today', async () => {
+  it('can move a restored draft to the day on screen', async () => {
     await (await open('2026-12-29')).type('Squat')
     const app = await open('2026-12-30')
-    await app.press('Log it for today instead')
-    await app.press('Save')
+    await app.press('Log it for Wednesday 30 December instead')
+    await app.save()
     expect(app.list()).toEqual(['Squat'])
   })
 
@@ -104,36 +139,36 @@ describe('LogBox', () => {
     const app = await open()
     await app.type('Squat')
     failOn('append', 'log')
-    await app.press('Save')
+    await app.save()
     expect([app.box(), app.list()]).toEqual(['Squat', []])
     expect(app.alerts()).toContain('disk problem')
     works()
-    await app.press('Save')
+    await app.save()
     expect([app.box(), app.list(), app.alerts()]).toEqual(['', ['Squat'], ''])
   })
 
   it('loses and duplicates nothing when a save is cut short, then edited', async () => {
     const app = await open()
-    await app.type('Squat\nRun')
+    await app.type('Squat')
     fault = (op, path, data) => {
       if (op !== 'append') return
       files.set(path, data.slice(0, -5))
       throw new Error('disk full')
     }
-    await app.press('Save')
-    expect([app.box(), app.list()]).toEqual(['Run', ['Squat']])
+    await app.save()
+    expect([app.box(), app.list()]).toEqual(['Squat', []])
     works()
-    await app.type('Run 5km')
-    expect((await open()).box()).toBe('Run 5km')
-    await app.press('Save')
-    expect([app.box(), (await open()).list()]).toEqual(['', ['Squat', 'Run 5km']])
+    await app.type('Squats')
+    expect((await open()).box()).toBe('Squats')
+    await app.save()
+    expect([app.box(), (await open()).list()]).toEqual(['', ['Squats']])
   })
 
   it('does not offer saved text again if closed before the box was cleared', async () => {
     const app = await open()
     await app.type('Squat')
     failOn('write', 'draft')
-    await app.press('Save')
+    await app.save()
     works()
     const again = await open()
     expect([again.box(), again.list()]).toEqual(['', ['Squat']])
@@ -157,22 +192,122 @@ describe('LogBox', () => {
     await (await open()).type('Squat')
     failOn('read', 'draft')
     const app = await open()
-    expect(app.wrapper.find('textarea').element.readOnly).toBe(true)
+    expect(app.wrapper.find<HTMLInputElement>('form input').element.readOnly).toBe(true)
     works()
     await app.press('Try again')
     expect(app.box()).toBe('Squat')
-    expect(app.wrapper.find('textarea').element.readOnly).toBe(false)
+    expect(app.wrapper.find<HTMLInputElement>('form input').element.readOnly).toBe(false)
   })
 
   it('says so when the log cannot be read, and recovers', async () => {
     const first = await open()
     await first.type('Squat')
-    await first.press('Save')
+    await first.save()
     failOn('read', 'log')
     const app = await open()
     expect(app.alerts()).toContain('could not be read')
     works()
     await app.press('Try again')
     expect([app.list(), app.alerts()]).toEqual([['Squat'], ''])
+  })
+
+  it('edits a saved entry in place, reading old free text into the fields', async () => {
+    files.set('log.jsonl', JSON.stringify({ id: 'old', date: '2026-12-30', logged_at: '', raw_text: 'Squat 3×5 90kg' }))
+    const app = await open()
+    await app.press('Edit')
+    await app.type('95', 'Weight', '.scroll-mt-20')
+    await app.press('Save')
+    expect(app.list()).toEqual(['Squat 3×5 95kg'])
+    expect((await open()).list()).toEqual(['Squat 3×5 95kg'])
+  })
+
+  it('adds RPE and notes to a workout from the watch without changing it', async () => {
+    const run = { id: 'watch-1', date: '2026-12-30', logged_at: '', raw_text: 'Run · 20:00', watch: { kind: 'running', seconds: 1200 } }
+    files.set('log.jsonl', JSON.stringify(run))
+    const app = await open()
+    await app.press('Edit')
+    expect(app.wrapper.findAll('label')).toHaveLength(2)
+    await app.type('6', 'RPE', '.scroll-mt-20')
+    await app.press('Save')
+    expect(app.summary()).toMatch(/20:00.*RPE 6/)
+  })
+
+  it('takes a whole workout by hand, once its time can be counted', async () => {
+    const app = await open()
+    expect(app.summary()).toContain('No workout yet')
+    await app.press('Add by hand')
+    const save = () => app.wrapper.findAll('button').find((button) => button.text() === 'Save')!
+    await app.type('a while', 'Total time', '.scroll-mt-20')
+    expect(save().element.disabled).toBe(true)
+    await app.type('45', 'Total time', '.scroll-mt-20')
+    await app.press('Save')
+    expect(app.summary()).toMatch(/WorkoutAdded by hand.*45min/)
+    expect(app.list()).toEqual([])
+    await app.press('Edit')
+    await app.type('50', 'Total time', '.scroll-mt-20')
+    await app.press('Save')
+    expect((await open()).summary()).toContain('50min')
+  })
+
+  it('asks for the real weight when the plan gives a range', async () => {
+    const app = await open('2026-12-29')
+    expect(app.planned()).toEqual(['Squat 3×5 90–100kg · RPE 6'])
+    await app.press('Did it')
+    expect(app.list()).toEqual([])
+    await app.type('95', 'Weight', '.scroll-mt-20')
+    await app.press('Save')
+    expect([app.planned(), app.list()]).toEqual([[], ['Squat 3×5 95kg']])
+  })
+
+  it('keeps an unfinished planned exercise through a restart and a change of day', async () => {
+    const app = await open('2026-12-29')
+    await app.press('Did it')
+    await app.type('97.5', 'Weight', '.scroll-mt-20')
+    const again = await open('2026-12-31')
+    expect(again.wrapper.find('form').exists()).toBe(false)
+    expect(again.wrapper.text()).toContain('Tuesday 29 December')
+    await again.press('Save')
+    expect(again.wrapper.text()).toContain('Saved for Tuesday 29 December')
+    expect(again.wrapper.findAll('button').some((button) => button.text() === 'Did it')).toBe(true)
+    expect((await open('2026-12-29')).list()).toEqual(['Squat 3×5 97.5kg'])
+  })
+
+  it('does not offer a planned exercise again if closed just after saving it', async () => {
+    const app = await open('2026-12-29')
+    await app.press('Did it')
+    failOn('write', 'editor')
+    await app.press('Save')
+    works()
+    const again = await open('2026-12-29')
+    expect([again.wrapper.find('form').exists(), again.list()]).toEqual([true, ['Squat 3×5']])
+  })
+
+  it('logs an exact plan with one tap, once each', async () => {
+    const app = await open('2027-01-09')
+    await app.press('Did it')
+    // The next exercise is now under the finger.
+    await app.press('Did it')
+    expect(app.list()).toEqual(['Row 45 cal'])
+    expect(app.planned()).toHaveLength(6)
+    expect(app.planned().at(-1)).toBe('Row 45 cal')
+  })
+
+  it('shows last time and copies its numbers, but not how it felt', async () => {
+    const squat = { id: 'a', date: '2026-12-29', logged_at: '', raw_text: 'Squat 3×5 95kg · RPE 7' }
+    files.set('log.jsonl', JSON.stringify(squat))
+    const app = await open('2026-12-30')
+    await app.type('squat')
+    expect(app.wrapper.find('form').text()).toContain('Last time, Tuesday 29 December')
+    await app.press('Use these')
+    await app.save()
+    expect(app.list()).toEqual(['squat 3×5 95kg'])
+  })
+
+  it('ticks off the minimum once', async () => {
+    const app = await open()
+    await app.wrapper.vm.tick()
+    await app.wrapper.vm.tick()
+    await flushPromises()
+    expect(app.list()).toEqual(['15-minute minimum done'])
   })
 })

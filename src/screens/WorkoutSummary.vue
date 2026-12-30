@@ -1,0 +1,39 @@
+<script setup lang="ts">
+import { formatFeel } from '../log/exercise'
+import type { LogEntry } from '../log/log'
+import settings from '../settings.json'
+import { counts } from '../watch/activity'
+import { summaryStats, summaryTitle } from '../watch/workout'
+
+/** The whole workout at a glance, from the watch or typed in. The exercises in it are listed elsewhere. */
+defineProps<{ entries: LogEntry[]; disabled: boolean; editing: boolean }>()
+const emit = defineEmits<{ add: []; edit: [entry: LogEntry]; remove: [entry: LogEntry] }>()
+const watchName = settings.watch.name
+</script>
+
+<template>
+  <section v-if="entries.length > 0" class="space-y-5 rounded-[1.75rem] bg-ink p-5 text-page" aria-label="Workout summary">
+    <div v-for="entry in entries" :key="entry.id">
+      <div class="flex flex-wrap items-baseline justify-between gap-x-3">
+        <h2 class="font-display text-xl">{{ summaryTitle(entry, counts) }}</h2>
+        <p class="text-sm">{{ entry.watch ? `From ${watchName}` : 'Added by hand' }}</p>
+      </div>
+      <dl class="mt-3 flex flex-wrap gap-x-6 gap-y-3">
+        <div v-for="{ label, value, unit } in summaryStats(entry)" :key="label" class="flex flex-col-reverse">
+          <dt class="text-sm">{{ label }}</dt>
+          <dd class="font-display text-3xl leading-none">{{ value }}<span v-if="unit" class="ml-1 text-base">{{ unit }}</span></dd>
+        </div>
+      </dl>
+      <p v-if="entry.exercise && formatFeel(entry.exercise)" class="log-text mt-3">{{ formatFeel(entry.exercise) }}</p>
+      <div v-if="!editing" class="mt-1 flex gap-4 text-sm">
+        <button class="press min-h-12 pr-2 font-semibold" :disabled="disabled" :aria-label="`Edit ${entry.raw_text}`" @click="emit('edit', entry)">Edit</button>
+        <button class="press min-h-12 pr-2" :disabled="disabled" :aria-label="`Delete ${entry.raw_text}`" @click="emit('remove', entry)">Delete</button>
+      </div>
+    </div>
+  </section>
+  <section v-else class="rounded-[1.75rem] border-2 border-dashed border-ink p-5" aria-label="Workout summary">
+    <h2 class="font-display text-xl">No workout yet</h2>
+    <p class="mt-1">It appears here once {{ watchName }} has sent it. No watch? Add the time yourself.</p>
+    <button v-if="!editing" class="button-quiet mt-3 px-5" :disabled="disabled" @click="emit('add')">Add by hand</button>
+  </section>
+</template>

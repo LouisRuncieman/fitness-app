@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import type { ProgramDay } from '../program/program'
+import type { NotificationChoices } from './choices'
 import { findLeftovers, planNotifications } from './plan'
 
 const CHANNEL_ID = 'training'
@@ -51,15 +52,16 @@ async function createChannel(): Promise<void> {
 }
 
 /**
- * Makes the phone's pending notifications match the remaining program days.
+ * Makes the phone's pending notifications match the choices for the coming weeks. After a change of
+ * choices, today's old one goes too.
  * Returns the next one's time, or undefined if none are left or they are not allowed.
  */
-async function syncProgram(program: ProgramDay[], time: string): Promise<Date | undefined> {
+async function sync(program: ProgramDay[], choices: NotificationChoices, changed: boolean): Promise<Date | undefined> {
   const status = await getStatus()
   if (!status.notificationsAllowed) return undefined
 
   const now = new Date()
-  const planned = planNotifications(program, time, now)
+  const planned = planNotifications(program, choices, now)
   // Schedule before clearing leftovers, so being interrupted never leaves days without one.
   if (planned.length > 0) {
     await createChannel()
@@ -78,7 +80,7 @@ async function syncProgram(program: ProgramDay[], time: string): Promise<Date | 
   }
 
   const { notifications: pending } = await LocalNotifications.getPending()
-  const leftovers = findLeftovers(pending.map(({ id }) => id), planned, program, now)
+  const leftovers = findLeftovers(pending.map(({ id }) => id), planned, now, !changed)
   if (leftovers.length > 0) await LocalNotifications.cancel({ notifications: leftovers.map((id) => ({ id })) })
 
   return planned[0]?.at
@@ -87,8 +89,8 @@ async function syncProgram(program: ProgramDay[], time: string): Promise<Date | 
 let queue: Promise<unknown> = Promise.resolve()
 
 /** Runs one sync at a time, because opening the app can trigger several at once. */
-export function scheduleProgram(program: ProgramDay[], time: string): Promise<Date | undefined> {
-  const result = queue.then(() => syncProgram(program, time))
+export function scheduleNotifications(program: ProgramDay[], choices: NotificationChoices, changed = false): Promise<Date | undefined> {
+  const result = queue.then(() => sync(program, choices, changed))
   queue = result.catch(() => undefined)
   return result
 }
