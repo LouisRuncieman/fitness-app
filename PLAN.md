@@ -1,0 +1,20 @@
+# Version 0: proof of concept
+
+Goal: installed on an Android phone, notifies at 07:30, logs exercises, exports CSV.
+
+In: bundled program.csv, daily notification, Today screen, one-box log with delete, CSV export via share sheet, test notification button.
+Out: AI, program import, timers, history, charts, Garmin, Strava, database, iOS.
+
+Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, Share). On open, clear and reschedule all remaining program days. Fixed message template. Log columns: id, date, logged_at, raw_text. Keep program and log code apart from screens.
+
+## Steps
+1. Scaffold and commit. Check: builds.
+2. GitHub Actions builds a signed APK to a release; one fixed signing key in GitHub secrets. Check: installs.
+3. Notification and exact-alarm permissions, test button. Check: arrives with app closed.
+4. Load program, Today screen, date lookup tests (including days outside the program).
+5. Schedule 07:30 notifications. Check: arrives next morning and after a restart.
+6. Log box. Check: entries survive closing and updating.
+7. CSV export with tests for commas, quotes and ×.
+
+## Done when
+Three correct mornings, three days of logs exported, one update installed without data loss.
