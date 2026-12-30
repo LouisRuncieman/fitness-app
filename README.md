@@ -38,6 +38,12 @@ The time and days are chosen in Settings and kept on the phone. `notificationTim
 
 The stoic and motivating lines are in `src/notifications/lines.json`. Quotes are word for word (one leaves out "said Epictetus") from public domain translations: Marcus Aurelius and Epictetus by George Long (Project Gutenberg 15877 and 10661), Seneca's letters by Richard M. Gummere and *Of Peace of Mind* by Aubrey Stewart (both on Wikisource). Lines without a name are the app's own.
 
+## Widget
+
+One home screen widget, which shows more as it gets bigger: the ring, today's workout, its details or the summary once it is done, and then tomorrow too. The app hands it the plan and today's log (`src/widget/widget.ts`) each time it opens or the log changes. `TrainingWidget.java` draws it, and moves on to the next day by itself. It cannot see a new Garmin workout until the app has been opened.
+
+`cd android && ./gradlew testDebugUnitTest` tests it and draws every size to `android/app/build/widget`.
+
 ## Garmin
 
 Garmin Connect writes workouts to Health Connect on the phone, and the app reads them each time it is opened. There is no server and no Garmin login.

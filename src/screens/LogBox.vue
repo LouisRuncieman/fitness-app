@@ -7,8 +7,9 @@ import { exerciseOf, lastTime, notDone } from '../log/history'
 import { createEntry, editEntry, type LogEntry } from '../log/log'
 import { addEntries, deleteEntry, readDraft, readEditor, readLog, updateEntry, writeDraft, writeEditor } from '../log/storage'
 import { program } from '../program/bundled'
-import { formatDate } from '../program/program'
+import { formatDate, localDate } from '../program/program'
 import settings from '../settings.json'
+import { updateWidget, widgetData } from '../widget/widget'
 import EntryEditor from './EntryEditor.vue'
 import ExerciseForm from './ExerciseForm.vue'
 import WorkoutSummary from './WorkoutSummary.vue'
@@ -131,6 +132,8 @@ async function loadLog() {
 }
 
 watch(shown, (list) => emit('shown', list))
+// Also on every start, which keeps the widget's plan up to date.
+watch(entries, (list) => void updateWidget(widgetData(program, list, localDate(new Date()))))
 watch(() => props.version, loadLog)
 watch(
   () => props.date,
