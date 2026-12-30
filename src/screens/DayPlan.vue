@@ -1,16 +1,25 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { program } from '../program/bundled'
-import { formatDate, lookUp } from '../program/program'
+import { addDays, formatDate, lookUp } from '../program/program'
 import settings from '../settings.json'
 
-const props = defineProps<{ date: string }>()
+const props = defineProps<{ date: string; today: string }>()
 
 const result = computed(() => lookUp(program, props.date))
+
+// Makes it hard to mistake another day's session for today's.
+const otherDay = computed(() => {
+  if (props.date === props.today) return ''
+  if (props.date === addDays(props.today, 1)) return 'Tomorrow'
+  if (props.date === addDays(props.today, -1)) return 'Yesterday'
+  return 'Not today'
+})
 </script>
 
 <template>
   <section>
+    <p v-if="otherDay" class="other-day">{{ otherDay }}</p>
     <p class="date">{{ formatDate(date) }}</p>
 
     <template v-if="result.kind === 'session'">

@@ -96,7 +96,7 @@ onUnmounted(() => {
         <button :disabled="date <= first" @click="step(-1)">‹ Previous</button>
         <button :disabled="date >= last" @click="step(1)">Next ›</button>
       </nav>
-      <DayPlan :date="date" />
+      <DayPlan :date="date" :today="today" />
       <DayLog v-if="date < today" :key="date" :date="date" />
     </template>
 

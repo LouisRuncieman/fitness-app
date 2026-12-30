@@ -71,6 +71,18 @@ describe('moving between days', () => {
     expect(heading()).toBe('Squat')
   })
 
+  it('labels every day except today', async () => {
+    const label = () => app.find('.other-day').exists() && app.find('.other-day').text()
+    expect(label()).toBe(false)
+    await swipe(-150)
+    expect(label()).toBe('Tomorrow')
+    await swipe(-150)
+    expect(label()).toBe('Not today')
+    await press('Today')
+    await swipe(150)
+    expect(label()).toBe('Yesterday')
+  })
+
   it('does not swipe from inside the text box', async () => {
     await swipe(-150, 'textarea')
     expect(heading()).toBe('Easy run')
