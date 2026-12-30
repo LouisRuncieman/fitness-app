@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { decodeLog, encodeDeletion, encodeEntries } from '../log/log'
-import settings from '../settings.json'
+import { counts } from './activity'
 import { dayProgress, formatDuration, newEntries, summaryStats, workoutEntry, type WatchWorkout } from './workout'
 
 const now = new Date('2026-12-30T18:00:00Z')
 const run: WatchWorkout = { kind: 'running', start: '2026-12-30T12:00:00Z', seconds: 1651, metres: 5018, heartRate: 151.6 }
-const entry = (change: Partial<WatchWorkout> = {}) => workoutEntry({ ...run, ...change }, settings.watch.counts, now)!
+const entry = (change: Partial<WatchWorkout> = {}) => workoutEntry({ ...run, ...change }, counts, now)!
 
 describe('workoutEntry', () => {
   it('sums up a run', () => {
@@ -25,7 +25,7 @@ describe('workoutEntry', () => {
   })
 
   it('manages without distance or heart rate', () => {
-    expect(workoutEntry({ kind: 'running', start: run.start, seconds: 900 }, settings.watch.counts, now)!.raw_text).toBe('Run · 15:00')
+    expect(workoutEntry({ kind: 'running', start: run.start, seconds: 900 }, counts, now)!.raw_text).toBe('Run · 15:00')
   })
 
   it('leaves out walking and unknown kinds', () => {
@@ -38,7 +38,7 @@ it('formatDuration never shows 60 seconds', () => {
 })
 
 describe('newEntries', () => {
-  const partial = workoutEntry({ kind: 'running', start: run.start, seconds: 1651 }, settings.watch.counts, now)!
+  const partial = workoutEntry({ kind: 'running', start: run.start, seconds: 1651 }, counts, now)!
 
   it('logs each workout once', () => {
     expect(newEntries([entry()], decodeLog(''))).toHaveLength(1)

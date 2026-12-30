@@ -2,6 +2,7 @@
 import { formatFeel } from '../log/exercise'
 import type { LogEntry } from '../log/log'
 import settings from '../settings.json'
+import { counts } from '../watch/activity'
 import { summaryStats, summaryTitle } from '../watch/workout'
 
 /** The whole workout at a glance, from the watch or typed in. The exercises in it are listed elsewhere. */
@@ -14,7 +15,7 @@ const watchName = settings.watch.name
   <section v-if="entries.length > 0" class="space-y-5 rounded-[1.75rem] bg-ink p-5 text-page" aria-label="Workout summary">
     <div v-for="entry in entries" :key="entry.id">
       <div class="flex flex-wrap items-baseline justify-between gap-x-3">
-        <h2 class="font-display text-xl">{{ summaryTitle(entry, settings.watch.counts) }}</h2>
+        <h2 class="font-display text-xl">{{ summaryTitle(entry, counts) }}</h2>
         <p class="text-sm">{{ entry.watch ? `From ${watchName}` : 'Added by hand' }}</p>
       </div>
       <dl class="mt-3 flex flex-wrap gap-x-6 gap-y-3">

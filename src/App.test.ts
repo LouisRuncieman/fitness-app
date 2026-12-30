@@ -169,6 +169,14 @@ describe('moving between days', () => {
   })
 })
 
+describe('export', () => {
+  it('is in the menu, and says when there is nothing to export', async () => {
+    await app.find('.menu-button').trigger('click')
+    await press('Export log')
+    expect(app.find('dialog [role=status], dialog [role=alert]').exists()).toBe(true)
+  })
+})
+
 describe('the menu', () => {
   it('opens each screen and closes itself', async () => {
     for (const [item, title] of [['All days', 'All days'], ['About', 'About'], ['Today', 'Easy run']] as const) {

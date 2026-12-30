@@ -23,6 +23,7 @@ const menuOpen = ref(false)
 const notificationProblem = ref(false)
 const date = ref(today.value)
 const shownEntries = ref<LogEntry[]>([])
+const earliestLogged = ref<string>()
 const logVersion = ref(0)
 const logBox = ref<InstanceType<typeof LogBox>>()
 // There is nothing to log on a day that has not come yet.
@@ -34,7 +35,7 @@ const title = computed(() => {
   return { all: 'All days', profile: 'Profile', settings: 'Settings', about: 'About' }[view.value]
 })
 const planned = program.map((day) => day.date)
-const first = computed(() => [today.value, ...planned].sort()[0]!)
+const first = computed(() => [today.value, earliestLogged.value ?? today.value, ...planned].sort()[0]!)
 const last = computed(() => [today.value, ...planned].sort().at(-1)!)
 
 const previous = computed(() => (date.value > first.value ? formatShortDate(addDays(date.value, -1)) : ''))
@@ -152,7 +153,7 @@ onUnmounted(() => {
     <AboutScreen v-else-if="view === 'about'" class="enter px-2" />
 
     <!-- These stay alive while hidden: the log box may be saving, and the settings schedule the notifications and log watch workouts. -->
-    <LogBox ref="logBox" v-show="canLog" :date="date > today ? today : date" :version="logVersion" @shown="shownEntries = $event" />
+    <LogBox ref="logBox" v-show="canLog" :date="date > today ? today : date" :version="logVersion" @shown="shownEntries = $event" @earliest="earliestLogged = $event" />
     <section v-show="view === 'settings'" class="space-y-3">
       <h1 class="sr-only">Settings</h1>
       <ThemeSettings />

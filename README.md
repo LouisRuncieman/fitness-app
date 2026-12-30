@@ -28,7 +28,7 @@ Vue + Capacitor (Android first, iOS possible later). One app, data stored on the
 Colours are set in `src/style.css`. Light, dark or following the phone is chosen in Settings.
 
 ## Log format
-One entry per exercise: `id, date, logged_at, raw_text`, plus `exercise` with what was typed: name, sets, reps, weight, time, distance, RPE and notes. `raw_text` is the same as one readable line. Entries from before version 0.0.14 have only `raw_text`. It is in the app's private storage. The file (`log.jsonl`) is only ever added to; an edit or deletion is an extra line. Uninstalling the app deletes it, so export first: All days, then Export log (CSV).
+One entry per exercise: `id, date, logged_at, raw_text`, plus `exercise` with what was typed: name, sets, reps, weight, time, distance, RPE and notes. `raw_text` is the same as one readable line. Entries from before version 0.0.14 have only `raw_text`. It is in the app's private storage. The file (`log.jsonl`) is only ever added to; an edit or deletion is an extra line. Uninstalling the app deletes it, so export first: menu, then Export log.
 
 The profile is in `profile.json`, with a backup copy beside it.
 

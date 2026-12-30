@@ -231,6 +231,19 @@
     font-stretch: 104%;
     hyphens: auto;
   }
+  /* A day with nothing planned or done only marks its place. */
+  .tile.effort-0 {
+    flex: 1 1 20%;
+    min-height: 3.5rem;
+  }
+  /* Something done besides the plan, in its own colour. */
+  .extra {
+    border-radius: 99px;
+    padding: 0.125rem 0.5rem;
+    outline: 2px solid var(--card);
+    font-size: 0.8125rem;
+    font-weight: 700;
+  }
   .tile.effort-2 {
     flex: 1.7 1 46%;
     min-height: 8rem;

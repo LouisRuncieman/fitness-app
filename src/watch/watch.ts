@@ -4,6 +4,7 @@ import type { LogEntry } from '../log/log'
 import { addChosen } from '../log/storage'
 import { addDays, localDate } from '../program/program'
 import settings from '../settings.json'
+import { counts } from './activity'
 import { newEntries, workoutEntry, type WatchWorkout } from './workout'
 
 /*
@@ -59,7 +60,7 @@ async function averageHeartRate(startDate: string, endDate: string): Promise<num
 }
 
 async function sync(access: WatchAccess): Promise<SyncResult> {
-  const { app, counts, daysToCheck } = settings.watch
+  const { app, daysToCheck } = settings.watch
   const now = new Date()
   const from = new Date(`${addDays(localDate(now), 1 - daysToCheck)}T00:00:00`)
   const { workouts } = await Health.queryWorkouts({

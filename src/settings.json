@@ -6,16 +6,16 @@
     "app": "com.garmin.android.apps.connectmobile",
     "daysToCheck": 14,
     "counts": {
-      "running": { "label": "Run", "distance": true },
-      "runningTreadmill": { "label": "Treadmill run", "distance": true },
-      "rowingMachine": { "label": "Row", "distance": true },
-      "rowing": { "label": "Row", "distance": true },
-      "strengthTraining": { "label": "Strength", "distance": false },
-      "weightlifting": { "label": "Lifting", "distance": false },
-      "calisthenics": { "label": "Calisthenics", "distance": false },
-      "crossTraining": { "label": "HIIT", "distance": false },
-      "yoga": { "label": "Yoga", "distance": false },
-      "other": { "label": "Workout", "distance": false }
+      "running": { "label": "Run", "type": "running", "distance": true },
+      "runningTreadmill": { "label": "Treadmill run", "type": "running", "distance": true },
+      "rowingMachine": { "label": "Row", "type": "conditioning", "distance": true },
+      "rowing": { "label": "Row", "type": "conditioning", "distance": true },
+      "strengthTraining": { "label": "Strength", "type": "powerlifting", "distance": false },
+      "weightlifting": { "label": "Lifting", "type": "powerlifting", "distance": false },
+      "calisthenics": { "label": "Calisthenics", "type": "calisthenics", "distance": false },
+      "crossTraining": { "label": "HIIT", "type": "conditioning", "distance": false },
+      "yoga": { "label": "Yoga", "type": "yoga", "distance": false },
+      "other": { "label": "Workout", "type": "conditioning", "distance": false }
     }
   }
 }

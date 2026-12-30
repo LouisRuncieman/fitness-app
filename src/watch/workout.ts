@@ -1,10 +1,10 @@
 import type { LogContents, LogEntry, WatchDetails } from '../log/log'
 import { minutesOf } from '../log/exercise'
 import { exerciseOf } from '../log/history'
-import { localDate } from '../program/program'
+import { localDate, type TrainingType } from '../program/program'
 
 /** How each kind of workout is shown. Kinds that are not listed, such as walking, do not count. */
-export type Counts = Record<string, { label: string; distance: boolean }>
+export type Counts = Record<string, { label: string; type: TrainingType; distance: boolean }>
 
 export interface WatchWorkout {
   kind: string

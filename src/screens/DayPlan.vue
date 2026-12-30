@@ -5,6 +5,7 @@ import { addDays, EFFORT_LABELS, formatDate, lookUp } from '../program/program'
 import type { LogEntry } from '../log/log'
 import settings from '../settings.json'
 import { titleSize } from '../titleSize'
+import { dayActivity } from '../watch/activity'
 import { dayProgress } from '../watch/workout'
 import QuarterRing from './QuarterRing.vue'
 import TypePattern from './TypePattern.vue'
@@ -13,6 +14,8 @@ const props = defineProps<{ date: string; today: string; entries: LogEntry[] }>(
 const emit = defineEmits<{ tick: [] }>()
 
 const result = computed(() => lookUp(program, props.date))
+const plan = computed(() => (result.value.kind === 'session' ? result.value.day : undefined))
+const activity = computed(() => dayActivity(plan.value, props.entries, props.date < props.today))
 
 // Makes it hard to mistake another day's session for today's.
 const otherDay = computed(() => {
@@ -43,23 +46,29 @@ const heading = computed(() => {
   <section>
     <div
       class="@container relative flex min-h-72 flex-col overflow-hidden rounded-[1.75rem] p-5"
-      :class="result.kind === 'session' ? `type-${result.day.type}` : 'bg-card'"
+      :class="activity.main ? `type-${activity.main.type}` : 'bg-card'"
     >
-      <TypePattern v-if="result.kind === 'session'" :type="result.day.type" />
+      <TypePattern v-if="activity.main" :type="activity.main.type" />
       <div class="relative flex flex-wrap items-start justify-between gap-3 font-semibold">
         <p>{{ formatDate(date) }}</p>
         <p v-if="otherDay" class="other-day shrink-0 rounded-full border-2 border-current px-3">{{ otherDay }}</p>
       </div>
 
-      <template v-if="result.kind === 'session'">
+      <template v-if="activity.main">
         <p class="relative mt-auto pt-8 font-semibold first-letter:uppercase">
-          {{ result.day.type }} · {{ EFFORT_LABELS[result.day.effort] }}
+          {{ activity.main.type }}<template v-if="plan && !activity.replaced"> · {{ EFFORT_LABELS[plan.effort] }}</template>
         </p>
-        <h1 class="relative font-display leading-[0.95]" :style="{ fontSize: titleSize(result.day.session) }">
-          {{ result.day.session }}
+        <h1 class="relative font-display leading-[0.95]" :style="{ fontSize: titleSize(activity.main.label) }">
+          {{ activity.main.label }}
         </h1>
-        <h2 class="sr-only">Goal</h2>
-        <p class="relative mt-3 font-medium first-letter:uppercase">{{ result.day.goal }}</p>
+        <p v-if="activity.extras.length > 0" class="relative mt-3 flex flex-wrap gap-2">
+          <span v-for="extra in activity.extras" :key="extra.label" class="extra" :class="`type-${extra.type}`">+ {{ extra.label }}</span>
+        </p>
+        <p v-if="plan && activity.replaced" class="relative mt-3 font-medium">Planned: {{ plan.session }}</p>
+        <template v-else-if="plan">
+          <h2 class="sr-only">Goal</h2>
+          <p class="relative mt-3 font-medium first-letter:uppercase">{{ plan.goal }}</p>
+        </template>
       </template>
       <template v-else>
         <h1 class="mt-auto font-display text-4xl leading-none">No session planned</h1>

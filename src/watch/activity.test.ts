@@ -1,0 +1,37 @@
+import { expect, it } from 'vitest'
+import type { LogEntry } from '../log/log'
+import { TRAINING_TYPES, type ProgramDay } from '../program/program'
+import { counts, dayActivity } from './activity'
+
+const plan: ProgramDay = { date: '', session: 'Squat', goal: '', minimum: '', type: 'powerlifting', effort: 3, exercises: [] }
+const typed = (raw_text: string, more: Partial<LogEntry> = {}): LogEntry => ({ id: raw_text, date: '', logged_at: '', raw_text, ...more })
+const watch = (kind: string) => typed(kind, { watch: { kind, seconds: 1200 } })
+const names = (day: ReturnType<typeof dayActivity>) => [day.main?.label, ...day.extras.map(({ label }) => label)]
+
+it('names a day without a plan after what was done', () => {
+  expect(names(dayActivity(undefined, [], true))).toEqual([undefined])
+  expect(names(dayActivity(undefined, [watch('running')], true))).toEqual(['Run'])
+  expect(names(dayActivity(undefined, [typed('Squat 3×5'), watch('strengthTraining'), typed('Easy run 5km')], true))).toEqual(['Strength', 'Run'])
+})
+
+it('takes a workout without a name for the planned one', () => {
+  const byHand = typed('Workout 40 min', { summary: true })
+  expect(names(dayActivity(plan, [byHand], true))).toEqual(['Squat'])
+  expect(names(dayActivity(undefined, [byHand], true))).toEqual(['Workout'])
+})
+
+it('adds what was done besides the plan', () => {
+  expect(names(dayActivity(plan, [typed('Squat 3×5'), watch('running'), watch('running')], true))).toEqual(['Squat', 'Run'])
+  expect(names(dayActivity(plan, [typed('15-minute minimum done', { minimum: true }), watch('yoga')], true))).toEqual(['Squat', 'Yoga'])
+  expect(names(dayActivity({ ...plan, session: 'Easy run', type: 'running' }, [watch('running')], true))).toEqual(['Easy run'])
+})
+
+it('replaces the plan only once the day is over', () => {
+  expect(dayActivity(plan, [watch('running')], true)).toMatchObject({ main: { label: 'Run', type: 'running' }, replaced: true })
+  expect(names(dayActivity(plan, [watch('running')], false))).toEqual(['Squat', 'Run'])
+  expect(names(dayActivity(plan, [], true))).toEqual(['Squat'])
+})
+
+it('every kind that counts has a known colour', () => {
+  for (const { type } of Object.values(counts)) expect(TRAINING_TYPES).toContain(type)
+})

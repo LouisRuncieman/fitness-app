@@ -14,9 +14,10 @@ describe('listDays', () => {
     expect(rows[2]!.entries).toEqual([])
   })
 
-  it('adds today and logged days outside the program, in order', () => {
+  it('leaves out no day between the first and the last', () => {
     const rows = listDays(program, [entry('2026-12-20', 'Gym')], '2027-02-01')
-    expect(rows).toHaveLength(28)
+    expect(rows).toHaveLength(44)
+    expect(rows[1]).toEqual({ date: '2026-12-21', entries: [] })
     expect(rows[0]).toEqual({ date: '2026-12-20', entries: [entry('2026-12-20', 'Gym')] })
     expect(rows.at(-1)).toEqual({ date: '2027-02-01', entries: [] })
   })
