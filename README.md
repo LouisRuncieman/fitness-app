@@ -26,7 +26,7 @@ One row per working set: `date, session_id, exercise, set_number, reps, weight_k
 
 ## Known limits
 - If the phone is off, or restarted and not yet unlocked, at the notification time, that day's notification is not shown. Later days are.
-- After changing time zone, open the app once so notifications move to the new local time.
+- After installing an update or changing time zone, open the app once so notifications are scheduled afresh.
 
 ## Setup and build
 Needs Node 24. `npm ci`, then `npm run dev` for the browser or `npm run sync` to copy the app into `android/`. `npm test` runs the unit tests.
