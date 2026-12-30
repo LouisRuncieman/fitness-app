@@ -8,13 +8,9 @@ interface Line {
   by?: string
 }
 
-/**
- * The line for a date. It depends on the date alone, so scheduling again never changes it, and each
- * list is gone through in order before anything repeats.
- */
-export function lineFor(date: string, kind: LineKind): string {
+/** Goes through a list in order. `position` must depend on the date alone, so scheduling again never changes a line. */
+export function lineAt(kind: LineKind, position: number): string {
   const list: Line[] = lines[kind]
-  const day = Math.round(Date.parse(`${date}T00:00:00Z`) / 86_400_000)
-  const { text, by } = list[day % list.length]!
+  const { text, by } = list[position % list.length]!
   return by ? `“${text.replace('--', ' ')}” ${by}` : text
 }

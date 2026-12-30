@@ -58,7 +58,7 @@ const editorPlace = computed(() => {
   if (open.date !== props.date) return 'apart'
   const { plan } = open
   if (plan) return planned.value.find((item) => formatExercise(item) === formatExercise(plan)) ?? 'apart'
-  if (open.isNew) return summaries.value.length === 0 ? 'new' : 'apart'
+  if (open.isNew) return logLoaded.value && summaries.value.length === 0 ? 'new' : 'apart'
   return shown.value.some(({ id }) => id === open.id) ? open.id : 'apart'
 })
 const editorProps = computed(

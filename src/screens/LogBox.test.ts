@@ -311,3 +311,19 @@ describe('LogBox', () => {
     expect(app.list()).toEqual(['15-minute minimum done'])
   })
 })
+
+it('still shows an unfinished workout when the log cannot be read', async () => {
+  files.clear()
+  fault = () => {}
+  let app = await open()
+  await app.press('Add by hand')
+  await app.type('30', 'Total time', '.editor')
+  failOn('read', 'log.jsonl')
+  app = await open()
+  expect(app.alerts()).toContain('could not be read')
+  expect(app.wrapper.findAll('.editor')).toHaveLength(1)
+  expect(app.wrapper.find('.editor input').element).toHaveProperty('value', '30')
+  await app.press('Cancel')
+  expect(app.wrapper.findAll('.editor')).toHaveLength(0)
+  fault = () => {}
+})

@@ -19,6 +19,8 @@ async function run(action: () => Promise<WatchAccess>) {
   if (busy.value) return
   busy.value = true
   error.value = ''
+  checked.value = ''
+  result.value = undefined
   try {
     access.value = await action()
     if (access.value === 'full' || access.value === 'partial') {
@@ -40,7 +42,6 @@ const connect = () =>
   })
 
 async function refreshNow() {
-  checked.value = ''
   await run(getAccess)
   if (error.value || !result.value) return
   const { added } = result.value

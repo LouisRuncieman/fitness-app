@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { program } from '../program/bundled'
-import { addDays, EFFORT_LABELS, formatDate, lookUp } from '../program/program'
+import { EFFORT_LABELS, formatDate, fromToday, lookUp } from '../program/program'
 import type { LogEntry } from '../log/log'
 import settings from '../settings.json'
 import { titleSize } from '../titleSize'
@@ -16,14 +16,6 @@ const emit = defineEmits<{ tick: [] }>()
 const result = computed(() => lookUp(program, props.date))
 const plan = computed(() => (result.value.kind === 'session' ? result.value.day : undefined))
 const activity = computed(() => dayActivity(plan.value, props.entries, props.date < props.today))
-
-// Makes it hard to mistake another day's session for today's.
-const otherDay = computed(() => {
-  if (props.date === props.today) return ''
-  if (props.date === addDays(props.today, 1)) return 'Tomorrow'
-  if (props.date === addDays(props.today, -1)) return 'Yesterday'
-  return 'Not today'
-})
 
 const minimum = computed(() =>
   result.value.kind === 'session'
@@ -51,7 +43,8 @@ const heading = computed(() => {
       <TypePattern v-if="activity.main" :type="activity.main.type" />
       <div class="relative flex flex-wrap items-start justify-between gap-3 font-semibold">
         <p>{{ formatDate(date) }}</p>
-        <p v-if="otherDay" class="other-day shrink-0 rounded-full border-2 border-current px-3">{{ otherDay }}</p>
+        <!-- Makes it hard to mistake another day's session for today's. -->
+        <p class="from-today shrink-0 rounded-full border-2 border-current px-3">{{ fromToday(date, today) }}</p>
       </div>
 
       <template v-if="activity.main">

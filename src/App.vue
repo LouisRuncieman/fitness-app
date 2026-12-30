@@ -31,7 +31,7 @@ const canLog = computed(() => view.value === 'day' && date.value <= today.value)
 
 const onToday = computed(() => view.value === 'day' && date.value === today.value)
 const title = computed(() => {
-  if (view.value === 'day') return onToday.value ? 'Today' : 'Day plan'
+  if (view.value === 'day') return 'Day plan'
   return { all: 'All days', profile: 'Profile', settings: 'Settings', about: 'About' }[view.value]
 })
 const planned = program.map((day) => day.date)

@@ -83,7 +83,7 @@ describe('moving between days', () => {
   it('swipes to a future plan and to a past day with its log', async () => {
     expect([heading(), logBoxShown()]).toEqual(['Easy run', true])
     await swipe(-150)
-    expect([heading(), logBoxShown()]).toEqual(['S2OH technique + upper', false])
+    expect([heading(), logBoxShown()]).toEqual(['Upper + core', false])
     await swipe(150)
     await swipe(150)
     expect([heading(), logBoxShown()]).toEqual(['Squat', true])
@@ -93,13 +93,13 @@ describe('moving between days', () => {
     expect(heading()).toBe('Squat')
   })
 
-  it('labels every day except today', async () => {
-    const label = () => app.find('.other-day').exists() && app.find('.other-day').text()
-    expect(label()).toBe(false)
+  it('says how far each day is from today', async () => {
+    const label = () => app.find('.from-today').text()
+    expect(label()).toBe('Today')
     await swipe(-150)
     expect(label()).toBe('Tomorrow')
     await swipe(-150)
-    expect(label()).toBe('Not today')
+    expect(label()).toBe('+2 days')
     await choose('Today')
     await swipe(150)
     expect(label()).toBe('Yesterday')
@@ -175,7 +175,7 @@ describe('moving between days', () => {
     vi.setSystemTime(new Date(2026, 11, 31, 7, 30))
     document.dispatchEvent(new Event('visibilitychange'))
     await flushPromises()
-    expect(heading()).toBe('S2OH technique + upper')
+    expect(heading()).toBe('Upper + core')
   })
 })
 
