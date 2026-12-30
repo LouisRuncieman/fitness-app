@@ -14,7 +14,7 @@ const plugin = vi.hoisted(() => ({
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => true } }))
 vi.mock('@capacitor/local-notifications', () => ({ LocalNotifications: plugin }))
 
-const daily = { time: '07:30', mode: 'program' as const, restDays: true, days: [0, 1, 2, 3, 4, 5, 6] }
+const daily = { time: '07:30', mode: 'program' as const, restDays: true, lines: false, days: [0, 1, 2, 3, 4, 5, 6] }
 
 beforeEach(() => {
   vi.resetAllMocks()

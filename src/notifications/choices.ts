@@ -8,6 +8,8 @@ export interface NotificationChoices {
   mode: 'program' | 'days'
   /** With the program: also on days without a session, including those after it ends. */
   restDays: boolean
+  /** Add a stoic or motivating line. */
+  lines: boolean
   /** Weekdays as in Date.getDay(): 0 is Sunday. */
   days: number[]
 }
@@ -19,7 +21,7 @@ export const isTime = (time: unknown): time is string => typeof time === 'string
 
 /** Anything missing or damaged falls back to a notification every day at the usual time, never to silence. */
 function stored(): NotificationChoices {
-  const usual: NotificationChoices = { time: settings.notificationTime, mode: 'program', restDays: true, days: EVERY_DAY }
+  const usual: NotificationChoices = { time: settings.notificationTime, mode: 'program', restDays: true, lines: true, days: EVERY_DAY }
   try {
     const value = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<NotificationChoices> | null
     const days = Array.isArray(value?.days) ? EVERY_DAY.filter((day) => value.days!.includes(day)) : usual.days
@@ -29,6 +31,7 @@ function stored(): NotificationChoices {
       time: isTime(value?.time) ? value.time : usual.time,
       mode: value?.mode === 'days' || value?.mode === 'program' ? value.mode : oldMode,
       restDays: value?.restDays !== false,
+      lines: value?.lines !== false,
       days,
     }
   } catch {

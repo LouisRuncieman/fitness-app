@@ -51,7 +51,7 @@ it('reschedules when the time or days change, and ignores a cleared time', async
   await wrapper.find('[aria-label=Sunday]').trigger('change')
   await flushPromises()
   const last = api.scheduleNotifications.mock.calls.at(-1)!
-  expect(last.slice(1)).toEqual([{ time: '06:15', mode: 'days', restDays: true, days: [1, 2, 3, 4, 5, 6] }, true])
+  expect(last.slice(1)).toEqual([{ time: '06:15', mode: 'days', restDays: true, lines: true, days: [1, 2, 3, 4, 5, 6] }, true])
   const calls = api.scheduleNotifications.mock.calls.length
   await time.setValue('')
   await flushPromises()

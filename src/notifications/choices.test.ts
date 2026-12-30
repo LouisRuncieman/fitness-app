@@ -5,7 +5,7 @@ const load = async () => {
   vi.resetModules()
   return import('./choices')
 }
-const usual = { time: '07:30', mode: 'program', restDays: true, days: [0, 1, 2, 3, 4, 5, 6] }
+const usual = { time: '07:30', mode: 'program', restDays: true, lines: true, days: [0, 1, 2, 3, 4, 5, 6] }
 
 beforeEach(() => localStorage.clear())
 
@@ -13,8 +13,8 @@ it('starts with every day at 07:30, and remembers changes', async () => {
   const { choices, choose } = await load()
   expect(choices.value).toEqual(usual)
   choose({ time: '06:15' })
-  choose({ mode: 'days', restDays: false, days: [1, 3] })
-  expect((await load()).choices.value).toEqual({ time: '06:15', mode: 'days', restDays: false, days: [1, 3] })
+  choose({ mode: 'days', restDays: false, lines: false, days: [1, 3] })
+  expect((await load()).choices.value).toEqual({ time: '06:15', mode: 'days', restDays: false, lines: false, days: [1, 3] })
 })
 
 it('allows no days, but falls back from damaged values', async () => {

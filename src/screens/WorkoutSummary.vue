@@ -6,13 +6,20 @@ import { counts } from '../watch/activity'
 import { summaryStats, summaryTitle } from '../watch/workout'
 
 /** The whole workout at a glance, from the watch or typed in. The exercises in it are listed elsewhere. */
-defineProps<{ entries: LogEntry[]; disabled: boolean; editing: boolean }>()
+defineProps<{
+  entries: LogEntry[]
+  disabled: boolean
+  /** Something is open for editing, here or elsewhere. */
+  editing: boolean
+  /** The entry the editor slot belongs to, or "new". */
+  editorFor?: string
+}>()
 const emit = defineEmits<{ add: []; edit: [entry: LogEntry]; remove: [entry: LogEntry] }>()
 const watchName = settings.watch.name
 </script>
 
 <template>
-  <section v-if="entries.length > 0" class="space-y-5 rounded-[1.75rem] bg-ink p-5 text-page" aria-label="Workout summary">
+  <section v-if="entries.length > 0" class="space-y-5 inverse rounded-[1.75rem] bg-card p-5 text-ink" aria-label="Workout summary">
     <div v-for="entry in entries" :key="entry.id">
       <div class="flex flex-wrap items-baseline justify-between gap-x-3">
         <h2 class="font-display text-xl">{{ summaryTitle(entry, counts) }}</h2>
@@ -25,15 +32,17 @@ const watchName = settings.watch.name
         </div>
       </dl>
       <p v-if="entry.exercise && formatFeel(entry.exercise)" class="log-text mt-3">{{ formatFeel(entry.exercise) }}</p>
+      <slot v-if="editorFor === entry.id" name="editor" />
       <div v-if="!editing" class="mt-1 flex gap-4 text-sm">
         <button class="press min-h-12 pr-2 font-semibold" :disabled="disabled" :aria-label="`Edit ${entry.raw_text}`" @click="emit('edit', entry)">Edit</button>
         <button class="press min-h-12 pr-2" :disabled="disabled" :aria-label="`Delete ${entry.raw_text}`" @click="emit('remove', entry)">Delete</button>
       </div>
     </div>
   </section>
-  <section v-else class="rounded-[1.75rem] border-2 border-dashed border-ink p-5" aria-label="Workout summary">
-    <h2 class="font-display text-xl">No workout yet</h2>
-    <p class="mt-1">It appears here once {{ watchName }} has sent it. No watch? Add the time yourself.</p>
+  <section v-else class="rounded-[1.75rem] border-2 border-ink p-5" :class="editorFor === 'new' ? 'bg-card' : 'border-dashed'" aria-label="Workout summary">
+    <h2 class="font-display text-xl">{{ editorFor === 'new' ? 'Add workout' : 'No workout yet' }}</h2>
+    <p v-if="editorFor !== 'new'" class="mt-1">It appears here once {{ watchName }} has sent it. No watch? Add the time yourself.</p>
+    <slot v-if="editorFor === 'new'" name="editor" />
     <button v-if="!editing" class="button-quiet mt-3 px-5" :disabled="disabled" @click="emit('add')">Add by hand</button>
   </section>
 </template>

@@ -30,7 +30,10 @@
   --conditioning: #7a2e9e;
   --on-conditioning: #fff;
 }
-:root {
+/* The workout summary uses the opposite colours, so it stands out in both. */
+:root,
+:root[data-mode='dark'] .inverse {
+  color-scheme: light;
   --page: #f5eee3;
   --card: #fffaf2;
   --ink: #17100d;
@@ -38,7 +41,9 @@
   --accent: #d92b20;
   --on-accent: #fff;
 }
-:root[data-mode='dark'] {
+:root[data-mode='dark'],
+:root:not([data-mode='dark']) .inverse {
+  color-scheme: dark;
   --page: #120d0b;
   --card: #231b18;
   --ink: #f8efe3;
@@ -134,7 +139,7 @@
     color: var(--on-accent);
   }
   .button-quiet {
-    border: 2px solid var(--color-line);
+    border: 2px solid color-mix(in srgb, currentcolor 16%, transparent);
   }
   :is(.button, .button-quiet):active:not(:disabled) {
     scale: 0.96;
@@ -161,6 +166,7 @@
     min-height: 3rem;
     border-radius: 1rem;
     background: var(--page);
+    color: var(--ink);
     padding-inline: 0.875rem;
     font-size: 1rem;
     font-weight: 500;

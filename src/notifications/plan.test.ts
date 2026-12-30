@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { program } from '../program/bundled'
+import { lineFor } from './lines'
 import { findLeftovers, planNotifications } from './plan'
 
-const daily = { time: '07:30', mode: 'program' as const, restDays: true, days: [0, 1, 2, 3, 4, 5, 6] }
+const daily = { time: '07:30', mode: 'program' as const, restDays: true, lines: false, days: [0, 1, 2, 3, 4, 5, 6] }
 
 describe('planNotifications', () => {
   afterEach(() => vi.unstubAllEnvs())
@@ -45,6 +46,16 @@ describe('planNotifications', () => {
     const titles = (restDays: boolean) => planNotifications(withGap, { ...daily, restDays }, now).map(({ title }) => title)
     expect(titles(false)).toEqual(['Upper + core · easy day', 'ATHX competition · big day'])
     expect(titles(true).slice(0, 4)).toEqual(['Rest day', 'Upper + core · easy day', 'ATHX competition · big day', 'Time to train'])
+  })
+
+  it('adds a line that suits the day', () => {
+    const withGap = program.filter(({ date }) => date !== '2027-01-21')
+    const bodies = planNotifications(withGap, { ...daily, lines: true }, new Date(2027, 0, 20, 8, 0)).map(({ body }) => body)
+    expect(bodies[0]).toBe(`At least 15 minutes, and make it hard.\n\n${lineFor('2027-01-21', 'rest')}`)
+    expect(bodies[1]).toMatch(/^Minimum: .+\nGoal: /)
+    expect(bodies[1]).toContain(lineFor('2027-01-22', 'any'))
+    expect(bodies[2]).toContain(lineFor('2027-01-23', 'big'))
+    expect(bodies[3]).toContain(lineFor('2027-01-24', 'any'))
   })
 
   it('uses local time in every time zone', () => {

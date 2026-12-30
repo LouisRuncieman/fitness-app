@@ -129,6 +129,10 @@ onUnmounted(() => document.removeEventListener('visibilitychange', onVisible))
           </label>
         </div>
       </fieldset>
+      <label class="flex min-h-12 items-center justify-between gap-3 font-semibold">
+        Stoic and motivating lines
+        <input class="size-6 shrink-0 accent-accent" type="checkbox" :checked="choices.lines" @change="change({ lines: !choices.lines })" />
+      </label>
     </div>
     <template v-if="status">
       <p v-if="!status.supported">Notifications only work in the Android app.</p>
