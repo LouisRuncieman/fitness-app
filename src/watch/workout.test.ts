@@ -94,6 +94,9 @@ it('dayProgress fills with watch minutes, or at once with something typed', () =
   // The watch knows how long it was, so exercises do not finish the day.
   expect(dayProgress([entry({ seconds: 6 * 60 }), typed], 15)).toEqual({ done: 0.4, minutes: 6 })
   expect(dayProgress([entry({ seconds: 6 * 60 }), { ...typed, minimum: true }], 15)).toEqual({ done: 1, minutes: 6 })
+  const old = { ...typed, raw_text: 'Kettlebells 20 min' }
+  expect(dayProgress([entry({ seconds: 6 * 60 }), old], 15)).toEqual({ done: 1, minutes: 20 })
+  expect(dayProgress([{ ...typed, raw_text: 'Plank 0:30' }], 15)).toEqual({ done: 1 })
   const byHand = { ...typed, summary: true as const, exercise: { name: 'Workout', time: '40' } }
   expect(dayProgress([byHand, typed], 15)).toEqual({ done: 1, minutes: 40 })
 })

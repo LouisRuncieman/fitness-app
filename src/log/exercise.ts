@@ -51,16 +51,17 @@ export const formatExercise = (exercise: Exercise) =>
 const RANGE = String.raw`\d+(?:[.,]\d+)?(?:\s*[–-]\s*\d+(?:[.,]\d+)?)?`
 // Not part of a longer number, "+10kg", or the 400 m in "10×400 m".
 const FREE = String.raw`(?<![\d.,+–-]|\d\s*[×x]\s*)(${RANGE})\s*`
+// A rest is not training time.
+const NOT_REST = String.raw`(?<!\brest\s*(?:of\s*)?)`
 const PATTERNS: [RegExp, (match: RegExpExecArray) => Partial<Exercise>][] = [
   [new RegExp(String.raw`(${RANGE})\s*[×x]\s*(${RANGE})(?![\d.,]*\s*(?:km|m|kg|cal|min|sec|s)\b)`, 'i'), (m) => ({ sets: m[1], reps: m[2] })],
   [new RegExp(`${FREE}reps\\b`, 'i'), (m) => ({ reps: m[1] })],
   [new RegExp(`(?:@|\\bat)?\\s*${FREE}kg\\b`, 'i'), (m) => ({ weight: m[1] })],
   [/\bbodyweight\b/i, (m) => ({ weight: m[0] })],
   [/\bRPE\s*([\d.,–-]*\d)/i, (m) => ({ rpe: m[1] })],
-  [/(?<![\d:])\d+:\d{2}(?::\d{2})?\b/, (m) => ({ time: m[0] })],
-  // A rest is not training time.
-  [new RegExp(`(?<!\\brest\\s*(?:of\\s*)?)${FREE}min\\b`, 'i'), (m) => ({ time: m[1] })],
-  [new RegExp(`${FREE}(?:sec|s)\\b`, 'i'), (m) => ({ time: m[0] })],
+  [new RegExp(String.raw`${NOT_REST}(?<![\d:])\d+:\d{2}(?::\d{2})?\b(?!\s*rest)`, 'i'), (m) => ({ time: m[0] })],
+  [new RegExp(`${NOT_REST}${FREE}min\\b(?!\\s*rest)`, 'i'), (m) => ({ time: m[1] })],
+  [new RegExp(`${NOT_REST}${FREE}(?:sec|s)\\b(?!\\s*rest)`, 'i'), (m) => ({ time: m[0] })],
   [new RegExp(`${FREE}(?:km|m|cal)\\b`, 'i'), (m) => ({ distance: m[0] })],
 ]
 

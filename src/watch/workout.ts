@@ -1,5 +1,6 @@
 import type { LogContents, LogEntry, WatchDetails } from '../log/log'
 import { minutesOf } from '../log/exercise'
+import { exerciseOf } from '../log/history'
 import { localDate } from '../program/program'
 
 /** How each kind of workout is shown. Kinds that are not listed, such as walking, do not count. */
@@ -85,8 +86,9 @@ export interface DayProgress {
 export function dayProgress(entries: LogEntry[], minimumMinutes: number): DayProgress {
   const ticked = entries.some(({ minimum }) => minimum)
   const exercises = entries.filter(({ watch, summary, minimum }) => !watch && !summary && !minimum)
+  // Next to a whole workout, a time in old free text is worth reading. Alone, such an entry is a done day.
   const typedMinutes = (list: LogEntry[]) =>
-    sum(list.map(({ exercise }) => minutesOf(exercise?.time) ?? 0))
+    sum(list.map((entry) => minutesOf((entry.exercise ?? (hasSummary ? exerciseOf(entry) : undefined))?.time) ?? 0))
   const hasSummary = entries.some(({ watch, summary }) => watch || summary)
   const isTimed = ({ exercise }: LogEntry) => minutesOf(exercise?.time) !== undefined
   const hasTime = hasSummary || exercises.some(isTimed)
