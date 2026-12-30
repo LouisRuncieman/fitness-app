@@ -32,6 +32,10 @@ One entry per exercise: `id, date, logged_at, raw_text`, plus `exercise` with wh
 
 The profile is in `profile.json`, with a backup copy beside it.
 
+## Notifications
+
+The time and days are chosen in Settings and kept on the phone. `notificationTime` in `src/settings.json` is only the starting time. Each opening of the app schedules the next four weeks. Days outside the program get a general reminder.
+
 ## Garmin
 
 Garmin Connect writes workouts to Health Connect on the phone, and the app reads them each time it is opened. There is no server and no Garmin login.

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import type { LogEntry } from '../log/log'
 import { readLog } from '../log/storage'
 import { program } from '../program/bundled'
@@ -12,7 +12,7 @@ import DaysTrained from './DaysTrained.vue'
 import TypePattern from './TypePattern.vue'
 
 const props = defineProps<{ today: string }>()
-const emit = defineEmits<{ open: [date: string] }>()
+const emit = defineEmits<{ open: [date: string]; ready: [] }>()
 
 const entries = ref<LogEntry[]>([])
 const loaded = ref(false)
@@ -35,6 +35,8 @@ onMounted(async () => {
   } catch (cause) {
     loadError.value = `The saved log could not be read. ${describe(cause)}`
   }
+  await nextTick()
+  emit('ready')
 })
 
 const nothingLogged = (day: Tile) => loaded.value && day.date < props.today && day.entries.length === 0

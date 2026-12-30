@@ -134,13 +134,20 @@ describe('moving between days', () => {
     expect(heading()).toBe('ATHX competition')
   })
 
-  it('goes back to today first, then leaves the app', async () => {
+  it('goes back page by page, then leaves the app', async () => {
+    const back = async () => {
+      native.back()
+      await flushPromises()
+      return heading()
+    }
+    native.minimizeApp.mockClear()
     await choose('All days')
-    native.back()
-    await flushPromises()
-    expect(heading()).toBe('Easy run')
+    await press('ATHX competition')
+    await choose('About')
+    await choose('About')
+    expect([await back(), await back(), await back()]).toEqual(['ATHX competition', 'All days', 'Easy run'])
     expect(native.minimizeApp).not.toHaveBeenCalled()
-    native.back()
+    await back()
     expect(native.minimizeApp).toHaveBeenCalledOnce()
   })
 
@@ -149,6 +156,9 @@ describe('moving between days', () => {
     native.tap()
     await flushPromises()
     expect(heading()).toBe('Easy run')
+    native.minimizeApp.mockClear()
+    native.back()
+    expect(native.minimizeApp).toHaveBeenCalledOnce()
   })
 
   it('closes the open menu on Back without changing the screen', async () => {

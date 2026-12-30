@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { App as NativeApp } from '@capacitor/app'
 import { Capacitor, type PluginListenerHandle } from '@capacitor/core'
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { onNotificationTap } from './notifications/notifications'
 import { program } from './program/bundled'
 import type { LogEntry } from './log/log'
@@ -41,17 +41,49 @@ const last = computed(() => [today.value, ...planned].sort().at(-1)!)
 const previous = computed(() => (date.value > first.value ? formatShortDate(addDays(date.value, -1)) : ''))
 const next = computed(() => (date.value < last.value ? formatShortDate(addDays(date.value, 1)) : ''))
 
-function show(target: View) {
+/** Pages left behind, for the Back button. */
+let visited: { view: View; date: string; scroll: number }[] = []
+/** Where the page was scrolled to. All days needs it again once its log has been read. */
+let scrollBack = 0
+
+function go(target: View, day: string) {
   menuOpen.value = false
+  if (target === view.value && (target !== 'day' || day === date.value)) return
+  visited.push({ view: view.value, date: date.value, scroll: window.scrollY })
   view.value = target
-  // The menu's day item always means today.
-  if (target === 'day') date.value = today.value
+  date.value = day
+  scrollBack = 0
   window.scrollTo(0, 0)
 }
 
-function open(target: string) {
-  show('day')
-  date.value = target
+// The menu's day item always means today.
+const show = (target: View) => go(target, target === 'day' ? today.value : date.value)
+const open = (day: string) => go('day', day)
+
+async function back() {
+  if (menuOpen.value) {
+    menuOpen.value = false
+    return
+  }
+  const page = visited.pop()
+  if (page) {
+    view.value = page.view
+    date.value = page.date
+    scrollBack = page.scroll
+    await nextTick()
+    window.scrollTo(0, scrollBack)
+  } else void NativeApp.minimizeApp()
+}
+
+function onAllDaysReady() {
+  if (scrollBack > 0) window.scrollTo(0, scrollBack)
+  scrollBack = 0
+}
+
+/** A new day or a tapped notification starts afresh, as if the app was just opened. */
+function startAtToday() {
+  open(today.value)
+  visited = []
 }
 
 function step(days: number) {
@@ -63,7 +95,7 @@ const refresh = () => {
   const now = localDate(new Date())
   if (now === today.value) return
   today.value = now
-  open(now)
+  startAtToday()
 }
 
 let touch: { x: number; y: number } | undefined
@@ -92,14 +124,10 @@ onMounted(() => {
   timer = setInterval(refresh, 30_000)
   stopTaps = onNotificationTap(() => {
     refresh()
-    open(today.value)
+    startAtToday()
   })
   if (Capacitor.isNativePlatform()) {
-    backButton = NativeApp.addListener('backButton', () => {
-      if (menuOpen.value) menuOpen.value = false
-      else if (onToday.value) void NativeApp.minimizeApp()
-      else open(today.value)
-    })
+    backButton = NativeApp.addListener('backButton', () => void back())
   }
 })
 onUnmounted(() => {
@@ -148,7 +176,7 @@ onUnmounted(() => {
       </div>
       <DayPlan :key="date" class="enter" :date="date" :today="today" :entries="canLog ? shownEntries : []" @tick="logBox?.tick()" />
     </template>
-    <AllDays v-else-if="view === 'all'" :key="logVersion" class="enter" :today="today" @open="open" />
+    <AllDays v-else-if="view === 'all'" :key="logVersion" class="enter" :today="today" @open="open" @ready="onAllDaysReady" />
     <ProfileScreen v-else-if="view === 'profile'" class="enter" />
     <AboutScreen v-else-if="view === 'about'" class="enter px-2" />
 

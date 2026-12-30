@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { program } from '../program/bundled'
-import { getStatus, scheduleProgram } from './notifications'
+import { getStatus, scheduleNotifications } from './notifications'
 
 const plugin = vi.hoisted(() => ({
   checkPermissions: vi.fn(),
@@ -14,6 +14,8 @@ const plugin = vi.hoisted(() => ({
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => true } }))
 vi.mock('@capacitor/local-notifications', () => ({ LocalNotifications: plugin }))
 
+const daily = { time: '07:30', days: [0, 1, 2, 3, 4, 5, 6] }
+
 beforeEach(() => {
   vi.resetAllMocks()
   vi.useFakeTimers({ now: new Date(2027, 0, 21, 12, 0), toFake: ['Date'] })
@@ -23,11 +25,13 @@ beforeEach(() => {
   plugin.getPending.mockResolvedValue({ notifications: [{ id: 20270119 }, { id: 20270121 }, { id: 20270122 }, { id: 1_000_000 }] })
 })
 
-describe('scheduleProgram', () => {
-  it('schedules the remaining days exactly, then clears finished ones', async () => {
-    expect(await scheduleProgram(program, '07:30')).toEqual(new Date(2027, 0, 22, 7, 30))
+describe('scheduleNotifications', () => {
+  it('schedules the coming weeks exactly, then clears finished ones', async () => {
+    expect(await scheduleNotifications(program, daily)).toEqual(new Date(2027, 0, 22, 7, 30))
     const { notifications } = plugin.schedule.mock.calls[0]![0]
-    expect(notifications).toHaveLength(2)
+    expect(notifications).toHaveLength(27)
+    // The program ends on the 23rd.
+    expect(notifications[2]).toMatchObject({ id: 20270124, title: 'Time to train' })
     expect(notifications[0]).toMatchObject({
       id: 20270122,
       channelId: 'training',
@@ -38,22 +42,28 @@ describe('scheduleProgram', () => {
     expect(plugin.schedule.mock.invocationCallOrder[0]).toBeLessThan(plugin.cancel.mock.invocationCallOrder[0]!)
   })
 
+  it('clears days that are no longer chosen, today included', async () => {
+    await scheduleNotifications(program, { ...daily, days: [] }, true)
+    expect(plugin.schedule).not.toHaveBeenCalled()
+    expect(plugin.cancel).toHaveBeenCalledWith({ notifications: [{ id: 20270119 }, { id: 20270121 }, { id: 20270122 }] })
+  })
+
   it('does not schedule, and so does not prompt, without permission', async () => {
     plugin.checkPermissions.mockResolvedValue({ display: 'denied' })
-    expect(await scheduleProgram(program, '07:30')).toBeUndefined()
+    expect(await scheduleNotifications(program, daily)).toBeUndefined()
     expect(plugin.schedule).not.toHaveBeenCalled()
   })
 
   it('does not ask for exact alarms when they are blocked', async () => {
     plugin.checkExactNotificationSetting.mockResolvedValue({ exact_alarm: 'denied' })
-    await scheduleProgram(program, '07:30')
+    await scheduleNotifications(program, daily)
     expect(plugin.schedule.mock.calls[0]![0].notifications[0].isExactNotification).toBe(false)
   })
 
   it('works again after a failure', async () => {
     plugin.schedule.mockRejectedValueOnce(new Error('no'))
-    await expect(scheduleProgram(program, '07:30')).rejects.toThrow('no')
-    expect(await scheduleProgram(program, '07:30')).toBeInstanceOf(Date)
+    await expect(scheduleNotifications(program, daily)).rejects.toThrow('no')
+    expect(await scheduleNotifications(program, daily)).toBeInstanceOf(Date)
   })
 })
 

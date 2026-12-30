@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { choices, choose, isTime, type NotificationChoices } from '../notifications/choices'
 import {
   getStatus,
   requestExactAlarms,
   requestNotifications,
-  scheduleProgram,
+  scheduleNotifications,
   type NotificationStatus,
 } from '../notifications/notifications'
 import { program } from '../program/bundled'
-import settings from '../settings.json'
 
 // This also schedules the notifications, so keep it mounted even while its screen is hidden.
 const emit = defineEmits<{ problem: [present: boolean] }>()
@@ -24,25 +24,47 @@ const hasProblem = computed(() => {
 })
 watch(hasProblem, (present) => emit('problem', present))
 
-async function refresh() {
+async function refresh(changed = false) {
   const current = await getStatus()
   try {
-    next.value = await scheduleProgram(program, settings.notificationTime)
+    next.value = await scheduleNotifications(program, choices.value, changed)
   } finally {
     // Shown only once scheduling has finished, so the screen never says "none left" too early.
     status.value = current
   }
 }
 
-async function run(action: () => Promise<unknown>) {
+async function run(action: () => Promise<unknown>, changed = false) {
   error.value = ''
   try {
     await action()
-    await refresh()
+    await refresh(changed)
   } catch (cause) {
     error.value = `Notifications failed: ${cause instanceof Error ? cause.message : String(cause)}`
   }
 }
+
+const change = (next: Partial<NotificationChoices>) => run(async () => choose(next), true)
+
+function onTime(event: Event) {
+  const input = event.target as HTMLInputElement
+  if (isTime(input.value)) void change({ time: input.value })
+  // The clock can be cleared, but there is always a time.
+  else input.value = choices.value.time
+}
+
+const toggle = (day: number) =>
+  change({ days: choices.value.days.includes(day) ? choices.value.days.filter((other) => other !== day) : [...choices.value.days, day] })
+
+const WEEKDAYS = [
+  { day: 1, name: 'Monday' },
+  { day: 2, name: 'Tuesday' },
+  { day: 3, name: 'Wednesday' },
+  { day: 4, name: 'Thursday' },
+  { day: 5, name: 'Friday' },
+  { day: 6, name: 'Saturday' },
+  { day: 0, name: 'Sunday' },
+]
 
 // Reschedule on every return to the app: permissions, the date or the time zone may have changed.
 const onVisible = () => {
@@ -65,11 +87,23 @@ onUnmounted(() => document.removeEventListener('visibilitychange', onVisible))
 <template>
   <section class="panel space-y-3">
     <h2 class="font-display text-xl">Notifications</h2>
+    <label class="field-label">
+      Time
+      <input class="field" type="time" required :value="choices.time" @change="onTime" />
+    </label>
+    <fieldset>
+      <legend class="mb-1 text-sm font-semibold">Days</legend>
+      <div class="grid grid-cols-7 gap-1">
+        <label v-for="{ day, name } in WEEKDAYS" :key="day" class="choice press grid min-h-12 place-items-center rounded-2xl bg-page text-[min(1rem,5vw)] font-semibold">
+          <input class="sr-only" type="checkbox" :aria-label="name" :checked="choices.days.includes(day)" @change="toggle(day)" />{{ name[0] }}
+        </label>
+      </div>
+    </fieldset>
     <template v-if="status">
       <p v-if="!status.supported">Notifications only work in the Android app.</p>
       <template v-else>
         <template v-if="!status.notificationsAllowed">
-          <p>Notifications are blocked, so you will not get the morning session.</p>
+          <p>Notifications are blocked, so you will not get the day’s session.</p>
           <button class="button-quiet" @click="run(requestNotifications)">Allow notifications</button>
           <p>If nothing happens, open Android Settings, Apps, Quarter, Notifications and turn them on.</p>
         </template>
@@ -79,7 +113,7 @@ onUnmounted(() => document.removeEventListener('visibilitychange', onVisible))
             Training.
           </p>
           <p v-if="next">Next: {{ formatNext(next) }}</p>
-          <p v-else-if="!error">No program days left to notify you about.</p>
+          <p v-else-if="!error">No days chosen, so there are no notifications.</p>
           <template v-if="!status.exactAlarmsAllowed">
             <p>Exact alarms are blocked, so notifications may be late.</p>
             <button class="button-quiet" @click="run(requestExactAlarms)">Allow exact alarms</button>
