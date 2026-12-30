@@ -9,7 +9,6 @@ const emit = defineEmits<{ close: []; choose: [view: View] }>()
 
 const items: { view: View; label: string }[] = [
   { view: 'day', label: 'Today' },
-  { view: 'all', label: 'All days' },
   { view: 'profile', label: 'Profile' },
   { view: 'settings', label: 'Settings' },
   { view: 'about', label: 'About' },
@@ -39,7 +38,6 @@ watch(
           {{ item.label }}
         </button>
       </nav>
-      <button class="press mt-auto min-h-12 px-4 text-left text-muted" @click="emit('close')">Close menu</button>
     </div>
   </dialog>
 </template>

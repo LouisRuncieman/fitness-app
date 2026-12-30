@@ -1,9 +1,9 @@
-import { parseExercise, sameExercise, type Exercise } from './exercise'
+import { formatExercise, parseExercise, sameExercise, type Exercise } from './exercise'
 import type { LogEntry } from './log'
 
 /** The exercise in an entry. Entries from before the log had fields are read from their text. */
 export function exerciseOf(entry: LogEntry): Exercise | undefined {
-  if (entry.watch || entry.minimum) return undefined
+  if (entry.watch || entry.summary || entry.minimum) return undefined
   return entry.exercise ?? parseExercise(entry.raw_text)
 }
 
@@ -19,13 +19,18 @@ export function lastTime(entries: LogEntry[], name: string, before: string): { d
   return { date, exercises: matches.filter((match) => match.date === date).map(({ exercise }) => exercise) }
 }
 
-/** Planned exercises with no entry yet that day. Each entry covers one. */
-export function notDone(planned: Exercise[], logged: LogEntry[]): Exercise[] {
-  const names = logged.flatMap((entry) => entry.planned ?? exerciseOf(entry)?.name ?? [])
-  return planned.filter((plan) => {
-    const found = names.findIndex((name) => sameExercise(name, plan.name))
-    if (found === -1) return true
-    names.splice(found, 1)
-    return false
-  })
+/** Planned exercises with no entry yet that day. Each entry covers one: the one it was logged from, or one of that name. */
+export function notDone(plans: Exercise[], logged: LogEntry[]): Exercise[] {
+  const left = [...plans]
+  const take = (matches: (plan: Exercise) => boolean) => {
+    const index = left.findIndex(matches)
+    if (index !== -1) left.splice(index, 1)
+    return index !== -1
+  }
+  const others = logged.filter(({ planned }) => !planned || !take((plan) => formatExercise(plan) === planned))
+  for (const entry of others) {
+    const name = exerciseOf(entry)?.name
+    if (name) take((plan) => sameExercise(plan.name, name))
+  }
+  return left
 }

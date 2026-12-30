@@ -2,7 +2,7 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { successBuzz } from '../haptics'
 import { createDraft, draftEntry, dropSaved, editDraft, isBlank, type Draft, type Editor } from '../log/draft'
-import { formatExercise, formatFeel, isExact, startFromPlan, type Exercise } from '../log/exercise'
+import { formatExercise, isExact, minutesOf, startFromPlan, type Exercise } from '../log/exercise'
 import { exerciseOf, lastTime, notDone } from '../log/history'
 import { createEntry, editEntry, type LogEntry } from '../log/log'
 import { addEntries, deleteEntry, readDraft, readEditor, readLog, updateEntry, writeDraft, writeEditor } from '../log/storage'
@@ -10,6 +10,7 @@ import { program } from '../program/bundled'
 import { formatDate } from '../program/program'
 import settings from '../settings.json'
 import ExerciseForm from './ExerciseForm.vue'
+import WorkoutSummary from './WorkoutSummary.vue'
 
 /** `date` is the day on screen. A change of `version` means that something else wrote to the log. */
 const props = defineProps<{ date: string; version: number }>()
@@ -31,10 +32,12 @@ const loadError = ref('')
 const draftError = ref('')
 
 const shown = computed(() => entries.value.filter((entry) => entry.date === props.date))
+const summaries = computed(() => shown.value.filter(({ watch, summary }) => watch || summary))
+const exercises = computed(() => shown.value.filter(({ watch, summary }) => !watch && !summary))
 const planned = computed(() => {
-  const exercises = program.find((day) => day.date === props.date)?.exercises ?? []
+  const plans = program.find((day) => day.date === props.date)?.exercises ?? []
   // Before the log is read, everything would wrongly look undone.
-  return logLoaded.value ? notDone(exercises, shown.value) : []
+  return logLoaded.value ? notDone(plans, shown.value) : []
 })
 const isOtherDay = computed(() => !isBlank(draft.value) && draft.value.date !== props.date)
 const names = computed(() => {
@@ -90,7 +93,7 @@ async function loadLog() {
     const unsaved = dropSaved(draft.value, contents.seenIds)
     if (unsaved !== draft.value) await setDraft(unsaved)
     // It was saved just before the app closed.
-    if (editor.value?.plan && contents.seenIds.has(editor.value.id)) await setEditor(undefined)
+    if (editor.value?.isNew && contents.seenIds.has(editor.value.id)) await setEditor(undefined)
   } catch (cause) {
     loadError.value = `The saved log could not be read. ${describe(cause)}`
   }
@@ -151,23 +154,33 @@ let lastDone = -Infinity
 
 const didPlanned = (plan: Exercise) => {
   if (performance.now() - lastDone < DOUBLE_TAP_MS) return
-  const next: Editor = { id: newId(), date: props.date, exercise: startFromPlan(plan), plan }
+  const next: Editor = { id: newId(), date: props.date, exercise: startFromPlan(plan), plan, isNew: true }
   if (isExact(plan)) void saveEditor(next)
   else void openEditor(next)
 }
+
+const addSummary = () =>
+  openEditor({ id: newId(), date: props.date, exercise: { name: 'Workout' }, summary: true, isNew: true })
 
 const edit = (entry: LogEntry) =>
   openEditor({
     id: entry.id,
     date: entry.date,
     exercise: exerciseOf(entry) ?? entry.exercise ?? { name: '' },
+    ...(entry.summary && { summary: true }),
     ...(entry.watch && { watchText: entry.raw_text }),
   })
 
-const saveEditor = ({ id, date, exercise, plan }: Editor) =>
+// The time is the point of a whole workout, so it must be one that can be counted.
+const canSave = ({ exercise, summary, watchText }: Editor) =>
+  summary ? minutesOf(exercise.time?.trim()) !== undefined : watchText !== undefined || exercise.name.trim() !== ''
+
+const saveEditor = ({ id, date, exercise, plan, summary, isNew }: Editor) =>
   run(async () => {
-    if (plan) await addEntries([{ ...createEntry(id, date, new Date(), exercise), planned: plan.name }])
-    else if ((await updateEntry(id, (entry) => editEntry(entry, exercise))) === 0) throw new Error('It is no longer in the log.')
+    if (isNew) {
+      const entry = createEntry(id, date, new Date(), exercise)
+      await addEntries([{ ...entry, ...(plan && { planned: formatExercise(plan) }), ...(summary && { summary }) }])
+    } else if ((await updateEntry(id, (entry) => editEntry(entry, exercise))) === 0) throw new Error('It is no longer in the log.')
     lastDone = performance.now()
     successBuzz()
     if (editor.value) await setEditor(undefined)
@@ -202,9 +215,11 @@ onMounted(load)
   <section class="mt-3 space-y-3">
     <p v-if="actionError" class="panel" role="alert">{{ actionError }}</p>
 
+    <WorkoutSummary v-if="logLoaded" :entries="summaries" :disabled="busy" :editing="!!editor" @add="addSummary" @edit="edit" @remove="remove" />
+
     <div v-if="editor" ref="editorPanel" class="panel scroll-mt-20 space-y-3">
       <div>
-        <h2 class="font-display text-xl">{{ editor.plan ? 'What did you do?' : 'Edit' }}</h2>
+        <h2 class="font-display text-xl">{{ !editor.isNew ? 'Edit' : editor.summary ? 'Add workout' : 'What did you do?' }}</h2>
         <p class="text-muted">
           {{ formatDate(editor.date) }}<template v-if="editor.plan"> · Planned: {{ formatExercise(editor.plan) }}</template>
         </p>
@@ -216,11 +231,12 @@ onMounted(load)
         :plan="editor.plan"
         :names="names"
         :last="last(editor.exercise.name, editor.date)"
-        :feel-only="!!editor.watchText"
+        :only="editor.watchText ? ['rpe'] : editor.summary ? ['time', 'distance', 'rpe'] : undefined"
         @change="setEditor({ ...editor, exercise: $event })"
       />
+      <p v-if="editor.summary && !canSave(editor)" class="text-sm text-muted">Enter the time in minutes, or like 45:30.</p>
       <div class="flex flex-wrap gap-3">
-        <button class="button flex-[1_1_6rem]" :disabled="busy || (!editor.watchText && editor.exercise.name.trim() === '')" @click="saveEditor(editor)">Save</button>
+        <button class="button flex-[1_1_6rem]" :disabled="busy || !canSave(editor)" @click="saveEditor(editor)">Save</button>
         <button class="button-quiet" :disabled="busy" @click="setEditor(undefined)">Cancel</button>
       </div>
       <p v-if="draftError" role="alert">{{ draftError }}</p>
@@ -241,14 +257,12 @@ onMounted(load)
       </ul>
     </div>
 
-    <div v-if="shown.length > 0" class="panel">
+    <div v-if="exercises.length > 0" class="panel">
       <h2 class="font-display text-xl">Done</h2>
       <ul aria-label="Logged" class="divide-y divide-line">
-        <li v-for="entry in shown" :key="entry.id" class="py-3 last:pb-0">
+        <li v-for="entry in exercises" :key="entry.id" class="py-3 last:pb-0">
           <span class="log-text">{{ entry.raw_text }}</span>
-          <p v-if="entry.watch && entry.exercise" class="log-text">{{ formatFeel(entry.exercise) }}</p>
           <div class="flex flex-wrap items-center gap-x-4 text-sm text-muted">
-            <span v-if="entry.watch" class="mr-auto">From {{ settings.watch.name }}</span>
             <template v-if="!editor">
               <button v-if="!entry.minimum" class="press min-h-12 pr-2 font-semibold" :disabled="busy" :aria-label="`Edit ${entry.raw_text}`" @click="edit(entry)">Edit</button>
               <button class="press min-h-12 pr-2" :disabled="busy" :aria-label="`Delete ${entry.raw_text}`" @click="remove(entry)">Delete</button>

@@ -78,15 +78,46 @@ export interface DayProgress {
 }
 
 /**
- * Something typed without a time counts as done, because there is no telling how long it took.
- * Typed times are often of the workout the watch also recorded, so the two are not added up.
+ * The watch, or a workout typed in as a whole, says how long the training took. Exercises are only
+ * parts of it. Without either, an exercise without a readable time counts as done, because there is no
+ * telling how long it took. Times of the same workout overlap, so the longest is used, not the sum.
  */
 export function dayProgress(entries: LogEntry[], minimumMinutes: number): DayProgress {
-  const watched = entries.flatMap(({ watch }) => (watch ? watch.seconds / 60 : []))
-  const typed = entries.filter(({ watch }) => !watch).map(({ exercise }) => exercise?.time && (minutesOf(exercise.time) ?? 0))
-  const timed = typed.filter((minutes) => typeof minutes === 'number')
-  const sum = (values: number[]) => values.reduce((total, value) => total + value, 0)
-  const minutes = Math.floor(Math.max(sum(watched), sum(timed)))
-  const done = typed.length > timed.length ? 1 : Math.min(1, minutes / minimumMinutes)
-  return watched.length + timed.length > 0 ? { done, minutes } : { done }
+  const ticked = entries.some(({ minimum }) => minimum)
+  const exercises = entries.filter(({ watch, summary, minimum }) => !watch && !summary && !minimum)
+  const typedMinutes = (list: LogEntry[]) =>
+    sum(list.map(({ exercise }) => minutesOf(exercise?.time) ?? 0))
+  const hasSummary = entries.some(({ watch, summary }) => watch || summary)
+  const isTimed = ({ exercise }: LogEntry) => minutesOf(exercise?.time) !== undefined
+  const hasTime = hasSummary || exercises.some(isTimed)
+  const isUntimed = !hasSummary && !exercises.every(isTimed)
+  const minutes = Math.floor(
+    Math.max(
+      sum(entries.map(({ watch }) => (watch?.seconds ?? 0) / 60)),
+      typedMinutes(entries.filter(({ summary }) => summary)),
+      typedMinutes(exercises),
+    ),
+  )
+  const done = ticked || isUntimed ? 1 : Math.min(1, minutes / minimumMinutes)
+  return hasTime ? { done, minutes } : { done }
+}
+
+const sum = (values: number[]) => values.reduce((total, value) => total + value, 0)
+
+export const summaryTitle = ({ watch, exercise }: LogEntry, counts: Counts) =>
+  (watch ? counts[watch.kind]?.label : exercise?.name) ?? 'Workout'
+
+/** The numbers of a whole workout, most important first. */
+export function summaryStats({ watch, exercise }: LogEntry): { label: string; value: string; unit?: string }[] {
+  if (!watch) {
+    const { time = '', distance } = exercise ?? {}
+    const isPlain = /^[\d.,]+$/.test(time)
+    return [{ label: 'Time', value: time, ...(isPlain && { unit: 'min' }) }, ...(distance ? [{ label: 'Distance', value: distance }] : [])]
+  }
+  const { kind, seconds, metres, heartRate } = watch
+  const stats: ReturnType<typeof summaryStats> = [{ label: 'Time', value: formatDuration(seconds) }]
+  if (metres) stats.push({ label: 'Distance', value: (metres / 1000).toFixed(2), unit: 'km' })
+  if (metres && kind.startsWith('running')) stats.push({ label: 'Pace', value: formatDuration(seconds / (metres / 1000)), unit: '/km' })
+  if (heartRate) stats.push({ label: 'Average heart rate', value: String(heartRate), unit: 'bpm' })
+  return stats
 }

@@ -13,14 +13,18 @@ export interface Draft {
   exercise: Exercise
 }
 
-/** A planned exercise being logged, or a saved entry being changed. */
+/** A planned exercise or whole workout being logged, or a saved entry being changed. */
 export interface Editor {
   /** Of the entry that saving writes. */
   id: string
   date: string
   exercise: Exercise
-  /** The planned exercise it came from. Without it, a saved entry is being changed. */
+  /** Not in the log yet. */
+  isNew?: true
+  /** The planned exercise it came from. */
   plan?: Exercise
+  /** The whole workout, not one exercise. */
+  summary?: true
   /** The watch's summary, if only RPE and notes can be changed. */
   watchText?: string
 }

@@ -11,8 +11,8 @@ const props = defineProps<{
   plan?: Exercise
   names?: string[]
   last?: ReturnType<typeof lastTime>
-  /** A workout from the watch: its numbers are fixed, so only how it felt can be added. */
-  feelOnly?: boolean
+  /** Only these, besides the notes. A whole workout needs no name, sets or reps. */
+  only?: readonly (keyof Exercise)[]
 }>()
 const emit = defineEmits<{ change: [exercise: Exercise] }>()
 
@@ -21,11 +21,11 @@ const fields = [
   { key: 'sets', label: 'Sets', hint: '', mode: 'numeric' },
   { key: 'reps', label: 'Reps', hint: '', mode: 'text' },
   { key: 'weight', label: 'Weight', hint: 'kg', mode: 'decimal' },
-  { key: 'time', label: 'Time', hint: 'min', mode: 'text' },
+  { key: 'time', label: 'Total time', hint: 'min', mode: 'text' },
   { key: 'distance', label: 'Distance', hint: '5 km', mode: 'text' },
   { key: 'rpe', label: 'RPE', hint: '1–10', mode: 'decimal' },
 ] as const
-const visible = computed(() => (props.feelOnly ? fields.filter(({ key }) => key === 'rpe') : fields))
+const visible = computed(() => fields.filter(({ key }) => !props.only || props.only.includes(key)))
 
 // Not v-model, which ignores the word still being typed on Android keyboards.
 const set = (key: keyof Exercise, event: Event) =>
@@ -40,7 +40,7 @@ function copyLast(from: Exercise) {
 
 <template>
   <div class="space-y-3">
-    <label v-if="!feelOnly" class="field-label">
+    <label v-if="!only" class="field-label">
       Exercise
       <input class="field" :value="exercise.name" :readonly="disabled" :list="`${id}-names`" autocapitalize="sentences" autocomplete="off" placeholder="Squat, row, yoga…" @input="set('name', $event)" />
       <datalist :id="`${id}-names`"><option v-for="name in names" :key="name" :value="name" /></datalist>

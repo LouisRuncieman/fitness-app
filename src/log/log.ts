@@ -20,10 +20,12 @@ export interface LogEntry {
   watch?: WatchDetails
   /** The typed fields. With `watch`, only the RPE and notes added to it, and no name. */
   exercise?: Exercise
-  /** The planned exercise this was logged from, in case its name was changed. */
+  /** The planned exercise this was logged from, as one line. */
   planned?: string
   /** The first free text of an entry from before the log had fields, once it has been edited. */
   original_text?: string
+  /** The whole workout typed in by hand, for when the watch has none. Its time is in `exercise`. */
+  summary?: true
   /** A plain tick for the daily minimum. */
   minimum?: true
 }

@@ -58,13 +58,19 @@ const PATTERNS: [RegExp, (match: RegExpExecArray) => Partial<Exercise>][] = [
   [/\bbodyweight\b/i, (m) => ({ weight: m[0] })],
   [/\bRPE\s*([\d.,–-]*\d)/i, (m) => ({ rpe: m[1] })],
   [/(?<![\d:])\d+:\d{2}(?::\d{2})?\b/, (m) => ({ time: m[0] })],
-  [new RegExp(`${FREE}min\\b`, 'i'), (m) => ({ time: m[1] })],
+  // A rest is not training time.
+  [new RegExp(`(?<!\\brest\\s*(?:of\\s*)?)${FREE}min\\b`, 'i'), (m) => ({ time: m[1] })],
   [new RegExp(`${FREE}(?:sec|s)\\b`, 'i'), (m) => ({ time: m[0] })],
   [new RegExp(`${FREE}(?:km|m|cal)\\b`, 'i'), (m) => ({ distance: m[0] })],
 ]
 
 /** Reads one line such as "Squat 3×5 95kg". What does not fit an empty field becomes notes, so nothing is lost. */
 export function parseExercise(text: string): Exercise {
+  // Warm-ups on the same line: there is no telling which weight belongs to which sets.
+  if ((text.match(/\d\s*kg\b/gi) ?? []).length > 1) {
+    const [, start = '', others = ''] = /^(\D*)(.*)$/s.exec(text.trim())!
+    return start.trim() ? tidy({ name: start, notes: others }) : { name: text.trim() }
+  }
   let exercise: Exercise = { name: '' }
   // A mark no one types stands where each number was: the name is what comes before the first.
   let rest = text
@@ -86,19 +92,19 @@ export function parseExercise(text: string): Exercise {
 export const sameExercise = (a: string, b: string) => simplify(a) === simplify(b)
 const simplify = (name: string) => name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '').replace(/s$/, '')
 
-const MINUTES_PER = { h: 60, m: 1, s: 1 / 60 }
-
-/** Minutes from "20", "7:30", "30 sec" or "1 h", or undefined if it says none of these. */
+/** Minutes from "20", "7:30", "30 sec" or "1 h 10 min", or undefined if it says none of these. */
 export function minutesOf(time: string | undefined): number | undefined {
-  if (!time) return undefined
-  if (/^\d+(:\d{2}){1,2}$/.test(time)) {
-    const seconds = time.split(':').reduce((total, part) => total * 60 + Number(part), 0)
+  const text = time?.trim().toLowerCase().replace(/\.$/, '').replaceAll(',', '.')
+  if (!text) return undefined
+  if (/^\d+(:\d{2}){1,2}$/.test(text)) {
+    const seconds = text.split(':').reduce((total, part) => total * 60 + Number(part), 0)
     return seconds / 60
   }
-  const match = /^(\d+(?:[.,]\d+)?)\s*(?:[hms]|hrs?|hours?|mins?|minutes?|secs?|seconds?)?$/i.exec(time)
+  const number = String.raw`(\d+(?:\.\d+)?)\s*`
+  const match = new RegExp(`^(?:${number}h(?:rs?|ours?)?\\s*)?(?:${number}(?:(?:m|mins?|minutes?)\\s*|$))?(?:${number}(?:s|secs?|seconds?))?$`).exec(text)
   if (!match) return undefined
-  const unit = (/[hms]/i.exec(time)?.[0].toLowerCase() ?? 'm') as keyof typeof MINUTES_PER
-  return Number(match[1]!.replace(',', '.')) * MINUTES_PER[unit]
+  const [hours = 0, minutes = 0, seconds = 0] = match.slice(1).map((part) => Number(part ?? 0))
+  return hours * 60 + minutes + seconds / 60
 }
 
 /** What to start from when a planned exercise is logged. Ranges and effort are for the user to say. */

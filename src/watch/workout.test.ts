@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { decodeLog, encodeDeletion, encodeEntries } from '../log/log'
 import settings from '../settings.json'
-import { dayProgress, formatDuration, newEntries, workoutEntry, type WatchWorkout } from './workout'
+import { dayProgress, formatDuration, newEntries, summaryStats, workoutEntry, type WatchWorkout } from './workout'
 
 const now = new Date('2026-12-30T18:00:00Z')
 const run: WatchWorkout = { kind: 'running', start: '2026-12-30T12:00:00Z', seconds: 1651, metres: 5018, heartRate: 151.6 }
@@ -73,6 +73,13 @@ describe('newEntries', () => {
   })
 })
 
+it('summaryStats lists what is known', () => {
+  const list = (entry: Parameters<typeof summaryStats>[0]) => summaryStats(entry).map(({ value, unit = '' }) => value + unit)
+  expect(list(entry())).toEqual(['27:31', '5.02km', '5:29/km', '152bpm'])
+  expect(list(entry({ kind: 'yoga', heartRate: 0 }))).toEqual(['27:31'])
+  expect(list({ id: '', date: '', logged_at: '', raw_text: '', exercise: { name: 'Workout', time: '40', distance: '5 km' } })).toEqual(['40min', '5 km'])
+})
+
 it('dayProgress fills with watch minutes, or at once with something typed', () => {
   const typed = { id: 'a', date: '', logged_at: '', raw_text: 'Squat' }
   expect(dayProgress([], 15)).toEqual({ done: 0 })
@@ -81,8 +88,12 @@ it('dayProgress fills with watch minutes, or at once with something typed', () =
   expect(dayProgress([entry({ seconds: 6 * 60 }), entry({ seconds: 9 * 60 })], 15)).toEqual({ done: 1, minutes: 15 })
   const row = { ...typed, exercise: { name: 'Row', time: '7:30' } }
   expect(dayProgress([row], 15)).toEqual({ done: 7 / 15, minutes: 7 })
-  expect(dayProgress([{ ...typed, exercise: { name: 'Plank', time: 'a bit' } }], 15).done).toBe(0)
+  expect(dayProgress([{ ...typed, exercise: { name: 'Plank', time: 'a bit' } }], 15).done).toBe(1)
   // Probably the same workout, so not added up.
   expect(dayProgress([entry({ seconds: 6 * 60 }), row], 15).minutes).toBe(7)
-  expect(dayProgress([entry({ seconds: 6 * 60 }), typed], 15)).toEqual({ done: 1, minutes: 6 })
+  // The watch knows how long it was, so exercises do not finish the day.
+  expect(dayProgress([entry({ seconds: 6 * 60 }), typed], 15)).toEqual({ done: 0.4, minutes: 6 })
+  expect(dayProgress([entry({ seconds: 6 * 60 }), { ...typed, minimum: true }], 15)).toEqual({ done: 1, minutes: 6 })
+  const byHand = { ...typed, summary: true as const, exercise: { name: 'Workout', time: '40' } }
+  expect(dayProgress([byHand, typed], 15)).toEqual({ done: 1, minutes: 40 })
 })

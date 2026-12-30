@@ -51,6 +51,11 @@ const press = async (label: string) => {
   await flushPromises()
 }
 const choose = async (item: string) => {
+  if (item === 'All days') {
+    await app.find('header .button-quiet').trigger('click')
+    await flushPromises()
+    return
+  }
   await app.find('.menu-button').trigger('click')
   await app.findAll('.menu nav button').find((button) => button.text() === item)!.trigger('click')
   await flushPromises()
@@ -186,6 +191,6 @@ describe('the menu', () => {
     app.findComponent(NotificationSettings).vm.$emit('problem', true)
     await flushPromises()
     await press('Open Settings')
-    expect(app.find('header').text()).toBe('Settings')
+    expect(app.find('header span').text()).toBe('Settings')
   })
 })

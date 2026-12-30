@@ -22,6 +22,8 @@ describe('parseExercise', () => {
     ['Plank 3×30s', { name: 'Plank 3×30s' }],
     ['Assisted pull-ups -20kg', { name: 'Assisted pull-ups -20kg' }],
     ['Plank 30 sec', { name: 'Plank', time: '30 sec' }],
+    ['Squat 3x5 95kg rest 3 min', { name: 'Squat', sets: '3', reps: '5', weight: '95', notes: 'rest 3 min' }],
+    ['Squat 60kg x10, 80kg x5, 95kg 3x5', { name: 'Squat', notes: '60kg x10, 80kg x5, 95kg 3x5' }],
     ['Felt rough, stopped early', { name: 'Felt rough, stopped early' }],
     ['5km run', { name: '5km run' }],
   ])('%s', (text, expected) => expect(parseExercise(text)).toEqual(expected))
@@ -47,7 +49,7 @@ it('sameExercise ignores case, hyphens and plurals', () => {
 })
 
 it('minutesOf', () => {
-  expect(['20', '7:30', '1:05:00', '12,5 min', '30 sec', '1h', 'ages', '15–20', undefined].map(minutesOf)).toEqual([20, 7.5, 65, 12.5, 0.5, 60, undefined, undefined, undefined])
+  expect(['20', '7:30', '1:05:00', '12,5 min', '30 sec', '1h', '1 h 10 min', '1h30', '45 min.', 'ages', '15–20', undefined].map(minutesOf)).toEqual([20, 7.5, 65, 12.5, 0.5, 60, 70, 90, 45, undefined, undefined, undefined])
 })
 
 it('a plan never fills in a range or the effort', () => {
@@ -70,7 +72,10 @@ describe('history', () => {
   it('takes each planned exercise off once', () => {
     const [row, squat, rowAgain] = ['Row 45 cal', 'Squat 3×5', 'Row 45 cal'].map(parseExercise)
     expect(notDone([row!, squat!, rowAgain!], [entry('', 'Row 45 cal')])).toEqual([squat, rowAgain])
-    expect(notDone([squat!], [entry('', 'Front squat', { planned: 'Squat' })])).toEqual([])
+    expect(notDone([squat!], [entry('', 'Front squat', { planned: 'Squat 3×5' })])).toEqual([])
+    // The later one of the same name, done first.
+    const heavy = parseExercise('Squat 1×1')
+    expect(notDone([heavy, squat!], [entry('', 'Squat 3×5', { planned: 'Squat 3×5' })])).toEqual([heavy])
     expect(notDone([squat!], [entry('', 'Strength', { watch: { kind: 'x', seconds: 1 } })])).toEqual([squat])
   })
 })

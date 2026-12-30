@@ -51,6 +51,7 @@ async function open(date = '2026-12-30') {
     box: () => wrapper.find('form').find('input').element.value,
     list: () => wrapper.findAll('[aria-label=Logged] span.log-text').map((item) => item.text()),
     planned: () => wrapper.findAll('[aria-label^=Planned] li').map((item) => item.find('.log-text').text()),
+    summary: () => wrapper.find('[aria-label="Workout summary"]').text(),
     alerts: () => wrapper.findAll('[role=alert]').map((item) => item.text()).join(' '),
   }
 }
@@ -101,8 +102,9 @@ describe('LogBox', () => {
     files.set('log.jsonl', JSON.stringify(run))
     await app.wrapper.setProps({ version: 1 })
     await flushPromises()
-    expect([app.box(), app.list()]).toEqual(['Plank', ['Run']])
-    expect(app.wrapper.find('li').text()).toContain('From Garmin')
+    // It is the whole workout, so it is not listed as an exercise.
+    expect([app.box(), app.list()]).toEqual(['Plank', []])
+    expect(app.summary()).toContain('RunFrom Garmin')
   })
 
   it('keeps a deleted entry deleted', async () => {
@@ -227,8 +229,24 @@ describe('LogBox', () => {
     expect(app.wrapper.findAll('label')).toHaveLength(2)
     await app.type('6', 'RPE', '.scroll-mt-20')
     await app.press('Save')
-    expect(app.list()).toEqual(['Run · 20:00'])
-    expect(app.wrapper.find('[aria-label=Logged]').text()).toContain('RPE 6')
+    expect(app.summary()).toMatch(/20:00.*RPE 6/)
+  })
+
+  it('takes a whole workout by hand, once its time can be counted', async () => {
+    const app = await open()
+    expect(app.summary()).toContain('No workout yet')
+    await app.press('Add by hand')
+    const save = () => app.wrapper.findAll('button').find((button) => button.text() === 'Save')!
+    await app.type('a while', 'Total time', '.scroll-mt-20')
+    expect(save().element.disabled).toBe(true)
+    await app.type('45', 'Total time', '.scroll-mt-20')
+    await app.press('Save')
+    expect(app.summary()).toMatch(/WorkoutAdded by hand.*45min/)
+    expect(app.list()).toEqual([])
+    await app.press('Edit')
+    await app.type('50', 'Total time', '.scroll-mt-20')
+    await app.press('Save')
+    expect((await open()).summary()).toContain('50min')
   })
 
   it('asks for the real weight when the plan gives a range', async () => {
