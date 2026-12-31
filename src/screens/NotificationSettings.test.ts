@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, expect, it, vi } from 'vitest'
+import { program } from '../program/current'
+import { addDays, localDate } from '../program/program'
 import NotificationSettings from './NotificationSettings.vue'
 
 const api = vi.hoisted(() => ({
@@ -61,6 +63,20 @@ it('reschedules when the time or days change, and ignores a cleared time', async
   await time.setValue('')
   await flushPromises()
   expect([time.element.value, api.scheduleNotifications.mock.calls.length]).toEqual(['06:15', calls])
+  wrapper.unmount()
+})
+
+it('reschedules with the new plan as soon as the program changes', async () => {
+  api.getStatus.mockResolvedValue(good)
+  const wrapper = mount(NotificationSettings)
+  await flushPromises()
+  const date = addDays(localDate(new Date()), 1)
+  const before = program.value
+  program.value = [{ ...before[0]!, date, session: 'Swapped' }]
+  await flushPromises()
+  const [plans, , changed] = api.scheduleNotifications.mock.calls.at(-1)!
+  expect([plans[0].session, changed]).toEqual(['Swapped', true])
+  program.value = before
   wrapper.unmount()
 })
 

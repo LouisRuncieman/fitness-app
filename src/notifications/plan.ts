@@ -26,8 +26,9 @@ function linePosition(program: ProgramDay[], date: string, kind: LineKind): numb
 }
 
 /**
- * One notification for each chosen day whose time has not passed yet, in phone local time. On a day
- * without a session it asks for the daily minimum, because there is something to do every day.
+ * One short notification for each chosen day whose time has not passed yet, in phone local time. On a day
+ * without a session there is one too, because there is something to do every day. The body is either a
+ * line or what the session is, never both.
  */
 export function planNotifications(program: ProgramDay[], { time, mode, restDays, lines, days }: NotificationChoices, now: Date): PlannedNotification[] {
   if (!isTime(time)) throw new Error(`Invalid notification time: "${time}"`)
@@ -37,14 +38,12 @@ export function planNotifications(program: ProgramDay[], { time, mode, restDays,
     .map((date) => {
       const day = program.find((candidate) => candidate.date === date)
       const isRestDay = !day && date < lastDay
-      const what = day
-        ? `Minimum: ${day.minimum}\nGoal: ${day.goal}`
-        : `At least ${settings.minimumMinutes} minutes, and make it hard.`
+      const what = day?.goal ?? `At least ${settings.minimumMinutes} minutes, and make it hard.`
       const kind = isRestDay ? 'rest' : day?.effort === 3 ? 'big' : 'any'
       return {
         id: dayId(date),
         title: day ? `${day.session} · ${EFFORT_LABELS[day.effort]}` : isRestDay ? 'Rest day' : 'Time to train',
-        body: lines ? `${what}\n\n${lineAt(kind, linePosition(program, date, kind))}` : what,
+        body: lines ? lineAt(kind, linePosition(program, date, kind)) : what,
         // No time zone, so this is read as local time.
         at: new Date(`${date}T${time}:00`),
         hasSession: day !== undefined,
