@@ -25,6 +25,7 @@ it('goes back page by page, to where each was scrolled', async () => {
   expect(scrollY).toBe(400)
   keepScroll()
   scrollY = 0
+  keepScroll()
   onPageReady()
   expect(scrollY).toBe(400)
   expect([back(), view.value, back()]).toEqual([true, 'home', false])

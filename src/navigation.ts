@@ -33,7 +33,8 @@ export function useNavigation(today: string) {
 
   /** Before the open page is drawn afresh, such as when new workouts came in. */
   function keepScroll() {
-    scrollBack = window.scrollY
+    // While it is still being drawn from the last time, the page is too short to tell.
+    scrollBack ||= window.scrollY
   }
 
   function onPageReady() {
