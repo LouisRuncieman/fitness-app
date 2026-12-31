@@ -32,7 +32,26 @@
     "historyDays": 84,
     "chunkDays": 28,
     "repeatDays": 3,
-    "minutesBetween": 30
+    "minutesBetween": 10,
+    "kinds": {
+      "running": "running",
+      "street_running": "running",
+      "track_running": "running",
+      "trail_running": "running",
+      "ultra_run": "running",
+      "obstacle_run": "running",
+      "virtual_run": "runningTreadmill",
+      "indoor_running": "runningTreadmill",
+      "treadmill_running": "runningTreadmill",
+      "indoor_rowing": "rowingMachine",
+      "rowing": "rowing",
+      "rowing_v2": "rowing",
+      "strength_training": "strengthTraining",
+      "yoga": "yoga",
+      "hiit": "crossTraining",
+      "indoor_cardio": "other",
+      "other": "other"
+    }
   },
   "watch": {
     "name": "Garmin",

@@ -9,7 +9,9 @@ import TrendChart, { weekLabel, type Point } from './TrendChart.vue'
 const props = defineProps<{ body: ReadonlyMap<string, BodyDay>; about: 'recovery' | 'fitness' | 'load'; from: string; today: string }>()
 
 /** From the first day Garmin told something, or the empty weeks before it would take up the chart. */
-const from = computed(() => [props.from, [...props.body.keys()].sort()[0] ?? props.today].sort().at(-1)!)
+/** Steps can come from Health Connect, so a day with nothing else is not one of Garmin's. */
+const days = computed(() => new Map([...props.body].filter(([, day]) => Object.keys(day).some((key) => key !== 'steps'))))
+const from = computed(() => [props.from, [...days.value.keys()].sort()[0] ?? props.today].sort().at(-1)!)
 const dates = computed(() => {
   const list: string[] = []
   for (let date = from.value; date <= props.today; date = addDays(date, 1)) list.push(date)
@@ -30,7 +32,7 @@ const charts = computed(() => ({ battery: line('battery'), stress: line('stress'
 const isDaily = computed(() => dates.value.length <= 28)
 const load = computed((): Point[] => {
   // A day Garmin knows but gives no load had no workout, which is 0. Any other day is unknown.
-  const loadOf = (date: string) => (props.body.has(date) ? (props.body.get(date)!.load ?? 0) : undefined)
+  const loadOf = (date: string) => (days.value.has(date) ? (days.value.get(date)!.load ?? 0) : undefined)
   const point = (label: string, value: number | undefined): Point => ({ label, value, text: value === undefined ? '' : String(Math.round(value)) })
   if (isDaily.value) return dates.value.map((date) => point(formatDate(date), loadOf(date)))
   return weeksFrom(from.value, props.today).map((week) => {

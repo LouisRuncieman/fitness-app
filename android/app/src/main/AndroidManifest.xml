@@ -165,8 +165,7 @@
     <!-- Granted automatically on Android 13+, so the 07:30 alarm needs no settings page. -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
 
-    <!-- The health plugin asks for everything it can do. Only workouts, distance, heart rate, active calories, sleep, resting heart rate and heart rate variability are read. -->
-    <uses-permission android:name="android.permission.health.READ_STEPS" tools:node="remove" />
+    <!-- The health plugin asks for everything it can do. Only workouts, distance, steps, heart rate, active calories, sleep, resting heart rate and heart rate variability are read. -->
     <uses-permission android:name="android.permission.health.WRITE_STEPS" tools:node="remove" />
     <uses-permission android:name="android.permission.health.WRITE_DISTANCE" tools:node="remove" />
     <uses-permission android:name="android.permission.health.WRITE_ACTIVE_CALORIES_BURNED" tools:node="remove" />

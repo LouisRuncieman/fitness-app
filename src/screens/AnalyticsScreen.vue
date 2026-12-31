@@ -17,6 +17,7 @@ import GarminCharts from './GarminCharts.vue'
 import RecordList from './RecordList.vue'
 import RecoveryCharts from './RecoveryCharts.vue'
 import RunCharts from './RunCharts.vue'
+import StepsChart from './StepsChart.vue'
 import StrengthCharts from './StrengthCharts.vue'
 import TrainingCharts from './TrainingCharts.vue'
 
@@ -61,6 +62,7 @@ const charts = computed(() => ({ entries: props.log.entries, from: from.value, t
       <RunCharts v-else-if="page === 'running'" v-bind="charts" />
       <StrengthCharts v-else-if="page === 'strength'" v-bind="charts" />
       <RecoveryCharts v-else :nights="log.nights" :from="start" :today="today" />
+      <StepsChart v-if="page === 'training'" :body="log.body" :from="start" :today="today" />
       <GarminCharts v-if="GARMIN[page]" :body="log.body" :about="GARMIN[page]!" :from="start" :today="today" />
     </template>
   </section>

@@ -8,6 +8,14 @@ export interface Span {
 export interface Sleep extends Span {
   stages: (Span & { stage: string })[]
 }
+/**
+ * At least half of it lies in the other one, so they are the same night. Any less, and a doze before
+ * midnight would pull the whole night after it into the wrong day.
+ */
+export function isPartOf(sleep: { from: string; to: string }, night: { from: string; to: string }): boolean {
+  const [from, to] = [Date.parse(sleep.from), Date.parse(sleep.to)]
+  return Math.min(Date.parse(night.to), to) - Math.max(Date.parse(night.from), from) >= (to - from) / 2
+}
 export interface Beat {
   time: number
   bpm: number

@@ -22,10 +22,10 @@ export interface Backup {
   settings: Record<string, string>
 }
 
-const SETTINGS = ['mode', 'notifications']
+const SETTINGS = ['mode', 'notifications', 'sources']
 const MADE = 'last-backup'
 
-function readSettings(): Record<string, string> {
+export function readSettings(): Record<string, string> {
   const found: Record<string, string> = {}
   for (const key of SETTINGS) {
     const value = localStorage.getItem(key)

@@ -2,6 +2,7 @@ import { isExercise, isTick, isWhole, type HeartCurve, type LogContents, type Lo
 import { minutesOf } from '../log/exercise'
 import { exerciseOf } from '../log/history'
 import { localDate, type TrainingType } from '../program/program'
+import { counts } from './activity'
 
 /** How each kind of workout is shown. Kinds that are not listed, such as walking, do not count. */
 export type Counts = Record<string, { label: string; type: TrainingType; distance: boolean }>
@@ -15,6 +16,7 @@ export interface WatchWorkout {
   heartRate?: number
   maxHeartRate?: number
   curve?: HeartCurve
+  source?: 'garmin'
 }
 
 const pad = (value: number) => String(value).padStart(2, '0')
@@ -26,51 +28,84 @@ export function formatDuration(seconds: number): string {
   return hours > 0 ? `${hours}:${pad(minutes)}:${pad(rest)}` : `${minutes}:${pad(rest)}`
 }
 
+/** The workout as one readable line. */
+function textOf({ kind, seconds, metres, heartRate }: WatchDetails, { label }: { label: string }): string {
+  return [
+    metres ? `${label} ${(metres / 1000).toFixed(2)} km` : label,
+    formatDuration(seconds),
+    ...(metres && kind.startsWith('running') ? [`${formatDuration(seconds / (metres / 1000))}/km`] : []),
+    ...(heartRate ? [`avg HR ${heartRate}`] : []),
+  ].join(' · ')
+}
+
 /** A log entry for a workout, or undefined if its kind does not count. */
 export function workoutEntry(workout: WatchWorkout, counts: Counts, now: Date): LogEntry | undefined {
-  const { kind, start, seconds, metres = 0, heartRate, maxHeartRate, curve } = workout
+  const { kind, start, seconds, metres = 0, heartRate, maxHeartRate, curve, source } = workout
   const counted = Object.hasOwn(counts, kind) ? counts[kind] : undefined
   if (!counted) return undefined
   const watch: WatchDetails = { kind, seconds: Math.round(seconds) }
-  const parts = [counted.label]
   // Under 100 metres is noise, and would give a meaningless pace.
-  if (counted.distance && metres >= 100) {
-    watch.metres = Math.round(metres)
-    parts[0] += ` ${(metres / 1000).toFixed(2)} km`
-  }
-  parts.push(formatDuration(seconds))
-  if (watch.metres && kind.startsWith('running')) parts.push(`${formatDuration(seconds / (metres / 1000))}/km`)
-  if (heartRate) {
-    watch.heartRate = Math.round(heartRate)
-    parts.push(`avg HR ${watch.heartRate}`)
-  }
-  if (curve) Object.assign(watch, { maxHeartRate, curve })
+  if (counted.distance && metres >= 100) watch.metres = Math.round(metres)
+  if (heartRate) watch.heartRate = Math.round(heartRate)
+  if (maxHeartRate) watch.maxHeartRate = maxHeartRate
+  if (curve) watch.curve = curve
+  if (source) watch.source = source
   return {
     // From the start time, so the same workout is never logged twice.
     id: `watch-${new Date(start).toISOString()}`,
     date: localDate(new Date(start)),
     logged_at: now.toISOString(),
-    raw_text: parts.join(' · '),
+    raw_text: textOf(watch, counted),
     watch,
   }
 }
 
-/** A detail missing from a later reading was probably just unreadable, so the fuller entry stays. */
-const keepsDetails = (logged: LogEntry, entry: LogEntry) =>
-  logged.watch?.kind !== entry.watch?.kind || Object.keys(logged.watch ?? {}).every((key) => key in (entry.watch ?? {}))
+const NEAR = 2 * 60_000
+const startOf = (id: string) => Date.parse(id.slice('watch-'.length))
+
+/** The same workout can start a few seconds later according to the other source, so it gets the id it already has in the log. */
+export function withKnownIds(all: LogEntry[], seenIds: ReadonlySet<string>): LogEntry[] {
+  const found = [...new Map(all.map((entry) => [entry.id, entry])).values()]
+  const exact = new Set(found.flatMap(({ id }) => (seenIds.has(id) ? id : [])))
+  const others = [...seenIds].filter((id) => id.startsWith('watch-') && !exact.has(id))
+  return found.map((entry) => {
+    if (exact.has(entry.id)) return entry
+    const distance = (id: string) => Math.abs(startOf(id) - startOf(entry.id))
+    const nearest = others.filter((id) => distance(id) <= NEAR).sort((a, b) => distance(a) - distance(b))[0]
+    if (!nearest) return entry
+    // Two short workouts right after each other must not both become the same one.
+    others.splice(others.indexOf(nearest), 1)
+    return { ...entry, id: nearest }
+  })
+}
+
+/** Undefined if there is nothing better in the new reading. */
+function combined(logged: WatchDetails, found: WatchDetails): WatchDetails | undefined {
+  if (found.source === 'garmin') {
+    const { heartRate, maxHeartRate, curve } = logged
+    return { ...(heartRate && { heartRate }), ...(maxHeartRate && { maxHeartRate }), ...(curve && { curve }), ...found }
+  }
+  // Garmin's own numbers stay. Only the heart rate through the workout is not among them.
+  if (logged.source === 'garmin') return found.curve && { ...(found.maxHeartRate && { maxHeartRate: found.maxHeartRate }), ...logged, curve: found.curve }
+  // A detail missing from a later reading was probably just unreadable, so the fuller entry stays.
+  const isFuller = logged.kind === found.kind && Object.keys(logged).some((key) => !(key in found))
+  return isFuller ? undefined : found
+}
+const isSame = (a: WatchDetails, b: WatchDetails) =>
+  Object.keys(a).length === Object.keys(b).length && Object.entries(a).every(([key, value]) => JSON.stringify(value) === JSON.stringify(b[key as keyof WatchDetails]))
 
 /**
  * What to add to the log. A deleted workout stays deleted. One already logged is replaced when it
  * has changed: distance and heart rate can arrive later, and its kind can be corrected.
  */
 export function newEntries(found: LogEntry[], { entries, seenIds }: LogContents): LogEntry[] {
-  const unique = new Map(found.map((entry) => [entry.id, entry]))
-  return [...unique.values()].flatMap((entry) => {
+  return withKnownIds(found, seenIds).flatMap((entry) => {
     const logged = entries.find(({ id }) => id === entry.id)
     if (!logged) return seenIds.has(entry.id) ? [] : entry
-    if (JSON.stringify(logged.watch) === JSON.stringify(entry.watch) || !keepsDetails(logged, entry)) return []
+    const watch = logged.watch ? combined(logged.watch, entry.watch!) : entry.watch!
+    if (!watch || (logged.watch && isSame(logged.watch, watch))) return []
     // The RPE and notes were typed by the user. The day stays as well, also if the phone is in another time zone by now.
-    return { ...entry, date: logged.date, ...(logged.exercise && { exercise: logged.exercise }) }
+    return { ...entry, watch, raw_text: textOf(watch, counts[watch.kind]!), date: logged.date, ...(logged.exercise && { exercise: logged.exercise }) }
   })
 }
 

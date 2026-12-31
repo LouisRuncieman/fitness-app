@@ -2,10 +2,12 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-const api = vi.hoisted(() => ({ getAccess: vi.fn(), syncWorkouts: vi.fn(), openHealthSettings: vi.fn(), getRecoveryAccess: vi.fn(), syncRecovery: vi.fn(), requestHealthAccess: vi.fn() }))
+const api = vi.hoisted(() => ({ getAccess: vi.fn(), syncWorkouts: vi.fn(), openHealthSettings: vi.fn(), getRecoveryAccess: vi.fn(), syncRecovery: vi.fn(), requestHealthAccess: vi.fn(), canReadSteps: vi.fn(), syncSteps: vi.fn(), isConnected: vi.fn() }))
 const all = vi.hoisted(() => ['sleep', 'heartRate', 'restingHeartRate', 'heartRateVariability'])
 vi.mock('../watch/watch', () => api)
 vi.mock('../watch/access', () => api)
+vi.mock('../watch/steps', () => api)
+vi.mock('../garmin/sync', () => api)
 vi.mock('../recovery/sync', () => ({ ...api, NIGHT_DATA: all }))
 const { default: HealthSettings } = await import('./HealthSettings.vue')
 
@@ -22,6 +24,8 @@ enableAutoUnmount(afterEach)
 beforeEach(() => {
   for (const mock of Object.values(api)) mock.mockReset()
   api.getAccess.mockResolvedValue('full')
+  api.canReadSteps.mockResolvedValue(true)
+  api.syncSteps.mockResolvedValue({ added: 0, found: 14 })
   api.syncWorkouts.mockResolvedValue({ added: 0, found: 2, otherApps: [] })
   api.getRecoveryAccess.mockResolvedValue(all)
   api.syncRecovery.mockResolvedValue({ added: 0, nights: 3, pulse: 1, resting: 0, hrv: 0 })
@@ -48,11 +52,13 @@ it('asks for everything at once, and says what to do if Android does not ask', a
 })
 
 it('shows what was found, and what is not allowed', async () => {
-  expect((await open()).rows()).toEqual(['2 workouts', '3 nights', '1 night', 'none', 'none'])
+  expect((await open()).rows()).toEqual(['2 workouts', '14 days', '3 nights', '1 night', 'none', 'none'])
   api.getRecoveryAccess.mockResolvedValue(['sleep'])
+  api.canReadSteps.mockResolvedValue(false)
   const { rows, press, wrapper } = await open()
-  expect(rows()).toEqual(['2 workouts', '3 nights', 'not allowed', 'not allowed', 'not allowed'])
+  expect(rows()).toEqual(['2 workouts', 'not allowed', '3 nights', 'not allowed', 'not allowed', 'not allowed'])
   api.getRecoveryAccess.mockResolvedValue(all)
+  api.canReadSteps.mockResolvedValue(true)
   await press('Allow the rest')
   expect(wrapper.text()).not.toContain('not allowed')
 })
@@ -73,7 +79,7 @@ it('still reads sleep when the workouts fail, and the other way round', async ()
   api.syncWorkouts.mockRejectedValue(new Error('busy'))
   api.syncRecovery.mockResolvedValue({ added: 1, nights: 1, pulse: 0, resting: 0, hrv: 0 })
   const first = await open()
-  expect([first.errors(), first.rows()[1]]).toEqual([['Workouts could not be read. busy'], '1 night'])
+  expect([first.errors(), first.rows()[2]]).toEqual([['Workouts could not be read. busy'], '1 night'])
   expect(first.wrapper.emitted('logged')).toHaveLength(1)
   api.syncWorkouts.mockResolvedValue({ added: 1, found: 1, otherApps: [] })
   api.syncRecovery.mockRejectedValue(new Error('no'))

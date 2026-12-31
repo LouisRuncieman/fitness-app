@@ -1,25 +1,41 @@
-import type { BodyDay } from '../log/log'
-import { saveBody } from '../log/storage'
+import type { BodyDay, Night } from '../log/log'
+import { addChosen, saveBody, saveGarminNights } from '../log/storage'
 import { addDays, localDate } from '../program/program'
 import { createQueue } from '../queue'
 import settings from '../settings.json'
+import { counts } from '../watch/activity'
+import { sources } from '../watch/sources'
+import { newEntries, withKnownIds, workoutEntry, type WatchWorkout } from '../watch/workout'
 import { cleanKey, fetchJson, fetchToken, GarminError } from './api'
-import { fitnessDays, hrvDays, loadDays, sleepDays, summaryDays, type Days } from './numbers'
+import { fitnessDays, hrvDays, loadDays, sleepDays, stepDays, summaryDays, type Days } from './numbers'
 import { readConnection, writeConnection, type Connection } from './secrets'
+import { nightHrvFrom, nightsFrom, restingFrom, workoutsFrom, type FoundNights } from './workouts'
 
 const { historyDays, chunkDays, repeatDays, minutesBetween } = settings.garmin
 
+interface Request {
+  /** What was read is remembered under this name. */
+  name: string
+  path: (from: string, to: string) => string
+  read: (answer: unknown) => Days
+  nights?: (answer: unknown) => FoundNights
+  workouts?: (answer: unknown) => WatchWorkout[]
+  isNeeded?: () => boolean
+}
+
 /** Each is asked for by itself, so one that Garmin refuses does not keep the others away. */
-const SOURCES: { name: string; path: (from: string, to: string) => string; read: (answer: unknown) => Days }[] = [
-  { name: 'summary', path: (from, to) => `/usersummary-service/v2/dailysummaries?startDate=${from}&endDate=${to}`, read: summaryDays },
-  { name: 'sleep', path: (from, to) => `/sleep-service/sleep/dailySleepSummariesByDate?startDate=${from}&endDate=${to}`, read: sleepDays },
-  { name: 'hrv', path: (from, to) => `/hrv-service/hrv/daily/${from}/${to}`, read: hrvDays },
+const REQUESTS: Request[] = [
+  // First, because the next two belong to a night.
+  { name: 'nights', path: (from, to) => `/sleep-service/sleep/dailySleepSummariesByDate?startDate=${from}&endDate=${to}`, read: sleepDays, nights: nightsFrom },
+  { name: 'summaries', path: (from, to) => `/usersummary-service/v2/dailysummaries?startDate=${from}&endDate=${to}`, read: summaryDays, nights: restingFrom },
+  { name: 'variability', path: (from, to) => `/hrv-service/hrv/daily/${from}/${to}`, read: hrvDays, nights: nightHrvFrom },
   { name: 'fitness', path: (from, to) => `/metrics-service/metrics/maxmet/daily/${from}/${to}`, read: fitnessDays },
-  { name: 'load', path: (from, to) => `/activitylist-service/activities/search/activities?startDate=${from}&endDate=${to}&start=0&limit=200`, read: loadDays },
+  { name: 'activities', path: (from, to) => `/activitylist-service/activities/search/activities?startDate=${from}&endDate=${to}&start=0&limit=200`, read: loadDays, workouts: workoutsFrom },
+  { name: 'steps', path: (from, to) => `/usersummary-service/stats/steps/daily/${from}/${to}`, read: stepDays, isNeeded: () => sources.value.steps === 'garmin' },
 ]
 
 export interface BodyResult {
-  /** Days added or updated. */
+  /** Days, nights and workouts added or updated. */
   added: number
   /** Why some of it could not be read. */
   problems: string[]
@@ -45,6 +61,19 @@ function* spans(readTo: string | undefined, today: string): Generator<[from: str
   }
 }
 
+/**
+ * Adds and corrects workouts. From before the days Health Connect is checked for, a new one is only
+ * added to a day without a log, because on the others it was probably typed in.
+ */
+function saveWorkouts(found: WatchWorkout[], today: string): Promise<number> {
+  const recent = addDays(today, 1 - settings.watch.daysToCheck)
+  const read = found.flatMap((workout) => workoutEntry(workout, counts, new Date()) ?? [])
+  return addChosen((contents) => {
+    const isLogged = (key: 'id' | 'date', value: string) => contents.entries.some((entry) => entry[key] === value)
+    return newEntries(withKnownIds(read, contents.seenIds).filter(({ id, date }) => date >= recent || isLogged('id', id) || !isLogged('date', date)), contents)
+  })
+}
+
 /** When Garmin was last asked, to leave it alone in between. */
 let askedAt = -Infinity
 
@@ -65,11 +94,21 @@ async function sync(): Promise<BodyResult> {
   const today = localDate(new Date())
   const problems = new Set<string>()
   let added = 0
-  for (const { name, path, read } of SOURCES) {
+  for (const { name, path, read, nights, workouts, isNeeded } of REQUESTS) {
+    if (isNeeded && !isNeeded()) continue
     try {
       const found: [string, BodyDay][] = []
-      for (const [from, to] of spans(connection.read?.[name], today)) found.push(...read(await get(path(from, to))))
+      const foundNights: [string, Partial<Night>][] = []
+      const foundWorkouts: WatchWorkout[] = []
+      for (const [from, to] of spans(connection.read?.[name], today)) {
+        const answer = await get(path(from, to))
+        found.push(...read(answer))
+        if (nights && sources.value.sleep === 'garmin') foundNights.push(...nights(answer))
+        if (workouts && sources.value.workouts === 'garmin') foundWorkouts.push(...workouts(answer))
+      }
       added += await saveBody(new Map(found))
+      if (foundNights.length > 0) added += await saveGarminNights(new Map(foundNights))
+      if (foundWorkouts.length > 0) added += await saveWorkouts(foundWorkouts, today)
       // Not today, or days the watch sends later would be passed over.
       const latest = [connection.read?.[name] ?? '', ...found.map(([date]) => date)].sort().at(-1)!
       if (latest) connection = { ...connection, read: { ...connection.read, [name]: latest < today ? latest : today } }
@@ -116,6 +155,14 @@ export const connect = (text: string): Promise<void> =>
     // What was read with an older key is still in the log.
     const read = await readConnection().then((old) => old?.read, () => undefined)
     await writeConnection({ key, ...token, ...(read && { read }) })
+    askedAt = -Infinity
+  })
+
+/** Reads everything again the next time, because more of it counts now. */
+export const readAgain = (): Promise<void> =>
+  inTurn(async () => {
+    const saved = await readConnection()
+    if (saved) await writeConnection({ ...saved, read: {} })
     askedAt = -Infinity
   })
 

@@ -119,7 +119,7 @@ The app opens on Home (`src/screens/HomeScreen.vue`): today's workout with tomor
 
 ## Health Connect
 
-The app reads workouts and sleep from Health Connect, Android's store for health data on the phone, each time it is opened. Garmin Connect puts the data there, and only what comes from Garmin is used, so nothing counts twice. There is no server.
+The app reads workouts, sleep and steps from Health Connect, Android's store for health data on the phone, each time it is opened. Garmin Connect puts the data there, and for workouts and sleep only what comes from Garmin is used, so nothing counts twice. Steps are those of the phone and the watch together (`src/watch/steps.ts`). There is no server.
 
 The heart rate during a workout is kept in its log entry as at most 120 averages (`curve`), with the highest reading. The zones start at the shares of the maximum heart rate in `src/settings.json`. The maximum comes from the Profile page, or else is the highest seen (`src/watch/heart.ts`).
 
@@ -134,7 +134,7 @@ The heart rate during a workout is kept in its log entry as at most 120 averages
 
 ## Garmin
 
-With a key, the app also asks Garmin itself for what Health Connect does not have: Body Battery, stress, sleep score, HRV status, VO2 max and Garmin's training load. It uses Garmin's free [Personal API](https://developer.garmin.com/gc-developer-program/personal/personal-api/), for one's own data in personal apps, straight from the phone (`src/garmin`). Workouts and sleep keep coming from Health Connect, so nothing counts twice.
+With a key, the app asks Garmin itself for workouts, sleep, HRV and resting heart rate, and for what Health Connect does not have: Body Battery, stress, sleep score, HRV status, VO2 max and Garmin's training load. It uses Garmin's free [Personal API](https://developer.garmin.com/gc-developer-program/personal/personal-api/), for one's own data in personal apps, straight from the phone (`src/garmin`). *Settings > Garmin* has a choice for workouts, for sleep and HRV, and for steps: Garmin or Health Connect (`src/watch/sources.ts`). Garmin's numbers replace those of Health Connect, which only fills in what is missing, such as the heart rate through a workout. A workout that starts within two minutes of one in the log is the same one. Which kinds count is under `garmin.kinds` in `src/settings.json`.
 
 - The key is made on Garmin's website, lasts a year at most, and is pasted into *Settings > Garmin*. It is encrypted with Android's Keystore and left out of the log, the export and Android's backup. **Never put it in this repository.** When Garmin no longer accepts it, Home says so.
 - The first time, the last 12 weeks are read, and after that only what is new. How often and how far back is under `garmin` in `src/settings.json`.

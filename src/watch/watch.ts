@@ -7,7 +7,7 @@ import { createQueue } from '../queue'
 import settings from '../settings.json'
 import { counts } from './activity'
 import { curveFrom, isComplete } from './heart'
-import { newEntries, workoutEntry, type WatchWorkout } from './workout'
+import { newEntries, withKnownIds, workoutEntry, type WatchWorkout } from './workout'
 
 /*
  * The watch's app writes workouts to Health Connect, Android's store for health data on the phone.
@@ -79,21 +79,28 @@ async function sync(access: WatchAccess): Promise<SyncResult> {
   const fromWatch = workouts.filter(({ sourceId }) => sourceId === app)
   const counted = fromWatch.filter(({ workoutType }) => Object.hasOwn(counts, workoutType))
   // Two that start together would take each other's place at every check.
-  const unique = new Map(counted.map((workout) => [Date.parse(workout.startDate), workout])).values()
+  const unique = [...new Map(counted.map((workout) => [Date.parse(workout.startDate), workout])).values()]
   const { entries, seenIds } = await readLog()
+  const read = unique.map(({ workoutType, startDate, duration, totalDistance }): WatchWorkout => ({
+    kind: workoutType,
+    start: startDate,
+    seconds: duration,
+    ...(totalDistance !== undefined && { metres: totalDistance }),
+  }))
+  // Garmin may have logged them first, under its own start.
+  const bares = withKnownIds(read.map((workout) => workoutEntry(workout, counts, now)!), seenIds)
   const found: LogEntry[] = []
-  for (const { workoutType, startDate, endDate, duration, totalDistance } of unique) {
-    const workout: WatchWorkout = { kind: workoutType, start: startDate, seconds: duration }
-    if (totalDistance !== undefined) workout.metres = totalDistance
-    const bare = workoutEntry(workout, counts, now)
-    if (!bare) continue
+  for (const [index, bare] of bares.entries()) {
+    const { startDate, endDate } = unique[index]!
+    const workout = read[index]!
     const logged = entries.find(({ id }) => id === bare.id)?.watch
     // Deleted, so it stays away.
     if (!logged && seenIds.has(bare.id)) continue
     // Reading them all at every opening would be slow, and Android limits how often it can be done.
     // The last readings can come late, so a new workout is read again for a day.
     const isSettled = now.getTime() - Date.parse(endDate) > 24 * 3_600_000
-    const isKnown = isSettled && logged?.heartRate && logged.curve && isComplete(logged.curve) && logged.kind === bare.watch!.kind && logged.seconds === bare.watch!.seconds && logged.metres === bare.watch!.metres
+    const isUnchanged = logged?.source === 'garmin' || (logged?.heartRate && logged.kind === bare.watch!.kind && logged.seconds === bare.watch!.seconds && logged.metres === bare.watch!.metres)
+    const isKnown = isSettled && isUnchanged && logged.curve && isComplete(logged.curve)
     if (isKnown) continue
     if (access === 'full') Object.assign(workout, { heartRate: await averageHeartRate(startDate, endDate) }, await heartCurve(startDate, endDate))
     found.push(workoutEntry(workout, counts, now)!)

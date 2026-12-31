@@ -80,7 +80,7 @@ const whole = (value: number) => String(Math.round(value * 10) / 10)
 </script>
 
 <template>
-  <p v-if="shown.length === 0 && !lastNight" class="panel">No sleep in this time. It comes from Health Connect, which you can check in Settings.</p>
+  <p v-if="shown.length === 0 && !lastNight" class="panel">No sleep in this time. You can check where it comes from in Settings.</p>
   <div v-else class="panel space-y-6">
     <div v-if="lastNight">
       <h3 class="font-semibold">Last night</h3>

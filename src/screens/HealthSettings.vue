@@ -2,8 +2,11 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { describe } from '../describe'
 import { getRecoveryAccess, NIGHT_DATA, syncRecovery, type RecoveryAccess, type RecoveryResult } from '../recovery/sync'
+import { isConnected } from '../garmin/sync'
 import settings from '../settings.json'
 import { requestHealthAccess } from '../watch/access'
+import { sources } from '../watch/sources'
+import { canReadSteps, syncSteps, type StepsResult } from '../watch/steps'
 import { getAccess, openHealthSettings, syncWorkouts, type SyncResult, type WatchAccess } from '../watch/watch'
 
 // This also does the reading, so keep it mounted even while its screen is hidden.
@@ -11,6 +14,9 @@ const emit = defineEmits<{ logged: [] }>()
 
 const watchName = settings.watch.name
 const access = ref<WatchAccess>()
+const hasSteps = ref(false)
+/** Undefined if they come from Garmin instead. */
+const steps = ref<StepsResult>()
 const nightAccess = ref<RecoveryAccess>([])
 const workouts = ref<SyncResult>()
 const nights = ref<RecoveryResult>()
@@ -25,7 +31,7 @@ const errors = ref<string[]>([])
 const hasWorkouts = computed(() => access.value === 'full' || access.value === 'partial')
 const isAllowed = (type: (typeof NIGHT_DATA)[number]) => nightAccess.value.includes(type)
 const isOn = computed(() => hasWorkouts.value || isAllowed('sleep'))
-const isWhole = computed(() => access.value === 'full' && NIGHT_DATA.every(isAllowed))
+const isWhole = computed(() => access.value === 'full' && hasSteps.value && NIGHT_DATA.every(isAllowed))
 
 /** One failing or taking long should not keep the others from being read. Gives the number of things added. */
 async function attempt(problem: string, action: () => Promise<number>): Promise<number> {
@@ -65,8 +71,15 @@ async function run(before?: () => Promise<void>): Promise<number> {
       if (nights.value.problem) errors.value.push(`Not everything could be read. ${nights.value.problem}`)
       return nights.value.added
     }),
+    attempt('Steps could not be read.', async () => {
+      hasSteps.value = await canReadSteps()
+      steps.value = undefined
+      if (!hasSteps.value || (sources.value.steps === 'garmin' && (await isConnected()))) return 0
+      steps.value = await syncSteps()
+      return steps.value.added
+    }),
   ])
-  return added[0] + added[1]
+  return added[0] + added[1] + added[2]
 }
 
 async function connect() {
@@ -96,6 +109,7 @@ const rows = computed(() => {
     !allowed ? 'not allowed' : found === undefined ? '–' : found === 0 ? 'none' : `${found} ${unit}${found === 1 ? '' : 's'}`
   return [
     { label: 'Workouts', text: count(hasWorkouts.value, workouts.value?.found, 'workout') },
+    { label: 'Steps', text: hasSteps.value && !steps.value ? '–' : count(hasSteps.value, steps.value?.found, 'day') },
     { label: 'Sleep', text: count(isAllowed('sleep'), nights.value?.nights, 'night') },
     { label: 'Heart rate while asleep', text: count(isAllowed('heartRate'), nights.value?.pulse, 'night') },
     { label: 'Resting heart rate', text: count(isAllowed('restingHeartRate'), nights.value?.resting, 'night') },
@@ -108,14 +122,14 @@ const isMissing = computed(() => (hasWorkouts.value && workouts.value?.found ===
 <template>
   <section class="panel space-y-3">
     <h2 class="font-display text-xl">Health Connect</h2>
-    <p v-if="access === 'unsupported'">Health Connect is not available here, so workouts and sleep cannot be read.</p>
+    <p v-if="access === 'unsupported'">Health Connect is not available here, so workouts, sleep and steps cannot be read.</p>
     <template v-else-if="access">
       <template v-if="!isOn">
-        <p>Your workouts, sleep and heart rate, read from Health Connect on this phone. {{ watchName }} puts them there. Nothing leaves the phone.</p>
+        <p>Your workouts, sleep, heart rate and steps, read from Health Connect on this phone. {{ watchName }} puts them there. Nothing leaves the phone.</p>
         <button class="button" :disabled="busy" @click="connect">Connect</button>
       </template>
       <template v-else>
-        <p>Read each time you open the app. Found from {{ watchName }} in the last {{ settings.watch.daysToCheck }} days:</p>
+        <p>Read each time you open the app. Found in the last {{ settings.watch.daysToCheck }} days:</p>
         <dl class="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1">
           <template v-for="{ label, text } in rows" :key="label">
             <dt>{{ label }}</dt>

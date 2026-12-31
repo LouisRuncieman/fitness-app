@@ -3,8 +3,9 @@ import { onMounted, onUnmounted, ref } from 'vue'
 import { Capacitor } from '@capacitor/core'
 import { describe } from '../describe'
 import { GarminError } from '../garmin/api'
-import { connect, disconnect, isConnected, syncBody } from '../garmin/sync'
+import { connect, disconnect, isConnected, readAgain, syncBody } from '../garmin/sync'
 import settings from '../settings.json'
+import { chooseSource, SOURCES, SUBJECTS, sources, type Source, type Subject } from '../watch/sources'
 
 // This also does the reading, so keep it mounted even while its screen is hidden.
 const emit = defineEmits<{ logged: []; problem: [text: string] }>()
@@ -49,7 +50,7 @@ async function read(isAsked: boolean) {
   if (result.added > 0) emit('logged')
   if (!isAsked || result.problems.length > 0) return
   const time = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
-  checked.value = `Refreshed at ${time}: ${result.added === 0 ? 'nothing new' : `${result.added} ${result.added === 1 ? 'day' : 'days'} added or updated`}.`
+  checked.value = `Refreshed at ${time}: ${result.added === 0 ? 'nothing new' : `${result.added} added or updated`}.`
 }
 
 const add = () =>
@@ -67,6 +68,14 @@ const add = () =>
     key.value = ''
     isOn.value = true
     refuse(false)
+    await read(true)
+  })
+
+const choose = (subject: Subject, source: Source) =>
+  run(async () => {
+    chooseSource(subject, source)
+    if (source !== 'garmin') return
+    await readAgain()
     await read(true)
   })
 
@@ -98,7 +107,17 @@ onUnmounted(() => document.removeEventListener('visibilitychange', onVisible))
   <section class="panel space-y-3">
     <h2 class="font-display text-xl">Garmin</h2>
     <template v-if="isOn && !isRefused">
-      <p>Connected. Body Battery, stress, sleep score, VO2 max and Garmin’s training load are read when you open the app, at most every {{ settings.garmin.minutesBetween }} minutes.</p>
+      <p>Connected, and read when you open the app, at most every {{ settings.garmin.minutesBetween }} minutes. Body Battery, stress, sleep score, VO2 max and Garmin’s training load only come from here.</p>
+      <fieldset class="space-y-2" :disabled="busy">
+        <legend class="font-semibold">Where the rest comes from</legend>
+        <label v-for="(label, subject) in SUBJECTS" :key="subject" class="flex items-center justify-between gap-3">
+          {{ label }}
+          <select class="field mt-0 w-auto" :value="sources[subject]" @change="choose(subject, ($event.target as HTMLSelectElement).value as Source)">
+            <option v-for="(name, source) in SOURCES" :key="source" :value="source">{{ name }}</option>
+          </select>
+        </label>
+        <p class="text-sm text-muted">The other one only fills in what is missing. What is in your log already stays.</p>
+      </fieldset>
       <button class="button-quiet w-full" :disabled="busy" @click="run(() => read(true))">{{ busy ? 'Refreshing…' : 'Refresh' }}</button>
       <button v-if="!isLeaving" class="button-quiet w-full" :disabled="busy" @click="isLeaving = true">Disconnect</button>
       <template v-else>
@@ -110,7 +129,7 @@ onUnmounted(() => document.removeEventListener('visibilitychange', onVisible))
     </template>
     <template v-else>
       <p v-if="isRefused" class="font-semibold">Garmin no longer accepts your key, so it needs a new one.</p>
-      <p v-else>Adds what Health Connect does not have: Body Battery, stress, sleep score, VO2 max and Garmin’s training load. Your workouts and sleep keep coming from Health Connect.</p>
+      <p v-else>Reads your workouts, sleep and HRV straight from Garmin, and what Health Connect does not have: Body Battery, stress, sleep score, VO2 max and Garmin’s training load.</p>
       <ol class="list-decimal space-y-1 pl-5">
         <li>Open <a class="font-semibold underline" :href="KEY_PAGE" target="_blank" rel="noreferrer">Garmin’s key page</a> and sign in.</li>
         <li>Create a key. One year is the longest it can last.</li>
