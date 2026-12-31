@@ -19,7 +19,7 @@ const version = import.meta.env.VITE_APP_VERSION ?? 'dev'
     <ul class="list-disc space-y-1 pl-5">
       <li>Read the day’s goal and minimum on Today.</li>
       <li>Tap Did it for planned exercises, or log your own. You can fill in past days too.</li>
-      <li>Connect {{ settings.watch.name }} in Settings to log its workouts automatically.</li>
+      <li>Connect Health Connect in Settings to log the workouts of your watch automatically.</li>
       <li>Use the buttons at the bottom to see other days, or open All days for the whole plan.</li>
     </ul>
 

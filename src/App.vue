@@ -23,8 +23,7 @@ import NotificationSettings from './screens/NotificationSettings.vue'
 import ProgramScreen from './screens/ProgramScreen.vue'
 import ProfileScreen from './screens/ProfileScreen.vue'
 import ThemeSettings from './screens/ThemeSettings.vue'
-import RecoverySettings from './screens/RecoverySettings.vue'
-import WatchSettings from './screens/WatchSettings.vue'
+import HealthSettings from './screens/HealthSettings.vue'
 import ToolsScreen from './screens/ToolsScreen.vue'
 import ProgressScreen from './screens/ProgressScreen.vue'
 import SideMenu from './screens/SideMenu.vue'
@@ -189,8 +188,7 @@ onUnmounted(() => {
     <section v-show="view === 'settings'" class="space-y-3">
       <h1 class="sr-only">Settings</h1>
       <ThemeSettings />
-      <WatchSettings @logged="logVersion++" />
-      <RecoverySettings @logged="logVersion++" />
+      <HealthSettings @logged="logVersion++" />
       <NotificationSettings @problem="notificationProblem = $event" />
       <BackupSettings />
       <button class="button-quiet w-full" @click="show('debug')">Debug</button>

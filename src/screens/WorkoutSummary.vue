@@ -23,7 +23,7 @@ const watchName = settings.watch.name
     <div v-for="entry in entries" :key="entry.id">
       <div class="flex flex-wrap items-baseline justify-between gap-x-3">
         <h2 class="font-display text-xl">{{ summaryTitle(entry, counts) }}</h2>
-        <p class="text-sm">{{ entry.watch ? `From ${watchName}` : 'Added by hand' }}</p>
+        <p class="text-sm">{{ entry.watch ? 'From Health Connect' : 'Added by hand' }}</p>
       </div>
       <dl class="mt-3 flex flex-wrap gap-x-6 gap-y-3">
         <div v-for="{ label, value, unit } in summaryStats(entry)" :key="label" class="flex flex-col-reverse">
@@ -41,7 +41,7 @@ const watchName = settings.watch.name
   </section>
   <section v-else class="rounded-[1.75rem] border-2 border-ink p-5" :class="editorFor === 'new' ? 'bg-card' : 'border-dashed'" aria-label="Workout summary">
     <h2 class="font-display text-xl">{{ editorFor === 'new' ? 'Add workout' : 'No workout yet' }}</h2>
-    <p v-if="editorFor !== 'new'" class="mt-1">It appears here once {{ watchName }} has sent it. No watch? Add the time yourself.</p>
+    <p v-if="editorFor !== 'new'" class="mt-1">It appears here once {{ watchName }} has sent it to Health Connect. No watch? Add the time yourself.</p>
     <slot v-if="editorFor === 'new'" name="editor" />
     <button v-if="!editing" class="button-quiet mt-3 px-5" :disabled="disabled" @click="emit('add')">Add by hand</button>
   </section>

@@ -42,8 +42,7 @@ vi.mock('./notifications/notifications', () => ({
 vi.mock('./screens/NotificationSettings.vue', () => ({
   default: { emits: ['problem'], render: () => 'notification settings' },
 }))
-vi.mock('./screens/RecoverySettings.vue', () => ({ default: { emits: ['logged'], render: () => 'recovery settings' } }))
-vi.mock('./screens/WatchSettings.vue', () => ({ default: { emits: ['logged'], render: () => 'watch settings' } }))
+vi.mock('./screens/HealthSettings.vue', () => ({ default: { emits: ['logged'], render: () => 'health settings' } }))
 vi.mock('@capacitor/share', () => ({ Share: {} }))
 vi.mock('@capacitor/filesystem', () => ({
   Directory: {},

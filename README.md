@@ -72,9 +72,9 @@ Two home screen widgets. *Today's training* shows more as it gets bigger: the ri
 
 Menu, then Tools: for time (a stopwatch with an optional cap), AMRAP, EMOM and intervals, as on a CrossFit gym's wall clock. It beeps 3, 2, 1 before every change, keeps the screen on, and carries on while another page is open or if Android closes the app. Beeps need the app to be on screen. Rounds and times are not saved to the log.
 
-## Garmin
+## Health Connect
 
-Garmin Connect writes workouts to Health Connect on the phone, and the app reads them each time it is opened. There is no server and no Garmin login.
+The app reads workouts and sleep from Health Connect, Android's store for health data on the phone, each time it is opened. It has no connection to Garmin itself: Garmin Connect puts the data there, and only what comes from Garmin is used, so nothing counts twice. There is no server and no Garmin login.
 
 The heart rate during a workout is kept in its log entry as at most 120 averages (`curve`), with the highest reading. The zones start at the shares of the maximum heart rate in `src/settings.json`. The maximum comes from the Profile page, or else is the highest seen (`src/watch/heart.ts`).
 
@@ -84,7 +84,7 @@ The heart rate during a workout is kept in its log entry as at most 120 averages
 - The program is a second goal next to the minimum. It is done once every planned exercise is logged, or with *Did it all*. On All days, one tick is the minimum and two are the whole program.
 - Each workout becomes one log entry with an id made from its start time, so it is never logged twice. A deleted one stays deleted.
 - `AndroidManifest.xml` removes the plugin's unused health permissions. Check that list when updating `@capgo/capacitor-health`.
-- Sleep, resting heart rate and heart rate variability are asked for apart from the workouts, under *Recovery* in Settings, which also shows what Garmin really shares. Garmin is said to share sleep and heart rate, but not heart rate variability (not confirmed by Garmin's own pages). They are kept in the log, because Android only gives an app the last 30 days.
+- Sleep, resting heart rate and heart rate variability are asked for together with the workouts. *Health Connect* in Settings shows how much of each was found. They are kept in the log, because Android only gives an app the last 30 days.
 - Garmin may only send workouts recorded after Health Connect was turned on. Fill in earlier days by hand: open the day and log it there.
 
 ## Names
