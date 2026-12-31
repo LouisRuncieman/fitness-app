@@ -26,6 +26,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 16. Importing a program, and each day's plan kept in the log, where it can be edited. (Brought forward from version 1.)
 17. Workout clock under Tools.
 18. Backup and restore.
+19. A message for planning the next program with Claude. An imported program that starts later keeps the days before it.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.

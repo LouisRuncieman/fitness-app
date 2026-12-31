@@ -24,6 +24,15 @@ it('lists what is changed, added and removed from today on', () => {
   expect(previewProgram('Next', csv, program, TODAY, true).changes[0]!.date).toBe('2027-01-01')
 })
 
+it('keeps the days until a program that starts later', () => {
+  const csv = `${HEADER}\n2027-01-20,Wed,New,g,m,running,1`
+  const { changes, source, days } = previewProgram('Next', csv, program, TODAY, false)
+  expect(changes.map(({ date }) => date)).toEqual(['2027-01-20', '2027-01-21', '2027-01-22', '2027-01-23'])
+  expect([source.kept!.length, days.length]).toEqual([20, 21])
+  // Going back to a program brings back what it had kept, not what is there now.
+  expect(previewProgram('Next', csv, days.slice(5), TODAY, false, source.kept).days).toEqual(days)
+})
+
 it('refuses what cannot be used', () => {
   const preview = (text: string) => () => previewProgram('x', text, program, TODAY, false)
   expect(preview(HEADER)).toThrow('no days')

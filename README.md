@@ -31,6 +31,10 @@ Colours are set in `src/style.css`. Light, dark or following the phone is chosen
 
 Menu, then Program: choose a CSV file or paste the text, see what changes, then use it. The columns are the same. `Day` is optional, but if it is there it must match the date, which catches a program with its dates one off. The app starts with `program.csv`, which is bundled at build time.
 
+If it starts later, the days until then stay as they are.
+
+*Plan with Claude* on the same page writes one message with the profile, the last eight weeks as planned and as done, and the rules for the CSV (`src/program/pack.ts`). It is pasted into the Claude app by hand, so there is no AI call and no cost here. The answer can be pasted into the import whole.
+
 There are two sources:
 
 - **The program** says what is prescribed. It is imported whole and never edited in the app (`program.json`, with a backup beside it and the one before it, to go back to).
