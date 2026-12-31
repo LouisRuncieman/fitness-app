@@ -62,9 +62,15 @@ The stoic and motivating lines are in `src/notifications/lines.json`. Quotes are
 ## Celebrations
 A sheet for 7, 30, 91, 182, 273 and 365 days in a row, each once per streak. After one missed day, 3 days in a row get a small one. After a rough patch (at least 2 missed days in the 14 before the streak), 7 days in a row get the big "back on track" in place of the ordinary one. A day counts once its minimum is done, and today is not missed until it is over. Only what was reached today or yesterday is shown. The numbers are in `src/settings.json`, and *Debug* shows each one.
 
+## Updates
+
+The app looks for a newer release on GitHub when it is opened, at most once an hour, and offers it on Home and About (`src/update`). It downloads `quarter.apk`, compares its SHA-256 with GitHub's and hands it to Android, which asks before it installs it. The first time, Android also asks to allow installing from Quarter. It only offers versions built from `main`. A build of a branch is a prerelease on GitHub, to download there.
+
 ## Widget
 
-Two home screen widgets. *Today's training* shows more as it gets bigger: the ring, today's card, or the summary once it is done, then tomorrow's card below it, or yesterday's and tomorrow's on either side across the whole screen. Tapping a card opens its day (`quarter://day/<date>`). *Minutes today* is a circle with only the time trained. The patterns in `TypePattern.java` must match `TypePattern.vue`. The app hands it the plan and today's log (`src/widget/widget.ts`) each time it opens or the log changes. `TrainingWidget.java` and `TimeWidget.java` draw them, and move on to the next day by themselves. They cannot see a new Garmin workout until the app has been opened.
+The main home screen widgets: *Today's training* shows more as it gets bigger: the ring, today's card, or the summary once it is done, then tomorrow's card below it, or yesterday's and tomorrow's on either side across the whole screen. Tapping a card opens its day (`quarter://day/<date>`). *Minutes today* is a circle with only the time trained. The patterns in `TypePattern.java` must match `TypePattern.vue`. The app hands it the plan and today's log (`src/widget/widget.ts`) each time it opens or the log changes. `TrainingWidget.java` and `TimeWidget.java` draw them, and move on to the next day by themselves. They cannot see a new Garmin workout until the app has been opened.
+
+`StatWidgets.java` draws the ones with numbers as pictures: *Your week*, *Analytics* (four tiles), *Running*, *Strength*, *Sleep*, and the circles *Day streak*, *Last night* and *Body Battery*. The numbers come from the same code as the Analytics overview (`src/progress/overview.ts`) and are as old as the last time the app was open, so a widget shows a date or a dash once they are out of date. Tapping one opens its page (`quarter://show/<page>`).
 
 `cd android && ./gradlew testDebugUnitTest` tests it and draws every size to `android/app/build/widget`.
 
