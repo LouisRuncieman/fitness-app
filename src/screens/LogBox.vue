@@ -15,7 +15,7 @@ import ExerciseForm from './ExerciseForm.vue'
 import WorkoutSummary from './WorkoutSummary.vue'
 
 /** `date` is the day on screen. A change of `version` means that something else wrote to the log. */
-const props = defineProps<{ date: string; version: number }>()
+const props = defineProps<{ today: string; date: string; version: number }>()
 const emit = defineEmits<{ shown: [entries: LogEntry[]]; earliest: [date: string | undefined] }>()
 
 const draft = ref(createDraft(props.date))
@@ -144,8 +144,8 @@ async function loadLog() {
 }
 
 watch(shown, (list) => emit('shown', list))
-// Also on every start, which keeps the widget's plan up to date.
-watch([entries, schedule], () => {
+// Also on every start and every new day, which keeps the widget's plan up to date.
+watch([entries, schedule, () => props.today], () => {
   // Before the log is read, a finished day would look undone. Without the program, it would look like a rest day.
   if (logLoaded.value && !programError.value) void updateWidget(widgetData(schedule.value, entries.value, localDate(new Date())))
 })
