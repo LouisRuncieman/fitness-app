@@ -42,6 +42,23 @@ export interface LogEntry {
   program?: true
 }
 
+/** A whole workout, from the watch or typed in. The exercises next to it are parts of it. */
+export const isWhole = ({ watch, summary }: LogEntry) => !!(watch || summary)
+/** Says that something was done, but not what. */
+export const isTick = ({ minimum, program }: LogEntry) => !!(minimum || program)
+/** One exercise that was typed in, or ticked off from the plan. */
+export const isExercise = (entry: LogEntry) => !isWhole(entry) && !isTick(entry)
+
+export function byDate(entries: LogEntry[]): Map<string, LogEntry[]> {
+  const days = new Map<string, LogEntry[]>()
+  for (const entry of entries) {
+    const day = days.get(entry.date)
+    if (day) day.push(entry)
+    else days.set(entry.date, [entry])
+  }
+  return days
+}
+
 /** The log's own copy of a day's plan, which a new program does not change. */
 export interface DayRecord {
   /** As prescribed. Null if the program had nothing for this day. */

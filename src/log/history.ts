@@ -1,10 +1,9 @@
 import { exerciseKey, formatExercise, parseExercise, sameExercise, type Exercise } from './exercise'
-import type { LogEntry } from './log'
+import { isExercise, type LogEntry } from './log'
 
 /** The exercise in an entry. Entries from before the log had fields are read from their text. */
 export function exerciseOf(entry: LogEntry): Exercise | undefined {
-  if (entry.watch || entry.summary || entry.minimum || entry.program) return undefined
-  return entry.exercise ?? parseExercise(entry.raw_text)
+  return isExercise(entry) ? (entry.exercise ?? parseExercise(entry.raw_text)) : undefined
 }
 
 export interface LastTime {

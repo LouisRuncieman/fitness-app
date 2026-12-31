@@ -4,7 +4,7 @@ import { successBuzz } from '../haptics'
 import { createDraft, draftEntry, dropSaved, editDraft, isBlank, type Draft, type Editor } from '../log/draft'
 import { formatExercise, isExact, startFromPlan, type Exercise } from '../log/exercise'
 import { exerciseOf, lastTimes, notDone } from '../log/history'
-import { createEntry, editEntry, type LogEntry } from '../log/log'
+import { createEntry, editEntry, isExercise, isWhole, type LogEntry } from '../log/log'
 import { addEntries, deleteEntry, keepPlans, readDraft, readEditor, readLog, saveEffort, saveOrder, updateEntry, writeDraft, writeEditor } from '../log/storage'
 import { dayPlans, loadProgram, plansLoaded, program, programError, schedule } from '../program/current'
 import { formatDate, localDate } from '../program/program'
@@ -39,8 +39,8 @@ const loadError = ref('')
 const draftError = ref('')
 
 const shown = computed(() => entries.value.filter((entry) => entry.date === props.date))
-const summaries = computed(() => shown.value.filter(({ watch, summary }) => watch || summary))
-const exercises = computed(() => shown.value.filter(({ watch, summary, minimum, program }) => !watch && !summary && !minimum && !program))
+const summaries = computed(() => shown.value.filter(isWhole))
+const exercises = computed(() => shown.value.filter(isExercise))
 const planned = computed(() => {
   const plans = schedule.value.find((day) => day.date === props.date)?.exercises ?? []
   // Before the log is read, everything would wrongly look undone. Without the program, it would look like a rest day.

@@ -1,4 +1,4 @@
-import type { LogEntry } from '../log/log'
+import { byDate, type LogEntry } from '../log/log'
 import { addDays } from '../program/program'
 import { dayProgress } from './workout'
 
@@ -7,8 +7,7 @@ const WEEKS = 5
 
 /** Whole weeks, Monday first, up to this one. Today counts against the total only once it is done. */
 export function trainedDays(entries: LogEntry[], first: string, today: string, minimumMinutes: number) {
-  const byDay = new Map<string, LogEntry[]>()
-  for (const entry of entries) byDay.set(entry.date, [...(byDay.get(entry.date) ?? []), entry])
+  const byDay = byDate(entries)
   const start = [first, today, ...byDay.keys()].sort()[0]!
   const isDone = (date: string) => dayProgress(byDay.get(date) ?? [], minimumMinutes).done === 1
   const stateOf = (date: string): DayState => {

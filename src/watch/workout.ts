@@ -1,4 +1,4 @@
-import type { HeartCurve, LogContents, LogEntry, WatchDetails } from '../log/log'
+import { isExercise, isTick, isWhole, type HeartCurve, type LogContents, type LogEntry, type WatchDetails } from '../log/log'
 import { minutesOf } from '../log/exercise'
 import { exerciseOf } from '../log/history'
 import { localDate, type TrainingType } from '../program/program'
@@ -87,12 +87,12 @@ export interface DayProgress {
  * telling how long it took. Times of the same workout overlap, so the longest is used, not the sum.
  */
 export function dayProgress(entries: LogEntry[], minimumMinutes: number): DayProgress {
-  const ticked = entries.some(({ minimum, program }) => minimum || program)
-  const exercises = entries.filter(({ watch, summary, minimum, program }) => !watch && !summary && !minimum && !program)
+  const ticked = entries.some(isTick)
+  const exercises = entries.filter(isExercise)
   // Next to a whole workout, a time in old free text is worth reading. Alone, such an entry is a done day.
   const typedMinutes = (list: LogEntry[]) =>
     sum(list.map((entry) => minutesOf((entry.exercise ?? (hasSummary ? exerciseOf(entry) : undefined))?.time) ?? 0))
-  const hasSummary = entries.some(({ watch, summary }) => watch || summary)
+  const hasSummary = entries.some(isWhole)
   const isTimed = ({ exercise }: LogEntry) => minutesOf(exercise?.time) !== undefined
   const hasTime = hasSummary || exercises.some(isTimed)
   const isUntimed = !hasSummary && !exercises.every(isTimed)
