@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { successBuzz } from '../haptics'
 import { createDraft, draftEntry, dropSaved, editDraft, isBlank, type Draft, type Editor } from '../log/draft'
 import { formatExercise, isExact, startFromPlan, type Exercise } from '../log/exercise'
-import { exerciseOf, lastTime, notDone } from '../log/history'
+import { exerciseOf, lastTimes, notDone } from '../log/history'
 import { createEntry, editEntry, type LogEntry } from '../log/log'
 import { addEntries, deleteEntry, keepPlans, readDraft, readEditor, readLog, saveEffort, saveOrder, updateEntry, writeDraft, writeEditor } from '../log/storage'
 import { dayPlans, loadProgram, plansLoaded, program, programError, schedule } from '../program/current'
@@ -58,7 +58,8 @@ const names = computed(() => {
   return [...new Set(known.map(({ name }) => name).filter(Boolean))].sort()
 })
 
-const last = (name: string, before = props.date) => lastTime(entries.value, name, before)
+const findLast = computed(() => lastTimes(entries.value))
+const last = (name: string, before = props.date) => findLast.value(name, before)
 
 /**
  * The box the editor opens in: an entry's id, "new" for a workout, or a planned exercise. It is

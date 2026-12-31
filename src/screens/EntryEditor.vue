@@ -2,11 +2,11 @@
 import { computed } from 'vue'
 import type { Editor } from '../log/draft'
 import { minutesOf, type Exercise } from '../log/exercise'
-import type { lastTime } from '../log/history'
+import type { LastTime } from '../log/history'
 import ExerciseForm from './ExerciseForm.vue'
 
 /** The form for one entry. It opens inside the box it belongs to. */
-const props = defineProps<{ editor: Editor; disabled: boolean; names: string[]; last?: ReturnType<typeof lastTime>; error: string }>()
+const props = defineProps<{ editor: Editor; disabled: boolean; names: string[]; last?: LastTime; error: string }>()
 const emit = defineEmits<{ change: [exercise: Exercise]; save: []; cancel: [] }>()
 
 /** The RPE of a whole workout has its own box now, but one typed here before can still be changed. */

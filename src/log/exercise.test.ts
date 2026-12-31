@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { program } from '../program/bundled'
 import { formatExercise, isExact, minutesOf, parseExercise, sameExercise, startFromPlan } from './exercise'
-import { lastTime, notDone } from './history'
+import { lastTimes, notDone } from './history'
 import type { LogEntry } from './log'
 
 describe('parseExercise', () => {
@@ -66,10 +66,11 @@ describe('history', () => {
 
   it('finds the last time, including in old free text', () => {
     const entries = [entry('2026-12-29', 'Squat 3×5 95kg'), entry('2026-12-29', 'Squats 1x3 100kg'), entry('2026-12-20', 'Squat 3×5 90kg'), entry('2026-12-30', 'Squat 1×1 120kg')]
-    const last = lastTime(entries, 'squat', '2026-12-30')!
+    const lastTime = lastTimes(entries)
+    const last = lastTime('squat', '2026-12-30')!
     expect([last.date, last.exercises.map(({ weight }) => weight)]).toEqual(['2026-12-29', ['95', '100']])
-    expect(lastTime(entries, 'Deadlift', '2026-12-30')).toBeUndefined()
-    expect(lastTime(entries, '', '2026-12-30')).toBeUndefined()
+    expect(lastTime('Deadlift', '2026-12-30')).toBeUndefined()
+    expect(lastTime('', '2026-12-30')).toBeUndefined()
   })
 
   it('takes each planned exercise off once', () => {

@@ -181,8 +181,13 @@ export function decodeLog(text: string): LogContents {
 /** The entries named in a day's order take each other's places. All others stay where they are. */
 function inOrder(entries: LogEntry[], orders: Map<string, string[]>): LogEntry[] {
   const result = [...entries]
+  // Once for all days, because after years there are many of both.
+  const byDate = new Map<string, number[]>()
+  entries.forEach(({ date }, index) => {
+    if (orders.has(date)) byDate.set(date, [...(byDate.get(date) ?? []), index])
+  })
   for (const [date, ids] of orders) {
-    const places = entries.flatMap((entry, index) => (entry.date === date && ids.includes(entry.id) ? [index] : []))
+    const places = (byDate.get(date) ?? []).filter((index) => ids.includes(entries[index]!.id))
     const sorted = places.map((index) => entries[index]!).sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id))
     places.forEach((place, index) => (result[place] = sorted[index]!))
   }
