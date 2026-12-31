@@ -67,3 +67,17 @@ it('is not fooled by halves, thousands, paces and watts', () => {
   expect(said('bike 30 minutes at 150 watts')).toEqual(['Bike 30 min · 150 watts'])
   expect(said('squat 5 sets of 3 at 80 percent')).toEqual(['Squat 5×3 · 80 percent'])
 })
+
+it('reads everyday gym talk', () => {
+  const names = [...NAMES, 'Pull-ups', 'Run', 'Deadlift']
+  expect(said('yoga for an hour and a half', names)).toEqual(['Yoga 90 min'])
+  expect(said('plank for a minute and a half', names)).toEqual(['Plank 1.5 min'])
+  expect(said('plank for a minute', names)).toEqual(['Plank 1 min'])
+  expect(said('squat 3 sets of 5 at 95 kg and a 20 minute run', names)).toEqual(['Squat 3×5 95kg', 'Run 20 min'])
+  expect(said('bench press 3 sets of 8 at 60 kg 20 push-ups', names)).toEqual(['Bench press 3×8 60kg', 'Push-ups 20 reps'])
+  expect(said('bench press 3 sets of 8 at 60 kg 3 sets of 10 pull-ups', names)).toEqual(['Bench press 3×8 60kg', 'Pull-ups 3×10'])
+  expect(said('run 5 km in 25 minutes 20 push-ups', names)).toEqual(['Run 25 min 5 km', 'Push-ups 20 reps'])
+  expect(said('row 5 km 20 minutes yoga 30 minutes', names)).toEqual(['Row 20 min 5 km', 'Yoga 30 min'])
+  expect(said('50 push-ups in 5 minutes', names)).toEqual(['Push-ups 50 reps 5 min'])
+  expect(said('deadlift 140 for 5', names)).toEqual(['Deadlift 5 reps 140kg'])
+})

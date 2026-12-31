@@ -22,6 +22,10 @@ function normalise(text: string): string {
   const swaps: [RegExp, string][] = [
     [/(\d),(\d{3})(?!\d)/g, '$1$2'],
     [/\bhalf an hour\b/g, '30 min'],
+    [/\ban? (hour|minute) and a half\b/g, '1.5 $1'],
+    [/(\d+) (hours?|minutes?) and a half\b/g, '$1.5 $2'],
+    // Not "20 calories a minute".
+    [/(?<!\b(?:cal|calories|beats|times|reps|metres|meters|m) )\ba minute\b/g, '1 min'],
     [/\ban hour\b/g, '1 h'],
     [/(\d+)(?: and a half\b| a half\b| ?(?:and )?(?:½|1\/2))/g, '$1.5'],
     [/(\d+) point (\d+)/g, '$1.$2'],
@@ -49,7 +53,7 @@ const UNIT = String.raw`\s*(?:sec|min|h|km|m|cal|kg|lb)\b`
 const END = String.raw`(?:\d|\b(?:kg|lb|sec|min|h|km|m|cal|reps?|sets?|each|side|rests?))$`
 
 /** Numbers that belong to the name after them, as in "20 push-ups", "3 sets of 20 push-ups" and "20 min of yoga". */
-const LEAD = new RegExp(String.raw`(?:^|\s)(?:\d+ (?:sets? (?:of )?|x |by |times ))?${NUMBER}(?:${UNIT}| reps?)?(?: of)? $`, 'i')
+const LEAD = new RegExp(String.raw`(?:^|\s)(?:an? )?(?:\d+ (?:sets? (?:of )?|x |by |times ))?${NUMBER}(?:${UNIT}| reps?)?(?: of)? $`, 'i')
 const FILLERS = new RegExp(String.raw`${NUMBER}(?:${UNIT})?|\b(?:sets?|reps?|of|at|for|with|rpe|and|did|today|some|also)\b`, 'gi')
 const isNamed = (text: string) => /\p{L}{3}/u.test(text.replace(FILLERS, ''))
 
@@ -67,7 +71,9 @@ function split(text: string, names: string[]): string[] {
       const lead = LEAD.exec(before)
       const head = lead ? before.slice(0, lead.index) : ''
       // "50 push-ups and 20 pull-ups", but not "squat at 60 push-ups 30".
-      const isLed = isNamed(head) && (/(?:\band|,)$/i.test(head) || /^\s*(?:i did )?\d/i.test(before))
+      // After "60 kg", a bare count or "3 sets of 20" can only be the next one's.
+      const isCount = !!lead && /^\s*(?:\d+ sets? of )?\d+(?: reps)? $/i.test(lead[0]) && new RegExp(`\\d${UNIT}$`, 'i').test(head)
+      const isLed = isNamed(head) && (/(?:\band|,)$/i.test(head) || /^\s*(?:i did )?\d/i.test(before) || isCount)
       const isEnd = isNamed(before) && new RegExp(END, 'i').test(before.replace(/(?:,|\s|\band)+$/i, ''))
       if (!isLed && !isEnd) continue
       const cut = start + (isLed ? head.length : before.length)
@@ -101,6 +107,8 @@ const PATTERNS: [RegExp, (match: string[]) => Partial<Exercise>][] = [
   [/\bbodyweight\b/i, ([all]) => ({ weight: all })],
   [new RegExp(`(\\d+) sets? (?:of )?(${NUMBER})(?!${UNIT})(?: reps?)?(?![\\d.–])`, 'i'), ([, sets, reps]) => ({ sets, reps })],
   [new RegExp(`(\\d+)\\s*(?:×|x|by|times)\\s*(${NUMBER})(?!${UNIT})(?: reps?)?(?![\\d.–])`, 'i'), ([, first, reps]) => (Number(first) > MOST_SETS ? { weight: first, reps } : { sets: first, reps })],
+  // "Deadlift 140 for 5".
+  [new RegExp(`\\b([2-9]\\d|\\d{3})(\\.\\d+)? for (\\d+)(?!${UNIT})(?: reps?)?(?![\\d.–])`, 'i'), ([, kilos, decimals = '', reps]) => ({ weight: `${kilos}${decimals}`, reps })],
   [new RegExp(`(\\d+)(?: sets?(?: of)?|\\s*(?:×|x|by|times)(?=\\s*\\d))`, 'i'), ([, sets]) => ({ sets })],
   [new RegExp(`(${NUMBER}) reps?\\b`, 'i'), ([, reps]) => ({ reps })],
   [/\b\d+:\d\d(?::\d\d)?\b/, ([all]) => ({ time: all })],
@@ -130,12 +138,14 @@ function read(heard: string, names: string[]): Exercise {
     rest = `${rest.slice(0, match.index)}\n${rest.slice(match.index + match[0].length)}`
   }
   const parts = rest.split('\n').map(trim).filter(Boolean)
-  // "20 push-ups" and "push-ups 20".
-  if (!exercise.reps && !exercise.time && !exercise.distance && parts[0]) {
+  // "20 push-ups" and "push-ups 20". With a time or distance as well, only if the rest is a known name.
+  if (!exercise.reps && parts[0]) {
     const bare = /^(\d+) (?=\D*$)|(?<=^\D*) (\d+)$/.exec(parts[0])
-    if (bare) {
+    const left = bare && trim(parts[0].replace(bare[0], ' '))
+    const isKnown = names.some((known) => exerciseKey(known) === exerciseKey(left ?? ''))
+    if (bare && left && (isKnown || (!exercise.time && !exercise.distance))) {
       exercise.reps = bare[1] ?? bare[2]!
-      parts[0] = trim(parts[0].replace(bare[0], ' '))
+      parts[0] = left
     }
   }
   const [name = '', ...others] = parts
