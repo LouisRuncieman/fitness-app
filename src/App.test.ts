@@ -136,11 +136,15 @@ describe('the morning line', () => {
   it('can be brought up from the Debug page, even without a notification', async () => {
     await choose('Settings')
     await press('Debug')
+    vi.setSystemTime(new Date(2026, 11, 31, 1))
     await press('Trigger today')
     expect([isOpen(), app.find('main [role=alert]').text()]).toEqual([true, 'No notification: phone says no'])
     await sheet().find('button').trigger('click')
     await flushPromises()
     expect(isOpen()).toBe(false)
+    // The real one still comes.
+    await at(31, 6)
+    expect(isOpen()).toBe(true)
   })
 
   it('is not there when lines are off', async () => {

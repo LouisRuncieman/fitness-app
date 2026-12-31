@@ -25,7 +25,10 @@ export const isMorning = computed(() => now.value.getHours() < 12)
 export const checkTime = () => void (now.value = new Date())
 
 export function markSeen(): void {
+  const wasForced = isLineForced.value
   isLineForced.value = false
+  // Trying it out at night must not use up the real one.
+  if (wasForced && !isLineDue.value) return
   seen.value = localDate(now.value)
   try {
     localStorage.setItem(KEY, seen.value)
