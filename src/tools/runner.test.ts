@@ -63,8 +63,47 @@ it('ends by itself, and lets the screen go dark', async () => {
   expect([clock.isRunning.value, clock.moment.value.done]).toEqual([false, true])
   expect(native.play).toHaveBeenLastCalledWith('end')
   expect(native.keepOn).toHaveBeenLastCalledWith({ on: false })
+  // A last round right on time is added afterwards.
   clock.mark()
-  expect(clock.splits.value).toEqual([])
+  expect(clock.splits.value).toEqual([60])
+})
+
+it('does not count a double tap twice, or miss a beep because of a tap', async () => {
+  const clock = await open()
+  clock.change({ mode: 'amrap', amrap: 60, leadIn: false })
+  clock.start()
+  vi.advanceTimersByTime(20_000)
+  clock.mark()
+  vi.advanceTimersByTime(300)
+  clock.mark()
+  expect(clock.splits.value).toEqual([20])
+  vi.advanceTimersByTime(39_600)
+  native.play.mockClear()
+  vi.setSystemTime(Date.now() + 150)
+  clock.mark()
+  expect(native.play).toHaveBeenCalledWith('end')
+})
+
+it('can bring back a clock that was cleared, even after closing the app', async () => {
+  let clock = await open()
+  clock.start()
+  vi.advanceTimersByTime(40_000)
+  clock.mark()
+  clock.pause()
+  clock.reset()
+  expect(clock.run.value).toBeUndefined()
+  clock = await open()
+  clock.bringBack()
+  expect([clock.shown.value, clock.splits.value, clock.isRunning.value]).toEqual(['0:30', [30], false])
+})
+
+it('lets the screen go dark after hours, but keeps counting', async () => {
+  const clock = await open()
+  clock.start()
+  vi.setSystemTime(Date.now() + 4 * 60 * 60_000)
+  vi.advanceTimersByTime(200)
+  expect(native.keepOn).toHaveBeenLastCalledWith({ on: false })
+  expect(clock.isRunning.value).toBe(true)
 })
 
 it('ignores damaged storage', async () => {

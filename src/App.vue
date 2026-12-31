@@ -18,8 +18,7 @@ import WatchSettings from './screens/WatchSettings.vue'
 import ToolsScreen from './screens/ToolsScreen.vue'
 import SideMenu, { type View } from './screens/SideMenu.vue'
 import { swipeStep } from './swipe'
-import { formatClock } from './tools/clock'
-import { elapsed, run as clock } from './tools/runner'
+import { isRunning, moment, run as clock, shown } from './tools/runner'
 
 const today = ref(localDate(new Date()))
 const view = ref<View>('day')
@@ -169,6 +168,7 @@ onUnmounted(() => {
   <!-- Fills the screen, so a swipe works below the text on short days, and leaves sideways movement to that swipe. -->
   <main
     class="flex-1 touch-pan-y touch-pinch-zoom pt-1 pr-[calc(0.75rem+env(safe-area-inset-right))] pb-[calc(4.5rem+env(safe-area-inset-bottom))] pl-[calc(0.75rem+env(safe-area-inset-left))]"
+    :class="{ 'has-clock': clock && view !== 'tools' }"
     @touchstart.passive="onTouchStart"
     @touchend.passive="onTouchEnd"
     @touchcancel.passive="touch = undefined"
@@ -207,7 +207,7 @@ onUnmounted(() => {
     aria-label="Back to the clock"
     @click="show('tools')"
   >
-    {{ formatClock(elapsed / 1000) }}
+    {{ moment.done ? 'Time!' : isRunning ? shown : `Paused ${shown}` }}
   </button>
 
   <nav
