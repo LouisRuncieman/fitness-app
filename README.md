@@ -85,7 +85,7 @@ The heart rate during a workout is kept in its log entry as at most 120 averages
 - Garmin may only send workouts recorded after Health Connect was turned on. Fill in earlier days by hand: open the day and log it there.
 
 ## Names
-The app, the package and the repository are called Quarter. The app ID `com.louisruncieman.fitnessapp` and the Java package with the same name must stay: with another app ID, Android would install a second, empty app instead of an update, and renamed widget classes would take placed widgets off the home screen.
+The app, the package and the repository are called Quarter. The app ID is `com.louisruncieman.quarter`. Up to version 0.0.53 it was `com.louisruncieman.fitnessapp`, which Android treats as another app: the log is moved with a backup from the old one, restored in the new one. Do not change the ID again.
 
 ## Known limits
 - Flying east over the date line can put two nights on the same date together.
@@ -108,4 +108,4 @@ Two repository secrets are needed. Without them the workflow still builds, but p
 Never replace the key: Android refuses updates signed with a different one, and uninstalling to get round that deletes the log. Keep a private backup, because GitHub secrets cannot be read back.
 
 ### Installing on the phone
-Open the repository's Releases page, tap the newest release, then `fitness.apk`. Allow installs from that app when Android asks.
+Open the repository's Releases page, tap the newest release, then `quarter.apk`. Allow installs from that app when Android asks.

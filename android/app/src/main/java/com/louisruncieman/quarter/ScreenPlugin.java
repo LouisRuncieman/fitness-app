@@ -1,4 +1,4 @@
-package com.louisruncieman.fitnessapp;
+package com.louisruncieman.quarter;
 
 import android.view.WindowManager;
 import com.getcapacitor.Plugin;

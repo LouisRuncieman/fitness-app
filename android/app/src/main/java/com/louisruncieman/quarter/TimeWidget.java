@@ -1,4 +1,4 @@
-package com.louisruncieman.fitnessapp;
+package com.louisruncieman.quarter;
 
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
