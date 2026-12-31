@@ -203,6 +203,18 @@ public class TrainingWidgetTest {
         assertEquals("Trained today", time("time-ticked", TYPED, TODAY, 73, 90).findViewById(R.id.ring).getContentDescription());
         assertEquals("0 minutes trained today", time("time-next-day", GARMIN, TODAY.plusDays(1), 73, 90).findViewById(R.id.ring).getContentDescription());
         assertNotNull(time("time-empty", null, TODAY, 73, 90));
+        for (String type : new String[] { "running", "powerlifting", "calisthenics", "bodybuilding", "yoga", "conditioning" }) {
+            time("time-" + type, TODO.replace("'type':'running'", "'type':'" + type + "'"), TODAY, 73, 90);
+        }
+    }
+
+    @Test
+    public void theMinutesAreRound() throws Exception {
+        View view = time("time-square", GARMIN, TODAY, 80, 80);
+        Bitmap card = ((android.graphics.drawable.BitmapDrawable) ((android.widget.ImageView) view.findViewById(R.id.pattern)).getDrawable()).getBitmap();
+        assertEquals(card.getWidth(), card.getHeight());
+        assertEquals(0, android.graphics.Color.alpha(card.getPixel(card.getWidth() / 12, card.getHeight() / 12)));
+        assertEquals(255, android.graphics.Color.alpha(card.getPixel(card.getWidth() / 2, 2)));
     }
 
     @Test

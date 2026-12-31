@@ -29,6 +29,8 @@ import GarminSettings from './screens/GarminSettings.vue'
 import HealthSettings from './screens/HealthSettings.vue'
 import ToolsScreen from './screens/ToolsScreen.vue'
 import SideMenu from './screens/SideMenu.vue'
+import UpdateCard from './screens/UpdateCard.vue'
+import { checkForUpdate } from './update/update'
 import { isRunning, isTiming, moment, run as clock, shown } from './tools/runner'
 
 const today = ref(localDate(new Date()))
@@ -88,7 +90,7 @@ function back() {
 }
 
 /** A new day, a tapped notification or widget starts afresh, as if the app was just opened. */
-function restart(target: 'home' | 'day', day = today.value) {
+function restart(target: View, day = today.value) {
   menuOpen.value = false
   startAt(target, day)
 }
@@ -96,6 +98,9 @@ function restart(target: 'home' | 'day', day = today.value) {
 function step(days: number) {
   if (days < 0 ? date.value > first.value : date.value < last.value) open(addDays(date.value, days))
 }
+
+/** Without a word if it fails, because nobody asked. About tells why. */
+const lookForUpdate = () => void checkForUpdate().catch(() => {})
 
 // Android can keep the app in memory for days, so check the date on return and at midnight.
 const refresh = () => {
@@ -112,6 +117,8 @@ let stopTaps: () => void
 
 onMounted(() => {
   document.addEventListener('visibilitychange', refresh)
+  document.addEventListener('visibilitychange', lookForUpdate)
+  lookForUpdate()
   timer = setInterval(refresh, 30_000)
   stopTaps = onNotificationTap(() => {
     refresh()
@@ -123,6 +130,8 @@ onMounted(() => {
       // A card on the home screen widget opens its own day, also when it starts the app.
       NativeApp.addListener('appUrlOpen', ({ url }) => {
         refresh()
+        const page = /^quarter:\/\/show\/(\w+)$/.exec(url)?.[1]
+        if (page === 'analytics' || page === 'all' || (page && Object.hasOwn(CATEGORIES, page))) return restart(page as View)
         const day = /^quarter:\/\/day\/(\d{4}-\d{2}-\d{2})$/.exec(url)?.[1]
         // The widget only has these three. The program may still be loading, so it cannot tell which days there are.
         const isNear = day && day >= addDays(today.value, -1) && day <= addDays(today.value, 1)
@@ -133,6 +142,7 @@ onMounted(() => {
 })
 onUnmounted(() => {
   document.removeEventListener('visibilitychange', refresh)
+  document.removeEventListener('visibilitychange', lookForUpdate)
   clearInterval(timer)
   stopTaps()
   for (const listener of listeners) void listener.then((handle) => handle.remove())
@@ -179,6 +189,7 @@ onUnmounted(() => {
         <button class="button-quiet" @click="show('program')">Open Program</button>
       </div>
       <template v-if="view === 'home'">
+        <UpdateCard class="mb-3" />
         <button v-if="garminProblem" class="panel mb-3 w-full text-left" @click="show('settings')">{{ garminProblem }}</button>
         <p v-if="logProblem" class="panel mb-3" role="alert">{{ logProblem }}</p>
         <HomeScreen class="enter" :today="today" :log="log" @open="open" @show="show" />
