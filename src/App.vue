@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { App as NativeApp } from '@capacitor/app'
 import { Capacitor, type PluginListenerHandle } from '@capacitor/core'
-import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue'
+import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { celebrationDue } from './celebrations/celebrations'
 import { closeCelebration, forcedCelebration, seenCelebrations } from './celebrations/shown'
 import { useNavigation, type View } from './navigation'
@@ -31,7 +31,7 @@ import SideMenu from './screens/SideMenu.vue'
 import { isRunning, isTiming, moment, run as clock, shown } from './tools/runner'
 
 const today = ref(localDate(new Date()))
-const { view, date, go, back: goBack, onPageReady, startAt } = useNavigation(today.value)
+const { view, date, go, back: goBack, keepScroll, onPageReady, startAt } = useNavigation(today.value)
 const menuOpen = ref(false)
 const notificationProblem = ref(false)
 const shownEntries = ref<LogEntry[]>([])
@@ -41,6 +41,8 @@ const logProblem = ref('')
 const entries = computed(() => log.value?.entries ?? [])
 const earliestLogged = computed(() => entries.value.map(({ date }) => date).sort()[0])
 const logVersion = ref(0)
+// All days and Progress start again with the new log.
+watch(logVersion, keepScroll)
 const logBox = ref<InstanceType<typeof LogBox>>()
 // There is nothing to log on a day that has not come yet.
 const canLog = computed(() => view.value === 'day' && date.value <= today.value)

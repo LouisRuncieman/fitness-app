@@ -11,7 +11,7 @@ beforeEach(() => {
 })
 
 it('goes back page by page, to where each was scrolled', async () => {
-  const { view, date, go, back, onPageReady } = useNavigation('2026-12-30')
+  const { view, date, go, back, keepScroll, onPageReady } = useNavigation('2026-12-30')
   go('all', '2026-12-30')
   scrollY = 400
   go('day', '2026-12-28')
@@ -20,6 +20,10 @@ it('goes back page by page, to where each was scrolled', async () => {
   await nextTick()
   expect([view.value, date.value, scrollY]).toEqual(['all', '2026-12-30', 400])
   // The page was still too short to scroll that far until its log was read.
+  scrollY = 0
+  onPageReady()
+  expect(scrollY).toBe(400)
+  keepScroll()
   scrollY = 0
   onPageReady()
   expect(scrollY).toBe(400)

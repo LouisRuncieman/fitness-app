@@ -4,7 +4,7 @@ import type { LogContents } from '../log/log'
 import type { View } from '../navigation'
 import { programError, schedule } from '../program/current'
 import { addDays, formatDate, formatShortDate } from '../program/program'
-import { loads, loadStatus, minutesIn, minutesText, settled, streaks, trainedDays, weekOf } from '../progress/days'
+import { LEAST_KNOWN_DAYS, loads, loadStatus, minutesIn, minutesText, settled, streaks, trainedDays, weekOf } from '../progress/days'
 import { compared, hoursText, recoveryOn } from '../recovery/usual'
 import settings from '../settings.json'
 import { titleSize } from '../titleSize'
@@ -37,13 +37,17 @@ const lately = computed(() => Array.from({ length: 7 }, (_, i) => days.value.fin
 const week = computed(() => days.value.filter(({ date }) => date >= weekOf(props.today)))
 const trained = computed(() => week.value.filter(({ done }) => done).length)
 
+/** Until the log has been read. */
+const UNKNOWN: { value: string; text: string; more?: string } = { value: '–', text: '' }
+
 const night = computed(() => props.log && recoveryOn(props.log.nights, props.today))
 const sleep = computed(() => {
   if (night.value) {
     const { asleep, pulse, isShort } = night.value
     return { value: short(hoursText(asleep.value)), text: isShort ? 'A short one' : compared(asleep, 'less', 'more') || 'asleep', more: pulse && `Resting heart rate ${Math.round(pulse.value)}` }
   }
-  return props.log && props.log.nights.size === 0 ? { value: '–', text: 'Allow sleep in Settings' } : { value: '–', text: 'Nothing for last night yet' }
+  if (!props.log) return UNKNOWN
+  return { value: '–', text: props.log.nights.size === 0 ? 'No sleep data yet. See Health Connect in Settings.' : 'Nothing for last night yet' }
 })
 const STATUS = {
   more: { value: 'Pushing', text: 'More than you are used to. Keep the next days easier.' },
@@ -51,7 +55,11 @@ const STATUS = {
   usual: { value: 'Steady', text: 'In your usual range, where fitness builds.' },
 }
 const training = computed(() => {
-  const known = loadStatus(loads(settled(days.value, props.today)))
+  if (!props.log) return UNKNOWN
+  const list = loads(settled(days.value, props.today))
+  // An old number would say nothing about today.
+  if (list.some(({ load }) => load !== undefined) && list.at(-1)!.load === undefined) return { value: 'Not rated', text: `Give ${LEAST_KNOWN_DAYS} of the last 7 days an RPE.` }
+  const known = loadStatus(list)
   return known ? STATUS[known] : { value: 'Too early', text: 'It takes a few weeks with an RPE on most days.' }
 })
 </script>
@@ -62,7 +70,7 @@ const training = computed(() => {
 
     <button class="poster press @container relative block w-full overflow-hidden rounded-[1.75rem] px-5 py-4 text-left" :class="activity ? `type-${activity.type}` : 'is-empty'" @click="emit('open', today)">
       <TypePattern v-if="activity" :type="activity.type" />
-      <span class="relative flex items-start justify-between gap-3 text-sm font-semibold">
+      <span class="relative flex flex-wrap items-start justify-between gap-x-3 gap-y-1 text-sm font-semibold">
         {{ formatDate(today) }}
         <span class="rounded-full border-2 border-current px-3">Today</span>
       </span>
@@ -74,7 +82,7 @@ const training = computed(() => {
       <button class="home-card inverse text-ink" @click="emit('show', 'all')">
         <span class="home-label">Day streak</span>
         <span class="font-display text-5xl leading-none">{{ log ? streak.current : '–' }}</span>
-        <span class="text-sm">{{ streak.current === 1 ? 'day' : 'days' }} in a row<template v-if="streak.best > streak.current">, best {{ streak.best }}</template></span>
+        <span v-if="log" class="text-sm">{{ streak.current === 1 ? 'day' : 'days' }} in a row<template v-if="streak.best > streak.current">, best {{ streak.best }}</template></span>
         <span class="mt-auto flex gap-1 pt-2" aria-hidden="true">
           <span v-for="(done, index) in lately" :key="index" class="h-2.5 flex-1 rounded-full" :class="done ? 'bg-accent' : 'bg-line'" />
         </span>
@@ -93,7 +101,7 @@ const training = computed(() => {
       <button class="home-card" @click="emit('show', 'progress')">
         <span class="home-label">This week</span>
         <span class="font-display text-2xl leading-tight">{{ log ? short(minutesText(minutesIn(week))) : '–' }}</span>
-        <span class="text-sm">{{ trained }} {{ trained === 1 ? 'day' : 'days' }} trained</span>
+        <span v-if="log" class="text-sm">{{ trained }} {{ trained === 1 ? 'day' : 'days' }} trained</span>
       </button>
     </div>
 
