@@ -73,14 +73,20 @@ function isOursBetter(ours: History, theirs: History): boolean {
 }
 
 const last = (lines: string[]) => read(lines.at(-1)!).entry
-const details = (entry: LogEntry | undefined) => Object.keys(entry?.watch ?? {}).length
+
+/** The watch can correct a workout later, so the numbers come from the fuller or else the later reading. */
+function betterNumbers(kept: LogEntry | undefined, other: LogEntry | undefined): string {
+  if (!kept?.watch || !other?.watch || kept.raw_text === other.raw_text) return ''
+  const more = Object.keys(other.watch).length - Object.keys(kept.watch).length
+  if (more < 0 || (more === 0 && other.logged_at <= kept.logged_at)) return ''
+  return encodeEntries([{ ...kept, watch: other.watch, raw_text: other.raw_text, logged_at: other.logged_at }])
+}
 
 /**
  * The log after a restore. Nothing in it is ever taken away, apart from versions that lost to a better
- * one. With `isFresh`, the program here was never chosen here, so the copies the app made of it since
- * then say nothing about what was planned.
+ * one. Plans the app copied since then for days before `planned` say nothing about what was planned.
  */
-export function mergeLog(current: string, backup: string, isFresh: boolean): string {
+export function mergeLog(current: string, backup: string, planned: string): string {
   const here = histories(current)
   const there = histories(backup)
   let inherited = ''
@@ -89,27 +95,37 @@ export function mergeLog(current: string, backup: string, isFresh: boolean): str
     const ours = here.get(key)
     const theirs = there.get(key)
     if (ours && (!theirs || isOursBetter(ours, theirs))) {
-      if (!theirs && isFresh && ours.kind === 'plan' && ours.inherited === 0 && changes(ours.lines).length === 0) continue
+      if (!theirs && ours.kind === 'plan' && ours.id < planned && ours.inherited === 0 && changes(ours.lines).length === 0) continue
       for (const line of ours.lines.slice(0, ours.inherited)) inherited += `\n${line}`
       for (const line of ours.lines.slice(ours.inherited)) own += `\n${line}`
-      const [kept, other] = [last(ours.lines), theirs && last(theirs.lines)]
-      if (kept && other && details(other) > details(kept)) own += encodeEntries([{ ...kept, watch: other.watch!, raw_text: other.raw_text }])
+      own += betterNumbers(last(ours.lines), theirs && last(theirs.lines))
     } else {
       for (const line of theirs!.lines) inherited += `\n${line}`
-      const [kept, other] = [last(theirs!.lines), ours && last(ours.lines)]
-      // The watch may have had more to say by the time it was read here.
-      if (kept && other && details(other) > details(kept)) inherited += encodeEntries([{ ...kept, watch: other.watch!, raw_text: other.raw_text }])
+      inherited += betterNumbers(last(theirs!.lines), ours && last(ours.lines))
     }
   }
   return inherited + encodeRestored(new Date()) + own
 }
 
-/** Whether something was done by hand here, on an earlier day, since the last restore. */
-export function isInUse(current: string, today: string): boolean {
-  return [...histories(current).values()].some((history) => {
-    if (!isChangedHere(history)) return false
-    const { kind, id, lines } = history
-    const date = kind === 'plan' ? id : lines.map((line) => read(line).entry?.date).find(Boolean)
-    return date !== undefined && date < today
+/** The first day something was logged by hand here since the last restore. What is added to a workout from the watch does not count. */
+export function inUseSince(current: string): string | undefined {
+  return [...histories(current).values()]
+    .filter(isChangedHere)
+    .flatMap(({ kind, id, lines }) => {
+      if (kind === 'plan') return id
+      const entry = lines.map((line) => read(line).entry).find(Boolean)
+      return entry && !entry.watch ? entry.date : []
+    })
+    .sort()[0]
+}
+
+/** Adds what was logged after the merge. What the app did by itself was done without knowing the backup. */
+export function addLater(log: string, later: string): string {
+  const known = histories(log)
+  const lines = later.split('\n').filter((line) => {
+    if (line.trim() === '' || isMark(line)) return false
+    const { kind, id, state } = read(line)
+    return state !== AUTOMATIC || !known.has(`${kind} ${id}`)
   })
+  return log + lines.map((line) => `\n${line}`).join('')
 }
