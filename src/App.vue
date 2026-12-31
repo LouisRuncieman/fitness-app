@@ -44,6 +44,7 @@ const { view, date, go, back: goBack, onPageReady, startAt } = useNavigation(tod
 const menuOpen = ref(false)
 const notificationProblem = ref(false)
 const garminProblem = ref('')
+const healthProblem = ref('')
 const entries = computed(() => log.value?.entries ?? [])
 const earliestLogged = computed(() => entries.value.map(({ date }) => date).sort()[0])
 const logBox = ref<InstanceType<typeof LogBox>>()
@@ -204,7 +205,7 @@ onUnmounted(() => {
       <template v-if="view === 'home'">
         <SafetyCard class="mb-3" />
         <UpdateCard class="mb-3" />
-        <button v-if="garminProblem" class="panel mb-3 w-full text-left" @click="show('settings')">{{ garminProblem }}</button>
+        <button v-for="problem in [garminProblem, healthProblem].filter(Boolean)" :key="problem" class="panel mb-3 w-full border-2 border-accent text-left" @click="show('settings')">{{ problem }}</button>
         <p v-if="logProblem" class="panel mb-3" role="alert">{{ logProblem }}</p>
         <HomeScreen class="enter" :today="today" :log="log" @open="open" @show="show" />
       </template>
@@ -230,7 +231,7 @@ onUnmounted(() => {
     <section v-show="view === 'settings'" class="space-y-3">
       <h1 class="sr-only">Settings</h1>
       <ThemeSettings />
-      <HealthSettings @logged="refreshLog" />
+      <HealthSettings @logged="refreshLog" @problem="healthProblem = $event" />
       <GarminSettings @logged="refreshLog" @problem="garminProblem = $event" />
       <NotificationSettings @problem="notificationProblem = $event" />
       <BackupSettings />
