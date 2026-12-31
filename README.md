@@ -25,7 +25,7 @@ Vue + Capacitor (Android first, iOS possible later). One app, data stored on the
 - Type sets the colour and pattern: `running` (red, waves), `powerlifting` (circles), `calisthenics` (straight lines), `bodybuilding` (chevrons), `yoga` (green, petals) or `conditioning` (zigzags, for metcons and competitions).
 - Effort sets the tile size on All days and the label in the notification: `1` easy (easy runs, yoga, core circuits, primers), `2` solid (lighter lifting, intervals, partial metcons) or `3` big (heavy lifting, full metcons, competitions).
 
-Colours are set in `src/style.css`, and again for the widgets in `colors.xml`. Each type has a second colour for its pattern, and a small line icon (`LineIcon.vue`). Light, dark or following the phone is chosen in Settings.
+Colours are set in `src/style.css`, and again for the widgets in `colors.xml`. Each type has a second colour for its pattern, and a small icon made of the same lines (`LineIcon.vue`). Light, dark or following the phone is chosen in Settings.
 
 ### Importing another one
 

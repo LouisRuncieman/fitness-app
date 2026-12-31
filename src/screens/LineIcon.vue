@@ -1,41 +1,41 @@
 <script setup lang="ts">
-/** A small, plain icon in the colour of the text beside it. */
+/** A small icon in the colour of the text beside it. */
 defineProps<{ name: keyof typeof ICONS }>()
 </script>
 <script lang="ts">
 import type { TrainingType } from '../program/program'
 
-/** Lines on a grid of 24. */
+/** On a grid of 24. Each training type has the lines of its own pattern (TypePattern.vue), and the rest are drawn in the same way. */
 const ICONS: Record<TrainingType | 'goal' | 'streak' | 'sleep' | 'status' | 'week' | 'battery' | 'vo2', string> = {
-  // A shoe.
-  running: 'M3 7c2 1.5 4 1 5.5-1.5L10 5c2 4 5 6 8.5 6.8 2 .5 3 2.2 3 5.2H3c-.8-3.5-.8-7 0-10zM11.5 9.5l2-1.5',
-  // A barbell.
-  powerlifting: 'M2 12h20M5 9v6M8 6v12M16 6v12M19 9v6',
-  // Rings.
-  calisthenics: 'M6.5 3v9M17.5 3v9M6.5 12a3.5 3.5 0 1 0 .01 0M17.5 12a3.5 3.5 0 1 0 .01 0',
-  // A dumbbell.
-  bodybuilding: 'M9 12h6M4 8h5v8H4zM15 8h5v8h-5z',
-  // A lotus.
-  yoga: 'M12 20C7 15 7 9 12 4c5 5 5 11 0 16zM12 20C7 20 3 17 2 11c2 0 4 .6 5.7 1.7M12 20c5 0 9-3 10-9-2 0-4 .6-5.7 1.7',
-  // A kettlebell.
-  conditioning: 'M8.5 10.5L7.5 6C7 4 8 3 9.5 3h5C16 3 17 4 16.5 6l-1 4.5M12 9.5a6.5 6.5 0 0 1 4.5 11h-9A6.5 6.5 0 0 1 12 9.5z',
-  // A flag.
-  goal: 'M6 21V4M6 5h12l-3 4 3 4H6',
+  // Waves.
+  running: 'M3 21C3 12 10 12 10 3M9 21C9 12 16 12 16 3M15 21C15 12 22 12 22 3',
+  // Plates on a bar, seen from the end.
+  powerlifting: 'M2.5 12a9.5 9.5 0 1 0 19 0a9.5 9.5 0 1 0-19 0M7 12a5 5 0 1 0 10 0a5 5 0 1 0-10 0',
+  // Straight bars.
+  calisthenics: 'M2 21L9 3M9 21L16 3M16 21L23 3',
+  // Stacked chevrons.
+  bodybuilding: 'M3 10l9-7 9 7M3 16l9-7 9 7M3 22l9-7 9 7',
+  // Nested petals.
+  yoga: 'M12 22C2 16 3 8 12 1.5 21 8 22 16 12 22zM12 22C7 17 8 12 12 8.5 16 12 17 17 12 22z',
+  // Zigzags.
+  conditioning: 'M2 8l5-5 5 5 5-5 5 5M2 15l5-5 5 5 5-5 5 5M2 22l5-5 5 5 5-5 5 5',
+  // A flag in the wind.
+  goal: 'M4 22V3M4 4C9 0 14 8 21 4M4 9.5C9 5.5 14 13.5 21 9.5M4 15C9 11 14 19 21 15',
   // A flame.
-  streak: 'M13 2c.5 5 6 7 6 12.5a7 7 0 0 1-14 0C5 11 7.5 9.5 8 7c1.5 1 2 2.5 2 4 2-2 3.5-5 3-9z',
+  streak: 'M13 1.5C14 8 21 9 20 15.5 19 20 15.5 22.5 12 22.5S4 20 4 14.5C4 11 7 9 7.5 6M12 11c.5 3 3.5 3.5 3.5 6.5a3.5 3.5 0 0 1-7 0C8.5 15 11 14 12 11z',
   // A moon.
-  sleep: 'M10 3a9 9 0 1 0 11 11A8 8 0 0 1 10 3z',
-  // A gauge.
-  status: 'M4 18a9 9 0 1 1 16 0M12 15l4-6',
-  // A calendar.
-  week: 'M4 6h16v14H4zM4 11h16M8 3v4M16 3v4',
-  // A bolt.
-  battery: 'M13 3L5 14h6l-1 7 8-11h-6z',
-  // Lungs.
-  vo2: 'M12 3v9M12 10l-3 2M12 10l3 2M9 7C5 8 3 13 3 18c0 3 6 3 6-1zM15 7c4 1 6 6 6 11 0 3-6 3-6-1z',
+  sleep: 'M10 2.5A10 10 0 1 0 21.5 14.5 9 9 0 0 1 10 2.5zM6.5 11.5a7 7 0 0 0 6.5 6.5',
+  // Rising bars.
+  status: 'M3 21L6 14M9 21L14 9M15 21L22 4',
+  // Seven days.
+  week: 'M4 10L7 2.5M9.5 10l3-7.5M15 10l3-7.5M2 21.5L5 14M7.5 21.5l3-7.5M13 21.5l3-7.5M18.5 21.5l3-7.5',
+  // A battery.
+  battery: 'M2 5.5h17v13H2zM22.5 9.5v5M6 15.5l2.5-7M11 15.5l2.5-7',
+  // Breaths.
+  vo2: 'M2 6c4-5 6 5 10 0s6 5 10 0M2 12.5c4-5 6 5 10 0s6 5 10 0M2 19c4-5 6 5 10 0s6 5 10 0',
 }
 </script>
 
 <template>
-  <svg class="size-[1.25em] shrink-0 fill-none stroke-current stroke-[1.75]" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path :d="ICONS[name]" /></svg>
+  <svg class="size-[1em] shrink-0 fill-none stroke-current stroke-[2.6]" viewBox="0 0 24 24" aria-hidden="true"><path :d="ICONS[name]" /></svg>
 </template>
