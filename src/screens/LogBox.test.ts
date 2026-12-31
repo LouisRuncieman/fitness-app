@@ -275,7 +275,10 @@ describe('LogBox', () => {
     expect(app.wrapper.find('form').exists()).toBe(false)
     await app.press('Log an exercise')
     await app.type('Squat')
-    expect((await open()).box()).toBe('Squat')
+    const again = await open()
+    expect(again.box()).toBe('Squat')
+    await again.type('')
+    expect(again.box()).toBe('')
   })
 
   it('still knows the RPE typed on a workout by an older version', async () => {
