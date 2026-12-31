@@ -19,7 +19,7 @@ const watchName = settings.watch.name
 </script>
 
 <template>
-  <section v-if="entries.length > 0" class="space-y-5 inverse rounded-[1.75rem] bg-card p-5 text-ink" aria-label="Workout summary">
+  <section v-if="entries.length > 0" class="panel space-y-5" aria-label="Workout summary">
     <div v-for="entry in entries" :key="entry.id">
       <div class="flex flex-wrap items-baseline justify-between gap-x-3">
         <h2 class="font-display text-xl">{{ summaryTitle(entry, counts) }}</h2>

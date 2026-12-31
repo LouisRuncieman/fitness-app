@@ -239,9 +239,9 @@ describe('Home', () => {
     expect(heading()).toBe('Home')
     expect(card('Easy run').text()).toContain('15 min to do')
     expect(card('Day streak').text()).toContain('1day in a row')
-    expect(card('This week').text()).toContain('1 day trained')
-    expect(card('Last night').text()).toContain('No data yet')
-    expect([await tap('Easy run'), await tap('Tomorrow'), await tap('Day streak'), await tap('Training status'), await tap('Last night')]).toEqual([
+    expect(card('Time trained').text()).toContain('this week, on 1 day')
+    expect(card('Sleep').text()).toContain('No data yet')
+    expect([await tap('Easy run'), await tap('Tomorrow'), await tap('Day streak'), await tap('Training status'), await tap('Sleep')]).toEqual([
       'Easy run', 'Upper + core', 'All days', 'Training', 'Settings',
     ])
   })

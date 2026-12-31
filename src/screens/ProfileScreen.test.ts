@@ -72,6 +72,9 @@ describe('ProfileScreen', () => {
     await app.type('goals', 'Get stronger\nRun further')
     await app.type('squatKg', '42,5')
     expect(app.wrapper.text()).toContain('Saved')
+    // Only for a moment.
+    await new Promise((resolve) => setTimeout(resolve, 2100))
+    expect(app.wrapper.text()).not.toContain('Saved')
     const again = await open()
     expect(again.box('goals').element.value).toBe('Get stronger\nRun further')
     expect(again.box('squatKg').element.value).toBe('42,5')

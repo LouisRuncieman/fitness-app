@@ -3,7 +3,8 @@ import { mount } from '@vue/test-utils'
 import { expect, it } from 'vitest'
 import type { LogContents, LogEntry } from '../log/log'
 import { loaded, profile } from '../profile/profile'
-import { addDays } from '../program/program'
+import { program } from '../program/current'
+import { addDays, type ProgramDay } from '../program/program'
 import HomeScreen from './HomeScreen.vue'
 
 const TODAY = '2026-12-31'
@@ -22,7 +23,7 @@ it('only gives a training status that is about now', () => {
 })
 
 it('claims nothing before the log has been read', () => {
-  expect(['Day streak', 'Last night', 'Training status', 'This week'].map((label) => card(label))).toEqual(['Day streak–', 'Last night–', 'Training status–', 'This week–'])
+  expect(['Day streak', 'Sleep', 'Training status', 'Time trained'].map((label) => card(label))).toEqual(['Day streak–', 'Sleep–', 'Training status–', 'Time trained–'])
 })
 
 it('shows what Garmin adds once there is something from today', () => {
@@ -48,7 +49,23 @@ it('counts down to the next competition only, and shows how goals are going', as
     ...profile.value,
     targets: [{ id: 'b', title: 'Later', date: '2027-02-10', ...comp }, { id: 'a', title: 'Hyrox', date: '2027-01-10', ...comp }, { id: 'c', title: 'Deadlift 200 kg', target: { kind: 'lift', name: 'Deadlift', kg: 200 } }, { id: 'd', title: 'Deadlift 140 kg', target: { kind: 'lift', name: 'Deadlift', kg: 140 } }, { id: 'e', title: 'Touch my toes' }],
   }
-  expect(card('Next competition', contents)).toBe('Next competitionHyroxSunday 10 January10days to go')
+  expect(card('Upcoming competition', contents)).toBe('Upcoming competitionHyroxSunday 10 January10days to go')
   // The one that was reached is gone.
   expect(card('Goals', contents)).toBe('GoalsDeadlift 200 kgTouch my toes')
+})
+
+it('shows a finished day as the widget does, and tomorrow right below it', () => {
+  program.value = [
+    { date: TODAY, session: 'Easy run', type: 'running', effort: 1, goal: '', minimum: '', exercises: [{ name: 'Plank', time: '1:00' }] },
+    { date: addDays(TODAY, 1), session: 'Upper + core', type: 'calisthenics', effort: 2, goal: '', minimum: '', exercises: [] },
+  ] as unknown as ProgramDay[]
+  const run: LogEntry = { id: 'a', date: TODAY, logged_at: '', raw_text: 'Run', watch: { kind: 'running', seconds: 1651, metres: 5020, heartRate: 152 } }
+  const cards = (...entries: LogEntry[]) => mount(HomeScreen, { props: { today: TODAY, log: { ...log(0), entries } } }).findAll('button').map((button) => button.text())
+  expect(cards()[0]).toMatch(/Easy run15 min to do$/)
+  const [today, tomorrow] = cards(run)
+  expect(today).toContain('27minMinimum done 27:31Time5.02kmDistance5:29/kmPace152bpmAverage heart rate')
+  // Something else than planned.
+  expect(cards({ ...run, watch: { kind: 'yoga', seconds: 1200 } })[0]).toContain('yogaYoga20min')
+  expect(tomorrow).toContain('Upper + core')
+  expect(cards(run, { id: 'b', date: TODAY, logged_at: '', raw_text: 'Plank 1:00', exercise: { name: 'Plank', time: '1:00' } })[0]).toMatch(/Minimum done ?Program done/)
 })
