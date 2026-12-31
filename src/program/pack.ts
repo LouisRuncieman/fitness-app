@@ -18,6 +18,8 @@ export interface PackData {
   profile: Profile
   entries: LogEntry[]
   plans: ReadonlyMap<string, DayRecord>
+  /** Session RPE by date. */
+  efforts: ReadonlyMap<string, number>
   program: ProgramDay[]
   today: string
 }
@@ -33,6 +35,7 @@ const PROFILE_LABELS: [ProfileField, string, string?][] = [
   ['overheadPressKg', 'Best overhead press', ' kg'],
   ['run5km', 'Best 5 km'],
   ['run10km', 'Best 10 km'],
+  ['maxHeartRate', 'Maximum heart rate', ' bpm'],
   ['equipment', 'Equipment and gym access'],
   ['injuries', 'Injuries or limits'],
   ['coaches', 'Coaches and programs I like'],
@@ -57,7 +60,7 @@ function describePlan(plan: ProgramDay): string {
 /** A workout from the watch keeps its own line, so how it felt comes after it. */
 const describeEntry = (entry: LogEntry) => flat([entry.raw_text, entry.watch && entry.exercise && formatFeel(entry.exercise)].filter(Boolean).join(' · '))
 
-function history({ entries, plans, program, today }: PackData): string {
+function history({ entries, plans, efforts, program, today }: PackData): string {
   const lines: string[] = []
   for (let date = addDays(today, -HISTORY_DAYS); date <= today; date = addDays(date, 1)) {
     const done = entries.filter((entry) => entry.date === date)
@@ -69,6 +72,7 @@ function history({ entries, plans, program, today }: PackData): string {
     lines.push(`- Planned: ${planned ? describePlan(planned) : 'nothing'}`)
     if (record?.edited) lines.push(`- I changed it to: ${describePlan(record.edited)}`)
     lines.push(`- Done: ${done.length > 0 ? done.map(describeEntry).join('; ') : 'nothing logged'}`)
+    if (done.length > 0 && efforts.has(date)) lines.push(`- How hard the whole session was: RPE ${efforts.get(date)}`)
   }
   return lines.length > 0 ? lines.join('\n') : 'Nothing is logged yet.'
 }

@@ -13,15 +13,16 @@ function planText(day: ProgramDay | null | undefined): string {
   return day ? [`${day.session}: ${day.goal}`, ...day.exercises.map(formatExercise)].join('; ') : ''
 }
 
-export const logToCsv = (entries: LogEntry[], plans: ReadonlyMap<string, DayRecord> = new Map()) =>
+export const logToCsv = (entries: LogEntry[], plans: ReadonlyMap<string, DayRecord> = new Map(), efforts: ReadonlyMap<string, number> = new Map()) =>
   formatCsv([
-    [...COLUMNS, 'exercise', ...EXERCISE_FIELDS.slice(1), 'original_text', 'prescribed', 'changed_plan'],
+    [...COLUMNS, 'exercise', ...EXERCISE_FIELDS.slice(1), 'original_text', 'prescribed', 'changed_plan', 'session_rpe'],
     ...entries.map((entry) => [
       ...COLUMNS.map((column) => entry[column]),
       ...EXERCISE_FIELDS.map((field) => entry.exercise?.[field] ?? ''),
       entry.original_text ?? '',
       planText(plans.get(entry.date)?.day),
       planText(plans.get(entry.date)?.edited),
+      String(efforts.get(entry.date) ?? ''),
     ]),
   ])
 
@@ -33,10 +34,10 @@ export interface ExportResult {
 
 /** Opens the Android share sheet with the whole log as a CSV file. */
 export async function exportLog(today: string): Promise<ExportResult> {
-  const { entries, plans, unreadable } = await readLog()
+  const { entries, plans, efforts, unreadable } = await readLog()
   if (entries.length === 0) return { exported: 0, unreadable }
 
-  await shareFile(`workout-log-${today}.csv`, logToCsv(entries, plans), 'Export workout log')
+  await shareFile(`workout-log-${today}.csv`, logToCsv(entries, plans, efforts), 'Export workout log')
   return { exported: entries.length, unreadable }
 }
 

@@ -11,6 +11,7 @@ const EMPTY = {
   overheadPressKg: '',
   run5km: '',
   run10km: '',
+  maxHeartRate: '',
   equipment: '',
   injuries: '',
   coaches: '',
@@ -38,6 +39,12 @@ export function parseKg(text: string): number | undefined {
   const typed = text.trim().replace(',', '.')
   const kg = /^(\d+\.?\d*|\.\d+)$/.test(typed) ? Number(typed) : 0
   return kg > 0 ? kg : undefined
+}
+
+/** Undefined if it cannot be a maximum heart rate. */
+export function parseBpm(text: string): number | undefined {
+  const bpm = /^\d+$/.test(text.trim()) ? Number(text) : 0
+  return bpm >= 100 && bpm <= 230 ? bpm : undefined
 }
 
 // Private app storage: kept across updates, deleted if the app is uninstalled.

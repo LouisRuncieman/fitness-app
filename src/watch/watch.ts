@@ -1,10 +1,11 @@
 import { Health, type HealthDataType } from '@capgo/capacitor-health'
 import { Capacitor } from '@capacitor/core'
 import type { LogEntry } from '../log/log'
-import { addChosen } from '../log/storage'
+import { addChosen, readLog } from '../log/storage'
 import { addDays, localDate } from '../program/program'
 import settings from '../settings.json'
 import { counts } from './activity'
+import { curveFrom, isComplete } from './heart'
 import { newEntries, workoutEntry, type WatchWorkout } from './workout'
 
 /*
@@ -59,6 +60,17 @@ async function averageHeartRate(startDate: string, endDate: string): Promise<num
   }
 }
 
+/** The heart rate all through the workout. Readings of other apps are left out. */
+async function heartCurve(startDate: string, endDate: string) {
+  try {
+    const { samples } = await Health.readSamples({ dataType: 'heartRate', startDate, endDate, limit: 0, ascending: true })
+    const beats = samples.filter(({ sourceId }) => sourceId === settings.watch.app).map(({ startDate, value }) => ({ time: Date.parse(startDate), bpm: value }))
+    return curveFrom(beats, Date.parse(startDate), Date.parse(endDate))
+  } catch {
+    return undefined
+  }
+}
+
 async function sync(access: WatchAccess): Promise<SyncResult> {
   const { app, daysToCheck } = settings.watch
   const now = new Date()
@@ -69,14 +81,24 @@ async function sync(access: WatchAccess): Promise<SyncResult> {
     limit: 500,
   })
   const fromWatch = workouts.filter(({ sourceId }) => sourceId === app)
+  const counted = fromWatch.filter(({ workoutType }) => Object.hasOwn(counts, workoutType))
+  // Two that start together would take each other's place at every check.
+  const unique = new Map(counted.map((workout) => [Date.parse(workout.startDate), workout])).values()
+  const { entries } = await readLog()
   const found: LogEntry[] = []
-  for (const { workoutType, startDate, endDate, duration, totalDistance } of fromWatch) {
-    if (!Object.hasOwn(counts, workoutType)) continue
+  for (const { workoutType, startDate, endDate, duration, totalDistance } of unique) {
     const workout: WatchWorkout = { kind: workoutType, start: startDate, seconds: duration }
     if (totalDistance !== undefined) workout.metres = totalDistance
-    if (access === 'full') workout.heartRate = await averageHeartRate(startDate, endDate)
-    const entry = workoutEntry(workout, counts, now)
-    if (entry) found.push(entry)
+    const bare = workoutEntry(workout, counts, now)
+    if (!bare) continue
+    const logged = entries.find(({ id }) => id === bare.id)?.watch
+    // Reading them all at every opening would be slow, and Android limits how often it can be done.
+    // The last readings can come late, so a new workout is read again for a day.
+    const isSettled = now.getTime() - Date.parse(endDate) > 24 * 3_600_000
+    const isKnown = isSettled && logged?.heartRate && logged.curve && isComplete(logged.curve) && logged.kind === bare.watch!.kind && logged.seconds === bare.watch!.seconds && logged.metres === bare.watch!.metres
+    if (isKnown) continue
+    if (access === 'full') Object.assign(workout, { heartRate: await averageHeartRate(startDate, endDate) }, await heartCurve(startDate, endDate))
+    found.push(workoutEntry(workout, counts, now)!)
   }
   const added = await addChosen((contents) => newEntries(found, contents))
   const otherApps = new Set(workouts.flatMap(({ sourceId }) => (sourceId && sourceId !== app ? sourceId : [])))

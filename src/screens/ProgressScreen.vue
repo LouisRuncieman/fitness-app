@@ -7,6 +7,7 @@ import { addDays, formatDate, formatShortDate } from '../program/program'
 import { byWeekday, loads, minutesByEffort, minutesByType, minutesIn, planKept, streaks, toWeeks, trainedDays, USUAL_RPE, weekOf, type TrainedDay } from '../progress/days'
 import settings from '../settings.json'
 import RecordList from './RecordList.vue'
+import HeartCharts from './HeartCharts.vue'
 import RankBars from './RankBars.vue'
 import RunCharts from './RunCharts.vue'
 import StrengthCharts from './StrengthCharts.vue'
@@ -16,11 +17,14 @@ const props = defineProps<{ today: string }>()
 const emit = defineEmits<{ ready: []; open: [date: string] }>()
 
 const entries = ref<LogEntry[]>([])
+const efforts = ref<ReadonlyMap<string, number>>(new Map())
 const loaded = ref(false)
 const loadError = ref('')
 onMounted(async () => {
   try {
-    entries.value = (await readLog()).entries
+    const log = await readLog()
+    entries.value = log.entries
+    efforts.value = log.efforts
     loaded.value = true
   } catch (cause) {
     loadError.value = `The saved log could not be read. ${cause instanceof Error ? cause.message : String(cause)}`
@@ -37,7 +41,7 @@ const RANGES = [
 const weeks = ref(4)
 
 const minimum = settings.minimumMinutes
-const all = computed(() => trainedDays(entries.value, schedule.value, props.today, minimum))
+const all = computed(() => trainedDays(entries.value, schedule.value, props.today, minimum, efforts.value))
 // Whole weeks, or the first bar would look like a bad week.
 const from = computed(() => addDays(weekOf(props.today), (1 - weeks.value) * 7))
 const days = computed(() => all.value.filter(({ date }) => date >= from.value))
@@ -154,7 +158,7 @@ const weekdayPoints = computed(() =>
         <TrendChart title="Training load, last 7 days" kind="line" :points="loadPoints" :ends="[loadPoints[0]!.label.slice(10), loadPoints.at(-1)!.label.slice(10)]" :format="whole">
           <p class="mt-2">{{ loadVerdict }}</p>
           <p class="mt-2 text-sm text-muted">
-            Minutes times RPE, against your four weeks before. A guide, not a rule.<template v-if="hasUsualRpe"> Workouts without an RPE count as {{ USUAL_RPE }}.</template>
+            Minutes times session RPE, against your four weeks before. A guide, not a rule.<template v-if="hasUsualRpe"> Without one, the average of your lifts counts, or else {{ USUAL_RPE }}. You can fill it in on any past day.</template>
           </p>
         </TrendChart>
       </div>
@@ -175,6 +179,7 @@ const weekdayPoints = computed(() =>
         <p class="text-sm text-muted">Only workouts with an RPE. Endurance athletes tend to keep about 80% easy; short sessions can be harder.</p>
       </div>
 
+      <HeartCharts :entries="entries" :from="days[0]!.date" :today="today" />
       <StrengthCharts :entries="entries" :from="days[0]!.date" :today="today" />
       <RunCharts :entries="entries" :from="days[0]!.date" :today="today" />
 
