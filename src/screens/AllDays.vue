@@ -78,15 +78,15 @@ function describeDay(day: Tile) {
         <button
           class="press relative flex w-full flex-col justify-between gap-2 overflow-hidden rounded-[1.25rem] p-3 text-left"
           :class="[
-            day.main ? `type-${day.main.type}` : 'bg-card',
-            { faded: nothingLogged(day), 'outline-4 outline-offset-[-4px] outline-ink': day.date === today },
+            day.main ? `poster type-${day.main.type}` : 'bg-card',
+            { faded: nothingLogged(day), 'outline-4 outline-offset-[-4px] outline-ink': day.date === today && !day.main },
           ]"
           :aria-label="describeDay(day)"
           @click="emit('open', day.date)"
         >
           <TypePattern v-if="day.main" :type="day.main.type" />
           <span class="relative flex w-full justify-between gap-1 text-[0.8125rem] leading-tight font-semibold">
-            {{ day.date === today ? 'Today' : formatShortDate(day.date) }}
+            <span :class="{ 'is-today': day.date === today && day.main }">{{ day.date === today ? 'Today' : formatShortDate(day.date) }}</span>
             <!-- One tick for the minimum, two for the whole program. -->
             <svg v-if="minimumDone(day) || programDone(day)" class="h-5 shrink-0 fill-none stroke-current stroke-[3.5]" :viewBox="programDone(day) ? '0 0 33 24' : '0 0 24 24'">
               <path d="M4 13l5 5L20 6" /><path v-if="programDone(day)" d="M17 17l1 1L29 6" />

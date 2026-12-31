@@ -176,21 +176,21 @@ public class TrainingWidget extends AppWidgetProvider {
         else layout = log.getJSONArray("stats").length() > 0 ? R.layout.widget_summary : R.layout.widget_lines;
         RemoteViews views = new RemoteViews(name, layout);
 
-        // A finished day turns into the box from the app.
-        boolean isBox = isDone && layout != R.layout.widget_tiny && layout != R.layout.widget_small;
-        Look look = lookOf(context, isBox ? "" : type);
+        boolean isSummary = layout == R.layout.widget_summary || layout == R.layout.widget_lines;
+        Look look = lookOf(context, type);
         int text = look.text;
-        paintCard(context, views, look, isBox ? "" : type, width, height);
+        paintCard(context, views, look, type, width, height);
 
         String title = isDone ? log.getString("title") : plan == null ? "No session planned" : plan.getString("title");
         String status = isDone ? "Minimum done" : done > 0 ? (minimum - log.optInt("minutes")) + " min to go" : minimum + " min to do";
 
         if (isToday) {
-            int fill = isBox ? context.getColor(R.color.accent) : text;
-            int mark = isBox ? context.getColor(R.color.on_running) : look.card;
             int size = layout == R.layout.widget_tiny ? Math.min(width, height) : 44;
             float density = context.getResources().getDisplayMetrics().density;
-            views.setImageViewBitmap(R.id.ring, ring(Math.max(1, Math.round(size * density)), done, done >= 1 ? "" : String.valueOf(minimum), "", fill, mark));
+            // The minutes that were done. A day that was only ticked off has none, so it gets a tick.
+            String number = !isDone ? String.valueOf(minimum) : log.has("minutes") ? String.valueOf(log.getInt("minutes")) : "";
+            views.setImageViewBitmap(R.id.ring, ring(Math.max(1, Math.round(size * density)), done, number, "", text, look.card));
+            if (isDone && !number.isEmpty()) status += ", " + number + " minutes";
             views.setContentDescription(R.id.ring, layout == R.layout.widget_tiny ? title + ". " + status : status);
         } else {
             views.setViewVisibility(R.id.ring, View.GONE);
@@ -201,7 +201,7 @@ public class TrainingWidget extends AppWidgetProvider {
         views.setTextViewText(R.id.title, title);
         views.setTextColor(R.id.title, text);
         // Beside the ring. The plan's title has a size of its own.
-        if (isBox) views.setTextViewTextSize(R.id.title, TypedValue.COMPLEX_UNIT_DIP, titleSize(title, width - 82, 46, 21, 12));
+        if (isSummary) views.setTextViewTextSize(R.id.title, TypedValue.COMPLEX_UNIT_DIP, titleSize(title, width - 82, 46, 21, 12));
         if (layout == R.layout.widget_summary) {
             showStats(views, log.getJSONArray("stats"), text, Math.round(width / fontScale(context)), Math.round(height / fontScale(context)));
         } else if (layout == R.layout.widget_lines) {
@@ -256,9 +256,9 @@ public class TrainingWidget extends AppWidgetProvider {
         // After days without opening the app there is no telling.
         if (isPast && log.has("done")) {
             float density = context.getResources().getDisplayMetrics().density;
-            String number = done >= 1 ? "" : String.valueOf(log.optInt("minutes", 0));
+            String number = done >= 1 && !log.has("minutes") ? "" : String.valueOf(log.optInt("minutes", 0));
             views.setImageViewBitmap(R.id.ring, ring(Math.round(34 * density), done, number, "", look.text, look.card));
-            views.setContentDescription(R.id.ring, done >= 1 ? "Minimum done" : number + " minutes done");
+            views.setContentDescription(R.id.ring, number.isEmpty() ? "Minimum done" : number + " minutes done");
         } else {
             views.setViewVisibility(R.id.ring, View.GONE);
         }
@@ -282,7 +282,7 @@ public class TrainingWidget extends AppWidgetProvider {
         Look look = new Look();
         look.background = hasType ? backgroundOf(type) : isNight ? R.drawable.widget_box_light : R.drawable.widget_box_dark;
         look.card = context.getColor(hasType ? colorOf(type) : isNight ? R.color.box_light : R.color.box_dark);
-        look.text = context.getColor(hasType ? textOf(type) : isNight ? R.color.box_dark : R.color.box_light);
+        look.text = context.getColor(hasType ? R.color.on_type : isNight ? R.color.box_dark : R.color.box_light);
         return look;
     }
 
@@ -293,7 +293,7 @@ public class TrainingWidget extends AppWidgetProvider {
             return;
         }
         views.setViewVisibility(R.id.pattern, View.VISIBLE);
-        views.setImageViewBitmap(R.id.pattern, TypePattern.draw(type, look.text, width, height, context.getResources().getDisplayMetrics().density));
+        views.setImageViewBitmap(R.id.pattern, TypePattern.draw(type, context.getColor(patternOf(type)), width, height, context.getResources().getDisplayMetrics().density));
     }
 
     /** The biggest that fits without breaking a word, in dp, so a large text setting cannot push it out. */
@@ -423,14 +423,14 @@ public class TrainingWidget extends AppWidgetProvider {
         }
     }
 
-    private static int textOf(String type) {
+    private static int patternOf(String type) {
         switch (type) {
-            case "running": return R.color.on_running;
-            case "powerlifting": return R.color.on_powerlifting;
-            case "calisthenics": return R.color.on_calisthenics;
-            case "bodybuilding": return R.color.on_bodybuilding;
-            case "yoga": return R.color.on_yoga;
-            default: return R.color.on_conditioning;
+            case "running": return R.color.running_pattern;
+            case "powerlifting": return R.color.powerlifting_pattern;
+            case "calisthenics": return R.color.calisthenics_pattern;
+            case "bodybuilding": return R.color.bodybuilding_pattern;
+            case "yoga": return R.color.yoga_pattern;
+            default: return R.color.conditioning_pattern;
         }
     }
 }

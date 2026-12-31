@@ -4,19 +4,19 @@
     <!-- Shown until the web page draws. The same as the page colours in style.css. -->
     <color name="page">#F5EEE3</color>
     <!-- The widget. The same as the colours in style.css. The box is the opposite of the phone's mode, as in the app. -->
-    <color name="running">#FF4B36</color>
-    <color name="on_running">#17100D</color>
-    <color name="powerlifting">#F5B82E</color>
-    <color name="on_powerlifting">#17100D</color>
-    <color name="calisthenics">#2450D6</color>
-    <color name="on_calisthenics">#FFFFFF</color>
-    <color name="bodybuilding">#F6A5C4</color>
-    <color name="on_bodybuilding">#17100D</color>
-    <color name="yoga">#1C7A50</color>
-    <color name="on_yoga">#FFFFFF</color>
-    <color name="conditioning">#7A2E9E</color>
-    <color name="on_conditioning">#FFFFFF</color>
-    <color name="accent">#FF4B36</color>
+    <color name="running">#FB6656</color>
+    <color name="running_pattern">#FCDC62</color>
+    <color name="powerlifting">#FCDC62</color>
+    <color name="powerlifting_pattern">#FB88BD</color>
+    <color name="calisthenics">#5ABEF8</color>
+    <color name="calisthenics_pattern">#FFFFFF</color>
+    <color name="bodybuilding">#FB88BD</color>
+    <color name="bodybuilding_pattern">#FCDC62</color>
+    <color name="yoga">#5ECE83</color>
+    <color name="yoga_pattern">#DCFE85</color>
+    <color name="conditioning">#9A82F8</color>
+    <color name="conditioning_pattern">#5ABEF8</color>
+    <color name="on_type">#17100D</color>
     <color name="box_dark">#231B18</color>
     <color name="box_light">#FFFAF2</color>
     <color name="widget_box">@color/box_dark</color>

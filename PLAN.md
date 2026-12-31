@@ -43,6 +43,9 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 33. Sleep and resting heart rate from Garmin, kept in the log.
 34. Sleep, resting heart rate and heart rate variability on the Progress page, next to what is usual.
 35. A new app ID with the app's own name, moved to with a backup.
+36. Screen print colours: a second colour, a hard outline and a hard shadow for each type of training.
+37. The day page starts with the plan, then what was done, then the minimum, the program and the RPE side by side.
+38. A finished day on the widget keeps the colour of its workout, with the minutes done.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.

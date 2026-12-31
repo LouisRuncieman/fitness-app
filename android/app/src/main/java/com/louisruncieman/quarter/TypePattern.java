@@ -2,13 +2,20 @@ package com.louisruncieman.quarter;
 
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
+import android.graphics.Shader;
 
 /** The pattern of each type of training, drawn as in the app. Keep it the same as TypePattern.vue. */
 class TypePattern {
 
     private static final int CORNER = 24;
+    /** The outline of the card, which stays free. As in the drawables. */
+    private static final int OUTLINE = 3;
 
     /** Sizes are in dp. */
     static Bitmap draw(String type, int color, int width, int height, float density) {
@@ -17,7 +24,10 @@ class TypePattern {
         Bitmap bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
         Path card = new Path();
-        card.addRoundRect(0, 0, w, h, CORNER * density, CORNER * density, Path.Direction.CW);
+        float edge = OUTLINE * density;
+        float corner = (CORNER - OUTLINE) * density;
+        card.addRoundRect(edge, edge, w - edge, h - edge, corner, corner, Path.Direction.CW);
+        canvas.save();
         canvas.clipPath(card);
         // The app draws in a box of 200 by 120 that covers the card, from the top right corner.
         float scale = Math.max(w / 200f, h / 120f);
@@ -25,10 +35,15 @@ class TypePattern {
         canvas.scale(scale, scale);
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(11);
+        paint.setStrokeWidth(9);
         paint.setColor(color);
-        paint.setAlpha(43);
         canvas.drawPath(pathOf(type), paint);
+        canvas.restore();
+        // Fades out towards the text, which starts at the left and ends at the bottom.
+        Paint fade = new Paint();
+        fade.setShader(new LinearGradient(0, h, w, 0, new int[] {Color.TRANSPARENT, Color.BLACK}, new float[] {0.36f, 0.66f}, Shader.TileMode.CLAMP));
+        fade.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
+        canvas.drawRect(0, 0, w, h, fade);
         return bitmap;
     }
 
