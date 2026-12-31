@@ -69,9 +69,11 @@ const line = computed(() => (props.date <= props.today ? dayLine(props.date) : u
       </div>
     </div>
 
-    <div v-if="line" class="day-line panel mt-3 flex gap-4 py-4">
-      <span class="w-2 shrink-0 rounded-full" :class="activity.main ? `type-${activity.main.type}` : 'bg-line'" aria-hidden="true" />
-      <LineText quote-class="font-display text-lg leading-snug" :line="line" />
+    <div v-if="line" class="day-line mt-1 flex gap-3 px-3 pt-4 pb-3">
+      <svg class="quote-mark mt-0.5 w-8 shrink-0 self-start" :style="{ fill: activity.main ? `var(--${activity.main.type})` : 'var(--muted)' }" viewBox="0 0 32 26" aria-hidden="true">
+        <path d="M13 2C5 4 2 9 2 16a6 6 0 1 0 7-5.9C9.500 7.500 11 5.500 14 4.500zM29 2c-8 2-11 7-11 14a6 6 0 1 0 7-5.900c.5-2.600 2-4.600 5-5.600z" />
+      </svg>
+      <LineText quote-class="font-display text-base leading-snug" :line="line" />
     </div>
   </section>
 </template>
