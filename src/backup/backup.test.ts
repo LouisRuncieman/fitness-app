@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeEach, expect, it, vi } from 'vitest'
 import { addLater, mergeLog } from './merge'
-import { decodeLog, encodeDeletion, encodeEntries, encodePlans, type LogEntry } from '../log/log'
+import { decodeLog, encodeDeletion, encodeEffort, encodeEntries, encodePlans, type LogEntry } from '../log/log'
 import type { ProgramDay } from '../program/program'
 
 const { files, shared, failing } = vi.hoisted(() => ({ files: new Map<string, string>(), shared: vi.fn(), failing: { path: '', cut: false } }))
@@ -53,7 +53,7 @@ it('brings everything back on a new phone', async () => {
   await app.current.changeProgram({ name: 'Mine', csv: `${HEADER}\n2027-01-01,Fri,Swim,g,m,conditioning,2\n2027-01-02,Sat,Bike,g,m,conditioning,2` })
   await app.profiles.loadProfile()
   await app.profiles.editProfile('goals', 'Win')
-  const log = files.get('log.jsonl') + encodeEntries([entry('run', { watch: { kind: 'running', seconds: 900 }, exercise: { name: '', rpe: '6' } }), entry('gone')]) + encodeDeletion('gone') + '\n{"cut'
+  const log = files.get('log.jsonl') + encodeEffort('2026-12-30', 7) + encodeEntries([entry('run', { watch: { kind: 'running', seconds: 900 }, exercise: { name: '', rpe: '6' } }), entry('gone')]) + encodeDeletion('gone') + '\n{"cut'
   files.set('log.jsonl', log)
   localStorage.setItem('mode', 'dark')
   localStorage.setItem('clock', 'x')
@@ -264,6 +264,12 @@ it('keeps the notes of both sides on one workout', () => {
   expect(decodeLog(mergeLog(here, there, '')).entries[0]?.exercise).toEqual({ name: '', rpe: '6', notes: 'long' })
   // Taken out on purpose since the backup.
   expect(decodeLog(mergeLog(there + here, there, '')).entries[0]?.exercise).toEqual({ name: '', rpe: '6' })
+})
+
+it('keeps the latest session RPE of each side', () => {
+  const [there, here] = [encodeEffort('2026-12-30', 5) + encodeEffort('2026-12-31', 5), encodeEffort('2026-12-31', 8)]
+  expect([...decodeLog(mergeLog(here, there, '')).efforts]).toEqual([['2026-12-30', 5], ['2026-12-31', 8]])
+  expect(decodeLog(mergeLog(there + encodeEffort('2026-12-30', undefined), there, '')).efforts.has('2026-12-30')).toBe(false)
 })
 
 it('keeps the fuller numbers of the watch', () => {

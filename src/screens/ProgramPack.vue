@@ -34,9 +34,9 @@ async function create(): Promise<string> {
   await loadProfile()
   if (!loaded.value) throw new Error(loadError.value)
   await loadProgram()
-  const { entries, plans } = await keepPlans(program.value, props.today)
+  const { entries, plans, efforts } = await keepPlans(program.value, props.today)
   return createPack(
-    { profile: profile.value, entries, plans, program: schedule.value, today: props.today },
+    { profile: profile.value, entries, plans, efforts, program: schedule.value, today: props.today },
     { kind: kind.value, from: from.value, to: to.value, wishes: wishes.value },
   )
 }

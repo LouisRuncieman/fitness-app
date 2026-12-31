@@ -5,13 +5,16 @@ import { createDraft, draftEntry, dropSaved, editDraft, isBlank, type Draft, typ
 import { formatExercise, isExact, startFromPlan, type Exercise } from '../log/exercise'
 import { exerciseOf, lastTime, notDone } from '../log/history'
 import { createEntry, editEntry, type LogEntry } from '../log/log'
-import { addEntries, deleteEntry, keepPlans, readDraft, readEditor, readLog, updateEntry, writeDraft, writeEditor } from '../log/storage'
+import { addEntries, deleteEntry, keepPlans, readDraft, readEditor, readLog, saveEffort, updateEntry, writeDraft, writeEditor } from '../log/storage'
 import { dayPlans, loadProgram, plansLoaded, program, programError, schedule } from '../program/current'
 import { formatDate, localDate } from '../program/program'
+import { rpeSoFar, USUAL_RPE } from '../progress/days'
 import settings from '../settings.json'
 import { updateWidget, widgetData } from '../widget/widget'
 import EntryEditor from './EntryEditor.vue'
 import ExerciseForm from './ExerciseForm.vue'
+import HeartRate from './HeartRate.vue'
+import SessionEffort from './SessionEffort.vue'
 import WorkoutSummary from './WorkoutSummary.vue'
 
 /** `date` is the day on screen. A change of `version` means that something else wrote to the log. */
@@ -23,6 +26,7 @@ const draft = ref(createDraft(props.date))
 const editor = ref<Editor>()
 const section = ref<HTMLElement>()
 const entries = ref<LogEntry[]>([])
+const efforts = ref<ReadonlyMap<string, number>>(new Map())
 const logLoaded = ref(false)
 const unreadable = ref(0)
 const busy = ref(false)
@@ -41,6 +45,9 @@ const planned = computed(() => {
   // Before the log is read, everything would wrongly look undone. Without the program, it would look like a rest day.
   return logLoaded.value ? notDone(plans, shown.value) : []
 })
+/** Up to version 0.0.25 it was typed on the workout itself. */
+const rpe = computed(() => efforts.value.get(props.date) ?? typedRpe.value.whole)
+const typedRpe = computed(() => rpeSoFar(shown.value))
 const isOtherDay = computed(() => !isBlank(draft.value) && draft.value.date !== props.date)
 const names = computed(() => {
   const known = [...schedule.value.flatMap((day) => day.exercises), ...entries.value.flatMap((entry) => entry.exercise ?? [])]
@@ -130,6 +137,7 @@ async function loadLog() {
     dayPlans.value = contents.plans
     plansLoaded.value = true
     entries.value = contents.entries
+    efforts.value = contents.efforts
     unreadable.value = contents.unreadable
     logLoaded.value = true
     emit('earliest', contents.entries.map(({ date }) => date).sort()[0])
@@ -240,6 +248,23 @@ const remove = (entry: LogEntry) =>
     await loadLog()
   }, 'Not deleted.')
 
+/** Goes up to draw the choice afresh when it was not stored. */
+const ratings = ref(0)
+
+const rate = (rpe: number | undefined) => {
+  const { date } = props
+  return run(async () => {
+    try {
+      await saveEffort(date, rpe)
+    } catch (cause) {
+      ratings.value++
+      throw cause
+    }
+    if (rpe !== undefined) successBuzz()
+    await loadLog()
+  }, 'Not saved.')
+}
+
 /** Ticks off the daily minimum without saying what was done. */
 const tick = () => {
   const { date } = props
@@ -282,6 +307,18 @@ onMounted(load)
     >
       <template #editor><EntryEditor v-if="editorProps" v-bind="editorProps" v-on="editorEvents" /></template>
     </WorkoutSummary>
+
+    <SessionEffort
+      v-if="logLoaded && shown.length > 0"
+      :key="ratings"
+      :rpe="rpe"
+      :can-clear="efforts.has(date)"
+      :fallback="{ rpe: typedRpe.exercises ?? USUAL_RPE, isTyped: typedRpe.exercises !== undefined }"
+      :disabled="busy"
+      @rate="rate"
+    />
+
+    <HeartRate v-for="entry in summaries.filter(({ watch }) => watch?.curve)" :key="entry.id" :entry="entry" :entries="entries" />
 
     <div v-if="planned.length > 0" class="panel">
       <h2 class="font-display text-xl">Not done yet</h2>

@@ -1,12 +1,21 @@
 import { isProgramDay, type ProgramDay } from '../program/program'
 import { formatExercise, parseExercise, tidy, type Exercise } from './exercise'
 
+/** Heart rate during a workout: the average of each `every` seconds, or null where there was no reading. */
+export interface HeartCurve {
+  every: number
+  bpm: (number | null)[]
+}
+
 /** What the watch recorded, kept as numbers for later use. */
 export interface WatchDetails {
   kind: string
   seconds: number
   metres?: number
+  /** The average. */
   heartRate?: number
+  maxHeartRate?: number
+  curve?: HeartCurve
 }
 
 export interface LogEntry {
@@ -41,6 +50,8 @@ export interface DayRecord {
 
 export interface LogContents {
   entries: LogEntry[]
+  /** How hard each day's whole session was, from 1 to 10, by date. */
+  efforts: Map<string, number>
   /** By date. */
   plans: Map<string, DayRecord>
   /** Lines that could not be read. They stay in the file. */
@@ -71,6 +82,7 @@ export function editEntry(entry: LogEntry, typed: Exercise): LogEntry {
  * The file has one JSON object per line: an entry, { "deleted": id }, or a day's plan as
  * { "plan": date, day, edited }. It is only ever added to: a later entry with the same id, or plan
  * with the same date, replaces the earlier one. { "droppedPlan": date } takes a plan away.
+ * { "effort": date, "rpe": 7 } is the day's session RPE, or null once it is cleared.
  * { "restored": time } marks where a backup was put in.
  * Each addition starts with a line break, so a line cut short by a crash cannot damage the next one.
  */
@@ -79,6 +91,9 @@ export const encodeDeletion = (id: string) => `\n${JSON.stringify({ deleted: id 
 
 export const encodePlans = (plans: Iterable<[date: string, record: DayRecord]>) =>
   [...plans].map(([plan, record]) => `\n${JSON.stringify({ plan, ...record })}`).join('')
+
+/** Without an RPE, it is cleared. */
+export const encodeEffort = (date: string, rpe: number | undefined) => `\n${JSON.stringify({ effort: date, rpe: rpe ?? null })}`
 
 /** Marks where a backup was restored. What comes after it was logged on this phone. */
 export const encodeRestored = (now: Date) => `\n${JSON.stringify({ restored: now.toISOString() })}`
@@ -103,6 +118,7 @@ export function plansToKeep(program: ProgramDay[], { entries, plans }: LogConten
 export function decodeLog(text: string): LogContents {
   const entries = new Map<string, LogEntry>()
   const plans = new Map<string, DayRecord>()
+  const efforts = new Map<string, number>()
   const seenIds = new Set<string>()
   let unreadable = 0
   let restored = false
@@ -114,11 +130,13 @@ export function decodeLog(text: string): LogContents {
       seenIds.add(value.id)
     } else if (typeof value?.deleted === 'string') entries.delete(value.deleted)
     else if (typeof value?.droppedPlan === 'string') plans.delete(value.droppedPlan)
+    else if (typeof value?.effort === 'string' && value.rpe === null) efforts.delete(value.effort)
+    else if (typeof value?.effort === 'string' && typeof value.rpe === 'number') efforts.set(value.effort, value.rpe)
     else if (isPlan(value)) plans.set(value.plan, { day: value.day, ...(value.edited && { edited: value.edited }) })
     else if (typeof value?.restored === 'string') restored = true
     else unreadable++
   }
-  return { entries: [...entries.values()], plans, unreadable, seenIds, restored }
+  return { entries: [...entries.values()], efforts, plans, unreadable, seenIds, restored }
 }
 
 function parseLine(line: string): Record<string, unknown> | undefined {
