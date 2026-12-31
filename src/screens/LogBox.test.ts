@@ -27,16 +27,17 @@ vi.mock('@capacitor/filesystem', () => ({
 }))
 
 /** Opens the app afresh, as after Android has closed it. */
-async function open(date = '2026-12-30') {
+async function open(date = '2026-12-30', isTyping = true) {
   vi.resetModules()
   const { default: LogBox } = await import('./LogBox.vue')
   const { log, refreshLog } = await import('../log/current')
   const wrapper = mount(LogBox, { props: { date, today: date } })
   await flushPromises()
   const press = async (label: string) => {
-    await wrapper.findAll('button').find((button) => button.text() === label)!.trigger('click')
+    await wrapper.findAll('button').find((button) => button.text() === label || button.attributes('aria-label') === label)!.trigger('click')
     await flushPromises()
   }
+  if (isTyping && wrapper.find('[aria-label="Log an exercise"]').exists()) await press('Log an exercise')
   return {
     wrapper,
     refreshLog,
@@ -93,6 +94,7 @@ describe('LogBox', () => {
   it('logs to a past day, and only shows it there', async () => {
     const app = await open('2026-12-30')
     await app.wrapper.setProps({ date: '2026-12-29' })
+    await app.press('Log an exercise')
     await app.type('Squat')
     await app.save()
     expect(app.list()).toEqual(['Squat'])
@@ -285,10 +287,10 @@ describe('LogBox', () => {
     expect(app.goals().text()).toMatch(/–RPE$|–RPE(?!Edit)/)
   })
 
-  it('folds the form away once the workout is in, but never with something in it', async () => {
+  it('opens the form only when asked, and never folds it away with something in it', async () => {
     const run = { id: 'watch-1', date: '2026-12-30', logged_at: '', raw_text: 'Run', watch: { kind: 'running', seconds: 1200 } }
     files.set('log.jsonl', JSON.stringify(run))
-    const app = await open()
+    const app = await open('2026-12-30', false)
     expect(app.wrapper.find('form').exists()).toBe(false)
     await app.press('Log an exercise')
     await app.type('Plank')
@@ -409,7 +411,7 @@ describe('LogBox', () => {
   })
 
   it('logs what was said, once, and keeps the words until then', async () => {
-    const app = await open()
+    const app = await open('2026-12-30', false)
     await app.press('Say what you did')
     await app.wrapper.find('textarea').setValue('squat 3 sets of 5 at 95 then plank one minute')
     const again = await open()
@@ -421,7 +423,7 @@ describe('LogBox', () => {
     await again.press('Log these 2')
     expect(again.list()).toEqual(['Squat 3×5 95kg', 'Plank 1 min'])
     expect(files.get('log.jsonl')).toContain('"spoken":"squat 3 sets of 5 at 95 then plank one minute"')
-    expect((await open()).wrapper.findAll('button').some((button) => button.text() === 'Say what you did')).toBe(true)
+    expect((await open('2026-12-30', false)).wrapper.findAll('button').some((button) => button.text() === 'Say it')).toBe(true)
   })
 
   it('shows last time and copies its numbers, but not how it felt', async () => {

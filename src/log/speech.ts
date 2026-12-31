@@ -41,6 +41,16 @@ function normalise(text: string): string {
     [/\b(?:calories|calorie|cals?)\b/g, 'cal'],
     [/\br\.? ?p\.? ?e\b\.?/g, 'rpe'],
     [/\bbody weight\b/g, 'bodyweight'],
+    // Android writes "3 by 3" in many ways. More than 6 before a slash is a score, such as 8/10.
+    [/\b(?:tree|free)(?=[ -](?:by|buy|bye)\b)/g, '3'],
+    [/(?<=\d[ -](?:by|buy|bye)[ -])(?:tree|free)\b/g, '3'],
+    [/(?<=\d)(?:\s*[×x*]\s*|[ -]?(?:by|buy|bye)[ -]?)(?=\d)/g, ' by '],
+    [/(?<![\d./]|\brpe )([1-6])\s*\/\s*(?=\d{1,2}\b(?!\/))/g, '$1 by '],
+    [/(\d+) sets? by (?=\d)/g, '$1 sets of '],
+    [/(\d+) rounds? of (?=\d)/g, '$1 sets of '],
+    // "3 by 3 by 100" and "3 by 3, 100".
+    [/(\d+ (?:by|sets of) \d+(?:–\d+)?(?: reps?)?) by (?=\d)/g, '$1 at '],
+    [/(\d+ (?:by|sets of) \d+(?:–\d+)?(?: reps?)?),? (?=(?:[2-9]\d|\d{3})(?:\.\d+)?(?:$|\n|[,;.] | then\b| and then\b))/g, '$1 at '],
   ]
   const digits = text.replace(NUMBER_WORDS, (_, hundreds: string | undefined, hundred: string | undefined, rest: string | undefined, small: string | undefined) =>
     String(hundred ? (hundreds && hundreds.toLowerCase() !== 'a' ? below100(hundreds) : 1) * 100 + below100(rest) : below100(small)))
@@ -72,7 +82,7 @@ function split(text: string, names: string[]): string[] {
       const head = lead ? before.slice(0, lead.index) : ''
       // "50 push-ups and 20 pull-ups", but not "squat at 60 push-ups 30".
       // After "60 kg", a bare count or "3 sets of 20" can only be the next one's.
-      const isCount = !!lead && /^\s*(?:\d+ sets? of )?\d+(?: reps)? $/i.test(lead[0]) && new RegExp(`\\d${UNIT}$`, 'i').test(head)
+      const isCount = !!lead && /^\s*(?:\d+ sets? of )?\d+(?: reps)? $/i.test(lead[0]) && new RegExp(`(?:\\d${UNIT}|\\d (?:by|sets of) \\d+(?: reps?)?)$`, 'i').test(head)
       const isLed = isNamed(head) && (/(?:\band|,)$/i.test(head) || /^\s*(?:i did )?\d/i.test(before) || isCount)
       const isEnd = isNamed(before) && new RegExp(END, 'i').test(before.replace(/(?:,|\s|\band)+$/i, ''))
       if (!isLed && !isEnd) continue

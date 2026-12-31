@@ -46,7 +46,7 @@ const typedRpe = computed(() => rpeSoFar(shown.value))
 const isOtherDay = computed(() => !isBlank(draft.value) && draft.value.date !== props.date)
 /** Once the workout is in, there is mostly nothing left to type. */
 const adding = ref(false)
-const formOpen = computed(() => summaries.value.length === 0 || adding.value || !isBlank(draft.value) || draftError.value !== '')
+const formOpen = computed(() => adding.value || !isBlank(draft.value) || draftError.value !== '')
 const names = computed(() => {
   const known = [...schedule.value.flatMap((day) => day.exercises), ...entries.value.flatMap((entry) => entry.exercise ?? [])]
   return [...new Set(known.map(({ name }) => name).filter(Boolean))].sort()
@@ -353,9 +353,14 @@ onMounted(load)
         <template #editor><EntryEditor v-if="editorProps" v-bind="editorProps" v-on="editorEvents" /></template>
       </LoggedList>
 
-      <SpokenLog v-if="!editor && log" class="mt-3" :date="date" :names="names" :disabled="busy" :seen-ids="log.seenIds" @save="saveSpoken" @open="speaking = $event" />
-      <button v-if="!editor && !speaking && !formOpen" class="button-quiet mt-3 w-full" @click="adding = true">Log an exercise</button>
-      <form v-else-if="!editor && !speaking" class="mt-4 space-y-3 border-t border-line pt-4" @submit.prevent="save">
+      <div v-if="!editor && !formOpen" class="mt-3" :class="{ 'grid grid-cols-2 gap-3': !speaking }">
+        <button v-if="!speaking" class="button-quiet flex items-center justify-center gap-2" aria-label="Log an exercise" @click="adding = true">
+          <svg class="size-5 fill-none stroke-current stroke-[2.4]" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19zM13.5 7l3.5 3.5" /></svg>
+          Type it
+        </button>
+        <SpokenLog v-if="log" :date="date" :names="names" :disabled="busy" :seen-ids="log.seenIds" @save="saveSpoken" @open="speaking = $event" />
+      </div>
+      <form v-else-if="!editor" aria-label="New exercise" class="mt-4 space-y-3 border-t border-line pt-4" @submit.prevent="save">
         <h3 class="font-semibold">Log an exercise</h3>
         <div v-if="quick.length > 0 && isBlank(draft)" class="flex flex-wrap gap-2" role="group" aria-label="Often logged">
           <button v-for="name in quick" :key="name" type="button" class="button-quiet min-h-11 px-4" :disabled="busy || !draftLoaded" @click="pickQuick(name)">{{ name }}</button>
@@ -367,7 +372,7 @@ onMounted(load)
         </template>
         <p v-if="!isBlank(draft) && draft.exercise.name.trim() === ''">Add the exercise name to save it.</p>
         <button class="button" :disabled="busy || draft.exercise.name.trim() === ''">Save</button>
-        <button v-if="adding && summaries.length > 0 && isBlank(draft)" type="button" class="button-quiet w-full" @click="adding = false">Close</button>
+        <button v-if="adding && isBlank(draft)" type="button" class="button-quiet w-full" @click="adding = false">Close</button>
         <p v-if="draftError" role="alert">{{ draftError }}</p>
       </form>
     </div>
