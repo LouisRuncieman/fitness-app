@@ -72,14 +72,32 @@ function isOursBetter(ours: History, theirs: History): boolean {
   return !startsWith(there, here) && isChangedHere(ours)
 }
 
-const last = (lines: string[]) => read(lines.at(-1)!).entry
+/** Both sides added something to the same workout of the watch, such as an RPE here and notes there. */
+function withNotes(kept: LogEntry | undefined, ours: History | undefined, theirs: History | undefined): LogEntry | undefined {
+  if (!kept?.watch || !kept.exercise || !ours || !theirs) return kept
+  const [here, there] = [changes(ours.lines), changes(theirs.lines)]
+  if (startsWith(here, there) || startsWith(there, here)) return kept
+  const all = [last(ours.lines)?.exercise, last(theirs.lines)?.exercise]
+  return { ...kept, exercise: { ...all[0], ...all[1], ...kept.exercise } }
+}
+
+const last = (lines: string[]) => (lines.length > 0 ? read(lines.at(-1)!).entry : undefined)
 
 /** The watch can correct a workout later, so the numbers come from the fuller or else the later reading. */
-function betterNumbers(kept: LogEntry | undefined, other: LogEntry | undefined): string {
-  if (!kept?.watch || !other?.watch || kept.raw_text === other.raw_text) return ''
+function betterNumbers(kept: LogEntry, other: LogEntry): LogEntry {
+  if (!kept.watch || !other.watch || kept.raw_text === other.raw_text) return kept
   const more = Object.keys(other.watch).length - Object.keys(kept.watch).length
-  if (more < 0 || (more === 0 && other.logged_at <= kept.logged_at)) return ''
-  return encodeEntries([{ ...kept, watch: other.watch, raw_text: other.raw_text, logged_at: other.logged_at }])
+  if (more < 0 || (more === 0 && other.logged_at <= kept.logged_at)) return kept
+  return { ...kept, watch: other.watch, raw_text: other.raw_text, logged_at: other.logged_at }
+}
+
+/** A new version of the winning entry, if the other side has something to add to it. */
+function completed(winner: History, ours: History | undefined, theirs: History | undefined): string {
+  const kept = last(winner.lines)
+  const other = last((winner === ours ? theirs : ours)?.lines ?? [])
+  if (!kept || !other) return ''
+  const entry = betterNumbers(withNotes(kept, ours, theirs)!, other)
+  return JSON.stringify(entry) === JSON.stringify(kept) ? '' : encodeEntries([entry])
 }
 
 /**
@@ -98,10 +116,10 @@ export function mergeLog(current: string, backup: string, planned: string): stri
       if (!theirs && ours.kind === 'plan' && ours.id < planned && ours.inherited === 0 && changes(ours.lines).length === 0) continue
       for (const line of ours.lines.slice(0, ours.inherited)) inherited += `\n${line}`
       for (const line of ours.lines.slice(ours.inherited)) own += `\n${line}`
-      own += betterNumbers(last(ours.lines), theirs && last(theirs.lines))
+      own += completed(ours, ours, theirs)
     } else {
       for (const line of theirs!.lines) inherited += `\n${line}`
-      inherited += betterNumbers(last(theirs!.lines), ours && last(ours.lines))
+      inherited += completed(theirs!, ours, theirs)
     }
   }
   return inherited + encodeRestored(new Date()) + own
