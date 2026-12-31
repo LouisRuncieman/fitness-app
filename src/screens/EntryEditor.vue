@@ -1,14 +1,22 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import type { Editor } from '../log/draft'
 import { minutesOf, type Exercise } from '../log/exercise'
 import type { lastTime } from '../log/history'
 import ExerciseForm from './ExerciseForm.vue'
 
 /** The form for one entry. It opens inside the box it belongs to. */
-defineProps<{ editor: Editor; disabled: boolean; names: string[]; last?: ReturnType<typeof lastTime>; error: string }>()
+const props = defineProps<{ editor: Editor; disabled: boolean; names: string[]; last?: ReturnType<typeof lastTime>; error: string }>()
 const emit = defineEmits<{ change: [exercise: Exercise]; save: []; cancel: [] }>()
 
 // The time is the point of a whole workout, so it must be one that can be counted.
+/** The RPE of a whole workout has its own box now, but one typed here before can still be changed. */
+const rated = !!props.editor.exercise.rpe
+const only = computed(() => {
+  const { watchText, summary } = props.editor
+  return watchText || summary ? ([...(watchText ? [] : (['time', 'distance'] as const)), ...(rated ? (['rpe'] as const) : [])]) : undefined
+})
+
 const canSave = ({ exercise, summary, watchText }: Editor) =>
   summary ? minutesOf(exercise.time?.trim()) !== undefined : watchText !== undefined || exercise.name.trim() !== ''
 </script>
@@ -21,7 +29,7 @@ const canSave = ({ exercise, summary, watchText }: Editor) =>
       :plan="editor.plan"
       :names="names"
       :last="last"
-      :only="editor.watchText ? [] : editor.summary ? ['time', 'distance'] : undefined"
+      :only="only"
       @change="emit('change', $event)"
     />
     <p v-if="editor.summary && !canSave(editor)" class="text-sm text-muted">Enter the time in minutes, or like 45:30.</p>

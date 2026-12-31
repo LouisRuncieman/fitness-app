@@ -20,11 +20,17 @@ export interface TrainedDay {
   asPlanned: boolean
 }
 
+const average = (list: LogEntry[]) => mean(list.flatMap((entry) => rpeOf(entry) ?? []))
+const typeOf = (kind: string): TrainingType => counts[kind]?.type ?? 'conditioning'
+const isApart = (type: TrainingType) => type === 'running' || type === 'yoga'
+
 /** The session RPE of a day that was typed on its workouts, as up to version 0.0.25, and what its exercises say. */
 export function rpeSoFar(entries: LogEntry[]): { whole?: number; exercises?: number } {
-  const average = (list: LogEntry[]) => mean(list.flatMap((entry) => rpeOf(entry) ?? []))
   const isWhole = ({ watch, summary }: LogEntry) => !!(watch || summary)
-  return { whole: average(entries.filter(isWhole)), exercises: average(entries.filter((entry) => !isWhole(entry))) }
+  const watched = entries.filter(({ watch }) => watch)
+  // Lifts say nothing about a run or yoga.
+  const isGym = watched.length === 0 || watched.some(({ watch }) => !isApart(typeOf(watch!.kind)))
+  return { whole: average(entries.filter(isWhole)), exercises: isGym ? average(entries.filter((entry) => !isWhole(entry))) : undefined }
 }
 
 /** For a workout without an RPE: "hard" on the 0 to 10 scale, a normal session. */
@@ -48,11 +54,10 @@ function measure(date: string, entries: LogEntry[], plan: ProgramDay | undefined
   const activity = dayActivity(plan, entries, true)
   const watched = entries.filter(({ watch }) => watch)
   // What was typed for each lift says how hard the gym session on the watch was.
-  const typedRpe = sessionRpe ?? mean(entries.filter(({ watch }) => !watch).flatMap((entry) => rpeOf(entry) ?? []))
-  const isApart = (type: TrainingType) => type === 'running' || type === 'yoga'
+  const typedRpe = sessionRpe ?? average(entries.filter(({ summary }) => summary)) ?? average(entries.filter(({ watch }) => !watch))
 
   const sessions = watched.map((entry) => {
-    const type = counts[entry.watch!.kind]?.type ?? 'conditioning'
+    const type = typeOf(entry.watch!.kind)
     return { type, minutes: entry.watch!.seconds / 60, rpe: sessionRpe ?? rpeOf(entry) ?? (isApart(type) ? undefined : typedRpe) }
   })
   // What the watch did not see, or all of it.

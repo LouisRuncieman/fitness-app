@@ -47,6 +47,11 @@ describe('planNotifications', () => {
     expect(titles(true).slice(0, 4)).toEqual(['Rest day', 'Upper + core · easy day', 'ATHX competition · big day', 'Time to train'])
   })
 
+  it('is never empty when a session has no goal', () => {
+    const [next] = planNotifications([{ ...program[0]!, date: '2027-01-05', goal: ' ', minimum: '15 min hard' }], daily, new Date(2027, 0, 5, 6, 0))
+    expect(next!.body).toBe('15 min hard')
+  })
+
   it('is only a line that suits the day, if lines are on', () => {
     const withGap = program.filter(({ date }) => date !== '2027-01-21')
     const bodies = planNotifications(withGap, { ...daily, lines: true }, new Date(2027, 0, 20, 8, 0)).map(({ body }) => body)
