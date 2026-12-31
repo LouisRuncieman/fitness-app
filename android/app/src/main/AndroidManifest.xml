@@ -64,6 +64,8 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- To hand a new version to Android, which still asks before it installs it. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Granted automatically on Android 13+, so the 07:30 alarm needs no settings page. -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
 
