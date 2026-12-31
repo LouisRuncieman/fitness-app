@@ -2,7 +2,7 @@ import { Capacitor } from '@capacitor/core'
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
 import { decodeDraft, decodeEditor, encodeDraft, type Draft, type Editor } from './draft'
 import type { ProgramDay } from '../program/program'
-import { decodeLog, encodeDeletion, encodeEntries, encodePlans, plansToKeep, type DayRecord, type LogContents, type LogEntry } from './log'
+import { decodeLog, encodeDeletion, encodeEntries, encodePlanDrop, encodePlans, plansToDrop, plansToKeep, type DayRecord, type LogContents, type LogEntry } from './log'
 
 // Private app storage: kept across updates, deleted if the app is uninstalled.
 const LOCATION = { directory: Directory.Data, encoding: Encoding.UTF8 }
@@ -44,8 +44,12 @@ export const updateEntry = (id: string, change: (entry: LogEntry) => LogEntry) =
 export const keepPlans = (program: ProgramDay[], today: string): Promise<LogContents> =>
   inTurn(async () => {
     const contents = await readLog()
+    const early = plansToDrop(contents, today)
     const missing = plansToKeep(program, contents, today)
-    if (missing.length > 0) await Filesystem.appendFile({ ...LOG, data: encodePlans(missing) })
+    if (early.length + missing.length > 0) {
+      await Filesystem.appendFile({ ...LOG, data: early.map(encodePlanDrop).join('') + encodePlans(missing) })
+    }
+    for (const date of early) contents.plans.delete(date)
     for (const [date, record] of missing) contents.plans.set(date, record)
     return contents
   })

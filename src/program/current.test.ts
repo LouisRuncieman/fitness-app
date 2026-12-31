@@ -85,7 +85,7 @@ it('keeps an edited day through a new program, and can undo the edit', async () 
   expect(app.sessions('2026-12-31')).toEqual(['Upper + core'])
 })
 
-it.each(['read log.jsonl', 'append log.jsonl', 'write program.json'])('changes nothing if it cannot %s', async (action) => {
+it.each(['read log.jsonl', 'append log.jsonl', 'write program-backup.json', 'write program.json'])('changes nothing if it cannot %s', async (action) => {
   const app = await open()
   failOn = action
   await expect(app.changeProgram(next)).rejects.toThrow('disk full')
@@ -126,4 +126,27 @@ it('keeps a rest day with something logged as it was', async () => {
   const app = await open()
   await app.changeProgram({ name: 'Next', csv: `${HEADER}\n2027-01-25,Mon,Yoga,g,m,yoga,1` })
   expect(app.sessions('2027-01-25')).toEqual([undefined])
+})
+
+it.each([false, true])('goes back to the program before, if an import is cut short (second import: %s)', async (second) => {
+  if (second) await (await open()).changeProgram(next)
+  let app = await open()
+  await app.changeProgram({ name: 'Third', csv: `${HEADER}\n2027-01-01,Fri,Third,g,m,yoga,1` })
+  // As if the backup had not been brought up to date yet, and the file was only half written.
+  files.set('program-backup.json', JSON.stringify(second ? { current: next, from: '2026-12-31' } : { current: { name: 'Built-in program', csv: app.previous.value!.csv }, from: '' }))
+  files.set('program.json', '{"cur')
+  app = await open()
+  await app.loadProgram()
+  expect(app.sessions('2027-01-01')).toEqual([second ? 'Swim' : 'S2OH technique + upper'])
+})
+
+it('gives days back to the program after the phone had a wrong date', async () => {
+  vi.setSystemTime(new Date(2027, 0, 10, 12, 0))
+  let app = await open()
+  await app.loadProgram()
+  await app.keepPlans(app.program.value, '2027-01-10')
+  vi.setSystemTime(new Date(2026, 11, 31, 12, 0))
+  app = await open()
+  await app.changeProgram(next)
+  expect(app.sessions('2026-12-30', '2027-01-01', '2027-01-02')).toEqual(['Easy run', 'Swim', undefined])
 })

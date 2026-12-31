@@ -6,7 +6,7 @@ import { formatExercise, isExact, startFromPlan, type Exercise } from '../log/ex
 import { exerciseOf, lastTime, notDone } from '../log/history'
 import { createEntry, editEntry, type LogEntry } from '../log/log'
 import { addEntries, deleteEntry, keepPlans, readDraft, readEditor, readLog, updateEntry, writeDraft, writeEditor } from '../log/storage'
-import { dayPlans, loadProgram, program, programError, schedule } from '../program/current'
+import { dayPlans, loadProgram, plansLoaded, program, programError, schedule } from '../program/current'
 import { formatDate, localDate } from '../program/program'
 import settings from '../settings.json'
 import { updateWidget, widgetData } from '../widget/widget'
@@ -128,6 +128,7 @@ async function loadLog() {
   try {
     const contents = await readWithPlans()
     dayPlans.value = contents.plans
+    plansLoaded.value = true
     entries.value = contents.entries
     unreadable.value = contents.unreadable
     logLoaded.value = true

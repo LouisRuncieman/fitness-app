@@ -2,25 +2,26 @@ import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
 import { Share } from '@capacitor/share'
 import { formatCsv } from '../csv'
 import { EXERCISE_FIELDS, formatExercise } from './exercise'
+import type { ProgramDay } from '../program/program'
 import type { DayRecord, LogEntry } from './log'
 import { readLog } from './storage'
 
 const COLUMNS = ['id', 'date', 'logged_at', 'raw_text'] as const
 
 /** The day's plan next to each entry, so what was done can be compared with what was asked. */
-function prescribed(record: DayRecord | undefined): string {
-  const day = record?.day
+function planText(day: ProgramDay | null | undefined): string {
   return day ? [`${day.session}: ${day.goal}`, ...day.exercises.map(formatExercise)].join('; ') : ''
 }
 
 export const logToCsv = (entries: LogEntry[], plans: ReadonlyMap<string, DayRecord> = new Map()) =>
   formatCsv([
-    [...COLUMNS, 'exercise', ...EXERCISE_FIELDS.slice(1), 'original_text', 'prescribed'],
+    [...COLUMNS, 'exercise', ...EXERCISE_FIELDS.slice(1), 'original_text', 'prescribed', 'changed_plan'],
     ...entries.map((entry) => [
       ...COLUMNS.map((column) => entry[column]),
       ...EXERCISE_FIELDS.map((field) => entry.exercise?.[field] ?? ''),
       entry.original_text ?? '',
-      prescribed(plans.get(entry.date)),
+      planText(plans.get(entry.date)?.day),
+      planText(plans.get(entry.date)?.edited),
     ]),
   ])
 

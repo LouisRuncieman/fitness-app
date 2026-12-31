@@ -68,7 +68,7 @@ export function editEntry(entry: LogEntry, typed: Exercise): LogEntry {
 /*
  * The file has one JSON object per line: an entry, { "deleted": id }, or a day's plan as
  * { "plan": date, day, edited }. It is only ever added to: a later entry with the same id, or plan
- * with the same date, replaces the earlier one.
+ * with the same date, replaces the earlier one. { "droppedPlan": date } takes a plan away.
  * Each addition starts with a line break, so a line cut short by a crash cannot damage the next one.
  */
 export const encodeEntries = (entries: LogEntry[]) => entries.map((entry) => `\n${JSON.stringify(entry)}`).join('')
@@ -76,6 +76,13 @@ export const encodeDeletion = (id: string) => `\n${JSON.stringify({ deleted: id 
 
 export const encodePlans = (plans: Iterable<[date: string, record: DayRecord]>) =>
   [...plans].map(([plan, record]) => `\n${JSON.stringify({ plan, ...record })}`).join('')
+
+/** Forgets the log's copy of a day. */
+export const encodePlanDrop = (date: string) => `\n${JSON.stringify({ droppedPlan: date })}`
+
+/** Days still to come only have a copy if the phone's date was wrong. They belong to the program. */
+export const plansToDrop = ({ entries, plans }: LogContents, today: string): string[] =>
+  [...plans].filter(([date, { edited }]) => date > today && !edited && !entries.some((entry) => entry.date === date)).map(([date]) => date)
 
 /** Days that need their own copy by now: those that have passed, and today once something is logged. */
 export function plansToKeep(program: ProgramDay[], { entries, plans }: LogContents, today: string): [string, DayRecord][] {
@@ -99,6 +106,7 @@ export function decodeLog(text: string): LogContents {
       entries.set(value.id, value)
       seenIds.add(value.id)
     } else if (typeof value?.deleted === 'string') entries.delete(value.deleted)
+    else if (typeof value?.droppedPlan === 'string') plans.delete(value.droppedPlan)
     else if (isPlan(value)) plans.set(value.plan, { day: value.day, ...(value.edited && { edited: value.edited }) })
     else unreadable++
   }
