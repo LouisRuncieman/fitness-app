@@ -2,6 +2,7 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App.vue'
+import { seenCelebrations } from './celebrations/shown'
 import { pause, reset, start } from './tools/runner'
 import { choose as setChoices } from './notifications/choices'
 import { checkTime, markSeen } from './notifications/today'
@@ -9,6 +10,8 @@ import { encodeEntries } from './log/log'
 import NotificationSettings from './screens/NotificationSettings.vue'
 
 const native = vi.hoisted(() => ({ back: () => {}, openUrl: (_data: { url: string }) => {}, tap: () => {}, minimizeApp: vi.fn() }))
+/** The entries of the log on the phone. */
+const log = vi.hoisted(() => ({ dates: ['2026-12-29'] }))
 const bars = vi.hoisted(() => ({ setStyle: vi.fn(async () => {}) }))
 vi.mock('@capacitor/core', () => ({
   Capacitor: { isNativePlatform: () => true },
@@ -16,7 +19,7 @@ vi.mock('@capacitor/core', () => ({
   SystemBarsStyle: { Dark: 'DARK', Light: 'LIGHT' },
   registerPlugin: () => ({ update: async () => {}, keepOn: async () => {} }),
 }))
-vi.mock('@capacitor/haptics', () => ({ Haptics: {}, NotificationType: {} }))
+vi.mock('@capacitor/haptics', () => ({ Haptics: { notification: async () => {} }, NotificationType: {} }))
 vi.mock('@capacitor/app', () => ({
   App: {
     addListener: async (event: string, listener: () => void) => {
@@ -48,7 +51,7 @@ vi.mock('@capacitor/filesystem', () => ({
   Filesystem: {
     readFile: async ({ path }: { path: string }) => {
       if (path !== 'log.jsonl') throw Object.assign(new Error('missing'), { code: 'OS-PLUG-FILE-0008' })
-      return { data: encodeEntries([{ id: 'a', date: '2026-12-29', logged_at: '', raw_text: 'Squat 3×5' }]) }
+      return { data: encodeEntries(log.dates.map((date) => ({ id: date, date, logged_at: '', raw_text: 'Squat 3×5' }))) }
     },
     appendFile: async () => ({}),
     writeFile: async () => ({}),
@@ -153,6 +156,70 @@ describe('the morning line', () => {
     await at(31, 6)
     expect([isOpen(), app.find('.day-line').exists()]).toEqual([false, false])
     setChoices({ lines: true })
+  })
+})
+
+describe('celebrations', () => {
+  const sheet = () => app.find('[aria-labelledby="celebration-title"]')
+  const isOpen = () => (sheet().element as HTMLDialogElement).open
+  const week = Array.from({ length: 7 }, (_, i) => `2026-12-${24 + i}`)
+  const reopen = async () => {
+    app.unmount()
+    app = mount(App)
+    await flushPromises()
+  }
+  beforeEach(async () => {
+    log.dates = week
+    await reopen()
+  })
+  afterEach(() => {
+    log.dates = ['2026-12-29']
+    seenCelebrations.value = []
+    localStorage.removeItem('celebrationsSeen')
+  })
+
+  it('comes up once, and closes with Back', async () => {
+    expect([isOpen(), sheet().text()]).toEqual([true, expect.stringContaining('A week in a row')])
+    native.back()
+    await flushPromises()
+    expect([isOpen(), native.minimizeApp.mock.calls.length]).toEqual([false, 0])
+    expect(JSON.parse(localStorage.getItem('celebrationsSeen')!)).toEqual(['7-2026-12-24'])
+    await reopen()
+    expect(isOpen()).toBe(false)
+  })
+
+  it('waits for the morning line and for a workout that is being timed', async () => {
+    vi.setSystemTime(new Date(2026, 11, 31, 6))
+    document.dispatchEvent(new Event('visibilitychange'))
+    await flushPromises()
+    expect(isOpen()).toBe(false)
+    start()
+    markSeen()
+    await flushPromises()
+    expect(isOpen()).toBe(false)
+    reset()
+    await flushPromises()
+    // Yesterday's still counts, and waiting has not used it up.
+    expect(isOpen()).toBe(true)
+    // The second half of a double tap.
+    await sheet().find('button').trigger('click')
+    expect(isOpen()).toBe(true)
+    const later = vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 1000)
+    await sheet().find('button').trigger('click')
+    later.mockRestore()
+    await flushPromises()
+    expect(isOpen()).toBe(false)
+  })
+
+  it('can be tried on the Debug page without using it up', async () => {
+    await choose('Settings')
+    expect(isOpen()).toBe(false)
+    await press('Debug')
+    await press('Back after a rough patch')
+    expect([isOpen(), sheet().text()]).toEqual([true, expect.stringContaining('back on track')])
+    native.back()
+    await flushPromises()
+    expect([isOpen(), seenCelebrations.value]).toEqual([false, []])
   })
 })
 

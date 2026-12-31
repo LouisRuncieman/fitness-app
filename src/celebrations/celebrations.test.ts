@@ -1,0 +1,46 @@
+import { expect, it } from 'vitest'
+import { addDays } from '../program/program'
+import { celebrationDue, celebrationOn } from './celebrations'
+
+const TODAY = '2026-12-30'
+/** One sign a day, up to today: x is done, o is started, - is nothing. */
+const log = (days: string) =>
+  [...days].flatMap((day, i) => {
+    const date = addDays(TODAY, i - days.length + 1)
+    return day === '-' ? [] : [{ id: date, date, logged_at: '', raw_text: 'x', watch: { kind: 'running', seconds: day === 'x' ? 900 : 60 } }]
+  })
+const on = (days: string) => {
+  const found = celebrationOn(log(days), TODAY)
+  return found && `${found.kind} ${found.days}`
+}
+const x = (days: number) => 'x'.repeat(days)
+
+it('celebrates each length of a streak once, not every week', () => {
+  const reached = Array.from({ length: 366 }, (_, i) => i + 1).filter((days) => on(x(days)))
+  expect(reached).toEqual([7, 30, 91, 182, 273, 365])
+})
+
+it('celebrates getting going after one missed day, and still the week', () => {
+  expect([on('xxxx-xx'), on('xxxx-xxx'), on('xxxxoxxx'), on('xxxx-xxxx'), on(`xxxx-${x(7)}`)]).toEqual([undefined, 'again 3', 'again 3', undefined, 'streak 7'])
+})
+
+it('has a big one for a full week after a rough patch', () => {
+  const rough = 'xxx-xxx-xxx-'
+  expect([on(`${rough}xxx`), on(`${rough}${x(7)}`), on(`${rough}${x(30)}`)]).toEqual([undefined, 'back 7', 'streak 30'])
+  expect(celebrationOn(log(`${rough}${x(7)}`), TODAY)).toMatchObject({ kind: 'back', big: true })
+  // The first miss was more than two weeks before the streak.
+  expect(on(`x-${x(13)}-${x(7)}`)).toBe('streak 7')
+  expect(on(`x-${x(12)}-${x(7)}`)).toBe('back 7')
+})
+
+it('does not count days before the log as missed, nor today before it is over', () => {
+  expect([on('xxx'), on('-xxx')]).toEqual([undefined, undefined])
+  expect(celebrationDue(log(`${x(7)}-`), TODAY, [])?.id).toBe('7-2026-12-23')
+})
+
+it('leaves out what was seen, and what was reached longer ago', () => {
+  expect(celebrationDue(log(x(7)), TODAY, [])?.id).toBe('7-2026-12-24')
+  expect(celebrationDue(log(x(7)), TODAY, ['7-2026-12-24'])).toBeUndefined()
+  expect(celebrationDue(log(x(9)), TODAY, [])).toBeUndefined()
+  expect(celebrationDue(log(`${x(7)}--`), TODAY, [])).toBeUndefined()
+})

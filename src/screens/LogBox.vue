@@ -25,7 +25,7 @@ import WorkoutSummary from './WorkoutSummary.vue'
 
 /** `date` is the day on screen. A change of `version` means that something else wrote to the log. */
 const props = defineProps<{ today: string; date: string; version: number }>()
-const emit = defineEmits<{ shown: [entries: LogEntry[]]; earliest: [date: string | undefined] }>()
+const emit = defineEmits<{ shown: [entries: LogEntry[]]; read: [entries: LogEntry[]] }>()
 
 const { draft, editor, loaded: draftLoaded, error: draftError, setDraft, setEditor, load: loadForms, clearSaved } = useForms(props.date)
 const section = ref<HTMLElement>()
@@ -122,7 +122,7 @@ async function loadLog() {
     efforts.value = contents.efforts
     unreadable.value = contents.unreadable
     logLoaded.value = true
-    emit('earliest', contents.entries.map(({ date }) => date).sort()[0])
+    emit('read', contents.entries)
     loadError.value = ''
     await clearSaved(contents.seenIds)
   } catch (cause) {

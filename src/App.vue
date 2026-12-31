@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { App as NativeApp } from '@capacitor/app'
 import { Capacitor, type PluginListenerHandle } from '@capacitor/core'
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue'
+import { celebrationDue } from './celebrations/celebrations'
+import { closeCelebration, forcedCelebration, seenCelebrations } from './celebrations/shown'
 import { useNavigation, type View } from './navigation'
 import { onNotificationTap } from './notifications/notifications'
 import { checkTime, dayLine, isLineDue, isLineForced, isMorning, markSeen } from './notifications/today'
@@ -11,6 +13,7 @@ import { addDays, formatShortDate, localDate } from './program/program'
 import AboutScreen from './screens/AboutScreen.vue'
 import AllDays from './screens/AllDays.vue'
 import BackupSettings from './screens/BackupSettings.vue'
+import CelebrationSheet from './screens/CelebrationSheet.vue'
 import DebugScreen from './screens/DebugScreen.vue'
 import DayGoals from './screens/DayGoals.vue'
 import DayPlan from './screens/DayPlan.vue'
@@ -32,7 +35,9 @@ const { view, date, go, back: goBack, onPageReady, startAt } = useNavigation(tod
 const menuOpen = ref(false)
 const notificationProblem = ref(false)
 const shownEntries = ref<LogEntry[]>([])
-const earliestLogged = ref<string>()
+/** The whole log. */
+const entries = shallowRef<LogEntry[]>([])
+const earliestLogged = computed(() => entries.value.map(({ date }) => date).sort()[0])
 const logVersion = ref(0)
 const logBox = ref<InstanceType<typeof LogBox>>()
 // There is nothing to log on a day that has not come yet.
@@ -41,6 +46,12 @@ const canLog = computed(() => view.value === 'day' && date.value <= today.value)
 const onToday = computed(() => view.value === 'day' && date.value === today.value)
 // Not over a workout that is being timed.
 const morningLine = computed(() => (isLineForced.value || (onToday.value && !isTiming.value && isLineDue.value) ? dayLine(today.value) : undefined))
+// One sheet at a time, and the line comes first.
+const celebration = computed(() => {
+  if (forcedCelebration.value) return forcedCelebration.value
+  if (view.value !== 'day' || menuOpen.value || isTiming.value || morningLine.value) return undefined
+  return celebrationDue(entries.value, today.value, seenCelebrations.value)
+})
 const title = computed(() => {
   if (view.value === 'day') return 'Day plan'
   return { all: 'All days', progress: 'Progress', program: 'Program', tools: 'Tools', profile: 'Profile', settings: 'Settings', about: 'About', debug: 'Debug' }[view.value]
@@ -65,6 +76,7 @@ function show(target: View) {
 function back() {
   if (menuOpen.value) menuOpen.value = false
   else if (morningLine.value) markSeen()
+  else if (celebration.value) closeCelebration(celebration.value)
   else if (!goBack()) void NativeApp.minimizeApp()
 }
 
@@ -144,6 +156,7 @@ onUnmounted(() => {
     @choose="show"
   />
   <LineSheet :line="morningLine" :morning="isMorning" @close="markSeen" />
+  <CelebrationSheet :celebration="celebration" @close="closeCelebration" />
 
   <main
     class="flex-1 pt-1 pr-[calc(0.75rem+env(safe-area-inset-right))] pb-[calc(4.5rem+env(safe-area-inset-bottom))] pl-[calc(0.75rem+env(safe-area-inset-left))]"
@@ -172,7 +185,7 @@ onUnmounted(() => {
     <DebugScreen v-else-if="view === 'debug'" class="enter" />
 
     <!-- These stay alive while hidden: the log box may be saving, and the settings schedule the notifications and log watch workouts. -->
-    <LogBox ref="logBox" v-show="canLog" :date="date > today ? today : date" :today="today" :version="logVersion" @shown="shownEntries = $event" @earliest="earliestLogged = $event" />
+    <LogBox ref="logBox" v-show="canLog" :date="date > today ? today : date" :today="today" :version="logVersion" @shown="shownEntries = $event" @read="entries = $event" />
     <section v-show="view === 'settings'" class="space-y-3">
       <h1 class="sr-only">Settings</h1>
       <ThemeSettings />
