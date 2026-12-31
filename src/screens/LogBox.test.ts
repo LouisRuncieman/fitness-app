@@ -30,7 +30,7 @@ vi.mock('@capacitor/filesystem', () => ({
 async function open(date = '2026-12-30') {
   vi.resetModules()
   const { default: LogBox } = await import('./LogBox.vue')
-  const wrapper = mount(LogBox, { props: { date, version: 0 } })
+  const wrapper = mount(LogBox, { props: { date, today: date, version: 0 } })
   await flushPromises()
   const press = async (label: string) => {
     await wrapper.findAll('button').find((button) => button.text() === label)!.trigger('click')

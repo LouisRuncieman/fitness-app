@@ -8,6 +8,7 @@ import type { LogEntry } from './log/log'
 import { addDays, formatShortDate, localDate } from './program/program'
 import AboutScreen from './screens/AboutScreen.vue'
 import AllDays from './screens/AllDays.vue'
+import BackupSettings from './screens/BackupSettings.vue'
 import DayPlan from './screens/DayPlan.vue'
 import LogBox from './screens/LogBox.vue'
 import NotificationSettings from './screens/NotificationSettings.vue'
@@ -15,8 +16,11 @@ import ProgramScreen from './screens/ProgramScreen.vue'
 import ProfileScreen from './screens/ProfileScreen.vue'
 import ThemeSettings from './screens/ThemeSettings.vue'
 import WatchSettings from './screens/WatchSettings.vue'
+import ToolsScreen from './screens/ToolsScreen.vue'
+import ProgressScreen from './screens/ProgressScreen.vue'
 import SideMenu, { type View } from './screens/SideMenu.vue'
 import { swipeStep } from './swipe'
+import { isRunning, moment, run as clock, shown } from './tools/runner'
 
 const today = ref(localDate(new Date()))
 const view = ref<View>('day')
@@ -33,7 +37,7 @@ const canLog = computed(() => view.value === 'day' && date.value <= today.value)
 const onToday = computed(() => view.value === 'day' && date.value === today.value)
 const title = computed(() => {
   if (view.value === 'day') return 'Day plan'
-  return { all: 'All days', program: 'Program', profile: 'Profile', settings: 'Settings', about: 'About' }[view.value]
+  return { all: 'All days', progress: 'Progress', program: 'Program', tools: 'Tools', profile: 'Profile', settings: 'Settings', about: 'About' }[view.value]
 })
 const planned = computed(() => schedule.value.map((day) => day.date))
 const first = computed(() => [today.value, earliestLogged.value ?? today.value, ...planned.value].sort()[0]!)
@@ -44,7 +48,7 @@ const next = computed(() => (date.value < last.value ? formatShortDate(addDays(d
 
 /** Pages left behind, for the Back button. */
 let visited: { view: View; date: string; scroll: number }[] = []
-/** Where the page was scrolled to. All days needs it again once its log has been read. */
+/** Where the page was scrolled to. All days and Progress need it again once the log has been read. */
 let scrollBack = 0
 
 function go(target: View, day: string) {
@@ -76,7 +80,7 @@ async function back() {
   } else void NativeApp.minimizeApp()
 }
 
-function onAllDaysReady() {
+function onPageReady() {
   if (scrollBack > 0) window.scrollTo(0, scrollBack)
   scrollBack = 0
 }
@@ -117,7 +121,7 @@ function onTouchEnd(event: TouchEvent) {
 }
 
 let timer: ReturnType<typeof setInterval>
-let backButton: Promise<PluginListenerHandle> | undefined
+let listeners: Promise<PluginListenerHandle>[] = []
 let stopTaps: () => void
 
 onMounted(() => {
@@ -128,14 +132,24 @@ onMounted(() => {
     startAtToday()
   })
   if (Capacitor.isNativePlatform()) {
-    backButton = NativeApp.addListener('backButton', () => void back())
+    listeners = [
+      NativeApp.addListener('backButton', () => void back()),
+      // A card on the home screen widget opens its own day, also when it starts the app.
+      NativeApp.addListener('appUrlOpen', ({ url }) => {
+        refresh()
+        const day = /^quarter:\/\/day\/(\d{4}-\d{2}-\d{2})$/.exec(url)?.[1]
+        startAtToday()
+        // The widget only has these three. The program may still be loading, so it cannot tell which days there are.
+        if (day && day >= addDays(today.value, -1) && day <= addDays(today.value, 1)) open(day)
+      }),
+    ]
   }
 })
 onUnmounted(() => {
   document.removeEventListener('visibilitychange', refresh)
   clearInterval(timer)
   stopTaps()
-  void backButton?.then((handle) => handle.remove())
+  for (const listener of listeners) void listener.then((handle) => handle.remove())
 })
 </script>
 
@@ -166,6 +180,7 @@ onUnmounted(() => {
   <!-- Fills the screen, so a swipe works below the text on short days, and leaves sideways movement to that swipe. -->
   <main
     class="flex-1 touch-pan-y touch-pinch-zoom pt-1 pr-[calc(0.75rem+env(safe-area-inset-right))] pb-[calc(4.5rem+env(safe-area-inset-bottom))] pl-[calc(0.75rem+env(safe-area-inset-left))]"
+    :class="{ 'has-clock': clock && view !== 'tools' }"
     @touchstart.passive="onTouchStart"
     @touchend.passive="onTouchEnd"
     @touchcancel.passive="touch = undefined"
@@ -181,20 +196,33 @@ onUnmounted(() => {
       </div>
       <DayPlan :key="date" class="enter" :date="date" :today="today" :entries="canLog ? shownEntries : []" @tick="logBox?.tick()" />
     </template>
-    <AllDays v-else-if="view === 'all'" :key="logVersion" class="enter" :today="today" @open="open" @ready="onAllDaysReady" />
+    <AllDays v-else-if="view === 'all'" :key="logVersion" class="enter" :today="today" @open="open" @ready="onPageReady" />
+    <ProgressScreen v-else-if="view === 'progress'" :key="logVersion" class="enter" :today="today" @open="open" @ready="onPageReady" />
     <ProgramScreen v-else-if="view === 'program'" class="enter" :today="today" />
+    <ToolsScreen v-else-if="view === 'tools'" @leave="show('day')" />
     <ProfileScreen v-else-if="view === 'profile'" class="enter" />
     <AboutScreen v-else-if="view === 'about'" class="enter px-2" />
 
     <!-- These stay alive while hidden: the log box may be saving, and the settings schedule the notifications and log watch workouts. -->
-    <LogBox ref="logBox" v-show="canLog" :date="date > today ? today : date" :version="logVersion" @shown="shownEntries = $event" @earliest="earliestLogged = $event" />
+    <LogBox ref="logBox" v-show="canLog" :date="date > today ? today : date" :today="today" :version="logVersion" @shown="shownEntries = $event" @earliest="earliestLogged = $event" />
     <section v-show="view === 'settings'" class="space-y-3">
       <h1 class="sr-only">Settings</h1>
       <ThemeSettings />
       <WatchSettings @logged="logVersion++" />
       <NotificationSettings @problem="notificationProblem = $event" />
+      <BackupSettings />
     </section>
   </main>
+
+  <!-- The clock carries on while the workout is on screen. -->
+  <button
+    v-if="clock && view !== 'tools'"
+    class="press fixed right-[calc(0.75rem+env(safe-area-inset-right))] bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-10 min-h-12 rounded-full bg-ink px-5 font-display text-xl text-page"
+    aria-label="Back to the clock"
+    @click="show('tools')"
+  >
+    {{ moment.done ? 'Time!' : isRunning ? shown : `Paused ${shown}` }}
+  </button>
 
   <nav
     v-if="view === 'day'"

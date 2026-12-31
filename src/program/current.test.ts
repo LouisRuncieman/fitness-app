@@ -66,6 +66,16 @@ it('changes only the days still open, and remembers it', async () => {
   expect(app.sessions(...dates)).toEqual(['Squat', 'Easy run', 'Upper + core', 'S2OH technique + upper', 'Metcon familiarisation'])
 })
 
+it('keeps the days before a program that starts later, also after closing the app', async () => {
+  let app = await open()
+  await app.loadProgram()
+  const kept = app.program.value.filter(({ date }) => date >= '2026-12-31' && date < '2027-01-02')
+  await app.changeProgram({ name: 'Later', csv: `${HEADER}\n2027-01-02,Sat,Yoga,g,m,yoga,1`, kept })
+  app = await open()
+  await app.loadProgram()
+  expect(app.sessions('2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03')).toEqual(['Upper + core', 'S2OH technique + upper', 'Yoga', undefined])
+})
+
 it("keeps today's plan once something is logged", async () => {
   files.set('log.jsonl', encodeEntries([{ id: 'a', date: '2026-12-31', logged_at: '', raw_text: 'Push-ups' }]))
   const app = await open()
