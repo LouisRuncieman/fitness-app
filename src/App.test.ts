@@ -297,3 +297,12 @@ describe('the menu', () => {
     expect(app.find('header span').text()).toBe('Settings')
   })
 })
+
+it('keeps the choice of theme when the clock is opened, because both are on the page at once', async () => {
+  await choose('Tools')
+  const names = (group: string) => app.findAll<HTMLInputElement>(`${group} input[type=radio]`).map((radio) => radio.element.name)
+  const [theme] = names('fieldset')
+  expect(names('[aria-label="Kind of clock"]')).not.toContain(theme)
+  await choose('Settings')
+  expect(app.findAll<HTMLInputElement>('input[type=radio]').filter((radio) => radio.element.name === theme && radio.element.checked)).toHaveLength(1)
+})
