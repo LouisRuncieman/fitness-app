@@ -75,9 +75,22 @@ it('keeps the heart rate during a workout, and reads it only until it is complet
   const { watch, exercise } = log.entries.at(-1)!
   expect([watch!.maxHeartRate, watch!.curve!.every, watch!.curve!.bpm.length, watch!.curve!.bpm[0], exercise!.notes]).toEqual([140, 15, 80, 120, 'windy'])
   log.entries = [log.entries.at(-1)!]
-  health.readSamples.mockClear()
+  vi.useFakeTimers({ now: new Date('2026-12-30T20:00:00Z'), toFake: ['Date'] })
   expect((await syncWorkouts('full')).added).toBe(0)
-  expect(health.readSamples).not.toHaveBeenCalled()
+  expect(health.readSamples).toHaveBeenCalledTimes(3)
+  vi.setSystemTime(new Date('2027-01-01T20:00:00Z'))
+  expect((await syncWorkouts('full')).added).toBe(0)
+  expect(health.readSamples).toHaveBeenCalledTimes(3)
+  // Without its average, there is still something to wait for.
+  delete log.entries[0]!.watch!.heartRate
+  expect((await syncWorkouts('full')).added).toBe(1)
+  vi.useRealTimers()
+})
+
+it('does not let two workouts that start together take turns', async () => {
+  health.queryWorkouts.mockResolvedValue({ workouts: [workout(), workout({ workoutType: 'other', duration: 3600 })] })
+  expect((await syncWorkouts('full')).added).toBe(1)
+  expect((await syncWorkouts('full')).added).toBe(0)
 })
 
 it('writes nothing when a read fails, and works the next time', async () => {

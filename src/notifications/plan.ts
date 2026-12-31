@@ -38,7 +38,7 @@ export function planNotifications(program: ProgramDay[], { time, mode, restDays,
     .map((date) => {
       const day = program.find((candidate) => candidate.date === date)
       const isRestDay = !day && date < lastDay
-      const what = day?.goal ?? `At least ${settings.minimumMinutes} minutes, and make it hard.`
+      const what = (day?.goal.trim() || day?.minimum.trim()) || `At least ${settings.minimumMinutes} minutes, and make it hard.`
       const kind = isRestDay ? 'rest' : day?.effort === 3 ? 'big' : 'any'
       return {
         id: dayId(date),

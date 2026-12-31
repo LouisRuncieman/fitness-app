@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import type { LogEntry } from '../log/log'
 import { addDays, type ProgramDay } from '../program/program'
-import { byWeekday, loads, rpeOf, minutesByEffort, minutesByType, planKept, streaks, toWeeks, trainedDays, type TrainedDay } from './days'
+import { byWeekday, loads, rpeOf, rpeSoFar, minutesByEffort, minutesByType, planKept, streaks, toWeeks, trainedDays, type TrainedDay } from './days'
 import { scaleFor } from './scale'
 
 const entry = (date: string, more: Partial<LogEntry>): LogEntry => ({ id: `${date}${JSON.stringify(more)}`, date, logged_at: '', raw_text: '', ...more })
@@ -43,6 +43,14 @@ it('puts the RPE of the whole session before that of its parts', () => {
   const entries = [entry('2026-12-28', { watch: watch('strengthTraining', 30) }), entry('2026-12-28', { exercise: { name: 'Squat', reps: '5', rpe: '9' } })]
   const load = (efforts?: Map<string, number>) => trainedDays(entries, [], '2026-12-28', 15, efforts)[0]!.load
   expect([load(), load(new Map([['2026-12-28', 6]])), load(new Map([['2026-12-27', 6]]))]).toEqual([270, 180, 270])
+})
+
+it('shows the RPE that it uses', () => {
+  const lift = entry('2026-12-28', { exercise: { name: 'Squat', reps: '5', rpe: '6' } })
+  const whole = entry('2026-12-28', { summary: true, exercise: { name: 'Workout', time: '30', rpe: '8' } })
+  expect([rpeSoFar([lift, whole]).whole, trainedDays([lift, whole], [], '2026-12-28', 15)[0]!.load]).toEqual([8, 240])
+  const run = entry('2026-12-28', { watch: watch('running', 30) })
+  expect([rpeSoFar([lift, run]).exercises, trainedDays([lift, run], [], '2026-12-28', 15)[0]!.load]).toEqual([undefined, 150])
 })
 
 it('does not take one timed exercise for the whole session', () => {
