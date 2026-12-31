@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { program } from '../program/bundled'
-import { formatExercise, isExact, minutesOf, parseExercise, sameExercise, startFromPlan } from './exercise'
+import { formatExercise, isExact, minutesOf, parseExercise, sameExercise, startFromPlan, stepped } from './exercise'
 import { lastTimes, notDone } from './history'
 import type { LogEntry } from './log'
 
@@ -82,4 +82,23 @@ describe('history', () => {
     expect(notDone([heavy, squat!], [entry('', 'Squat 3×5', { planned: 'Squat 3×5' })])).toEqual([heavy])
     expect(notDone([squat!], [entry('', 'Strength', { watch: { kind: 'x', seconds: 1 } })])).toEqual([squat])
   })
+})
+
+it('starts from last time where the plan leaves it open', () => {
+  const from = (plan: string, last: string) => formatExercise(startFromPlan(parseExercise(plan), parseExercise(last)))
+  expect(from('Squat 3×5 90–100kg', 'Squat 3×5 95kg RPE 8')).toBe('Squat 3×5 95kg')
+  // An easier day than last time.
+  expect(from('Squat 3×5 70–80kg', 'Squat 3×5 95kg')).toBe('Squat 3×5')
+  expect(from('Row 4×8–10', 'Row 4×9 40kg')).toBe('Row 4×9 40kg')
+  expect(from('Squat 5×3 100kg', 'Squat 3×5 95kg')).toBe('Squat 5×3 100kg')
+})
+
+it('needs no numbers for what had no weight last time either', () => {
+  const exact = (plan: string, last: string) => isExact(parseExercise(plan), parseExercise(last))
+  expect([exact('Push-ups 3×20', 'Push-ups 3×18'), exact('S2OH 5×3', 'S2OH 5×3 60kg'), exact('Push-ups 3×15–20', 'Push-ups 3×18'), exact('Farmer carry 40 m', 'Farmer carry 40 m 32kg')]).toEqual([true, false, false, false])
+})
+
+it('steps a number up and down', () => {
+  expect([stepped('95', undefined, 2.5), stepped('97,5', undefined, -2.5), stepped('', '80', 2.5), stepped('80 kg', undefined, 2.5), stepped('', undefined, 1)]).toEqual(['97.5', '95', '82.5', '82.5', '1'])
+  expect([stepped('1', undefined, -1), stepped('bodyweight', undefined, 2.5), stepped('8–10', undefined, 1)]).toEqual([undefined, undefined, undefined])
 })

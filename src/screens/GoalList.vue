@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
-import { daysUntil, past, suggested, upcoming, withGoal, type Goal } from '../profile/goals'
+import { computed, nextTick, ref, watch } from 'vue'
+import { daysUntil, isGoal, past, suggested, upcoming, withGoal, type Goal } from '../profile/goals'
 import { editProfile, profile } from '../profile/profile'
 import { schedule } from '../program/current'
 import { formatDate, type ProgramDay } from '../program/program'
@@ -14,7 +14,17 @@ const over = computed(() => past(goals.value, props.today))
 const suggestions = computed(() => suggested(goals.value, schedule.value, props.today))
 
 /** What is being typed. Its id is a new one, or that of the goal being changed. */
-const form = ref<Goal>()
+const form = ref(stored())
+// Android may close the app while it is being typed.
+watch(form, (goal) => (goal ? localStorage.setItem('goalForm', JSON.stringify(goal)) : localStorage.removeItem('goalForm')), { deep: true, flush: 'sync' })
+function stored(): Goal | undefined {
+  try {
+    const goal: unknown = JSON.parse(localStorage.getItem('goalForm') ?? 'null')
+    return isGoal(goal) ? goal : undefined
+  } catch {
+    return undefined
+  }
+}
 const isNew = computed(() => !goals.value.some(({ id }) => id === form.value?.id))
 const box = ref<HTMLFormElement>()
 
