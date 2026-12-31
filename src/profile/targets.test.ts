@@ -1,84 +1,82 @@
 import { expect, it, vi } from 'vitest'
 import type { LogEntry } from '../log/log'
-import { checker, describeTarget, parseTarget } from './targets'
+import type { ProgramDay } from '../program/program'
+import { fieldsOf, targetOf } from '../screens/goalFields'
+import { checker, exerciseChoices, HALF_MARATHON, isTarget, titleOf, type Target } from './targets'
 
 vi.mock('@capacitor/filesystem', () => ({ Directory: {}, Encoding: {}, Filesystem: {} }))
 
-const NAMES = ['Squat', 'Bench press', 'Deadlift', 'Push-ups', 'Pull-ups', 'Plank', 'Row', 'Muscle-up']
 const TODAY = '2026-12-31'
-const read = (title: string) => {
-  const target = parseTarget(title, NAMES)
-  return target && describeTarget(target)
-}
 
-it.each([
-  ['Deadlift 200 kg', 'Deadlift at 200 kg or more'],
-  ['Hit a 100kg bench', 'Bench press at 100 kg or more'],
-  ['Squat 140 kg for 5', 'Squat at 140 kg or more for 5 reps'],
-  ['Squat 3x5 at 120', 'Squat at 120 kg or more, 3×5'],
-  ['Deadlift 200 kg by June', 'Deadlift at 200 kg or more'],
-  ['10 pull-ups', 'Pull-ups, 10 reps in one set'],
-  ['Do 50 push ups in a row', 'Push-ups, 50 reps in one set'],
-  ['First muscle-up', 'Muscle-up, 1 rep'],
-  ['Plank for 3 minutes', 'Plank for 3 min'],
-  ['Row 2 km under 8 minutes', 'Row, 2 km in 8 min or less'],
-  ['Run 10 km', 'a run of 10 km or more'],
-  ['5k under 25 minutes', 'a run of 5 km in 25:00 or less'],
-  ['Sub 20 5k', 'a run of 5 km in 20:00 or less'],
-  ['Run 5 km in 24:30', 'a run of 5 km in 24:30 or less'],
-  ['Run 10 km in 8 weeks', 'a run of 10 km or more'],
-  ['Half marathon under 2 hours', 'a run of a half marathon in 2:00:00 or less'],
-  ['Sub 4 marathon', 'a run of a marathon in 4:00:00 or less'],
-  ['Marathon in 3 h 45', 'a run of a marathon in 3:45:00 or less'],
-  ['Run 30 km a week', '30 km of running in one week'],
-  ['Run 1000 km this year', '1000 km of running in one year'],
-  ['Run 10 km this year', 'a run of 10 km or more'],
-  ['100 day streak', '100 days in a row with the minimum done'],
-  ['Train 30 days in a row', '30 days in a row with the minimum done'],
-  ['VO2 max 55', 'a VO2 max of 55 from Garmin'],
-])('checks "%s"', (title, text) => expect(read(title)).toBe(text))
-
-it.each(['Lose 5 kg', 'Weigh 80 kg', 'Total 500 kg', 'Feel less tired', 'Touch my toes', '15% body fat', 'Run 3 times a week', 'Run 5 km at 5:00 per km', 'Couch to 5k', 'Bench 1.5x bodyweight', 'Squat 315 lb', 'Run more', 'Yoga every week', 'Walk 10 km', 'Sleep 8 hours', ''])('leaves "%s" to the user, or to a log that says the same', (title) => {
-  const target = parseTarget(title, NAMES)
-  if (title === 'Walk 10 km') expect(target).toMatchObject({ kind: 'distance', name: 'Walk' })
-  else expect(target).toBeUndefined()
+it.each<[string, Target]>([
+  ['Deadlift 192.5 kg', { kind: 'lift', name: 'Deadlift', kg: 192.5 }],
+  ['Run 10 km', { kind: 'run', km: 10 }],
+  ['Run a half marathon', { kind: 'run', km: HALF_MARATHON }],
+  ['5 km in 25:00', { kind: 'run', km: 5, seconds: 1500 }],
+  ['Half marathon in 1:55:30', { kind: 'run', km: HALF_MARATHON, seconds: 6930 }],
+  ['Run 7.5 km', { kind: 'run', km: 7.5 }],
+  ['Pull-ups × 10', { kind: 'reps', name: 'Pull-ups', reps: 10 }],
+  ['Plank for 2:05', { kind: 'hold', name: 'Plank', seconds: 125 }],
+  ['100 days in a row', { kind: 'streak', days: 100 }],
+])('calls it "%s", and the form gives it back unchanged', (title, target) => {
+  expect(titleOf(target)).toBe(title)
+  expect(isTarget(target)).toBe(true)
+  expect(targetOf(fieldsOf(target))).toEqual(target)
 })
+
+it('waits until everything is filled in, and refuses a slip', () => {
+  const lift = fieldsOf({ kind: 'lift', name: 'Squat', kg: 100 })
+  expect(targetOf({ ...lift, amount: '102,5' })).toMatchObject({ kg: 102.5 })
+  for (const more of [{ amount: '' }, { amount: '0' }, { amount: '10 x' }, { name: '' }, { subject: '' as const }]) expect(targetOf({ ...lift, ...more })).toBeUndefined()
+  const run = fieldsOf({ kind: 'run', km: 5, seconds: 1500 })
+  // 25 seconds instead of 25 minutes.
+  for (const more of [{ minutes: '' }, { minutes: '', seconds: '25' }, { minutes: 'x' }, { distance: 'other', amount: '' }]) expect(targetOf({ ...run, ...more })).toBeUndefined()
+  expect(targetOf({ ...fieldsOf({ kind: 'reps', name: 'Dips', reps: 5 }), amount: '5.5' })).toBeUndefined()
+})
+
+it.each([undefined, null, {}, { kind: 'swim', km: 1 }, { kind: 'lift', kg: 5 }, { kind: 'lift', name: 'a', kg: '5' }, { kind: 'streak', days: -1 }])('does not know %j', (value) => expect(isTarget(value)).toBe(false))
 
 const entry = (date: string, raw_text: string, more: Partial<LogEntry> = {}): LogEntry => ({ id: `${date}${raw_text}`, date, logged_at: '', raw_text, ...more })
 const run = (date: string, metres: number, seconds: number) => entry(date, 'Run', { watch: { kind: 'running', metres, seconds } })
-const check = (title: string, entries: LogEntry[], since?: string) => checker({ entries, schedule: [], today: TODAY, body: new Map([['2026-12-20', { vo2Max: 51.2 }]]) })(parseTarget(title, NAMES)!, since)
+const check = (target: Target, entries: LogEntry[], since?: string) => checker({ entries, schedule: [], today: TODAY })(target, since)
 
-it('finds the first day a lift was reached', () => {
-  const log = [entry('2026-12-28', 'Deadlift 3×3 190kg'), entry('2026-12-30', 'Deadlift 1×1 205kg'), entry('2026-12-29', 'Deadlift 1×1 200kg'), entry('2027-02-01', 'Deadlift 1×1 300kg')]
-  expect(check('Deadlift 200 kg', log)).toEqual({ reachedOn: '2026-12-29', text: 'Best so far: 205 kg, Wed 30 Dec', part: 1 })
-  expect(check('Deadlift 200 kg', log, '2026-12-30').reachedOn).toBe('2026-12-30')
-  // It starts again for someone who did it before.
-  expect(check('Deadlift 200 kg', log, '2026-12-31')).toEqual({ before: '200 kg, Tue 29 Dec' })
-  expect(check('Deadlift 200 kg for 3', log)).toEqual({ text: 'Best so far: 190 kg, Mon 28 Dec', part: 0.95 })
-  expect(check('Squat 100 kg', log)).toEqual({})
+it('offers the usual exercises, and those of the log and the program, as lifts or without weight', () => {
+  const day = { exercises: [{ name: 'Dips', reps: '10', weight: 'bodyweight' }, { name: 'Row', distance: '1500 m' }, { name: 'Handstand', time: '0:30' }] } as ProgramDay
+  const { lifts, bodyweight } = exerciseChoices([entry(TODAY, 'squats 3×5 95kg'), entry(TODAY, 'Pull-ups 3×5 10kg')], [day])
+  expect(lifts).toEqual(['Bench press', 'Deadlift', 'Overhead press', 'Pull-ups', 'Squat'])
+  expect(bodyweight).toEqual(['Dips', 'Handstand', 'Plank', 'Pull-ups', 'Push-ups'])
 })
 
-it('counts one set, and what is on one line', () => {
-  const log = [entry('2026-12-28', 'Pull-ups 5×8'), entry('2026-12-29', 'Plank 2:30'), entry('2026-12-30', 'Row 8:10 2 km')]
-  expect(check('10 pull-ups', log)).toEqual({ text: 'Best so far: 8 reps, Mon 28 Dec', part: 0.8 })
-  expect(check('Plank 2 minutes', log).reachedOn).toBe('2026-12-29')
-  expect(check('Row 2 km under 8 minutes', log)).toMatchObject({ text: 'Best so far: 8:10, Wed 30 Dec' })
-  expect(check('Row 2 km under 8 minutes', log).reachedOn).toBeUndefined()
+it('finds the first day a lift was reached', () => {
+  const log = [entry('2026-12-28', 'Deadlift 3×3 190kg'), entry('2026-12-30', 'Deadlift 1×1 205kg'), entry('2026-12-29', 'deadlifts 1×1 200kg'), entry('2027-02-01', 'Deadlift 1×1 300kg'), entry('2026-12-20', 'Deadlift 1×0 220kg')]
+  const lift = (kg: number, name = 'Deadlift'): Target => ({ kind: 'lift', name, kg })
+  expect(check(lift(200), log)).toEqual({ reachedOn: '2026-12-29', text: 'Best so far: 205 kg, Wed 30 Dec', part: 1 })
+  expect(check(lift(200), log, '2026-12-30').reachedOn).toBe('2026-12-30')
+  // It starts again for someone who did it before.
+  expect(check(lift(200), log, '2026-12-31')).toEqual({ before: '200 kg, Tue 29 Dec' })
+  expect(check(lift(410), log)).toEqual({ text: 'Best so far: 205 kg, Wed 30 Dec', part: 0.5 })
+  expect(check(lift(100, 'Squat'), log)).toEqual({})
+  // Without reps.
+  expect(check(lift(100, 'Squat'), [entry(TODAY, '', { exercise: { name: 'Squat', weight: '100' } })]).reachedOn).toBe(TODAY)
+})
+
+it('counts one set, or one hold', () => {
+  const log = [entry('2026-12-28', 'Pull-ups 5×8'), entry('2026-12-29', 'Plank 2:30')]
+  expect(check({ kind: 'reps', name: 'Pull-ups', reps: 10 }, log)).toEqual({ text: 'Best so far: 8 reps, Mon 28 Dec', part: 0.8 })
+  expect(check({ kind: 'hold', name: 'Plank', seconds: 150 }, log)).toMatchObject({ reachedOn: '2026-12-29', text: 'Best so far: 2:30, Tue 29 Dec' })
+  expect(check({ kind: 'hold', name: 'Plank', seconds: 151 }, log).reachedOn).toBeUndefined()
 })
 
 it('takes runs from the watch, also when they stop a little short', () => {
   const log = [run('2026-12-21', 4000, 1100), run('2026-12-22', 4980, 1510), run('2026-12-24', 10_000, 2950)]
-  expect(check('Run 5 km', log).reachedOn).toBe('2026-12-22')
+  expect(check({ kind: 'run', km: 5 }, log).reachedOn).toBe('2026-12-22')
   // Ten kilometres at a pace that is fast enough for five.
-  expect(check('5k under 25 minutes', log)).toMatchObject({ reachedOn: '2026-12-24', text: 'Best so far: 24:35, Thu 24 Dec' })
-  expect(check('5k under 24 minutes', log).reachedOn).toBeUndefined()
-  expect(check('Run 18 km a week', log).reachedOn).toBe('2026-12-24')
-  expect(check('Run 20 km a week', log)).toMatchObject({ text: 'Best so far: 19 km, Thu 24 Dec' })
+  expect(check({ kind: 'run', km: 5, seconds: 1500 }, log)).toMatchObject({ reachedOn: '2026-12-24', text: 'Best so far: 24:35, Thu 24 Dec' })
+  expect(check({ kind: 'run', km: 5, seconds: 1440 }, log).reachedOn).toBeUndefined()
 })
 
-it('counts days in a row, and reads VO2 max', () => {
+it('counts days in a row', () => {
   const log = ['2026-12-26', '2026-12-28', '2026-12-29', '2026-12-30'].map((date) => entry(date, 'Done', { minimum: true }))
-  expect(check('3 day streak', log).reachedOn).toBe('2026-12-30')
-  expect(check('4 day streak', log)).toEqual({ text: 'Now: 3 days', part: 0.75 })
-  expect([check('VO2 max 51', log).reachedOn, check('VO2 max 52', log).reachedOn]).toEqual(['2026-12-20', undefined])
+  expect(check({ kind: 'streak', days: 3 }, log).reachedOn).toBe('2026-12-30')
+  expect(check({ kind: 'streak', days: 4 }, log)).toEqual({ text: 'Now: 3 days', part: 0.75 })
 })

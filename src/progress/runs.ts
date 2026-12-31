@@ -43,7 +43,7 @@ export function summaryOf(runs: Run[]): RunSummary | undefined {
 export const runDaysIn = (schedule: ProgramDay[]) => new Set(schedule.filter(({ type }) => type === 'running').map(({ date }) => date))
 
 /** "5 km", "5k" or "800 m". */
-export function kmIn(text = ''): number | undefined {
+function kmIn(text = ''): number | undefined {
   const match = /^(\d+(?:[.,]\d+)?)\s*(km?|m)$/i.exec(text.trim())
   if (!match) return undefined
   const number = Number(match[1]!.replace(',', '.'))

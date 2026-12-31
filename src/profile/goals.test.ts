@@ -26,13 +26,14 @@ it('sorts goals by how far ahead they are, and keeps one whose day has passed', 
 })
 
 it('ticks off what the log shows, and takes it back if the log is corrected', () => {
-  const lift = goal('Deadlift 200 kg', { since: '2026-12-30' })
+  const lift = goal('Deadlift 200 kg', { since: '2026-12-30', target: { kind: 'lift', name: 'Deadlift', kg: 200 } })
   const done = [entry('Deadlift 1×1 200kg')]
   expect(read([lift], done)[0]).toMatchObject({ isReached: true, progress: { reachedOn: TODAY } })
   expect(read([lift], [entry('Deadlift 1×1 20kg')])[0]!.isReached).toBe(false)
   // Before the goal was set.
   expect(read([lift], [entry('Deadlift 1×1 200kg', '2026-12-29')])[0]!.isReached).toBe(false)
-  expect(read([{ ...lift, isManual: true }], done)[0]).toEqual({ goal: { ...lift, isManual: true }, progress: {}, isReached: false })
+  // One in words, or of a kind from a newer version, is up to the user.
+  for (const target of [undefined, { kind: 'swim' }]) expect(read([{ ...lift, target } as Goal], done)[0]).toMatchObject({ progress: {}, isReached: false })
   expect(read([goal('Touch my toes', { isDone: true })])[0]!.isReached).toBe(true)
 })
 

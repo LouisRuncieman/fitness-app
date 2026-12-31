@@ -1,6 +1,6 @@
 import { byDate, type LogEntry } from '../log/log'
 import type { CheckedGoal } from '../profile/goals'
-import { parseTarget, typeOfTarget } from '../profile/targets'
+import { LOOKS, titleOf, type Target } from '../profile/targets'
 import { addDays, type TrainingType } from '../program/program'
 import settings from '../settings.json'
 import { dayProgress } from '../watch/workout'
@@ -54,7 +54,7 @@ const GOAL_DAYS = 7
 /** A goal that the log shows was reached. One the user ticked off is no surprise. */
 export function goalDue(goals: CheckedGoal[], today: string, seen: readonly string[]): Celebration | undefined {
   const found = goals.find(({ goal, progress: { reachedOn } }) => !goal.isDone && reachedOn !== undefined && reachedOn > addDays(today, -GOAL_DAYS) && !seen.includes(`goal-${goal.id}`))
-  return found && { id: `goal-${found.goal.id}`, kind: 'goal', days: 0, name: found.goal.title, ...(found.target && { type: typeOfTarget(found.target) }), big: true }
+  return found && { id: `goal-${found.goal.id}`, kind: 'goal', days: 0, name: found.goal.title, ...(found.target && { type: LOOKS[found.target.kind] }), big: true }
 }
 
 /** One of each kind, for the Debug page. */
@@ -65,8 +65,8 @@ export const examples: { label: string; celebration: Celebration }[] = [
   })),
   { label: 'Back after one missed day', celebration: { id: '', kind: 'again', days: again.days, big: false } },
   { label: 'Back after a rough patch', celebration: { id: '', kind: 'back', days: back.days, big: true } },
-  ...(['Deadlift 200 kg', '5 km under 25 minutes', '20 pull-ups'] as const).map((name) => ({
-    label: `Goal: ${name}`,
-    celebration: { id: '', kind: 'goal' as const, days: 0, name, type: typeOfTarget(parseTarget(name, ['Pull-ups'])!), big: true },
+  ...([{ kind: 'lift', name: 'Deadlift', kg: 200 }, { kind: 'run', km: 5, seconds: 1500 }, { kind: 'reps', name: 'Pull-ups', reps: 20 }] satisfies Target[]).map((target) => ({
+    label: `Goal: ${titleOf(target)}`,
+    celebration: { id: '', kind: 'goal' as const, days: 0, name: titleOf(target), type: LOOKS[target.kind], big: true },
   })),
 ]

@@ -1,154 +1,98 @@
 import { exerciseKey, minutesOf } from '../log/exercise'
 import { exerciseOf } from '../log/history'
-import type { LogContents, LogEntry } from '../log/log'
-import { parseSpoken } from '../log/speech'
+import type { LogEntry } from '../log/log'
 import { formatShortDate, type ProgramDay, type TrainingType } from '../program/program'
-import { trainedDays, weekOf } from '../progress/days'
-import { kilos, liftsIn, repsIn } from '../progress/lifts'
-import { kmIn, runDaysIn, runsIn, type Run } from '../progress/runs'
+import { trainedDays } from '../progress/days'
+import { kilos, repsIn } from '../progress/lifts'
+import { runDaysIn, runsIn, type Run } from '../progress/runs'
 import settings from '../settings.json'
 import { formatDuration } from '../watch/workout'
 
-/** What the title of a goal asks for, in a form that the log can answer. */
+/** What a goal asks for, chosen from lists, so the log can always tell whether it was reached. */
 export type Target =
+  | { kind: 'lift'; name: string; kg: number }
   | { kind: 'run'; km: number; seconds?: number }
-  | { kind: 'running'; km: number; period: 'week' | 'month' | 'year' }
-  | { kind: 'lift'; name: string; kg: number; reps: number; sets: number }
   | { kind: 'reps'; name: string; reps: number }
-  | { kind: 'hold'; name: string; minutes: number }
-  | { kind: 'distance'; name: string; km: number; minutes?: number }
+  | { kind: 'hold'; name: string; seconds: number }
   | { kind: 'streak'; days: number }
-  | { kind: 'vo2'; value: number }
 
-/** The kind of training it belongs to, for its colour and pattern. */
-export const typeOfTarget = ({ kind }: Target): TrainingType =>
-  ({ run: 'running', running: 'running', vo2: 'running', lift: 'powerlifting', streak: 'powerlifting', reps: 'calisthenics', hold: 'calisthenics', distance: 'conditioning' } as const)[kind]
+/** The kinds of training that can have a goal, and what each is about. */
+export const SUBJECTS = { strength: 'Strength', running: 'Running', calisthenics: 'Calisthenics', training: 'Training' } as const
+export type Subject = keyof typeof SUBJECTS
 
-const NAMES: Record<string, string> = { bench: 'Bench press', ohp: 'Overhead press', press: 'Overhead press', dead: 'Deadlift' }
-/** Not something in the log, whatever numbers follow. */
-const NOT_LOGGED = /\b(?:lose|gain|weigh|body ?weight|body ?fat|fat|waist|total|calories|steps|sleep|percent)\b|%/i
-const OTHER_SPORTS = /\b(?:row(?:ing|er)?|erg|bike|biking|cycl\w*|ride|swim\w*|ski\w*|walk\w*|hik\w*|ruck\w*|carr\w*|sled|lunges?|crawl)\b/i
-/** Faster than this for each kilometre, a time without a unit must be in hours. */
+/** For its colour and pattern. */
+export const LOOKS: Record<Target['kind'], TrainingType> = { lift: 'powerlifting', run: 'running', reps: 'calisthenics', hold: 'calisthenics', streak: 'powerlifting' }
+
+export const HALF_MARATHON = 21.0975
+export const MARATHON = 42.195
+/** For each kilometre. Nobody is faster, so a time below this is a slip. */
 const FASTEST_SECONDS = 150
 
-/** Undefined if there is no telling, so the user ticks it off. A wrong tick would be worse than none. */
-export function parseTarget(title: string, names: string[] = []): Target | undefined {
-  const text = title
-    .trim()
-    .toLowerCase()
-    .replace(/[’']/g, '')
-    // When, not what.
-    .replace(/\b(?:with)?in \d+ (?:days|weeks|months|years)\b/g, ' ')
-    .replace(/\b(?:by|before|until) (?!\d+ ?(?:kg|reps)).*$/, ' ')
-    .replace(/\bin (?:20\d\d|january|february|march|april|may|june|july|august|september|october|november|december)\b/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-  if (NOT_LOGGED.test(text)) return undefined
-  const vo2 = /\bvo2 ?(?:max)?\D*(\d\d(?:\.\d)?)\b/.exec(text)
-  if (vo2) return { kind: 'vo2', value: Number(vo2[1]) }
-  const streak = /\b(\d+)[ -]days?(?: (?:in a row|streak|straight|running)|-streak)\b|\bstreak of (\d+)\b/.exec(text)
-  if (streak) return { kind: 'streak', days: Number(streak[1] ?? streak[2]) }
-  const run = runTarget(text)
-  if (run !== undefined) return run ?? undefined
-  // How often is not checked.
-  if (/\b(?:every|daily|(?:a|per|each) (?:day|week|month|year))\b|\/ ?(?:day|week|month)/.test(text)) return undefined
-  return exerciseTarget(text, names)
-}
+const isCount = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value > 0
 
-/** Null if it is about running, but cannot be checked. Undefined if it is about something else. */
-function runTarget(text: string): Target | null | undefined {
-  const far = /\b(\d+(?:[.,]\d+)?) ?(km|k|kilomet\w+|miles?)\b/.exec(text)
-  const isRunning = /\b(?:run\w*|jog\w*|parkrun|marathon)\b/.test(text)
-  if (OTHER_SPORTS.test(text) || (!far && !isRunning)) return undefined
-  // "Bench press 100 k" is no distance, and "5k" alone is a run.
-  const named = text.replace(far?.[0] ?? '', '').replace(/\b(?:run\w*|jog\w*|parkrun|my|a|an|the|first|sub|under|below|in|less|than|faster|min\w*|sec\w*|hours?|h|pb|race|finish|complete|do|get|hit|break|without|stopping|half|marathon|time|for|of|week|month|year|per|this|each|and|to|total)\b|[^a-z]/g, '')
-  if (!isRunning && named) return undefined
-  if (/\/ ?km|\bper (?:km|mile)|\bpace\b|\bto \d/.test(text)) return null
-  const marathon = /\bhalf[ -]?marathon\b/.test(text) ? 21.0975 : /\bmarathon\b/.test(text) ? 42.195 : undefined
-  const km = marathon ?? (far ? Number(far[1]!.replace(',', '.')) * (far[2]!.startsWith('mile') ? 1.609344 : 1) : 0)
-  if (!km) return null
-  const period = /(?:\b(?:a|per|in one|each|every|this)|\/) ?(week|month|year)\b/.exec(text)?.[1] as 'week' | 'month' | 'year' | undefined
-  // "Run 10 km this year" is one run.
-  if (period && (period !== 'year' || km > 50)) return { kind: 'running', km, period }
-  if (km > 100) return null
-
-  const rest = far ? text.replace(far[0], ' ') : text
-  const clock = /\b\d+(?::\d\d){1,2}\b/.exec(rest)?.[0]
-  const spoken = /\b(\d+(?:\.\d+)?) ?(h(?:ours?|rs?)?|m(?:in(?:ute)?s?)?)\b(?: ?(?:and )?(\d+)(?: ?m(?:in(?:ute)?s?)?)?\b)?/.exec(rest)
-  const bare = /\b(?:sub|under|below|in|less than|faster than)[ -]?(\d+(?:\.\d+)?)\b/.exec(rest)
-  let minutes = 0
-  if (clock) minutes = minutesOf(clock)!
-  else if (spoken) minutes = spoken[2]!.startsWith('h') ? Number(spoken[1]) * 60 + Number(spoken[3] ?? 0) : Number(spoken[1])
-  else if (bare) minutes = Number(bare[1])
-  else return /\d/.test(rest) ? null : { kind: 'run', km }
-  if (minutes * 60 < km * FASTEST_SECONDS && !spoken) minutes *= 60
-  const seconds = Math.round(minutes * 60)
-  return seconds / km < FASTEST_SECONDS || seconds / km > 1200 ? null : { kind: 'run', km, seconds }
-}
-
-function exerciseTarget(text: string, names: string[]): Target | undefined {
-  const isFirst = /\bfirst\b/.test(text)
-  const words = text
-    .replace(/^(?:(?:i|want|to|be|able|can|get|hit|reach|do|achieve|manage|a|an|my|first|single|one) )+/, '')
-    .replace(/\b(?:unbroken|in a row|in one go|in one set|nonstop|non-stop|1 ?rm|one rep max|max)\b/g, ' ')
-    .replace(/\b(?:under|sub|below|less than|within)\b/g, ' in ')
-    .replace(/(\d) ?(?:kgs?|kilos?) ?(?:for|x|×) ?(\d+)(?: reps?)?$/, '$1 kg $2 reps')
-    .replace(/\s+/g, ' ')
-    .trim()
-  const found = parseSpoken(words, names)
-  if (found.length !== 1) return isFirst && !/\d/.test(text) ? { kind: 'reps', name: words, reps: 1 } : undefined
-  const { name: said, notes = '', reps, sets, weight, time, distance, rpe } = found[0]!.exercise
-  // A number that was not understood may be the one that matters.
-  if (/\d/.test(said + notes) || rpe) return undefined
-  const name = names.find((known) => exerciseKey(known) === exerciseKey(said)) ?? NAMES[said.toLowerCase()] ?? said
-  const whole = (value?: string) => (value && /^\d+$/.test(value) ? Number(value) : undefined)
-  if ((reps && !whole(reps)) || (sets && !whole(sets))) return undefined
-  if (weight) {
-    const kg = kilos(weight)
-    return kg && !time && !distance ? { kind: 'lift', name, kg, reps: whole(reps) ?? 1, sets: whole(sets) ?? 1 } : undefined
-  }
-  if (sets) return undefined
-  const minutes = minutesOf(time)
-  if (distance) {
-    const km = kmIn(distance)
-    // "Couch to 5k" is no exercise.
-    const isKnown = OTHER_SPORTS.test(name) || names.includes(name)
-    return km && !reps && isKnown ? { kind: 'distance', name, km, ...(minutes && { minutes }) } : undefined
-  }
-  if (minutes) return reps ? undefined : { kind: 'hold', name, minutes }
-  if (whole(reps)) return { kind: 'reps', name, reps: whole(reps)! }
-  return isFirst ? { kind: 'reps', name, reps: 1 } : undefined
+export function isTarget(value: unknown): value is Target {
+  const { kind, name, kg, km, seconds, reps, days } = (value ?? {}) as Record<string, unknown>
+  const isNamed = typeof name === 'string' && name !== ''
+  if (kind === 'lift') return isNamed && isCount(kg)
+  if (kind === 'run') return isCount(km) && (seconds === undefined || (isCount(seconds) && seconds >= km * FASTEST_SECONDS))
+  if (kind === 'reps') return isNamed && isCount(reps)
+  if (kind === 'hold') return isNamed && isCount(seconds)
+  return kind === 'streak' && isCount(days)
 }
 
 const tidyNumber = (value: number) => String(Math.round(value * 10) / 10)
-const kmText = (km: number) => (km === 21.0975 ? 'a half marathon' : km === 42.195 ? 'a marathon' : `${tidyNumber(km)} km`)
-const minutesText = (minutes: number) => (Number.isInteger(minutes) ? `${minutes} min` : formatDuration(minutes * 60))
+const kmText = (km: number) => (km === HALF_MARATHON ? 'Half marathon' : km === MARATHON ? 'Marathon' : `${Math.round(km * 100) / 100} km`)
 
-/** What will tick it off, for the user to check. */
+export function titleOf(target: Target): string {
+  switch (target.kind) {
+    case 'lift':
+      return `${target.name} ${target.kg} kg`
+    case 'run':
+      return target.seconds ? `${kmText(target.km)} in ${formatDuration(target.seconds)}` : `Run ${kmText(target.km).replace(/^[HM]/, (letter) => `a ${letter.toLowerCase()}`)}`
+    case 'reps':
+      return `${target.name} × ${target.reps}`
+    case 'hold':
+      return `${target.name} for ${formatDuration(target.seconds)}`
+    case 'streak':
+      return `${target.days} days in a row`
+  }
+}
+
+/** What will tick it off. */
 export function describeTarget(target: Target): string {
   switch (target.kind) {
-    case 'run':
-      return `a run of ${kmText(target.km)}${target.seconds ? ` in ${formatDuration(target.seconds)} or less` : ' or more'}`
-    case 'running':
-      return `${tidyNumber(target.km)} km of running in one ${target.period}`
     case 'lift':
-      return `${target.name} at ${target.kg} kg or more${target.sets > 1 ? `, ${target.sets}×${target.reps}` : target.reps > 1 ? ` for ${target.reps} reps` : ''}`
+      return `any set of ${target.name} at ${target.kg} kg or more`
+    case 'run':
+      return target.seconds ? 'a run that far or further, at that pace or faster' : 'a run that far or further'
     case 'reps':
-      return `${target.name}, ${target.reps} ${target.reps === 1 ? 'rep' : 'reps in one set'}`
+      return `${target.reps} ${target.reps === 1 ? 'rep' : 'reps'} or more in one set`
     case 'hold':
-      return `${target.name} for ${minutesText(target.minutes)}`
-    case 'distance':
-      return `${target.name}, ${tidyNumber(target.km)} km${target.minutes ? ` in ${minutesText(target.minutes)} or less` : ' or more'}`
+      return 'one hold that long or longer'
     case 'streak':
       return `${target.days} days in a row with the minimum done`
-    case 'vo2':
-      return `a VO2 max of ${target.value} from Garmin`
+  }
+}
+
+/** Always to choose from. */
+const LIFTS = ['Squat', 'Bench press', 'Deadlift', 'Overhead press']
+const BODYWEIGHT = ['Pull-ups', 'Push-ups', 'Dips', 'Plank']
+
+/** The exercises for a goal: the usual ones, and those in the log and the program. Pull-ups can be both. */
+export function exerciseChoices(entries: LogEntry[], schedule: ProgramDay[]): { lifts: string[]; bodyweight: string[] } {
+  const all = [...entries.flatMap((entry) => exerciseOf(entry) ?? []), ...schedule.flatMap(({ exercises }) => exercises)]
+  /** The first way of writing each. */
+  const unique = (names: string[]) => names.filter((name, index) => name && names.findIndex((other) => exerciseKey(other) === exerciseKey(name)) === index).sort((a, b) => a.localeCompare(b))
+  const names = (list: typeof all) => [...new Set(list.map(({ name }) => name))]
+  const usual = new Set(LIFTS.map(exerciseKey))
+  return {
+    lifts: unique([...LIFTS, ...names(all.filter(({ weight }) => kilos(weight)))]),
+    bodyweight: unique([...BODYWEIGHT, ...names(all.filter(({ name, weight, distance, reps, time }) => !kilos(weight) && !distance && (reps || time) && !usual.has(exerciseKey(name))))]),
   }
 }
 
 export interface CheckData {
   entries: LogEntry[]
-  body?: LogContents['body']
   schedule: ProgramDay[]
   today: string
 }
@@ -164,8 +108,8 @@ export interface Progress {
   part?: number
 }
 
-/** These go down as well as up. */
-const isNow = ({ kind }: Target) => kind === 'streak' || kind === 'vo2'
+/** This goes down as well as up. */
+const isNow = ({ kind }: Target) => kind === 'streak'
 
 /** What was done on a day, how that reads, and how close it is. 1 or more is there. */
 interface Try {
@@ -175,10 +119,9 @@ interface Try {
 }
 
 /** Goes through the log once for any number of targets. */
-export function checker({ entries: all, body, schedule, today }: CheckData): (target: Target, since?: string) => Progress {
+export function checker({ entries: all, schedule, today }: CheckData): (target: Target, since?: string) => Progress {
   // A wrong clock can leave entries from the future.
   const entries = all.filter(({ date }) => date <= today)
-  const lifts = liftsIn(entries)
   const runs = runsIn(entries, runDaysIn(schedule))
   const exercises = entries.flatMap((entry) => {
     const exercise = exerciseOf(entry)
@@ -198,17 +141,12 @@ export function checker({ entries: all, body, schedule, today }: CheckData): (ta
           return { date, text: formatDuration(seconds), part: Math.round(seconds) <= target.seconds! ? 1 : Math.min(target.seconds! / seconds, 0.99) }
         })
       }
-      case 'running': {
-        const sums = new Map<string, number>()
-        return runs.map(({ date, km }) => {
-          const period = target.period === 'week' ? weekOf(date) : date.slice(0, target.period === 'month' ? 7 : 4)
-          const sum = (sums.get(period) ?? 0) + km
-          sums.set(period, sum)
-          return { date, text: `${tidyNumber(sum)} km`, part: sum / target.km }
-        })
-      }
       case 'lift':
-        return lifts.filter((lift) => lift.key === exerciseKey(target.name) && lift.reps >= target.reps && lift.sets >= target.sets).map(({ date, weight }) => ({ date, text: `${tidyNumber(weight)} kg`, part: weight / target.kg }))
+        return named(target.name).flatMap(({ date, exercise }) => {
+          const kg = kilos(exercise.weight)
+          // Not a try that failed.
+          return kg && repsIn(exercise.reps)?.reps !== 0 ? [{ date, text: `${tidyNumber(kg)} kg`, part: kg / target.kg }] : []
+        })
       case 'reps':
         return named(target.name).flatMap(({ date, exercise }) => {
           const reps = repsIn(exercise.reps)?.reps
@@ -217,18 +155,7 @@ export function checker({ entries: all, body, schedule, today }: CheckData): (ta
       case 'hold':
         return named(target.name).flatMap(({ date, exercise }) => {
           const minutes = minutesOf(exercise.time)
-          return minutes ? [{ date, text: minutesText(minutes), part: minutes / target.minutes }] : []
-        })
-      case 'distance':
-        return named(target.name).flatMap(({ date, exercise }) => {
-          const km = kmIn(exercise.distance)
-          const minutes = minutesOf(exercise.time)
-          if (!km) return []
-          if (!target.minutes) return [{ date, text: `${tidyNumber(km)} km`, part: km / target.km }]
-          // Intervals have a time for each one.
-          if (km < target.km || !minutes || exercise.sets || exercise.reps) return []
-          const own = (minutes / km) * target.km
-          return [{ date, text: formatDuration(own * 60), part: target.minutes / own }]
+          return minutes ? [{ date, text: formatDuration(minutes * 60), part: (minutes * 60) / target.seconds }] : []
         })
       case 'streak': {
         days ??= trainedDays(entries, schedule, today, settings.minimumMinutes)
@@ -239,8 +166,6 @@ export function checker({ entries: all, body, schedule, today }: CheckData): (ta
           return { date, text: `${count} ${count === 1 ? 'day' : 'days'}`, part: count / target.days }
         })
       }
-      case 'vo2':
-        return [...(body ?? [])].flatMap(([date, { vo2Max }]) => (vo2Max && date <= today ? [{ date, text: tidyNumber(vo2Max), part: vo2Max / target.value }] : []))
     }
   }
 

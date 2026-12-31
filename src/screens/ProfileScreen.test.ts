@@ -199,23 +199,40 @@ describe('goals and competitions', () => {
     expect(stored().targets).toEqual([])
   })
 
-  it('says what a goal will be checked against, and counts from the day it was written', async () => {
-    const { wrapper, press, submit, name } = await start()
+  const field = (wrapper: Awaited<ReturnType<typeof start>>['wrapper'], label: string) =>
+    wrapper.findAll('form label').find((item) => item.text().startsWith(label))!.find('input, select, textarea')
+
+  it('makes a goal from choices, says what will tick it off, and counts from that day', async () => {
+    const { wrapper, press, submit } = await start()
     await press('Add a goal')
-    await name('Touch my toes')
-    expect(wrapper.find('form').text()).toContain('tick it off yourself')
-    await name('Deadlift 200 kg')
-    expect(wrapper.find('form').text()).toContain('Ticks itself off when your log shows Deadlift at 200 kg or more.')
-    await wrapper.findAll('form input[type=radio]')[2]!.setValue()
+    await field(wrapper, 'Type').setValue('strength')
+    await field(wrapper, 'Exercise').setValue('Deadlift')
+    expect(wrapper.find('form .button').attributes('disabled')).toBeDefined()
+    await field(wrapper, 'Max weight').setValue('200')
+    expect(wrapper.find('form').text()).toContain('Ticks itself off when your log shows any set of Deadlift at 200 kg or more.')
+    await field(wrapper, 'How far ahead').setValue('long')
     await submit()
-    const goal = { id: expect.any(String), title: 'Deadlift 200 kg', term: 'long', since: '2026-12-31' }
+    const goal = { id: expect.any(String), title: 'Deadlift 200 kg', target: { kind: 'lift', name: 'Deadlift', kg: 200 }, term: 'long', since: '2026-12-31' }
     expect(stored().targets).toEqual([goal])
     expect(wrapper.find('[aria-label="Long term"]').text()).toContain('Deadlift 200 kg')
 
+    // Another type starts with empty fields.
     await press('Change Deadlift 200 kg')
-    await wrapper.findAll('form input[type=checkbox]')[1]!.setValue()
+    await field(wrapper, 'Type').setValue('running')
+    await field(wrapper, 'Goal').setValue('time')
+    await field(wrapper, 'minutes').setValue('25')
+    await field(wrapper, 'How far ahead').setValue('')
     await submit()
-    expect(stored().targets).toEqual([{ ...goal, isDone: true }])
+    expect(stored().targets).toEqual([{ id: goal.id, title: '5 km in 25:00', target: { kind: 'run', km: 5, seconds: 1500 }, since: '2026-12-31' }])
+  })
+
+  it('keeps a goal in words from an older version, to tick off by hand', async () => {
+    files.set('profile.json', JSON.stringify({ targets: [{ id: 'a', title: 'Touch my toes', isMain: true, notes: 'Slowly' }] }))
+    const { wrapper, press, submit } = await start()
+    await press('Change Touch my toes')
+    await wrapper.find('form input[type=checkbox]').setValue()
+    await submit()
+    expect(stored().targets).toEqual([{ id: 'a', title: 'Touch my toes', notes: 'Slowly', isDone: true }])
     expect(wrapper.text()).toContain('Goals reached (1)')
   })
 })

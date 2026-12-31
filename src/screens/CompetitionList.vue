@@ -8,7 +8,7 @@ import { typed, useGoalForm } from './useGoalForm'
 /** Competitions, on the Profile page. */
 const props = defineProps<{ today: string }>()
 
-const { goals, form, isNew, box, open, save, submit, remove, newId } = useGoalForm('competitionForm')
+const { goals, form, isNew, box, open, save, submit, remove, newId } = useGoalForm<Goal>('competitionForm')
 const ahead = computed(() => competitionsAhead(goals.value, props.today))
 const over = computed(() => competitionsOver(goals.value, props.today))
 const suggestions = computed(() => suggested(goals.value, schedule.value, props.today))
@@ -40,7 +40,7 @@ function when({ date }: Goal): string {
       <button class="button-quiet shrink-0" :aria-label="`Add ${day.session}`" @click="save({ id: newId(), title: day.session, isCompetition: true, date: day.date })">Add</button>
     </div>
 
-    <form v-if="form" ref="box" class="space-y-3 border-t border-line pt-4" @submit.prevent="submit(today)">
+    <form v-if="form" ref="box" class="space-y-3 border-t border-line pt-4" @submit.prevent="submit({ isCompetition: true })">
       <h3 class="font-semibold">{{ isNew ? 'New competition' : 'Change competition' }}</h3>
       <label class="field-label">
         Name

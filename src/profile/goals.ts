@@ -1,24 +1,23 @@
-import { exerciseOf } from '../log/history'
 import { addDays, type ProgramDay } from '../program/program'
-import { checker, parseTarget, type CheckData, type Progress, type Target } from './targets'
+import { checker, isTarget, type CheckData, type Progress, type Target } from './targets'
 
 export const TERMS = { short: 'Short term', medium: 'Medium term', long: 'Long term' } as const
 export type Term = keyof typeof TERMS
 
-/** Something to train for: a competition, or a goal in the user's own words. */
+/** Something to train for: a competition, or a goal. */
 export interface Goal {
   id: string
   title: string
+  /** What the goal is. Those from before version 0.0.90 have only a title, so the user ticks them off. */
+  target?: Target
   isCompetition?: true
   /** YYYY-MM-DD. For a goal, when it should be done by. */
   date?: string
   notes?: string
   term?: Term
-  /** Ticked off by the user. What the log shows is worked out each time (`check`), so correcting the log corrects the goal. */
+  /** Ticked off by the user, if it has no target. What the log shows is worked out each time (`check`), so correcting the log corrects the goal. */
   isDone?: true
-  /** Only the user ticks it off, although the log could tell. */
-  isManual?: true
-  /** The first day that counts: the day its title was written. */
+  /** The first day that counts: the day its target was chosen. */
   since?: string
 }
 
@@ -37,7 +36,6 @@ export const competitionsOver = (goals: Goal[], today: string): Goal[] => goals.
 
 export interface CheckedGoal {
   goal: Goal
-  /** What the log can tell. */
   target?: Target
   progress: Progress
   isReached: boolean
@@ -47,13 +45,13 @@ const order = (term: Term | undefined) => [...Object.keys(TERMS), undefined].ind
 
 /** Every goal that is not a competition, with what the log says about it. Short term first, and the soonest first within it. */
 export function check(goals: Goal[], data: CheckData): CheckedGoal[] {
-  const names = [...new Set([...data.entries.flatMap((entry) => exerciseOf(entry)?.name ?? []), ...data.schedule.flatMap(({ exercises }) => exercises.map(({ name }) => name))])]
   const read = checker(data)
   return goals
     .filter(({ isCompetition }) => !isCompetition)
     .sort((a, b) => order(a.term) - order(b.term) || byDate(a, b))
     .map((goal) => {
-      const target = goal.isManual ? undefined : parseTarget(goal.title, names)
+      // One from a newer version may be of a kind that this one does not know.
+      const target = isTarget(goal.target) ? goal.target : undefined
       const progress = target ? read(target, goal.since) : {}
       return { goal, ...(target && { target }), progress, isReached: !!goal.isDone || progress.reachedOn !== undefined }
     })

@@ -46,7 +46,7 @@ it('counts down to the next competition only, and shows how goals are going', as
   const comp = { isCompetition: true as const }
   profile.value = {
     ...profile.value,
-    targets: [{ id: 'b', title: 'Later', date: '2027-02-10', ...comp }, { id: 'a', title: 'Hyrox', date: '2027-01-10', ...comp }, { id: 'c', title: 'Deadlift 200 kg' }, { id: 'd', title: 'Deadlift 140 kg' }, { id: 'e', title: 'Touch my toes' }],
+    targets: [{ id: 'b', title: 'Later', date: '2027-02-10', ...comp }, { id: 'a', title: 'Hyrox', date: '2027-01-10', ...comp }, { id: 'c', title: 'Deadlift 200 kg', target: { kind: 'lift', name: 'Deadlift', kg: 200 } }, { id: 'd', title: 'Deadlift 140 kg', target: { kind: 'lift', name: 'Deadlift', kg: 140 } }, { id: 'e', title: 'Touch my toes' }],
   }
   expect(card('Next competition', contents)).toBe('Next competitionHyroxSunday 10 January10days to go')
   // The one that was reached is gone.
