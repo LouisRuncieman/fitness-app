@@ -1,6 +1,6 @@
-import { Capacitor } from '@capacitor/core'
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
 import { computed, ref, shallowRef } from 'vue'
+import { readText } from '../files'
 import type { DayRecord } from '../log/log'
 import { keepPlans, readLog } from '../log/storage'
 import { bundledCsv, program as bundled } from './bundled'
@@ -135,33 +135,14 @@ export async function programFile(): Promise<string> {
   return storedText!
 }
 
-/** Whether a program from a backup can be used. */
-export const readsAsProgram = (text: string) => decode(text) !== undefined
-
-/** Puts the program from a backup in the place of this one. */
-export async function replaceProgram(text: string): Promise<void> {
+/** Undefined if it cannot be used. `earliest` is the first day it may count for, because earlier days belong to the log. */
+export function programToRestore(text: string, earliest: string): string | undefined {
   const found = decode(text)
-  if (!found) throw new Error('The program in the backup is damaged')
-  await loadProgram().catch(() => undefined)
-  if (storedText !== undefined) await Filesystem.writeFile({ ...BACKUP, data: storedText })
-  await Filesystem.writeFile({ ...FILE, data: text })
-  storedText = text
-  programError.value = ''
-  loading = Promise.resolve()
-  use(found.stored, found.days)
-  await Filesystem.writeFile({ ...BACKUP, data: text }).catch(() => undefined)
+  return found && JSON.stringify({ ...found.stored, from: found.stored.from > earliest ? found.stored.from : earliest })
 }
 
-/** Undefined only if the file does not exist yet. Any other problem must be shown, not hidden. */
-async function readText(file: typeof FILE): Promise<string | undefined> {
-  try {
-    const { data } = await Filesystem.readFile(file)
-    return typeof data === 'string' ? data : await data.text()
-  } catch (error) {
-    const { code, message } = error as { code?: string; message?: string }
-    // The browser version has no error codes.
-    const missing = Capacitor.isNativePlatform() ? code === 'OS-PLUG-FILE-0008' : message === 'File does not exist.'
-    if (missing) return undefined
-    throw error
-  }
-}
+/** Whether a program was never imported here, so the built-in one says nothing about what was planned. */
+export const isUntouched = () => programError.value === '' && !previous.value && source.value.csv === bundledCsv
+
+/** As if there were no file, but only from a day on. */
+export const bundledFrom = (from: string) => JSON.stringify({ current: BUNDLED, from } satisfies Stored)
