@@ -8,6 +8,9 @@ const HEADER = 'Date,Day,Session,Goal session,15-minute minimum,Type,Effort'
 it('finds the CSV in a message from a chat', () => {
   expect(cleanCsv(`Here you go:\n\`\`\`csv\n${HEADER}\n\`\`\`\nEnjoy!`)).toBe(`${HEADER}\n`)
   expect(cleanCsv(`\n${HEADER}\n`)).toBe(`${HEADER}\n`)
+  // Copied without the marks.
+  const rows = `${HEADER}\n2027-01-01,Fri,A,g,m,yoga,1\n\n2027-01-02,Sat,B,g,m,yoga,1`
+  expect(cleanCsv(`I made it lighter.\n\n${rows}\n\nDate changes are up to you.\n\nEnjoy!`)).toBe(`${rows}\n`)
 })
 
 it('sees no change in the same program', () => {
