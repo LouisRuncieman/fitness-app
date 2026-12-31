@@ -1,4 +1,4 @@
-package com.louisruncieman.fitnessapp;
+package com.louisruncieman.quarter;
 
 import android.content.Intent;
 import android.os.Bundle;

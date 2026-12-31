@@ -1,4 +1,4 @@
-package com.louisruncieman.fitnessapp;
+package com.louisruncieman.quarter;
 
 import android.app.AlarmManager;
 import android.app.PendingIntent;
@@ -37,7 +37,7 @@ import org.json.JSONObject;
 public class TrainingWidget extends AppWidgetProvider {
 
     private static final String DATA = "data";
-    private static final String NEW_DAY = "com.louisruncieman.fitnessapp.NEW_DAY";
+    private static final String NEW_DAY = "com.louisruncieman.quarter.NEW_DAY";
     private static final int[] STATS = { R.id.stat0, R.id.stat1, R.id.stat2, R.id.stat3 };
 
     /** Saves what the app knows and shows it. */

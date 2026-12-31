@@ -58,10 +58,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          apk="$RUNNER_TEMP/fitness.apk"
+          apk="$RUNNER_TEMP/quarter.apk"
           cp android/app/build/outputs/apk/release/app-release.apk "$apk"
           "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "$apk"
           tag="v$VITE_APP_VERSION"
           gh release view "$tag" >/dev/null 2>&1 ||
-            gh release create "$tag" --target "$GITHUB_SHA" --title "Fitness $VITE_APP_VERSION" --notes "Tap fitness.apk below to install."
+            gh release create "$tag" --target "$GITHUB_SHA" --title "Quarter $VITE_APP_VERSION" --notes "Tap quarter.apk below to install."
           gh release upload "$tag" "$apk" --clobber

@@ -1,4 +1,4 @@
-package com.louisruncieman.fitnessapp;
+package com.louisruncieman.quarter;
 
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
