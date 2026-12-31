@@ -166,7 +166,8 @@ public class TrainingWidget extends AppWidgetProvider {
         int minimum = data.getInt("minimumMinutes");
         boolean isDone = done >= 1;
 
-        String type = plan == null ? "" : plan.getString("type");
+        // Once done, it is about what was done, which may not be what was planned.
+        String type = isDone && log.has("type") ? log.getString("type") : plan == null ? "" : plan.getString("type");
         String name = context.getPackageName();
         int layout;
         if (width < 110 || height < 50) layout = R.layout.widget_tiny;
@@ -181,7 +182,7 @@ public class TrainingWidget extends AppWidgetProvider {
         int text = look.text;
         paintCard(context, views, look, isBox ? "" : type, width, height);
 
-        String title = plan == null ? "No session planned" : plan.getString("title");
+        String title = isDone ? log.getString("title") : plan == null ? "No session planned" : plan.getString("title");
         String status = isDone ? "Minimum done" : done > 0 ? (minimum - log.optInt("minutes")) + " min to go" : minimum + " min to do";
 
         if (isToday) {
@@ -197,11 +198,10 @@ public class TrainingWidget extends AppWidgetProvider {
         if (layout == R.layout.widget_tiny) return views;
 
         String label = plan == null ? "" : plan.getString("label");
-        String shownTitle = isBox ? log.getString("title") : title;
-        views.setTextViewText(R.id.title, shownTitle);
+        views.setTextViewText(R.id.title, title);
         views.setTextColor(R.id.title, text);
         // Beside the ring. The plan's title has a size of its own.
-        if (isBox) views.setTextViewTextSize(R.id.title, TypedValue.COMPLEX_UNIT_DIP, titleSize(shownTitle, width - 82, 46, 21, 12));
+        if (isBox) views.setTextViewTextSize(R.id.title, TypedValue.COMPLEX_UNIT_DIP, titleSize(title, width - 82, 46, 21, 12));
         if (layout == R.layout.widget_summary) {
             showStats(views, log.getJSONArray("stats"), text, Math.round(width / fontScale(context)), Math.round(height / fontScale(context)));
         } else if (layout == R.layout.widget_lines) {
@@ -223,7 +223,7 @@ public class TrainingWidget extends AppWidgetProvider {
             boolean isRoomy = width >= 200 && !label.isEmpty();
             views.setTextViewText(R.id.label, !isRoomy ? day : isToday ? label : day + "\n" + label);
             int labelHeight = Math.max(isToday ? 44 : 0, Math.round((isToday || !isRoomy ? 16 : 32) * fontScale(context)));
-            views.setTextViewTextSize(R.id.title, TypedValue.COMPLEX_UNIT_DIP, titleSize(shownTitle, width - 30, height - 28 - labelHeight - 6, 40, 14));
+            views.setTextViewTextSize(R.id.title, TypedValue.COMPLEX_UNIT_DIP, titleSize(title, width - 30, height - 28 - labelHeight - 6, 40, 14));
         }
         return views;
     }
@@ -244,7 +244,7 @@ public class TrainingWidget extends AppWidgetProvider {
         // Yesterday is what was done. Without anything done, it is what was planned.
         boolean isDone = isPast && done > 0;
         String type = isDone && log.has("type") ? log.getString("type") : plan == null ? "" : plan.getString("type");
-        String title = isDone ? log.getString("title") : plan == null ? "Rest" : plan.getString("title");
+        String title = isDone ? log.getString("title") : plan == null ? "No session" : plan.getString("title");
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_side);
         Look look = lookOf(context, type);
         paintCard(context, views, look, type, width, height);

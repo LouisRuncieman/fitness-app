@@ -1,5 +1,5 @@
-import { Capacitor } from '@capacitor/core'
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
+import { readText } from '../files'
 import { decodeDraft, decodeEditor, encodeDraft, type Draft, type Editor } from './draft'
 import type { ProgramDay } from '../program/program'
 import { decodeLog, encodeDeletion, encodeEntries, encodePlanDrop, encodePlans, plansToDrop, plansToKeep, type DayRecord, type LogContents, type LogEntry } from './log'
@@ -57,13 +57,6 @@ export const keepPlans = (program: ProgramDay[], today: string): Promise<LogCont
 /** The whole log as it is, damaged lines included. */
 export const logFile = (): Promise<string> => inTurn(async () => (await readText(LOG)) ?? '')
 
-/** Adds what `choose` makes of the log as it is now. */
-export const addToLog = (choose: (text: string) => string): Promise<void> =>
-  inTurn(async () => {
-    const data = choose((await readText(LOG)) ?? '')
-    if (data !== '') await Filesystem.appendFile({ ...LOG, data })
-  })
-
 /** Changes the log's copy of a day's plan. Without `edited`, it goes back to what was prescribed. */
 export const savePlan = (date: string, prescribed: ProgramDay | undefined, edited?: ProgramDay): Promise<LogContents['plans']> =>
   inTurn(async () => {
@@ -111,21 +104,4 @@ export function writeEditor(editor: Editor | undefined): Promise<void> {
   })
   editorWrites = write.catch(() => undefined)
   return write
-}
-
-/** Undefined only if the file does not exist yet. Any other problem must be shown, not hidden. */
-async function readText(file: typeof LOG): Promise<string | undefined> {
-  try {
-    const { data } = await Filesystem.readFile(file)
-    return typeof data === 'string' ? data : await data.text()
-  } catch (error) {
-    if (isMissingFile(error)) return undefined
-    throw error
-  }
-}
-
-function isMissingFile(error: unknown): boolean {
-  const { code, message } = error as { code?: string; message?: string }
-  // The browser version has no error codes.
-  return Capacitor.isNativePlatform() ? code === 'OS-PLUG-FILE-0008' : message === 'File does not exist.'
 }

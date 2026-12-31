@@ -158,7 +158,7 @@ public class TrainingWidgetTest {
         assertEquals("Upper + core", text(next, R.id.title));
         View after = show("after-program", GARMIN, TODAY.plusDays(2), 360, 220);
         assertEquals("S2OH technique + upper", text(after.findViewById(R.id.widget_today), R.id.title));
-        assertEquals("Rest", text(after.findViewById(R.id.widget_tomorrow), R.id.title));
+        assertEquals("No session", text(after.findViewById(R.id.widget_tomorrow), R.id.title));
         View part = show("part-3x1", PART, TODAY, 203, 102);
         assertEquals("6 min to go", part.findViewById(R.id.ring).getContentDescription());
         // What was done today is yesterday's a day later.
