@@ -26,7 +26,7 @@ const GYM: Activity = { label: 'Gym', type: 'powerlifting' }
 const UNNAMED: Activity = { label: 'Workout', type: 'conditioning' }
 
 /** Lifting, circuits and rowing all happen in one gym session, so only runs and yoga stand apart. */
-const family = ({ type }: { type: TrainingType }) => (type === 'running' || type === 'yoga' ? type : 'gym')
+export const family = ({ type }: { type: TrainingType }) => (type === 'running' || type === 'yoga' ? type : 'gym')
 
 const RUN_NAME = /\b(runs?|running|ran|jog(s|ged|ging)?|treadmill|parkrun|strides)\b/i
 // A line that starts with a distance, such as "5km 28 min", is a run unless it names another sport.
