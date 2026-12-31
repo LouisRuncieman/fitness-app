@@ -28,6 +28,7 @@ import { formatExercise, parseExercise } from '../log/exercise'
 import { savePlan } from '../log/storage'
 import { dayPlans, loadProgram, program } from '../program/current'
 import { EFFORT_LABELS, TRAINING_TYPES, type Effort, type ProgramDay, type TrainingType } from '../program/program'
+import { useAction } from './useAction'
 
 /** Changes the log's copy of one day's plan. The program stays as it was imported. */
 const props = defineProps<{ date: string; plan?: ProgramDay }>()
@@ -44,8 +45,7 @@ const draft = ref<PlanDraft>(
     exercises: (props.plan?.exercises ?? []).map(formatExercise).join('\n'),
   },
 )
-const busy = ref(false)
-const error = ref('')
+const { busy, error, run } = useAction()
 const isEdited = computed(() => !!dayPlans.value.get(props.date)?.edited)
 
 // Not v-model, which ignores the word still being typed on Android keyboards.
@@ -66,23 +66,15 @@ function close() {
   }
 }
 
-async function save(edited?: ProgramDay) {
-  if (busy.value) return
-  busy.value = true
-  error.value = ''
-  try {
+const save = (edited?: ProgramDay) =>
+  run(async () => {
     // What was prescribed is kept with the change, so it must be the real one.
     await loadProgram()
     const prescribed = program.value.find(({ date }) => date === props.date)
     dayPlans.value = await savePlan(props.date, prescribed, edited)
     close()
     emit('saved')
-  } catch (cause) {
-    error.value = `Not saved. ${cause instanceof Error ? cause.message : String(cause)}`
-  } finally {
-    busy.value = false
-  }
-}
+  }, 'Not saved.')
 
 function submit() {
   const { session, type, effort, goal, minimum, exercises } = draft.value

@@ -1,8 +1,10 @@
 import { Health, type HealthDataType, type HealthSample } from '@capgo/capacitor-health'
 import { Capacitor } from '@capacitor/core'
+import { describe } from '../describe'
 import type { Night } from '../log/log'
 import { readLog, saveNights } from '../log/storage'
 import { addDays, localDate } from '../program/program'
+import { createQueue } from '../queue'
 import settings from '../settings.json'
 import { nightFrom, type Beat, type Sleep } from './night'
 
@@ -74,7 +76,7 @@ async function sync(granted: HealthDataType[]): Promise<RecoveryResult> {
     try {
       return await read(dataType, from, to)
     } catch (cause) {
-      problem = cause instanceof Error ? cause.message : String(cause)
+      problem = describe(cause)
       return undefined
     }
   }
@@ -121,11 +123,7 @@ async function sync(granted: HealthDataType[]): Promise<RecoveryResult> {
   return { added, nights: found.size, pulse: count('pulse'), resting: count('resting'), hrv: count('hrv'), ...(problem !== undefined && { problem }) }
 }
 
-let queue: Promise<unknown> = Promise.resolve()
+const inTurn = createQueue()
 
 /** One at a time, like the workouts. */
-export function syncRecovery(granted: HealthDataType[]): Promise<RecoveryResult> {
-  const result = queue.then(() => sync(granted))
-  queue = result.catch(() => undefined)
-  return result
-}
+export const syncRecovery = (granted: HealthDataType[]): Promise<RecoveryResult> => inTurn(() => sync(granted))

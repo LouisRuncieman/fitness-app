@@ -3,6 +3,7 @@ import { Capacitor } from '@capacitor/core'
 import type { LogEntry } from '../log/log'
 import { addChosen, readLog } from '../log/storage'
 import { addDays, localDate } from '../program/program'
+import { createQueue } from '../queue'
 import settings from '../settings.json'
 import { counts } from './activity'
 import { curveFrom, isComplete } from './heart'
@@ -84,7 +85,7 @@ async function sync(access: WatchAccess): Promise<SyncResult> {
   const counted = fromWatch.filter(({ workoutType }) => Object.hasOwn(counts, workoutType))
   // Two that start together would take each other's place at every check.
   const unique = new Map(counted.map((workout) => [Date.parse(workout.startDate), workout])).values()
-  const { entries } = await readLog()
+  const { entries, seenIds } = await readLog()
   const found: LogEntry[] = []
   for (const { workoutType, startDate, endDate, duration, totalDistance } of unique) {
     const workout: WatchWorkout = { kind: workoutType, start: startDate, seconds: duration }
@@ -92,6 +93,8 @@ async function sync(access: WatchAccess): Promise<SyncResult> {
     const bare = workoutEntry(workout, counts, now)
     if (!bare) continue
     const logged = entries.find(({ id }) => id === bare.id)?.watch
+    // Deleted, so it stays away.
+    if (!logged && seenIds.has(bare.id)) continue
     // Reading them all at every opening would be slow, and Android limits how often it can be done.
     // The last readings can come late, so a new workout is read again for a day.
     const isSettled = now.getTime() - Date.parse(endDate) > 24 * 3_600_000
@@ -105,11 +108,7 @@ async function sync(access: WatchAccess): Promise<SyncResult> {
   return { added, found: fromWatch.length, otherApps: [...otherApps] }
 }
 
-let queue: Promise<unknown> = Promise.resolve()
+const inTurn = createQueue()
 
 /** Logs new workouts from the watch. Runs one at a time, so two checks cannot log the same one. */
-export function syncWorkouts(access: WatchAccess): Promise<SyncResult> {
-  const result = queue.then(() => sync(access))
-  queue = result.catch(() => undefined)
-  return result
-}
+export const syncWorkouts = (access: WatchAccess): Promise<SyncResult> => inTurn(() => sync(access))

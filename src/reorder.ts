@@ -1,4 +1,4 @@
-import { computed, onUnmounted, ref, type Ref } from 'vue'
+import { computed, nextTick, onUnmounted, ref, type Ref } from 'vue'
 
 /** How close to the edge of the screen the page starts to scroll along. */
 const EDGE = 90
@@ -115,11 +115,16 @@ export function useReorder(list: Ref<HTMLElement | undefined>, drop: (from: numb
   }
 
   /** The arrow keys do the same. */
-  function onKey(event: KeyboardEvent, index: number, count: number) {
+  async function onKey(event: KeyboardEvent, index: number, count: number) {
     const to = index + (event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0)
     if (to === index) return
     event.preventDefault()
-    if (to >= 0 && to < count) void drop(index, to)
+    if (to < 0 || to >= count) return
+    const handle = event.currentTarget as HTMLElement
+    await drop(index, to)
+    // An element loses the focus when it is moved or disabled, and then the next key would do nothing.
+    await nextTick()
+    handle.focus()
   }
 
   const offset = (index: number): number => {
