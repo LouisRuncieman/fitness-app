@@ -42,6 +42,12 @@ export const phone = {
   /** Set this to let a file operation fail, as when Android cannot read a file that is there. */
   isBroken: (_operation: Operation, _path: string): boolean => false,
   isShareCancelled: false,
+  /** What the Secrets plugin has stored. */
+  secret: undefined as string | undefined,
+  /** The internet. Without it, every request fails. */
+  answer: undefined as ((url: string) => { status: number; data: unknown }) | undefined,
+  /** Whether Health Connect lets the app read. */
+  healthAllowed: true,
 }
 const EMPTY = { ...phone }
 
@@ -74,12 +80,19 @@ vi.mock('@capacitor/core', () => ({
   Capacitor: { isNativePlatform: () => true },
   SystemBars: { setStyle: async () => {} },
   SystemBarsStyle: {},
-  CapacitorHttp: { request: async () => Promise.reject(new Error('No network in tests.')) },
+  CapacitorHttp: {
+    request: async ({ url }: { url: string }) => {
+      if (!phone.answer) throw new Error('No network in tests.')
+      return phone.answer(url)
+    },
+  },
   registerPlugin: (plugin: string) => {
     if (!PLUGINS[plugin]) throw new Error(`There is no plugin called ${plugin}.`)
     return new Proxy(PLUGINS[plugin], {
       get: (_, method: string) => async (data: unknown) => {
         note(plugin, method, data)
+        if (plugin === 'Secrets' && method === 'read') return { text: phone.secret }
+        if (plugin === 'Secrets') phone.secret = (data as { text?: string }).text
         return method === 'addListener' ? { remove: async () => {} } : {}
       },
     })
@@ -149,7 +162,7 @@ const isWithin = ({ startDate, endDate }: { startDate: string; endDate: string }
 vi.mock('@capgo/capacitor-health', () => ({
   Health: {
     isAvailable: async () => ({ available: true }),
-    checkAuthorization: async ({ read }: { read: string[] }) => ({ readAuthorized: read, readDenied: [] }),
+    checkAuthorization: async ({ read }: { read: string[] }) => ({ readAuthorized: phone.healthAllowed ? read : [], readDenied: phone.healthAllowed ? [] : read }),
     requestAuthorization: async (data: unknown) => note('Health', 'requestAuthorization', data),
     queryWorkouts: async ({ startDate, endDate }: { startDate: string; endDate: string }) => ({ workouts: phone.workouts.filter((workout) => isWithin(workout, startDate, endDate)) }),
     queryAggregated: async ({ dataType, startDate }: { dataType: string; startDate: string }) => ({ samples: phone.samples.filter((sample) => sample.dataType === dataType && sample.startDate === startDate) }),

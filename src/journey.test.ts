@@ -120,3 +120,29 @@ it('shows the steps of today from Health Connect', async () => {
   expect(home()).toContain('Steps1,234today8,000 on an average day')
   expect(phone.files.get('log.jsonl')).toContain('{"body":"2026-12-29","steps":8000}')
 })
+
+it('says on Home when Health Connect or Garmin no longer lets it in', async () => {
+  await startApp()
+  expect(home()).not.toContain('no longer')
+  phone.healthAllowed = false
+  phone.secret = '{"key":"old"}'
+  phone.answer = () => ({ status: 401, data: '' })
+  await startApp()
+  expect(home()).toContain('Garmin no longer accepts your key.')
+  expect(home()).toContain('Health Connect no longer lets the app read your workouts.')
+  phone.healthAllowed = true
+  await startApp()
+  expect(home()).not.toContain('Health Connect no longer')
+})
+
+it('shows a changed plan on the widget at once', async () => {
+  await startApp()
+  await press('Program')
+  await press('Edit plan')
+  const title = document.querySelector<HTMLInputElement>('main form input')!
+  title.value = 'Sled day'
+  title.dispatchEvent(new Event('input'))
+  await settle()
+  await press('Save')
+  expect(widget().days.find(({ date }: { date: string }) => date === '2026-12-30').title).toBe('Sled day')
+})

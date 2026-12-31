@@ -274,8 +274,15 @@ function isPlan(value: unknown): value is DayRecord & { plan: string } {
 function isEntry(value: unknown): value is LogEntry {
   const entry = value as Partial<Record<keyof LogEntry, unknown>> | undefined
   const isText = (field: unknown) => typeof field === 'string'
-  const { exercise } = entry ?? {}
+  const { exercise, watch } = entry ?? {}
   // A line that does not fit is counted as unreadable and stays in the file. Taken in, it could break every page.
   const isExercise = typeof exercise === 'object' && exercise !== null && 'name' in exercise && Object.values(exercise).every(isText)
-  return [entry?.id, entry?.date, entry?.logged_at, entry?.raw_text].every(isText) && (exercise === undefined || isExercise)
+  return [entry?.id, entry?.date, entry?.logged_at, entry?.raw_text].every(isText) && (exercise === undefined || isExercise) && (watch === undefined || isWatch(watch))
+}
+
+function isWatch(value: unknown): boolean {
+  const { kind, seconds, curve } = (value ?? {}) as Record<string, unknown>
+  const { every, bpm } = (curve ?? {}) as Record<string, unknown>
+  const isCurve = typeof every === 'number' && Array.isArray(bpm) && bpm.every((beat) => beat === null || typeof beat === 'number')
+  return typeof kind === 'string' && typeof seconds === 'number' && (curve === undefined || isCurve)
 }

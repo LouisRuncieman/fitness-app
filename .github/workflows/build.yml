@@ -33,7 +33,8 @@ jobs:
           java-version: 21
           cache: gradle
 
-      - run: npm ci
+      # Without the packages' own scripts, which could change what is signed below.
+      - run: npm ci --ignore-scripts
       - run: npm test
       # Half a day ahead of the server's clock, so a date taken in the wrong time zone shows.
       - run: npm run test:auckland

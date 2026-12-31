@@ -10,7 +10,7 @@ import { canReadSteps, syncSteps, type StepsResult } from '../watch/steps'
 import { getAccess, openHealthSettings, syncWorkouts, type SyncResult, type WatchAccess } from '../watch/watch'
 
 // This also does the reading, so keep it mounted even while its screen is hidden.
-const emit = defineEmits<{ logged: [] }>()
+const emit = defineEmits<{ logged: []; problem: [text: string] }>()
 
 const watchName = settings.watch.name
 const access = ref<WatchAccess>()
@@ -50,6 +50,15 @@ async function attempt(problem: string, action: () => Promise<number>): Promise<
 }
 const ASKING = 'Health Connect did not open.'
 
+/** That it worked before. Android can take the permission back by itself, and then nothing new would come in. */
+const WAS_ON = 'healthConnectOn'
+function report() {
+  const isOff = access.value !== undefined && !hasWorkouts.value
+  if (!isOff && access.value) localStorage.setItem(WAS_ON, '1')
+  const isLost = isOff && localStorage.getItem(WAS_ON) !== null
+  emit('problem', isLost ? 'Health Connect no longer lets the app read your workouts. Tap to allow it again in Settings.' : errors.value.length > 0 ? 'Health Connect could not be read, so something may be missing. Tap to see why in Settings.' : '')
+}
+
 async function run(before?: () => Promise<void>): Promise<number> {
   // Coming back from Android's question also makes the app visible again.
   if (reading.value.has(ASKING)) return 0
@@ -79,6 +88,7 @@ async function run(before?: () => Promise<void>): Promise<number> {
       return steps.value.added
     }),
   ])
+  report()
   return added[0] + added[1] + added[2]
 }
 
