@@ -65,6 +65,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 55. Hold the handle to move a logged exercise.
 56. Home: a finished day looks like the widget, tomorrow is right below it, and every other card is the same colour.
 57. Goals have the day they were set, and can be looked back on by year.
+58. A copy of everything on the phone itself, made each day and before a new version writes anything.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.

@@ -74,6 +74,8 @@ An overview with one card for each kind of numbers, which opens its own page: Tr
 
 Settings, then Backup: one JSON file with the log, profile, program and settings, shared to wherever you keep it. Restoring adds what is missing to the log and never removes anything from it. The profile, program and settings are replaced, and *Undo the last restore* brings those back.
 
+The app also keeps a copy for itself on the phone (`src/backup/safety.ts`). It is made on each new day, and when a new version first starts, before that version writes anything. Before the copy is replaced, everything in it must still be in the app. If not, Home offers to put it back. It goes when the app is uninstalled, so it does not replace the backup file.
+
 ## Notifications
 
 The time and days are chosen in Settings and kept on the phone. `notificationTime` in `src/settings.json` is only the starting time. Each opening of the app schedules the next four weeks. So does importing a program or editing a day. A plan that changes in an app update only reaches the notifications once the app is opened, so change the plan by importing it instead. The text is a line, or the session's goal if lines are off. They follow the program, with or without rest days, or chosen weekdays. A rest day is a date with no row in `program.csv`.

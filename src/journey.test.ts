@@ -74,3 +74,40 @@ it('shows what the watch did as soon as it is read, with nights and notification
   await settle()
   expect(phone.pending.length).toBeGreaterThan(20)
 })
+
+it('makes a copy before a new version or a new day writes anything, and puts back what goes missing', async () => {
+  const copy = () => JSON.parse(phone.files.get('safety-copy.json') ?? '{}') as { log?: string }
+  await startApp()
+  await log('Zercher squat')
+  await startApp()
+  expect(copy().log).toContain('Zercher squat')
+  await log('Sled push')
+  expect(copy().log).not.toContain('Sled push')
+
+  // A bad version loses the first exercise, and more is logged after it.
+  const [, ...lines] = phone.files.get('log.jsonl')!.split('\n').filter((line) => !line.includes('Zercher squat'))
+  phone.files.set('log.jsonl', lines.join('\n'))
+  vi.setSystemTime(new Date(2026, 11, 31, 7, 0))
+  await startApp()
+  expect(home()).toContain('Something is missing from your log.')
+  expect(copy().log).toContain('Zercher squat')
+  await press('Put it back')
+  expect(await startApp()).toBe(true)
+  await startApp()
+  expect(home()).not.toContain('Something is missing')
+  expect(phone.files.get('log.jsonl')).toMatch(/Zercher squat[^]*Sled push|Sled push[^]*Zercher squat/)
+  expect(copy().log).toContain('Sled push')
+})
+
+it('is not alarmed by a deletion, and starts even if no copy can be made', async () => {
+  vi.stubGlobal('confirm', () => true)
+  await startApp()
+  await log('Zercher squat')
+  await startApp()
+  await press('Delete Zercher squat')
+  vi.setSystemTime(new Date(2026, 11, 31, 7, 0))
+  phone.isBroken = (operation, path) => operation === 'write' && path.startsWith('safety')
+  await startApp()
+  expect(home()).not.toContain('Something is missing')
+  expect(home()).toContain('Day streak')
+})
