@@ -47,6 +47,16 @@ describe('parseProgram', () => {
     expect(() => parseProgram(`${HEADER}\n2026-12-29,Tue,Squat,g,m,golf,1`)).toThrow('golf')
     expect(() => parseProgram(`${HEADER}\n2026-12-29,Tue,Squat,g,m,yoga,4`)).toThrow('effort')
   })
+
+  it('explains the mistakes a written program is likely to have', () => {
+    const row = (text: string) => () => parseProgram(`${HEADER}\n${text}`)
+    expect(row('2027-02-31,Wed,Squat,g,m,yoga,1')).toThrow('invalid date')
+    expect(row('2026-12-29,Wed,Squat,g,m,yoga,1')).toThrow('is Wed, but it is Tue')
+    expect(row('2026-12-29,Tue,Squat,3x5, easy,m,yoga,1')).toThrow('too many commas')
+    expect(row('2026-12-29,Tue,,g,m,yoga,1')).toThrow('no session name')
+    expect(row('2026-12-29,Tue,A,g,m,yoga,1\n2026-12-29,Tue,B,g,m,yoga,1')).toThrow('twice')
+    expect(row('2026-12-29, Tuesday ,A,g,m, Yoga , 1 ')()).toMatchObject([{ type: 'yoga', effort: 1 }])
+  })
 })
 
 describe('lookUp', () => {

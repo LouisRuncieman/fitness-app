@@ -78,7 +78,8 @@ async function load() {
   const texts = [await readText(FILE), await readText(BACKUP)]
   const found = texts.map(decode).find(Boolean)
   if (found) use(found.stored, found.days)
-  else if (texts.some((text) => text !== undefined)) throw new Error('The imported program is damaged. Import it again on the Program page.')
+  // Without a backup, the first import was cut short, so the built-in program still holds.
+  else if (texts[1] !== undefined) throw new Error('The imported program is damaged. Import it again on the Program page.')
   isLost = false
 }
 
@@ -95,7 +96,8 @@ export async function changeProgram(next: Source): Promise<void> {
   loading = Promise.resolve()
   dayPlans.value = plans
   use(stored, days)
-  await Filesystem.writeFile({ ...BACKUP, data })
+  // The program has changed by now, so a missing backup is no reason to say it failed.
+  await Filesystem.writeFile({ ...BACKUP, data }).catch(() => undefined)
 }
 
 /** Undefined only if the file does not exist yet. Any other problem must be shown, not hidden. */

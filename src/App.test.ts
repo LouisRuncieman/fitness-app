@@ -38,9 +38,11 @@ vi.mock('@capacitor/filesystem', () => ({
   Directory: {},
   Encoding: {},
   Filesystem: {
-    readFile: async ({ path }: { path: string }) => ({
-      data: path === 'log.jsonl' ? encodeEntries([{ id: 'a', date: '2026-12-29', logged_at: '', raw_text: 'Squat 3×5' }]) : '',
-    }),
+    readFile: async ({ path }: { path: string }) => {
+      if (path !== 'log.jsonl') throw Object.assign(new Error('missing'), { code: 'OS-PLUG-FILE-0008' })
+      return { data: encodeEntries([{ id: 'a', date: '2026-12-29', logged_at: '', raw_text: 'Squat 3×5' }]) }
+    },
+    appendFile: async () => ({}),
     writeFile: async () => ({}),
   },
 }))

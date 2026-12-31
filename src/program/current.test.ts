@@ -1,0 +1,111 @@
+import { beforeEach, expect, it, vi } from 'vitest'
+import { encodeEntries } from '../log/log'
+
+const files = new Map<string, string>()
+let failOn = ''
+const check = (action: string) => {
+  if (failOn === action) throw new Error('disk full')
+}
+vi.mock('@capacitor/filesystem', () => ({
+  Directory: {},
+  Encoding: {},
+  Filesystem: {
+    async readFile({ path }: { path: string }) {
+      check(`read ${path}`)
+      if (!files.has(path)) throw new Error('File does not exist.')
+      return { data: files.get(path) }
+    },
+    async writeFile({ path, data }: { path: string; data: string }) {
+      check(`write ${path}`)
+      files.set(path, data)
+    },
+    async appendFile({ path, data }: { path: string; data: string }) {
+      check(`append ${path}`)
+      files.set(path, (files.get(path) ?? '') + data)
+    },
+  },
+}))
+
+const HEADER = 'Date,Day,Session,Goal session,15-minute minimum,Type,Effort'
+const next = { name: 'Next', csv: `${HEADER}\n2026-12-29,Tue,Rewritten,g,m,yoga,1\n2026-12-31,Thu,Yoga,g,m,yoga,1\n2027-01-01,Fri,Swim,g,m,conditioning,2` }
+
+/** As after the app has been closed. */
+async function open() {
+  vi.resetModules()
+  const current = await import('./current')
+  const storage = await import('../log/storage')
+  const sessions = (...dates: string[]) => dates.map((date) => current.schedule.value.find((day) => day.date === date)?.session)
+  return { ...current, ...storage, sessions }
+}
+
+beforeEach(() => {
+  files.clear()
+  failOn = ''
+  vi.useFakeTimers({ now: new Date(2026, 11, 31, 12, 0), toFake: ['Date'] })
+})
+
+it('starts with the built-in program', async () => {
+  const app = await open()
+  await app.loadProgram()
+  expect(app.sessions('2026-12-29', '2027-01-01')).toEqual(['Squat', 'S2OH technique + upper'])
+})
+
+it('changes only the days still open, and remembers it', async () => {
+  let app = await open()
+  await app.changeProgram(next)
+  const expected = ['Squat', 'Easy run', 'Yoga', 'Swim', undefined]
+  const dates = ['2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02']
+  expect(app.sessions(...dates)).toEqual(expected)
+  app = await open()
+  await app.loadProgram()
+  app.dayPlans.value = (await app.readLog()).plans
+  expect(app.sessions(...dates)).toEqual(expected)
+  expect(app.source.value.name).toBe('Next')
+
+  await app.changeProgram(app.previous.value!)
+  expect(app.sessions(...dates)).toEqual(['Squat', 'Easy run', 'Upper + core', 'S2OH technique + upper', 'Metcon familiarisation'])
+})
+
+it("keeps today's plan once something is logged", async () => {
+  files.set('log.jsonl', encodeEntries([{ id: 'a', date: '2026-12-31', logged_at: '', raw_text: 'Push-ups' }]))
+  const app = await open()
+  await app.changeProgram(next)
+  expect(app.sessions('2026-12-31', '2027-01-01')).toEqual(['Upper + core', 'Swim'])
+})
+
+it('keeps an edited day through a new program, and can undo the edit', async () => {
+  const app = await open()
+  const day = app.program.value.find(({ date }) => date === '2026-12-31')!
+  await app.savePlan(day.date, day, { ...day, session: 'Short run' })
+  await app.changeProgram(next)
+  expect(app.sessions('2026-12-31')).toEqual(['Short run'])
+  await app.savePlan(day.date, undefined)
+  app.dayPlans.value = (await app.readLog()).plans
+  expect(app.sessions('2026-12-31')).toEqual(['Upper + core'])
+})
+
+it.each(['read log.jsonl', 'append log.jsonl', 'write program.json'])('changes nothing if it cannot %s', async (action) => {
+  const app = await open()
+  failOn = action
+  await expect(app.changeProgram(next)).rejects.toThrow('disk full')
+  expect(app.sessions('2026-12-31')).toEqual(['Upper + core'])
+  expect(files.has('program.json')).toBe(false)
+})
+
+it('uses the backup of a damaged file, and says so when both are damaged', async () => {
+  await (await open()).changeProgram(next)
+  files.set('program.json', '{"cur')
+  let app = await open()
+  await app.loadProgram()
+  expect(app.source.value.name).toBe('Next')
+
+  files.set('program-backup.json', '')
+  app = await open()
+  await expect(app.loadProgram()).rejects.toThrow('damaged')
+  // The built-in plan must not be taken for what was prescribed.
+  const before = files.get('log.jsonl')
+  vi.setSystemTime(new Date(2027, 0, 3, 12, 0))
+  await app.changeProgram({ name: 'Again', csv: `${HEADER}\n2027-01-03,Sun,Yoga,g,m,yoga,1` })
+  expect(files.get('log.jsonl')).toBe(before)
+  await expect(app.loadProgram()).resolves.toBeUndefined()
+})
