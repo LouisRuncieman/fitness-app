@@ -42,10 +42,12 @@ const createBackup = async (): Promise<Backup> => ({
   settings: readSettings(),
 })
 
-export async function shareBackup(): Promise<void> {
+/** Whether Android says it was sent somewhere. It cannot always tell. */
+export async function shareBackup(): Promise<boolean> {
   const today = localDate(new Date())
-  await shareFile(`quarter-backup-${today}.json`, JSON.stringify(await createBackup()), 'Save backup')
-  localStorage.setItem(MADE, today)
+  const isSent = await shareFile(`quarter-backup-${today}.json`, JSON.stringify(await createBackup()), 'Save backup')
+  if (isSent) localStorage.setItem(MADE, today)
+  return isSent
 }
 
 export const lastBackup = () => localStorage.getItem(MADE)
@@ -69,28 +71,61 @@ export function parseBackup(text: string): Backup {
   return { app: 'quarter', version: 1, savedAt, log, profile, program, settings: Object.fromEntries(known) }
 }
 
+/** The lines about each entry and each day's plan, in order. Anything else, such as a damaged line, stands alone. */
+function histories(text: string): Map<string, string[]> {
+  const found = new Map<string, string[]>()
+  for (const line of text.split('\n')) {
+    if (line.trim() === '') continue
+    const { entries, plans } = decodeLog(line)
+    let key = `line ${line}`
+    if (entries[0]) key = `entry ${entries[0].id}`
+    else if (plans.size > 0) key = `plan ${[...plans.keys()][0]}`
+    else if (decodeLog(line).unreadable === 0) {
+      const { deleted, droppedPlan } = JSON.parse(line) as { deleted?: string; droppedPlan?: string }
+      key = deleted === undefined ? `plan ${droppedPlan}` : `entry ${deleted}`
+    }
+    found.set(key, [...(found.get(key) ?? []), line])
+  }
+  return found
+}
+
 /**
- * The log here after what is in the backup. Later lines win, so nothing done on this phone is lost,
- * and what was deleted here stays deleted. With `isFresh`, the plans here only came from the built-in
- * program, so the backup knows better.
+ * What to add to the log here. For each entry and plan, the side that knows more of its history wins,
+ * and this phone if they went different ways, so nothing done here is lost and what was deleted here
+ * stays deleted. With `isFresh`, the plans here only came from the built-in program, so the backup
+ * knows better.
  */
 export function mergeLog(current: string, backup: string, isFresh: boolean): string {
-  const here = decodeLog(current)
-  const there = decodeLog(backup)
-  const lines = new Set(current.split('\n'))
-  const older = backup.split('\n').filter((line) => line.trim() !== '' && !lines.has(line))
+  const here = histories(current)
+  const there = histories(backup)
   let extra = ''
-  // The watch's workouts may have come in again before the restore, without what was added to them.
-  for (const entry of here.entries.filter(({ watch, exercise }) => watch && !exercise)) {
-    const same = there.entries.find(({ id }) => id === entry.id)
-    if (same?.exercise) extra += encodeEntries([{ ...entry, exercise: same.exercise }])
-    else if (!same && there.seenIds.has(entry.id)) extra += encodeDeletion(entry.id)
+  for (const [key, lines] of there) {
+    const own = here.get(key) ?? []
+    if (own.every((line, index) => line === lines[index])) {
+      extra += lines.slice(own.length).map((line) => `\n${line}`).join('')
+      continue
+    }
+    const { entries, plans } = decodeLog(lines.join('\n'))
+    const states = own.map((line) => decodeLog(line))
+    if (key.startsWith('entry ')) {
+      // The watch's workouts may have come in again before the restore, without what was done to them.
+      const isUntouched = states.every(({ entries: [entry] }) => entry?.watch && !entry.exercise)
+      const last = states.at(-1)!.entries[0]
+      if (!isUntouched) continue
+      if (!entries[0]) extra += encodeDeletion(last!.id)
+      else if (entries[0].exercise) extra += encodeEntries([{ ...last!, exercise: entries[0].exercise }])
+    } else if (key.startsWith('plan ')) {
+      // The app makes a copy of every past day by itself, which says less than a change made by hand.
+      const isUntouched = states.every(({ plans }) => [...plans.values()].some(({ edited }) => !edited))
+      const record = [...plans.values()][0]
+      if (record && isUntouched && (isFresh || record.edited)) extra += encodePlans(plans)
+    }
   }
-  for (const [date, { edited }] of isFresh ? here.plans : []) {
-    const record = there.plans.get(date)
-    if (!edited) extra += record ? encodePlans([[date, record]]) : encodePlanDrop(date)
+  if (isFresh) {
+    const known = decodeLog(current + extra).plans
+    for (const [date, { edited }] of known) if (!edited && !there.has(`plan ${date}`)) extra += encodePlanDrop(date)
   }
-  return [...older, current].join('\n') + extra
+  return current + extra
 }
 
 /*
@@ -155,7 +190,9 @@ async function keepPast(today: string) {
 export async function startRestore(backup: Backup): Promise<void> {
   const today = localDate(new Date())
   await keepPast(today)
-  const isFresh = isUntouched() && (JSON.parse(backup.program) as { current: Source }).current.csv !== source.value.csv
+  // On a phone in use for a while, the built-in program was the real plan.
+  const isInUse = decodeLog(await logFile()).entries.some(({ date, watch }) => !watch && date < today)
+  const isFresh = !isInUse && isUntouched() && (JSON.parse(backup.program) as { current: Source }).current.csv !== source.value.csv
   const next = programToRestore(backup.program, isFresh ? '' : today)
   if (!next) throw new Error('The program in the backup is damaged.')
   await writeDown(twice(backup.profile, next), allSettings(backup.settings), (log) => mergeLog(log, backup.log, isFresh))
