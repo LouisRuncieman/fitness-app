@@ -2,7 +2,7 @@ import { Capacitor } from '@capacitor/core'
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
 import { computed, ref, shallowRef } from 'vue'
 import type { DayRecord } from '../log/log'
-import { keepPlans } from '../log/storage'
+import { keepPlans, readLog } from '../log/storage'
 import { bundledCsv, program as bundled } from './bundled'
 import { localDate, parseProgram, type ProgramDay } from './program'
 
@@ -25,7 +25,10 @@ interface Stored {
 
 const BUNDLED: Source = { name: 'Built-in program', csv: bundledCsv }
 
-export const program = shallowRef<ProgramDay[]>(bundled)
+/** Empty until it has been read, and if it cannot be. The built-in one must never stand in for a real one. */
+export const program = shallowRef<ProgramDay[]>([])
+/** Why the program could not be read. */
+export const programError = ref('')
 export const source = ref<Source>(BUNDLED)
 export const previous = ref<Source>()
 /** The log's own copies, by date. */
@@ -61,43 +64,58 @@ function use(stored: Stored, days: ProgramDay[]) {
 }
 
 let loading: Promise<void> | undefined
-/** Without the real program, the log must not take copies from the built-in one. */
-let isLost = false
 
 /** Reads the imported program, once. Rejects if there is one but it cannot be read, and can then be tried again. */
 export function loadProgram(): Promise<void> {
   loading ??= load().catch((cause) => {
     loading = undefined
+    programError.value = cause instanceof Error ? cause.message : String(cause)
     throw cause
   })
   return loading
 }
 
 async function load() {
-  isLost = true
-  const texts = [await readText(FILE), await readText(BACKUP)]
+  let failure: unknown
+  const texts: (string | undefined)[] = []
+  for (const file of [FILE, BACKUP]) {
+    try {
+      texts.push(await readText(file))
+    } catch (cause) {
+      failure ??= cause
+    }
+  }
   const found = texts.map(decode).find(Boolean)
   if (found) use(found.stored, found.days)
+  else if (failure) throw failure
   // Without a backup, the first import was cut short, so the built-in program still holds.
   else if (texts[1] !== undefined) throw new Error('The imported program is damaged. Import it again on the Program page.')
-  isLost = false
+  else program.value = bundled
+  programError.value = ''
 }
 
 /** Replaces the program for the days that are still open. */
 export async function changeProgram(next: Source): Promise<void> {
+  await loadProgram().catch(() => undefined)
+  const isLost = programError.value !== ''
   const from = localDate(new Date())
   const days = rowsFrom(next, from)
   // First, so the old plan of a past day is never lost. If this fails, nothing has changed.
-  const { plans } = await keepPlans(isLost ? [] : program.value, from)
+  const { plans } = await (isLost ? readLog() : keepPlans(program.value, from))
   const stored: Stored = { current: next, previous: isLost ? BUNDLED : source.value, from }
   const data = JSON.stringify(stored)
   await Filesystem.writeFile({ ...FILE, data })
-  isLost = false
+  programError.value = ''
   loading = Promise.resolve()
   dayPlans.value = plans
   use(stored, days)
-  // The program has changed by now, so a missing backup is no reason to say it failed.
+  // The program has changed by now, so nothing from here on is a reason to say it failed.
   await Filesystem.writeFile({ ...BACKUP, data }).catch(() => undefined)
+  // Something may have been logged today in the meantime, which kept today's old plan.
+  await keepPlans(days, from).then(
+    (contents) => (dayPlans.value = contents.plans),
+    () => undefined,
+  )
 }
 
 /** Undefined only if the file does not exist yet. Any other problem must be shown, not hidden. */

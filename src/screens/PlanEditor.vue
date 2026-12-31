@@ -8,12 +8,12 @@ interface PlanDraft {
   minimum: string
   exercises: string
 }
-const KEY = 'plan-draft'
+const key = (date: string) => `plan-draft-${date}`
 
 /** A change that was not saved yet. Android may close the app at any moment. */
-export function readPlanDraft(): PlanDraft | undefined {
+export function readPlanDraft(date: string): PlanDraft | undefined {
   try {
-    const draft = JSON.parse(localStorage.getItem(KEY) ?? 'null') as PlanDraft | null
+    const draft = JSON.parse(localStorage.getItem(key(date)) ?? 'null') as PlanDraft | null
     const fields = ['date', 'session', 'type', 'effort', 'goal', 'minimum', 'exercises'] as const
     return draft && fields.every((field) => typeof draft[field] === 'string') ? draft : undefined
   } catch {
@@ -26,26 +26,23 @@ export function readPlanDraft(): PlanDraft | undefined {
 import { computed, ref } from 'vue'
 import { formatExercise, parseExercise } from '../log/exercise'
 import { savePlan } from '../log/storage'
-import { dayPlans, program } from '../program/current'
+import { dayPlans, loadProgram, program } from '../program/current'
 import { EFFORT_LABELS, TRAINING_TYPES, type Effort, type ProgramDay, type TrainingType } from '../program/program'
 
 /** Changes the log's copy of one day's plan. The program stays as it was imported. */
 const props = defineProps<{ date: string; plan?: ProgramDay }>()
 const emit = defineEmits<{ saved: []; cancel: [] }>()
 
-const stored = readPlanDraft()
 const draft = ref<PlanDraft>(
-  stored?.date === props.date
-    ? stored
-    : {
-        date: props.date,
-        session: props.plan?.session ?? '',
-        type: props.plan?.type ?? 'conditioning',
-        effort: String(props.plan?.effort ?? 1),
-        goal: props.plan?.goal ?? '',
-        minimum: props.plan?.minimum ?? '',
-        exercises: (props.plan?.exercises ?? []).map(formatExercise).join('\n'),
-      },
+  readPlanDraft(props.date) ?? {
+    date: props.date,
+    session: props.plan?.session ?? '',
+    type: props.plan?.type ?? 'conditioning',
+    effort: String(props.plan?.effort ?? 1),
+    goal: props.plan?.goal ?? '',
+    minimum: props.plan?.minimum ?? '',
+    exercises: (props.plan?.exercises ?? []).map(formatExercise).join('\n'),
+  },
 )
 const busy = ref(false)
 const error = ref('')
@@ -55,7 +52,7 @@ const isEdited = computed(() => !!dayPlans.value.get(props.date)?.edited)
 function set(field: keyof PlanDraft, event: Event) {
   draft.value = { ...draft.value, [field]: (event.target as HTMLInputElement).value }
   try {
-    localStorage.setItem(KEY, JSON.stringify(draft.value))
+    localStorage.setItem(key(props.date), JSON.stringify(draft.value))
   } catch {
     // It is still on screen, and saving will say so if it fails.
   }
@@ -63,7 +60,7 @@ function set(field: keyof PlanDraft, event: Event) {
 
 function close() {
   try {
-    localStorage.removeItem(KEY)
+    localStorage.removeItem(key(props.date))
   } catch {
     // Then it could not be written either.
   }
@@ -74,8 +71,10 @@ async function save(edited?: ProgramDay) {
   busy.value = true
   error.value = ''
   try {
+    // What was prescribed is kept with the change, so it must be the real one.
+    await loadProgram()
     const prescribed = program.value.find(({ date }) => date === props.date)
-    await savePlan(props.date, prescribed, edited)
+    dayPlans.value = await savePlan(props.date, prescribed, edited)
     close()
     emit('saved')
   } catch (cause) {

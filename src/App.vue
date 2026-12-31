@@ -3,7 +3,7 @@ import { App as NativeApp } from '@capacitor/app'
 import { Capacitor, type PluginListenerHandle } from '@capacitor/core'
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { onNotificationTap } from './notifications/notifications'
-import { schedule } from './program/current'
+import { programError, schedule } from './program/current'
 import type { LogEntry } from './log/log'
 import { addDays, formatShortDate, localDate } from './program/program'
 import AboutScreen from './screens/AboutScreen.vue'
@@ -175,7 +175,11 @@ onUnmounted(() => {
         <p>Your morning notifications need attention.</p>
         <button class="button-quiet" @click="show('settings')">Open Settings</button>
       </div>
-      <DayPlan :key="date" class="enter" :date="date" :today="today" :entries="canLog ? shownEntries : []" @tick="logBox?.tick()" @edited="logVersion++" />
+      <div v-if="programError" class="warning panel mb-3 space-y-3 border-2 border-accent" role="alert">
+        <p>Your program could not be read, so it is not shown. {{ programError }}</p>
+        <button class="button-quiet" @click="show('program')">Open Program</button>
+      </div>
+      <DayPlan :key="date" class="enter" :date="date" :today="today" :entries="canLog ? shownEntries : []" @tick="logBox?.tick()" />
     </template>
     <AllDays v-else-if="view === 'all'" :key="logVersion" class="enter" :today="today" @open="open" @ready="onAllDaysReady" />
     <ProgramScreen v-else-if="view === 'program'" class="enter" :today="today" />

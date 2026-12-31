@@ -12,7 +12,7 @@ import QuarterRing from './QuarterRing.vue'
 import TypePattern from './TypePattern.vue'
 
 const props = defineProps<{ date: string; today: string; entries: LogEntry[] }>()
-const emit = defineEmits<{ tick: []; edited: [] }>()
+const emit = defineEmits<{ tick: [] }>()
 
 const result = computed(() => lookUp(schedule.value, props.date))
 const plan = computed(() => (result.value.kind === 'session' ? result.value.day : undefined))
@@ -21,12 +21,8 @@ const activity = computed(() => dayActivity(plan.value, props.entries, props.dat
 // A day to come belongs to the program, which is only changed by importing one.
 const canEdit = computed(() => props.date <= props.today)
 /** Open again if the app closed halfway through a change to this day. */
-const editing = ref(readPlanDraft()?.date === props.date)
+const editing = ref(!!readPlanDraft(props.date))
 const record = computed(() => dayPlans.value.get(props.date))
-function onSaved() {
-  editing.value = false
-  emit('edited')
-}
 
 const minimum = computed(() =>
   result.value.kind === 'session'
@@ -81,7 +77,7 @@ const heading = computed(() => {
         <p v-else class="mt-3">The program has nothing for this day.</p>
       </template>
       <p v-if="record?.edited" class="relative mt-3 text-sm">Changed by you. The program said: {{ record.day?.session ?? 'nothing' }}.</p>
-      <PlanEditor v-if="canEdit && editing" class="relative mt-4" :date="date" :plan="plan" @saved="onSaved" @cancel="editing = false" />
+      <PlanEditor v-if="canEdit && editing" class="relative mt-4" :date="date" :plan="plan" @saved="editing = false" @cancel="editing = false" />
       <button v-else-if="canEdit" class="press relative mt-1 min-h-12 self-start pr-4 text-sm font-semibold" @click="editing = true">Edit plan</button>
     </div>
 

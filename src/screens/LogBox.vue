@@ -6,7 +6,7 @@ import { formatExercise, isExact, startFromPlan, type Exercise } from '../log/ex
 import { exerciseOf, lastTime, notDone } from '../log/history'
 import { createEntry, editEntry, type LogEntry } from '../log/log'
 import { addEntries, deleteEntry, keepPlans, readDraft, readEditor, readLog, updateEntry, writeDraft, writeEditor } from '../log/storage'
-import { dayPlans, loadProgram, program, schedule } from '../program/current'
+import { dayPlans, loadProgram, program, programError, schedule } from '../program/current'
 import { formatDate, localDate } from '../program/program'
 import settings from '../settings.json'
 import { updateWidget, widgetData } from '../widget/widget'
@@ -38,7 +38,7 @@ const summaries = computed(() => shown.value.filter(({ watch, summary }) => watc
 const exercises = computed(() => shown.value.filter(({ watch, summary }) => !watch && !summary))
 const planned = computed(() => {
   const plans = schedule.value.find((day) => day.date === props.date)?.exercises ?? []
-  // Before the log is read, everything would wrongly look undone.
+  // Before the log is read, everything would wrongly look undone. Without the program, it would look like a rest day.
   return logLoaded.value ? notDone(plans, shown.value) : []
 })
 const isOtherDay = computed(() => !isBlank(draft.value) && draft.value.date !== props.date)
@@ -145,8 +145,8 @@ async function loadLog() {
 watch(shown, (list) => emit('shown', list))
 // Also on every start, which keeps the widget's plan up to date.
 watch([entries, schedule], () => {
-  // Before the log is read, a finished day would look undone.
-  if (logLoaded.value) void updateWidget(widgetData(schedule.value, entries.value, localDate(new Date())))
+  // Before the log is read, a finished day would look undone. Without the program, it would look like a rest day.
+  if (logLoaded.value && !programError.value) void updateWidget(widgetData(schedule.value, entries.value, localDate(new Date())))
 })
 watch(() => props.version, loadLog)
 watch(

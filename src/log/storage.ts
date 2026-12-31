@@ -51,11 +51,13 @@ export const keepPlans = (program: ProgramDay[], today: string): Promise<LogCont
   })
 
 /** Changes the log's copy of a day's plan. Without `edited`, it goes back to what was prescribed. */
-export const savePlan = (date: string, prescribed: ProgramDay | undefined, edited?: ProgramDay): Promise<void> =>
+export const savePlan = (date: string, prescribed: ProgramDay | undefined, edited?: ProgramDay): Promise<LogContents['plans']> =>
   inTurn(async () => {
-    const kept = (await readLog()).plans.get(date)
+    const { plans } = await readLog()
+    const kept = plans.get(date)
     const record: DayRecord = { day: kept ? kept.day : (prescribed ?? null), ...(edited && { edited }) }
     await Filesystem.appendFile({ ...LOG, data: encodePlans([[date, record]]) })
+    return plans.set(date, record)
   })
 
 let draftVersion = 0

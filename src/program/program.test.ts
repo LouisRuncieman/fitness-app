@@ -55,6 +55,13 @@ describe('parseProgram', () => {
     expect(row('2026-12-29,Tue,Squat,3x5, easy,m,yoga,1')).toThrow('too many commas')
     expect(row('2026-12-29,Tue,,g,m,yoga,1')).toThrow('no session name')
     expect(row('2026-12-29,Tue,A,g,m,yoga,1\n2026-12-29,Tue,B,g,m,yoga,1')).toThrow('twice')
+    // The inches of a box must not swallow the days after it.
+    expect(row('2026-12-29,Tue,A,24" box,m,yoga,1\n2026-12-30,Wed,B,12" box,m,yoga,1')()).toMatchObject([{ goal: '24" box' }, { goal: '12" box' }])
+    expect(row('2026-12-29,Tue,A,"24" box, easy",m,yoga,1')).toThrow('quotes are wrong')
+    expect(row('2026-12-29,Tue,A,"24,m,yoga,1')).toThrow('never closed')
+    expect(row('2026-12-29,Tue,A,g,m,yoga,1\n,,,,,,\n  \n')()).toHaveLength(1)
+    expect(parseProgram(`${HEADER.replaceAll(',', ';')}\n2026-12-29;Tue;A;g, h;m;yoga;1`)).toMatchObject([{ goal: 'g, h' }])
+    expect(parseProgram(`${HEADER},Exercises\n2026-12-29,Tue,A,g,m,yoga,1,"Squat 3x5\nPlank"`)[0]!.exercises).toHaveLength(2)
     expect(row('2026-12-29, Tuesday ,A,g,m, Yoga , 1 ')()).toMatchObject([{ type: 'yoga', effort: 1 }])
   })
 })

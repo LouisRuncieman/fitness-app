@@ -80,9 +80,11 @@ export const encodePlans = (plans: Iterable<[date: string, record: DayRecord]>) 
 /** Days that need their own copy by now: those that have passed, and today once something is logged. */
 export function plansToKeep(program: ProgramDay[], { entries, plans }: LogContents, today: string): [string, DayRecord][] {
   const isLogged = entries.some(({ date }) => date === today)
-  return program
-    .filter(({ date }) => !plans.has(date) && (date < today || (date === today && isLogged)))
-    .map((day) => [day.date, { day }])
+  const due = program.filter(({ date }) => !plans.has(date) && (date < today || (date === today && isLogged)))
+  const missing = due.map((day): [string, DayRecord] => [day.date, { day }])
+  // A rest day with something logged stays a rest day.
+  if (isLogged && !plans.has(today) && !program.some(({ date }) => date === today)) missing.push([today, { day: null }])
+  return missing
 }
 
 export function decodeLog(text: string): LogContents {

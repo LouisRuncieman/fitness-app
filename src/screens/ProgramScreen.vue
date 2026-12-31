@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { shareCsv } from '../log/export'
-import { changeProgram, dayPlans, loadProgram, previous, program, schedule, source, type Source } from '../program/current'
+import { changeProgram, dayPlans, previous, program, programError, schedule, source, type Source } from '../program/current'
 import { previewProgram, type Preview } from '../program/import'
 import { formatDate, formatShortDate } from '../program/program'
 
@@ -13,7 +13,6 @@ const preview = ref<Preview>()
 const busy = ref(false)
 const message = ref('')
 const error = ref('')
-const loadError = ref('')
 
 const upcoming = computed(() => program.value.filter(({ date }) => date >= props.today))
 /** Its plan is already in the log, so it stays as it is. */
@@ -63,7 +62,6 @@ async function use(next: Source, done: string) {
     await changeProgram(next)
     preview.value = undefined
     pasted.value = ''
-    loadError.value = ''
     message.value = done
   } catch (cause) {
     error.value = `The program was not changed. ${describe(cause)}`
@@ -83,21 +81,14 @@ async function share() {
   }
 }
 
-onMounted(async () => {
-  try {
-    await loadProgram()
-  } catch (cause) {
-    loadError.value = describe(cause)
-  }
-})
 </script>
 
 <template>
   <section class="space-y-3">
     <h1 class="sr-only">Program</h1>
-    <p v-if="loadError" class="panel border-2 border-accent" role="alert">{{ loadError }}</p>
+    <p v-if="programError" class="panel border-2 border-accent" role="alert">The program could not be read. Your log is safe. {{ programError }}</p>
 
-    <div v-if="!preview" class="panel space-y-3">
+    <div v-if="!preview && !programError" class="panel space-y-3">
       <h2 class="font-display text-xl wrap-anywhere">{{ source.name }}</h2>
       <p v-if="upcoming.length > 0">
         {{ upcoming.length }} {{ upcoming.length === 1 ? 'session' : 'sessions' }} left, until {{ formatDate(upcoming.at(-1)!.date) }}.

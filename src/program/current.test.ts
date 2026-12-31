@@ -75,6 +75,7 @@ it("keeps today's plan once something is logged", async () => {
 
 it('keeps an edited day through a new program, and can undo the edit', async () => {
   const app = await open()
+  await app.loadProgram()
   const day = app.program.value.find(({ date }) => date === '2026-12-31')!
   await app.savePlan(day.date, day, { ...day, session: 'Short run' })
   await app.changeProgram(next)
@@ -105,7 +106,24 @@ it('uses the backup of a damaged file, and says so when both are damaged', async
   // The built-in plan must not be taken for what was prescribed.
   const before = files.get('log.jsonl')
   vi.setSystemTime(new Date(2027, 0, 3, 12, 0))
+  expect(app.sessions('2027-01-03')).toEqual([undefined])
   await app.changeProgram({ name: 'Again', csv: `${HEADER}\n2027-01-03,Sun,Yoga,g,m,yoga,1` })
   expect(files.get('log.jsonl')).toBe(before)
   await expect(app.loadProgram()).resolves.toBeUndefined()
+})
+
+it('uses the backup when the file cannot be read', async () => {
+  await (await open()).changeProgram(next)
+  failOn = 'read program.json'
+  const app = await open()
+  await app.loadProgram()
+  expect(app.source.value.name).toBe('Next')
+})
+
+it('keeps a rest day with something logged as it was', async () => {
+  vi.setSystemTime(new Date(2027, 0, 25, 12, 0))
+  files.set('log.jsonl', encodeEntries([{ id: 'a', date: '2027-01-25', logged_at: '', raw_text: 'Push-ups' }]))
+  const app = await open()
+  await app.changeProgram({ name: 'Next', csv: `${HEADER}\n2027-01-25,Mon,Yoga,g,m,yoga,1` })
+  expect(app.sessions('2027-01-25')).toEqual([undefined])
 })

@@ -39,7 +39,10 @@ const COLUMNS = {
 } as const
 
 export function parseProgram(csv: string): ProgramDay[] {
-  const [first = [], ...rows] = parseCsv(csv)
+  // Spreadsheets in some languages use semicolons, and a table that was copied has tabs.
+  const heading = csv.split('\n', 1)[0]!
+  const separator = heading.includes(',') ? ',' : heading.includes(';') ? ';' : '\t'
+  const [first = [], ...rows] = parseCsv(csv, separator)
   const header = first.map((name) => name.trim().toLowerCase())
   const index = (name: string) => {
     const found = header.indexOf(name.toLowerCase())
@@ -59,6 +62,7 @@ export function parseProgram(csv: string): ProgramDay[] {
   const weekday = header.indexOf('day')
   const seen = new Set<string>()
   return rows
+    .filter((row) => row.some((cell) => cell.trim() !== ''))
     .map((row) => {
       const date = (row[at.date] ?? '').trim()
       if (!isDate(date)) throw new Error(`The program has an invalid date: "${date}". Dates look like 2027-01-31.`)
@@ -83,7 +87,7 @@ export function parseProgram(csv: string): ProgramDay[] {
         type,
         effort,
         exercises: (row[exercises] ?? '')
-          .split(';')
+          .split(/[;\n]/)
           .filter((line) => line.trim() !== '')
           .map(parseExercise),
       }
