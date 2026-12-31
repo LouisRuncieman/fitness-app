@@ -4,7 +4,7 @@ import { shareFile } from '../log/export'
 import { keepPlans, logFile } from '../log/storage'
 import { decodeProfile, profileFile } from '../profile/profile'
 import { bundledFrom, isUntouched, loadProgram, program, programError, programFile, programToRestore } from '../program/current'
-import { localDate } from '../program/program'
+import { addDays, localDate } from '../program/program'
 import { addLater, inUseSince, mergeLog } from './merge'
 
 /** One file with everything that would be lost with the phone. */
@@ -144,7 +144,7 @@ export async function startRestore(backup: Backup): Promise<void> {
   await keepPast(today)
   // On a new phone, the program that came with the app was only followed once something was logged.
   const isGiven = isUntouched()
-  const planned = isGiven ? (inUseSince(await logFile()) ?? today) : ''
+  const planned = isGiven ? (inUseSince(await logFile()) ?? addDays(today, 1)) : ''
   const next = programToRestore(backup.program, isGiven ? '' : today)
   if (!next) throw new Error('The program in the backup is damaged.')
   await writeDown(twice(backup.profile, next), allSettings(backup.settings), (log) => mergeLog(log, backup.log, planned))

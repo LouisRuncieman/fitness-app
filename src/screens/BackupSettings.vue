@@ -75,7 +75,7 @@ onMounted(async () => {
       <p v-if="chosen">
         Saved on {{ savedOn(chosen) }}, with {{ contents.length }} log {{ contents.length === 1 ? 'entry' : 'entries' }}, your profile, program and settings.
       </p>
-      <p v-if="chosen">What is in your log now stays, and anything missing is added. Your profile, program and settings are replaced.</p>
+      <p v-if="chosen">What is in your log now stays, and anything missing is added. What you deleted or changed since the backup stays that way. Your profile, program and settings are replaced.</p>
       <div class="flex flex-wrap gap-3">
         <button class="button flex-[1_1_8rem] whitespace-normal" :disabled="busy" @click="restore">{{ isUndoing ? 'Undo' : 'Restore' }}</button>
         <button class="button-quiet" :disabled="busy" @click="cancel">Cancel</button>
