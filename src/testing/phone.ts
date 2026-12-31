@@ -152,7 +152,7 @@ vi.mock('@capgo/capacitor-health', () => ({
     checkAuthorization: async ({ read }: { read: string[] }) => ({ readAuthorized: read, readDenied: [] }),
     requestAuthorization: async (data: unknown) => note('Health', 'requestAuthorization', data),
     queryWorkouts: async ({ startDate, endDate }: { startDate: string; endDate: string }) => ({ workouts: phone.workouts.filter((workout) => isWithin(workout, startDate, endDate)) }),
-    queryAggregated: async () => ({ samples: [] }),
+    queryAggregated: async ({ dataType, startDate }: { dataType: string; startDate: string }) => ({ samples: phone.samples.filter((sample) => sample.dataType === dataType && sample.startDate === startDate) }),
     readSamples: async ({ dataType, startDate, endDate }: { dataType: string; startDate: string; endDate: string }) => ({
       samples: phone.samples.filter((sample) => sample.dataType === dataType && isWithin(sample, startDate, endDate)),
     }),

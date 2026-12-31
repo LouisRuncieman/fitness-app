@@ -6,7 +6,7 @@ import { decodeProfile } from '../profile/profile'
 import { programToRestore } from '../program/current'
 import { localDate } from '../program/program'
 import { version } from '../update/update'
-import { startRestore } from './backup'
+import { readSettings, startRestore } from './backup'
 
 /*
  * A second copy of everything on the phone itself. Installing an update never touches the data, but the
@@ -101,8 +101,7 @@ export async function keepSafe(): Promise<void> {
 export async function putBack(): Promise<void> {
   const { parts, copy } = lost.value!
   const part = (name: 'profile' | 'program') => (parts.includes(name) ? copy[name] : null)
-  const settings = Object.fromEntries(['mode', 'notifications'].flatMap((key) => (localStorage.getItem(key) === null ? [] : [[key, localStorage.getItem(key)!]])))
-  await startRestore({ app: 'quarter', version: 2, savedAt: new Date().toISOString(), log: copy.log, profile: part('profile'), program: part('program'), settings })
+  await startRestore({ app: 'quarter', version: 2, savedAt: new Date().toISOString(), log: copy.log, profile: part('profile'), program: part('program'), settings: readSettings() })
 }
 
 /** Goes on with what is there now, and makes that the new copy. */

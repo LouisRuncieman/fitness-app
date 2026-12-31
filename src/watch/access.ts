@@ -4,5 +4,5 @@ import { WORKOUT_DATA } from './watch'
 
 /** Asks for everything at once. Android stops asking after two refusals, so its settings page is the fallback. */
 export async function requestHealthAccess(): Promise<void> {
-  await Health.requestAuthorization({ read: [...new Set([...WORKOUT_DATA, ...NIGHT_DATA])] })
+  await Health.requestAuthorization({ read: [...new Set([...WORKOUT_DATA, ...NIGHT_DATA, 'steps' as const])] })
 }

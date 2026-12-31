@@ -6,7 +6,7 @@ import { readLog, saveNights } from '../log/storage'
 import { addDays, localDate } from '../program/program'
 import { createQueue } from '../queue'
 import settings from '../settings.json'
-import { nightFrom, type Beat, type Sleep } from './night'
+import { isPartOf, nightFrom, type Beat, type Sleep } from './night'
 
 /*
  * Sleep and heart rate at night, from the watch's app through Health Connect. The workouts keep
@@ -82,10 +82,8 @@ async function sync(granted: HealthDataType[]): Promise<RecoveryResult> {
   const { nights: known } = await readLog()
 
   // A night keeps the date it was first saved under, because in another time zone it would get another one.
-  // At least half of it, or a doze before midnight would pull the whole night after it into the wrong day.
-  const isPartOf = (sleep: Sleep, night: Night) =>
-    Math.min(Date.parse(night.to), sleep.to) - Math.max(Date.parse(night.from), sleep.from) >= (sleep.to - sleep.from) / 2
-  const dateOf = (sleep: Sleep) => [...known].find(([, night]) => isPartOf(sleep, night))?.[0] ?? localDate(new Date(sleep.to))
+  const inWords = ({ from, to }: Sleep) => ({ from: new Date(from).toISOString(), to: new Date(to).toISOString() })
+  const dateOf = (sleep: Sleep) => [...known].find(([, night]) => isPartOf(inWords(sleep), night))?.[0] ?? localDate(new Date(sleep.to))
   const found = new Map<string, Night>()
   for (const [date, list] of groupBy(sleeps, dateOf)) {
     if (date < first) continue
@@ -95,7 +93,7 @@ async function sync(granted: HealthDataType[]): Promise<RecoveryResult> {
     const old = known.get(date)
     const night: Night = { ...bare, settled: false }
     // Reading every heartbeat of two weeks at each opening would be slow.
-    if (old?.settled && old.from === bare.from && old.to === bare.to) night.settled = true
+    if (old?.settled && (old.source === 'garmin' || (old.from === bare.from && old.to === bare.to))) night.settled = true
     else {
       // From earlier, because one long record can start before the night does.
       const beats = await readRest('heartRate', new Date(start - 6 * HOUR), new Date(end))

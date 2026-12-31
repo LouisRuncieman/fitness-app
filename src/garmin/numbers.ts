@@ -8,13 +8,13 @@ import type { BodyDay } from '../log/log'
 type Json = Record<string, unknown>
 export type Days = Map<string, BodyDay>
 
-const object = (value: unknown): Json => (typeof value === 'object' && value !== null ? (value as Json) : {})
-const list = (value: unknown): Json[] => (Array.isArray(value) ? value.map(object) : [])
+export const object = (value: unknown): Json => (typeof value === 'object' && value !== null ? (value as Json) : {})
+export const list = (value: unknown): Json[] => (Array.isArray(value) ? value.map(object) : [])
 /** Garmin uses 0 and negative numbers for "not known". */
-const positive = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : undefined)
-const isDate = (value: unknown): value is string => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
+export const positive = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : undefined)
+export const isDate = (value: unknown): value is string => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
 /** Garmin leaves out that its times are in UTC. */
-function time(value: unknown): string | undefined {
+export function time(value: unknown): string | undefined {
   if (typeof value !== 'string' || !value) return undefined
   const date = new Date(/(Z|[+-]\d{2}:?\d{2})$/.test(value) ? value : `${value.replace(' ', 'T')}Z`)
   return Number.isNaN(date.getTime()) ? undefined : date.toISOString()
@@ -75,3 +75,5 @@ export function loadDays(answer: unknown): Days {
   }
   return days
 }
+
+export const stepDays = (answer: unknown): Days => toDays(list(answer).map(({ calendarDate, totalSteps }) => [calendarDate, { steps: positive(totalSteps) }]))

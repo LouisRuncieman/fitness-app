@@ -111,3 +111,11 @@ it('is not alarmed by a deletion, and starts even if no copy can be made', async
   expect(home()).not.toContain('Something is missing')
   expect(home()).toContain('Day streak')
 })
+
+it('shows the steps of today from Health Connect', async () => {
+  const midnight = (day: number) => new Date(2026, 11, day).toISOString()
+  phone.samples = [[29, 8000], [30, 1234]].map(([day, value]) => ({ dataType: 'steps', startDate: midnight(day!), endDate: midnight(day! + 1), value: value!, sourceId: '' }))
+  await startApp()
+  expect(home()).toContain('Steps1,234today8,000 on an average day')
+  expect(phone.files.get('log.jsonl')).toContain('{"body":"2026-12-29","steps":8000}')
+})

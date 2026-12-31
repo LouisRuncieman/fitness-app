@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { decodeLog, encodeDeletion, encodeEntries } from '../log/log'
 import { counts } from './activity'
-import { dayProgress, formatDuration, newEntries, summaryStats, workoutEntry, type WatchWorkout } from './workout'
+import { dayProgress, formatDuration, newEntries, summaryStats, withKnownIds, workoutEntry, type WatchWorkout } from './workout'
 
 /** On the day of the run in every time zone. */
 const NOON = new Date(2026, 11, 30, 12).toISOString()
@@ -110,4 +110,13 @@ it('dayProgress fills with watch minutes, or at once with something typed', () =
   expect(dayProgress([entry({ seconds: 899 })], 15).done).toBeLessThan(1)
   const byHand = { ...typed, summary: true as const, exercise: { name: 'Workout', time: '40' } }
   expect(dayProgress([byHand, typed], 15)).toEqual({ done: 1, minutes: 40 })
+})
+
+it('keeps two short workouts apart, whichever source they come from', () => {
+  const start = (seconds: number, more: Partial<WatchWorkout> = {}) => workoutEntry({ kind: 'strengthTraining', start: new Date(Date.UTC(2026, 11, 30, 10, 0, seconds)).toISOString(), seconds: 50, ...more }, counts, new Date())!
+  const seen = new Set([start(0).id, start(60).id])
+  expect(withKnownIds([start(5), start(62)], seen).map(({ id }) => id)).toEqual([...seen])
+  // The second one is new, so it does not take the place of the first.
+  expect(withKnownIds([start(0), start(60)], new Set([start(0).id])).map(({ id }) => id)).toEqual([...seen])
+  expect(withKnownIds([start(300)], seen)[0]!.id).toBe(start(300).id)
 })
