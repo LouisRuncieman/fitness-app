@@ -21,7 +21,7 @@ const canSave = ({ exercise, summary, watchText }: Editor) =>
       :plan="editor.plan"
       :names="names"
       :last="last"
-      :only="editor.watchText ? ['rpe'] : editor.summary ? ['time', 'distance', 'rpe'] : undefined"
+      :only="editor.watchText ? [] : editor.summary ? ['time', 'distance'] : undefined"
       @change="emit('change', $event)"
     />
     <p v-if="editor.summary && !canSave(editor)" class="text-sm text-muted">Enter the time in minutes, or like 45:30.</p>

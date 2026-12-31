@@ -9,10 +9,10 @@ import { decodeLog, encodeEntries, encodeRestored, type LogEntry } from '../log/
  * something was done by hand here since the last restore, and the backup otherwise.
  */
 
-type Kind = 'entry' | 'plan' | 'other'
+type Kind = 'entry' | 'plan' | 'effort' | 'other'
 interface History {
   kind: Kind
-  /** The date of a plan. */
+  /** The date of a plan or a session RPE. */
   id: string
   lines: string[]
   /** How many of the lines were here before the last restore was done. */
@@ -33,7 +33,8 @@ function read(line: string): { kind: Kind; id: string; state: string; entry?: Lo
   const [plan] = plans
   if (plan) return { kind: 'plan', id: plan[0], state: plan[1].edited ? JSON.stringify(plan[1].edited) : AUTOMATIC }
   if (unreadable > 0) return { kind: 'other', id: line, state: line }
-  const { deleted, droppedPlan } = JSON.parse(line) as { deleted?: string; droppedPlan?: string }
+  const { deleted, droppedPlan, effort } = JSON.parse(line) as { deleted?: string; droppedPlan?: string; effort?: string }
+  if (effort !== undefined) return { kind: 'effort', id: effort, state: line }
   if (deleted !== undefined) return { kind: 'entry', id: deleted, state: 'deleted' }
   return { kind: 'plan', id: droppedPlan!, state: AUTOMATIC }
 }
@@ -125,7 +126,7 @@ export function mergeLog(current: string, backup: string, planned: string): stri
   return inherited + encodeRestored(new Date()) + own
 }
 
-/** The first day something was logged by hand here since the last restore. What is added to a workout from the watch does not count. */
+/** The first day something was logged by hand here since the last restore. What is added to a workout from the watch, or an RPE, does not count. */
 export function inUseSince(current: string): string | undefined {
   return [...histories(current).values()]
     .filter(isChangedHere)

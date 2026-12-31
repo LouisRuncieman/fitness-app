@@ -221,15 +221,47 @@ describe('LogBox', () => {
     expect((await open()).list()).toEqual(['Squat 3×5 95kg'])
   })
 
-  it('adds RPE and notes to a workout from the watch without changing it', async () => {
+  it('adds notes to a workout from the watch without changing it', async () => {
     const run = { id: 'watch-1', date: '2026-12-30', logged_at: '', raw_text: 'Run · 20:00', watch: { kind: 'running', seconds: 1200 } }
     files.set('log.jsonl', JSON.stringify(run))
     const app = await open()
     await app.press('Edit')
-    expect(app.wrapper.findAll('label')).toHaveLength(2)
-    await app.type('6', 'RPE', '.editor')
+    expect(app.wrapper.findAll('.editor label')).toHaveLength(1)
+    await app.type('windy', 'Notes', '.editor')
     await app.press('Save')
-    expect(app.summary()).toMatch(/20:00.*RPE 6/)
+    expect(app.summary()).toMatch(/20:00.*windy/)
+  })
+
+  it('rates the whole session once something is logged, and can take it back', async () => {
+    let app = await open()
+    const rated = () => app.wrapper.findAll<HTMLInputElement>('[name=session-rpe]').findIndex(({ element }) => element.checked) + 1
+    const rate = async (rpe: number) => {
+      await app.wrapper.findAll('[name=session-rpe]')[rpe - 1]!.trigger('change')
+      await flushPromises()
+    }
+    expect(app.wrapper.find('[name=session-rpe]').exists()).toBe(false)
+    await app.type('Squat')
+    await app.type('8', 'RPE')
+    await app.save()
+    expect([rated(), app.wrapper.find('[aria-label="Session RPE"]').text()]).toEqual([0, expect.stringContaining('average of your exercises counts: 8.')])
+    await rate(6)
+    app = await open()
+    expect([rated(), app.list()]).toEqual([6, ['Squat · RPE 8']])
+    failOn('append', 'log')
+    await rate(9)
+    expect(app.alerts()).toContain('disk problem')
+    works()
+    await app.press('Clear')
+    expect([rated(), (await open()).wrapper.text().includes('Clear')]).toEqual([0, false])
+  })
+
+  it('still knows the RPE typed on a workout by an older version', async () => {
+    const run = { id: 'watch-1', date: '2026-12-30', logged_at: '', raw_text: 'Run', watch: { kind: 'running', seconds: 1200 }, exercise: { name: '', rpe: '6' } }
+    files.set('log.jsonl', JSON.stringify(run))
+    const text = (await open()).wrapper.find('[aria-label="Session RPE"]').text()
+    expect(text).toContain('6 · Moderate')
+    // There is nothing to go back to.
+    expect(text).not.toContain('Clear')
   })
 
   it('takes a whole workout by hand, once its time can be counted', async () => {

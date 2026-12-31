@@ -39,6 +39,12 @@ it('reads the effort as it is typed', () => {
   expect(rpeOf(entry('2026-12-28', { raw_text: 'Squat 3×5 95kg RPE 8' }))).toBe(8)
 })
 
+it('puts the RPE of the whole session before that of its parts', () => {
+  const entries = [entry('2026-12-28', { watch: watch('strengthTraining', 30) }), entry('2026-12-28', { exercise: { name: 'Squat', reps: '5', rpe: '9' } })]
+  const load = (efforts?: Map<string, number>) => trainedDays(entries, [], '2026-12-28', 15, efforts)[0]!.load
+  expect([load(), load(new Map([['2026-12-28', 6]])), load(new Map([['2026-12-27', 6]]))]).toEqual([270, 180, 270])
+})
+
 it('does not take one timed exercise for the whole session', () => {
   const squat = entry('2026-12-28', { exercise: { name: 'Squat', sets: '5', reps: '5' } })
   const plank = entry('2026-12-28', { exercise: { name: 'Plank', time: '1:00' } })

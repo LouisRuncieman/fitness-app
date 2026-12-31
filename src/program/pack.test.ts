@@ -14,6 +14,7 @@ const data: PackData = {
   profile,
   entries: [entry('2026-12-29', 'Squat 3×5 90kg · RPE 8'), entry('2026-12-30', 'Run 5.02 km · 27:31', { watch: { kind: 'running', seconds: 1651 }, exercise: { name: '', rpe: '6', notes: 'windy' } })],
   plans: new Map([['2026-12-29', { day: program[0]!, edited: { ...program[0]!, session: 'Light squat' } }]]),
+  efforts: new Map([['2026-12-30', 6]]),
   program,
   today: TODAY,
 }
@@ -22,6 +23,7 @@ const next = { kind: 'next', from: '2027-01-24', to: '2027-02-20', wishes: 'More
 it('puts what was done next to what was planned', () => {
   const text = createPack(data, next)
   expect(text).toContain('from 2027-01-24 Sun to 2027-02-20 Sat')
+  expect(text).toMatch(/windy\n- How hard the whole session was: RPE 6\n/)
   expect(text).toContain('- What I want: More / running')
   expect(text).toContain('- Goals: Total 500 kg / by June\n- Best squat: 140 kg\n- Injuries or limits: Left knee')
   expect(text).toMatch(/2026-12-29 Tue\n- Planned: Squat \(powerlifting, big day\).*Exercises: Squat 3×5 90–100kg · RPE 6\. Minimum: .*\n- I changed it to: Light squat.*\n- Done: Squat 3×5 90kg · RPE 8/)

@@ -20,6 +20,13 @@ export interface TrainedDay {
   asPlanned: boolean
 }
 
+/** The session RPE of a day that was typed on its workouts, as up to version 0.0.25, and what its exercises say. */
+export function rpeSoFar(entries: LogEntry[]): { whole?: number; exercises?: number } {
+  const average = (list: LogEntry[]) => mean(list.flatMap((entry) => rpeOf(entry) ?? []))
+  const isWhole = ({ watch, summary }: LogEntry) => !!(watch || summary)
+  return { whole: average(entries.filter(isWhole)), exercises: average(entries.filter((entry) => !isWhole(entry))) }
+}
+
 /** For a workout without an RPE: "hard" on the 0 to 10 scale, a normal session. */
 export const USUAL_RPE = 5
 
@@ -33,7 +40,7 @@ export function rpeOf(entry: LogEntry): number | undefined {
   return rpe !== undefined && rpe <= 10 ? rpe : undefined
 }
 
-function measure(date: string, entries: LogEntry[], plan: ProgramDay | undefined, minimum: number): TrainedDay {
+function measure(date: string, entries: LogEntry[], plan: ProgramDay | undefined, minimum: number, sessionRpe: number | undefined): TrainedDay {
   const progress = dayProgress(entries, minimum)
   const done = progress.done === 1
   // One timed plank says nothing about how long the lifts around it took.
@@ -41,12 +48,12 @@ function measure(date: string, entries: LogEntry[], plan: ProgramDay | undefined
   const activity = dayActivity(plan, entries, true)
   const watched = entries.filter(({ watch }) => watch)
   // What was typed for each lift says how hard the gym session on the watch was.
-  const typedRpe = mean(entries.filter(({ watch }) => !watch).flatMap((entry) => rpeOf(entry) ?? []))
+  const typedRpe = sessionRpe ?? mean(entries.filter(({ watch }) => !watch).flatMap((entry) => rpeOf(entry) ?? []))
   const isApart = (type: TrainingType) => type === 'running' || type === 'yoga'
 
   const sessions = watched.map((entry) => {
     const type = counts[entry.watch!.kind]?.type ?? 'conditioning'
-    return { type, minutes: entry.watch!.seconds / 60, rpe: rpeOf(entry) ?? (isApart(type) ? undefined : typedRpe) }
+    return { type, minutes: entry.watch!.seconds / 60, rpe: sessionRpe ?? rpeOf(entry) ?? (isApart(type) ? undefined : typedRpe) }
   })
   // What the watch did not see, or all of it.
   const rest = minutes - sum(sessions.map((session) => session.minutes))
@@ -67,13 +74,13 @@ function measure(date: string, entries: LogEntry[], plan: ProgramDay | undefined
 }
 
 /** Every day from the first one planned or logged up to today, oldest first. */
-export function trainedDays(entries: LogEntry[], schedule: ProgramDay[], today: string, minimum: number): TrainedDay[] {
+export function trainedDays(entries: LogEntry[], schedule: ProgramDay[], today: string, minimum: number, efforts: ReadonlyMap<string, number> = new Map()): TrainedDay[] {
   const logged = new Map<string, LogEntry[]>()
   for (const entry of entries) logged.set(entry.date, [...(logged.get(entry.date) ?? []), entry])
   const plans = new Map(schedule.map((plan) => [plan.date, plan]))
   const first = [today, ...logged.keys(), ...plans.keys()].sort()[0]!
   const days: TrainedDay[] = []
-  for (let date = first; date <= today; date = addDays(date, 1)) days.push(measure(date, logged.get(date) ?? [], plans.get(date), minimum))
+  for (let date = first; date <= today; date = addDays(date, 1)) days.push(measure(date, logged.get(date) ?? [], plans.get(date), minimum, efforts.get(date)))
   return days
 }
 
