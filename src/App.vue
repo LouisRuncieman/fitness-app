@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { App as NativeApp } from '@capacitor/app'
 import { Capacitor, type PluginListenerHandle } from '@capacitor/core'
-import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { celebrationDue, goalDue } from './celebrations/celebrations'
 import { closeCelebration, forcedCelebration, seenCelebrations } from './celebrations/shown'
 import { CATEGORIES, isCategory, useNavigation, type View } from './navigation'
@@ -11,7 +11,7 @@ import { check } from './profile/goals'
 import { loadProfile, profile } from './profile/profile'
 import { programError, schedule } from './program/current'
 import { addWords } from './log/words'
-import type { LogContents, LogEntry } from './log/log'
+import { log, logProblem, refreshLog } from './log/current'
 import { addDays, formatShortDate, localDate } from './program/program'
 import AboutScreen from './screens/AboutScreen.vue'
 import AnalyticsScreen from './screens/AnalyticsScreen.vue'
@@ -34,25 +34,25 @@ import ToolsScreen from './screens/ToolsScreen.vue'
 import SideMenu from './screens/SideMenu.vue'
 import UpdateCard from './screens/UpdateCard.vue'
 import { checkForUpdate } from './update/update'
+import { updateWidget, widgetData } from './widget/widget'
 import { isRunning, isTiming, moment, run as clock, shown } from './tools/runner'
 
 const today = ref(localDate(new Date()))
-const { view, date, go, back: goBack, keepScroll, onPageReady, startAt } = useNavigation(today.value)
+const { view, date, go, back: goBack, onPageReady, startAt } = useNavigation(today.value)
 const menuOpen = ref(false)
 const notificationProblem = ref(false)
-const shownEntries = ref<LogEntry[]>([])
-/** All of it, once read. */
-const log = shallowRef<LogContents>()
-const logProblem = ref('')
 const garminProblem = ref('')
 const entries = computed(() => log.value?.entries ?? [])
 const earliestLogged = computed(() => entries.value.map(({ date }) => date).sort()[0])
-const logVersion = ref(0)
-// All days starts again with the new log.
-watch(logVersion, keepScroll)
 const logBox = ref<InstanceType<typeof LogBox>>()
 // There is nothing to log on a day that has not come yet.
 const canLog = computed(() => view.value === 'day' && date.value <= today.value)
+const shownEntries = computed(() => (canLog.value ? entries.value.filter((entry) => entry.date === date.value) : []))
+// Also on every start and every new day, which keeps the widget's plan up to date.
+watch([log, schedule, today], () => {
+  // Before the log is read, a finished day would look undone. Without the program, it would look like a rest day.
+  if (log.value && !programError.value) void updateWidget(widgetData(schedule.value, log.value, today.value))
+})
 
 const onToday = computed(() => view.value === 'day' && date.value === today.value)
 const onDays = computed(() => view.value === 'home' || view.value === 'day')
@@ -205,11 +205,11 @@ onUnmounted(() => {
         <p v-if="logProblem" class="panel mb-3" role="alert">{{ logProblem }}</p>
         <HomeScreen class="enter" :today="today" :log="log" @open="open" @show="show" />
       </template>
-      <DayPlan v-else :key="date" class="enter" :date="date" :today="today" :entries="canLog ? shownEntries : []" />
+      <DayPlan v-else :key="date" class="enter" :date="date" :today="today" :entries="shownEntries" />
       <!-- On other days it is part of the log. -->
       <DayGoals v-if="view === 'day' && !canLog" class="mt-3" :date="date" :today="today" :entries="[]" />
     </template>
-    <AllDays v-else-if="view === 'all'" :key="logVersion" class="enter" :today="today" @open="open" @ready="onPageReady" />
+    <AllDays v-else-if="view === 'all'" class="enter" :today="today" @open="open" @ready="onPageReady" />
     <template v-else-if="view === 'analytics' || isCategory(view)">
       <p v-if="logProblem" class="panel" role="alert">{{ logProblem }}</p>
       <AnalyticsScreen v-else-if="log" :key="view" class="enter" :page="view" :log="log" :today="today" @open="open" @show="show" />
@@ -222,12 +222,12 @@ onUnmounted(() => {
     <DebugScreen v-else-if="view === 'debug'" class="enter" />
 
     <!-- These stay alive while hidden: the log box may be saving, and the settings schedule the notifications and log watch workouts. -->
-    <LogBox ref="logBox" v-show="canLog" :date="date > today ? today : date" :today="today" :version="logVersion" @shown="shownEntries = $event" @read="((log = $event), (logProblem = ''))" @failed="logProblem = $event" />
+    <LogBox ref="logBox" v-show="canLog" :date="date > today ? today : date" :today="today" />
     <section v-show="view === 'settings'" class="space-y-3">
       <h1 class="sr-only">Settings</h1>
       <ThemeSettings />
-      <HealthSettings @logged="logVersion++" />
-      <GarminSettings @logged="logVersion++" @problem="garminProblem = $event" />
+      <HealthSettings @logged="refreshLog" />
+      <GarminSettings @logged="refreshLog" @problem="garminProblem = $event" />
       <NotificationSettings @problem="notificationProblem = $event" />
       <BackupSettings />
       <button class="button-quiet w-full" @click="show('debug')">Debug</button>

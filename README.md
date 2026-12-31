@@ -29,7 +29,7 @@ Folders are by subject. Each has the rules, with their tests beside them. Screen
 | `src/screens` | Every page and card. `App.vue` puts them together |
 | `android/app/src/main/java` | The widgets, and small plugins: secrets, speech, screen, update |
 
-What the app knows is in modules that load it once and are shared: `program/current.ts` and `profile/profile.ts`. Choices are in `src/settings.json`. Most phone features are called from the folder they belong to, not from a screen.
+What the app knows is in modules that load it once and are shared: `program/current.ts`, `log/current.ts` and `profile/profile.ts`. After writing to the log, call `refreshLog()`, and every page and widget follows. Choices are in `src/settings.json`. Most phone features are called from the folder they belong to, not from a screen.
 
 ## Versions, as first planned
 0. Proof of concept: 07:30 notification, Today screen, one-box log, CSV export, all days view.

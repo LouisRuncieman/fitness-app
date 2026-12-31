@@ -1,18 +1,17 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue'
-import { describe } from '../describe'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { successBuzz } from '../haptics'
 import { createDraft, draftEntry, editDraft, isBlank, type Editor } from '../log/draft'
 import { exerciseKey, formatExercise, isExact, startFromPlan, type Exercise } from '../log/exercise'
 import { exerciseOf, lastTimes, mostLogged, notDone } from '../log/history'
-import { createEntry, editEntry, isExercise, isWhole, type LogContents, type LogEntry } from '../log/log'
-import { addEntries, deleteEntry, keepPlans, readLog, saveEffort, saveOrder, updateEntry } from '../log/storage'
-import { dayPlans, loadProgram, plansLoaded, program, programError, schedule } from '../program/current'
-import { addDays, formatDate, localDate } from '../program/program'
+import { createEntry, editEntry, isExercise, isWhole, type LogEntry } from '../log/log'
+import { log, logProblem, refreshLog } from '../log/current'
+import { addEntries, deleteEntry, saveEffort, saveOrder, updateEntry } from '../log/storage'
+import { schedule } from '../program/current'
+import { addDays, formatDate } from '../program/program'
 import { rpeSoFar } from '../progress/days'
 import settings from '../settings.json'
 import { moved } from '../reorder'
-import { updateWidget, widgetData } from '../widget/widget'
 import DayGoals from './DayGoals.vue'
 import EntryEditor from './EntryEditor.vue'
 import ExerciseForm from './ExerciseForm.vue'
@@ -24,19 +23,14 @@ import { useAction } from './useAction'
 import { useForms } from './useForms'
 import WorkoutSummary from './WorkoutSummary.vue'
 
-/** `date` is the day on screen. A change of `version` means that something else wrote to the log. */
-const props = defineProps<{ today: string; date: string; version: number }>()
-const emit = defineEmits<{ shown: [entries: LogEntry[]]; read: [log: LogContents]; failed: [problem: string] }>()
+/** `date` is the day on screen. */
+const props = defineProps<{ today: string; date: string }>()
 
 const { draft, editor, loaded: draftLoaded, error: draftError, setDraft, setEditor, load: loadForms, clearSaved } = useForms(props.date)
 const section = ref<HTMLElement>()
-const entries = ref<LogEntry[]>([])
-const efforts = ref<ReadonlyMap<string, number>>(new Map())
-const logLoaded = ref(false)
-const log = shallowRef<LogContents>()
-const unreadable = ref(0)
+const entries = computed(() => log.value?.entries ?? [])
+const unreadable = computed(() => log.value?.unreadable ?? 0)
 const { busy, message, error: actionError, run } = useAction()
-const loadError = ref('')
 
 const shown = computed(() => entries.value.filter((entry) => entry.date === props.date))
 const summaries = computed(() => shown.value.filter(isWhole))
@@ -44,10 +38,10 @@ const exercises = computed(() => shown.value.filter(isExercise))
 const planned = computed(() => {
   const plans = schedule.value.find((day) => day.date === props.date)?.exercises ?? []
   // Before the log is read, everything would wrongly look undone. Without the program, it would look like a rest day.
-  return logLoaded.value ? notDone(plans, shown.value) : []
+  return log.value ? notDone(plans, shown.value) : []
 })
 /** Up to version 0.0.25 it was typed on the workout itself. */
-const rpe = computed(() => efforts.value.get(props.date) ?? typedRpe.value.whole)
+const rpe = computed(() => log.value?.efforts.get(props.date) ?? typedRpe.value.whole)
 const typedRpe = computed(() => rpeSoFar(shown.value))
 const isOtherDay = computed(() => !isBlank(draft.value) && draft.value.date !== props.date)
 /** Once the workout is in, there is mostly nothing left to type. */
@@ -71,7 +65,7 @@ const editorPlace = computed(() => {
   if (open.date !== props.date) return 'apart'
   const { plan } = open
   if (plan) return planned.value.find((item) => formatExercise(item) === formatExercise(plan)) ?? 'apart'
-  if (open.isNew) return logLoaded.value && summaries.value.length === 0 ? 'new' : 'apart'
+  if (open.isNew) return !!log.value && summaries.value.length === 0 ? 'new' : 'apart'
   return shown.value.some(({ id }) => id === open.id) ? open.id : 'apart'
 })
 const editorProps = computed(
@@ -105,42 +99,10 @@ const onDraftChange = (exercise: Exercise) => {
   void setDraft(editDraft(draft.value, exercise, props.date))
 }
 
-async function readWithPlans() {
-  try {
-    await loadProgram()
-    return await keepPlans(program.value, localDate(new Date()))
-  } catch {
-    // The copies can wait for the next time, but the log itself should show.
-    return readLog()
-  }
-}
-
 async function loadLog() {
-  try {
-    const contents = await readWithPlans()
-    dayPlans.value = contents.plans
-    plansLoaded.value = true
-    entries.value = contents.entries
-    log.value = contents
-    efforts.value = contents.efforts
-    unreadable.value = contents.unreadable
-    logLoaded.value = true
-    emit('read', contents)
-    loadError.value = ''
-    await clearSaved(contents.seenIds)
-  } catch (cause) {
-    loadError.value = `The saved log could not be read. ${describe(cause)}`
-    emit('failed', loadError.value)
-  }
+  if (await refreshLog()) await clearSaved(log.value!.seenIds)
 }
 
-watch(shown, (list) => emit('shown', list))
-// Also on every start and every new day, which keeps the widget's plan up to date.
-watch([log, schedule, () => props.today], () => {
-  // Before the log is read, a finished day would look undone. Without the program, it would look like a rest day.
-  if (log.value && !programError.value) void updateWidget(widgetData(schedule.value, log.value, localDate(new Date())))
-})
-watch(() => props.version, loadLog)
 watch(
   () => props.date,
   () => {
@@ -216,7 +178,7 @@ const saveSpoken = (list: LogEntry[]) =>
 
 /** What is done often and not logged yet today. One tap fills in the numbers of last time. */
 const quick = computed(() => {
-  if (!logLoaded.value) return []
+  if (!log.value) return []
   const today = new Set([...exercises.value.map((entry) => exerciseOf(entry)?.name ?? ''), ...planned.value.map(({ name }) => name)].map(exerciseKey))
   return mostLogged(entries.value, addDays(props.date, -settings.logging.quickDays)).filter((name) => !today.has(exerciseKey(name))).slice(0, settings.logging.quickExercises)
 })
@@ -318,7 +280,7 @@ const goalProps = computed(() => ({
   today: props.today,
   entries: shown.value,
   ...(rpe.value !== undefined && { rpe: rpe.value }),
-  canClear: efforts.value.has(props.date),
+  canClear: log.value?.efforts.has(props.date) ?? false,
   ...(typedRpe.value.exercises !== undefined && { fallback: typedRpe.value.exercises }),
   disabled: busy.value,
 }))
@@ -345,7 +307,7 @@ onMounted(load)
     <DayGoals v-if="summaries.length === 0" v-bind="goalProps" v-on="goalEvents" />
 
     <WorkoutSummary
-      v-if="logLoaded"
+      v-if="log"
       :entries="summaries"
       :disabled="busy"
       :editing="!!editor"
@@ -391,7 +353,7 @@ onMounted(load)
         <template #editor><EntryEditor v-if="editorProps" v-bind="editorProps" v-on="editorEvents" /></template>
       </LoggedList>
 
-      <SpokenLog v-if="!editor && logLoaded" class="mt-3" :date="date" :names="names" :disabled="busy" :seen-ids="log?.seenIds" @save="saveSpoken" @open="speaking = $event" />
+      <SpokenLog v-if="!editor && log" class="mt-3" :date="date" :names="names" :disabled="busy" :seen-ids="log.seenIds" @save="saveSpoken" @open="speaking = $event" />
       <button v-if="!editor && !speaking && !formOpen" class="button-quiet mt-3 w-full" @click="adding = true">Log an exercise</button>
       <form v-else-if="!editor && !speaking" class="mt-4 space-y-3 border-t border-line pt-4" @submit.prevent="save">
         <h3 class="font-semibold">Log an exercise</h3>
@@ -412,10 +374,10 @@ onMounted(load)
 
     <HeartRate v-for="entry in summaries.filter(({ watch }) => watch?.curve)" :key="entry.id" :entry="entry" :entries="entries" />
 
-    <div v-if="unreadable > 0 || loadError || (!draftLoaded && !busy)" class="panel space-y-3">
+    <div v-if="unreadable > 0 || logProblem || (!draftLoaded && !busy)" class="panel space-y-3">
       <p v-if="unreadable > 0">{{ unreadable }} damaged log lines could not be read. They are still in the file.</p>
-      <p v-if="loadError" role="alert">{{ loadError }}</p>
-      <button v-if="loadError || (!draftLoaded && !busy)" class="button-quiet" :disabled="busy" @click="load">Try again</button>
+      <p v-if="logProblem" role="alert">{{ logProblem }}</p>
+      <button v-if="logProblem || (!draftLoaded && !busy)" class="button-quiet" :disabled="busy" @click="load">Try again</button>
     </div>
   </section>
 </template>
