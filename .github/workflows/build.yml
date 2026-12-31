@@ -35,6 +35,8 @@ jobs:
 
       - run: npm ci
       - run: npm test
+      # Half a day ahead of the server's clock, so a date taken in the wrong time zone shows.
+      - run: npm run test:auckland
       - run: npm run sync
 
       - name: Load signing key

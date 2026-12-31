@@ -149,7 +149,10 @@ The app, the package and the repository are called Quarter. The app ID is `com.l
 - The CSV keeps the log exactly as typed, so a spreadsheet may read a line starting with `-`, `+` or `=` as a formula, and reps such as `6-8` as a date.
 
 ## Setup and build
-Needs Node 24. `npm ci`, then `npm run dev` for the browser or `npm run sync` to copy the app into `android/`. `npm test` runs the unit tests.
+Needs Node 24. `npm ci`, then `npm run dev` for the browser or `npm run sync` to copy the app into `android/`. `npm test` runs the tests.
+
+### Tests
+Rules are tested beside their code. `src/testing/phone.ts` is a phone for tests, with Android's own error codes. `src/journey.test.ts` runs the whole app on it from `main.ts`: log, restart, back up, new phone, restore. `src/screens/actions.test.ts` follows buttons from the tap to the file. The Java tests draw the widgets, some of them from `widget.json`, which `src/widget/contract.test.ts` keeps the same as what the app sends. GitHub also runs everything in Auckland's time zone, which finds dates that are a day off.
 
 Personal settings are in `src/settings.json`.
 

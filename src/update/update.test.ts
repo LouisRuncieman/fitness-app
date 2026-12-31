@@ -1,6 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 
-vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => true }, registerPlugin: () => ({}) }))
+const native = vi.hoisted(() => ({ install: vi.fn(async () => {}), remove: vi.fn(async () => {}) }))
+vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => true }, registerPlugin: () => ({ install: native.install, addListener: async () => ({ remove: native.remove }) }) }))
 vi.stubEnv('VITE_APP_VERSION', '0.0.57')
 const SHA = 'a'.repeat(64)
 const release = (build: number, file: object = {}) => ({ tag_name: `v0.0.${build}`, draft: false, assets: [{ name: 'quarter.apk', state: 'uploaded', browser_download_url: `u${build}`, digest: `sha256:${SHA}`, ...file }] })
@@ -40,4 +41,11 @@ it('asks at most once an hour, but again after being offline', async () => {
   expect(get).toHaveBeenCalledTimes(2)
   await api.checkForUpdate(true)
   expect(get).toHaveBeenCalledTimes(3)
+})
+
+it('hands Android the checksum of the file', async () => {
+  const { url, sha256 } = api.newer(release(60), '0.0.57')!
+  await api.install({ version: '0.0.60', url, sha256 }, () => {})
+  expect(native.install).toHaveBeenCalledWith({ url: 'u60', sha256: SHA })
+  expect(native.remove).toHaveBeenCalled()
 })
