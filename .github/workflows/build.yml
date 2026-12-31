@@ -9,7 +9,8 @@ permissions:
   contents: write
 
 concurrency:
-  group: build-apk
+  # One for each branch, or a newer build elsewhere could take the place of one for main.
+  group: build-apk-${{ github.ref }}
 
 jobs:
   build:
@@ -50,7 +51,7 @@ jobs:
         working-directory: android
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-        run: ./gradlew assembleRelease --no-daemon
+        run: ./gradlew testDebugUnitTest assembleRelease --no-daemon
 
       - name: Publish release
         if: steps.key.outputs.present == 'true'
