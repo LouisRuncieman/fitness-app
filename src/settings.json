@@ -2,7 +2,10 @@
   "minimumMinutes": 15,
   "notificationTime": "07:30",
   "heartRate": {
-    "zones": [60, 70, 80, 90]
+    "zones": [60, 70, 80, 90],
+    "brisk": 64,
+    "hard": 77,
+    "weeklyMinutes": 150
   },
   "watch": {
     "name": "Garmin",
