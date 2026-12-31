@@ -3,12 +3,12 @@ import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue'
 import { describe } from '../describe'
 import { successBuzz } from '../haptics'
 import { createDraft, draftEntry, editDraft, isBlank, type Editor } from '../log/draft'
-import { formatExercise, isExact, startFromPlan, type Exercise } from '../log/exercise'
-import { exerciseOf, lastTimes, notDone } from '../log/history'
+import { exerciseKey, formatExercise, isExact, startFromPlan, type Exercise } from '../log/exercise'
+import { exerciseOf, lastTimes, mostLogged, notDone } from '../log/history'
 import { createEntry, editEntry, isExercise, isWhole, type LogContents, type LogEntry } from '../log/log'
 import { addEntries, deleteEntry, keepPlans, readLog, saveEffort, saveOrder, updateEntry } from '../log/storage'
 import { dayPlans, loadProgram, plansLoaded, program, programError, schedule } from '../program/current'
-import { formatDate, localDate } from '../program/program'
+import { addDays, formatDate, localDate } from '../program/program'
 import { rpeSoFar } from '../progress/days'
 import settings from '../settings.json'
 import { moved } from '../reorder'
@@ -19,6 +19,7 @@ import ExerciseForm from './ExerciseForm.vue'
 import HeartRate from './HeartRate.vue'
 import LoggedList from './LoggedList.vue'
 import PlannedList from './PlannedList.vue'
+import SpokenLog from './SpokenLog.vue'
 import { useAction } from './useAction'
 import { useForms } from './useForms'
 import WorkoutSummary from './WorkoutSummary.vue'
@@ -174,11 +175,54 @@ const newId = () => crypto.randomUUID()
 const DOUBLE_TAP_MS = 600
 let lastDone = -Infinity
 
-const didPlanned = (plan: Exercise) => {
+const lastDid = ({ name }: Exercise) => last(name)?.exercises[0]
+const fromPlan = (plan: Exercise): Editor => ({ id: newId(), date: props.date, exercise: startFromPlan(plan, lastDid(plan)), plan, isNew: true })
+const canTick = (plan: Exercise) => isExact(plan, lastDid(plan))
+
+const didPlanned = (plan: Exercise, isChanged: boolean) => {
   if (performance.now() - lastDone < DOUBLE_TAP_MS) return
-  const next: Editor = { id: newId(), date: props.date, exercise: startFromPlan(plan), plan, isNew: true }
-  if (isExact(plan)) void saveEditor(next)
-  else void openEditor(next)
+  if (canTick(plan) && !isChanged) void saveEditor(fromPlan(plan))
+  else void openEditor(fromPlan(plan))
+}
+
+const entryOf = ({ id, date, exercise, plan, summary }: Editor): LogEntry => ({
+  ...createEntry(id, date, new Date(), exercise),
+  ...(plan && { planned: formatExercise(plan) }),
+  ...(summary && { summary }),
+})
+
+/** Everything that needs no numbers, just as planned. */
+const didAll = () => {
+  // It moves up under the finger when the last one above it is done.
+  if (performance.now() - lastDone < DOUBLE_TAP_MS) return
+  const done = planned.value.filter(canTick).map((plan) => entryOf(fromPlan(plan)))
+  return run(async () => {
+    await addEntries(done)
+    lastDone = performance.now()
+    successBuzz()
+    await loadLog()
+  }, 'Not saved.')
+}
+
+const speaking = ref(false)
+const saveSpoken = (list: LogEntry[]) =>
+  run(async () => {
+    const { date } = list[0]!
+    await addEntries(list)
+    successBuzz()
+    if (date !== props.date) message.value = `Saved for ${formatDate(date)}.`
+    await loadLog()
+  }, 'Not saved. Your words are still here.')
+
+/** What is done often and not logged yet today. One tap fills in the numbers of last time. */
+const quick = computed(() => {
+  if (!logLoaded.value) return []
+  const today = new Set([...exercises.value.map((entry) => exerciseOf(entry)?.name ?? ''), ...planned.value.map(({ name }) => name)].map(exerciseKey))
+  return mostLogged(entries.value, addDays(props.date, -settings.logging.quickDays)).filter((name) => !today.has(exerciseKey(name))).slice(0, settings.logging.quickExercises)
+})
+const pickQuick = (name: string) => {
+  const { rpe: _, notes: __, ...numbers } = last(name)?.exercises[0] ?? { name }
+  onDraftChange({ ...numbers, name })
 }
 
 const addSummary = () =>
@@ -193,18 +237,19 @@ const edit = (entry: LogEntry) =>
     ...(entry.watch && { watchText: entry.raw_text }),
   })
 
-const saveEditor = ({ id, date, exercise, plan, summary, isNew }: Editor) =>
-  run(async () => {
+const saveEditor = (entry: Editor) => {
+  const { id, date, exercise, isNew } = entry
+  return run(async () => {
     if (isNew) {
-      const entry = createEntry(id, date, new Date(), exercise)
-      await addEntries([{ ...entry, ...(plan && { planned: formatExercise(plan) }), ...(summary && { summary }) }])
-    } else if ((await updateEntry(id, (entry) => editEntry(entry, exercise))) === 0) throw new Error('It is no longer in the log.')
+      await addEntries([entryOf(entry)])
+    } else if ((await updateEntry(id, (old) => editEntry(old, exercise))) === 0) throw new Error('It is no longer in the log.')
     lastDone = performance.now()
     successBuzz()
     if (editor.value) await setEditor(undefined)
     if (date !== props.date) message.value = `Saved for ${formatDate(date)}.`
     await loadLog()
   }, 'Not saved.')
+}
 
 const remove = (entry: LogEntry) =>
   run(async () => {
@@ -322,7 +367,9 @@ onMounted(load)
       :disabled="busy"
       :editing="!!editor"
       :editor-for="typeof editorPlace === 'object' ? editorPlace : undefined"
+      :can-tick="canTick"
       @did="didPlanned"
+      @did-all="didAll"
     >
       <template #editor><EntryEditor v-if="editorProps" class="w-full" v-bind="editorProps" v-on="editorEvents" /></template>
     </PlannedList>
@@ -344,9 +391,13 @@ onMounted(load)
         <template #editor><EntryEditor v-if="editorProps" v-bind="editorProps" v-on="editorEvents" /></template>
       </LoggedList>
 
-      <button v-if="!editor && !formOpen" class="button-quiet mt-3 w-full" @click="adding = true">Log an exercise</button>
-      <form v-else-if="!editor" class="space-y-3" :class="exercises.length > 0 ? 'border-t border-line pt-4' : 'mt-1'" @submit.prevent="save">
+      <SpokenLog v-if="!editor && logLoaded" class="mt-3" :date="date" :names="names" :disabled="busy" :seen-ids="log?.seenIds" @save="saveSpoken" @open="speaking = $event" />
+      <button v-if="!editor && !speaking && !formOpen" class="button-quiet mt-3 w-full" @click="adding = true">Log an exercise</button>
+      <form v-else-if="!editor && !speaking" class="mt-4 space-y-3 border-t border-line pt-4" @submit.prevent="save">
         <h3 class="font-semibold">Log an exercise</h3>
+        <div v-if="quick.length > 0 && isBlank(draft)" class="flex flex-wrap gap-2" role="group" aria-label="Often logged">
+          <button v-for="name in quick" :key="name" type="button" class="button-quiet min-h-11 px-4" :disabled="busy || !draftLoaded" @click="pickQuick(name)">{{ name }}</button>
+        </div>
         <ExerciseForm :exercise="draft.exercise" :disabled="busy || !draftLoaded" :names="names" :last="last(draft.exercise.name, isOtherDay ? draft.date : date)" @change="onDraftChange" />
         <template v-if="isOtherDay">
           <p>This will be logged for {{ formatDate(draft.date) }}, the day you started it on.</p>

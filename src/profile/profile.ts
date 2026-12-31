@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { describe } from '../describe'
 import { inStorage, readText } from '../files'
 import { createQueue } from '../queue'
+import { isGoal, type Goal } from './goals'
 
 /** Everything is kept exactly as typed, weights included. */
 const EMPTY = {
@@ -21,7 +22,7 @@ const EMPTY = {
 }
 export type ProfileField = keyof typeof EMPTY
 /** May also hold fields this version does not know, which are written back untouched. */
-export type Profile = Record<ProfileField, string>
+export type Profile = Record<ProfileField, string> & { targets?: Goal[] }
 
 /** Undefined if damaged. */
 export function decodeProfile(text: string): Profile | undefined {
@@ -30,7 +31,9 @@ export function decodeProfile(text: string): Profile | undefined {
     if (typeof value !== 'object' || value === null || Array.isArray(value)) return undefined
     const profile = { ...EMPTY, ...value }
     const fields = Object.keys(EMPTY) as ProfileField[]
-    return fields.every((field) => typeof profile[field] === 'string') ? profile : undefined
+    const targets = (profile as Profile).targets ?? []
+    const isWhole = Array.isArray(targets) && targets.every(isGoal) && fields.every((field) => typeof profile[field] === 'string')
+    return isWhole ? profile : undefined
   } catch {
     return undefined
   }
@@ -102,10 +105,10 @@ const inTurn = createQueue()
 let latest = 0
 
 /** Android may close the app at any moment, so every edit is stored, in the order made. */
-export async function editProfile(field: ProfileField, text: string): Promise<void> {
+export async function editProfile<Field extends keyof Profile>(field: Field, value: Profile[Field]): Promise<void> {
   // Until the stored profile has been read, a write would replace it.
   if (!loaded.value) return
-  profile.value = { ...profile.value, [field]: text }
+  profile.value = { ...profile.value, [field]: value }
   saved.value = false
   const edit = ++latest
   try {
@@ -114,7 +117,7 @@ export async function editProfile(field: ProfileField, text: string): Promise<vo
     saved.value = true
     saveError.value = ''
   } catch (cause) {
-    if (edit === latest) saveError.value = `Not saved. It will be tried again when you next type. ${describe(cause)}`
+    if (edit === latest) saveError.value = `Not saved. It will be tried again when you next change something. ${describe(cause)}`
   }
 }
 

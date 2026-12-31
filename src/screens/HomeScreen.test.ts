@@ -2,6 +2,7 @@
 import { mount } from '@vue/test-utils'
 import { expect, it } from 'vitest'
 import type { LogContents, LogEntry } from '../log/log'
+import { loaded, profile } from '../profile/profile'
 import { addDays } from '../program/program'
 import HomeScreen from './HomeScreen.vue'
 
@@ -36,4 +37,12 @@ it('shows what Garmin adds once there is something from today', () => {
   contents.body.delete(addDays(TODAY, -30))
   contents.body.set(addDays(TODAY, -100), { vo2Max: 40 })
   expect(card('VO2 max', contents)).not.toContain('up')
+})
+
+it('counts down to the next goal, or offers to set one', async () => {
+  loaded.value = true
+  expect(card('Next goal')).toContain('Set a goal')
+  profile.value = { ...profile.value, targets: [{ id: 'a', title: 'Hyrox', isCompetition: true, date: '2027-01-10' }, { id: 'b', title: 'Muscle-up', isMain: true }] }
+  expect(card('Next competition')).toBe('Next competitionHyroxSunday 10 January10days to go')
+  expect(card('Main goal')).toBe('Main goalMuscle-up')
 })

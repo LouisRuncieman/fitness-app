@@ -11,9 +11,9 @@ const emit = defineEmits<{ close: []; choose: [view: View] }>()
 
 const items: { view: View; label: string }[] = [
   { view: 'home', label: 'Home' },
-  { view: 'day', label: 'Today' },
+  { view: 'day', label: 'Program' },
   { view: 'analytics', label: 'Analytics' },
-  { view: 'program', label: 'Program' },
+  { view: 'program', label: 'New program' },
   { view: 'tools', label: 'Tools' },
   { view: 'profile', label: 'Profile' },
   { view: 'settings', label: 'Settings' },

@@ -29,7 +29,7 @@ Colours are set in `src/style.css`, and again for the widgets in `colors.xml`. E
 
 ### Importing another one
 
-Menu, then Program: choose a CSV file or paste the text, see what changes, then use it. The columns are the same. `Day` is optional, but if it is there it must match the date, which catches a program with its dates one off. The app starts with `program.csv`, which is bundled at build time.
+Menu, then New program: choose a CSV file or paste the text, see what changes, then use it. The columns are the same. `Day` is optional, but if it is there it must match the date, which catches a program with its dates one off. The app starts with `program.csv`, which is bundled at build time.
 
 If it starts later, the days until then stay as they are.
 
@@ -77,6 +77,16 @@ The main home screen widgets: *Today's training* shows more as it gets bigger: t
 ## Workout clock
 
 Menu, then Tools: for time (a stopwatch with an optional cap), AMRAP, EMOM and intervals, as on a CrossFit gym's wall clock. It beeps 3, 2, 1 before every change, keeps the screen on, and carries on while another page is open or if Android closes the app. Beeps need the app to be on screen. Rounds and times are not saved to the log.
+
+## Logging
+
+*Did it* logs a planned exercise with its numbers. Where the plan gives a range or no weight, the form opens with last time's. One button logs all planned exercises that need no numbers. The form has steps up and down for sets, reps and weight, and exercises logged often are one tap (`logging` in `src/settings.json`).
+
+*Say what you did* opens the phone's own speech window (`SpeechPlugin.java`), so the app needs no microphone permission. `src/log/speech.ts` turns the words into exercises with plain rules, no AI, and shows them before anything is saved. The words are kept with each entry (`spoken`). Google may do the listening on its servers, depending on the phone.
+
+## Goals
+
+Goals are on the Profile page (`src/profile/goals.ts`, stored in the profile as `targets`). A competition is one kind of goal. Home shows the next one with a date and the main one, and offers to set one if there is neither. Competitions in the program are suggested. They are part of the message for planning a new program.
 
 ## Home
 

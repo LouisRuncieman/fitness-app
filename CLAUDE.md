@@ -19,4 +19,4 @@ Morning notification time: 07:30, phone local time.
 - Before each release, have a reviewer in a fresh context (a new agent that has not seen the build conversation) challenge the diff. Fix real problems, then review again with another fresh reviewer until nothing serious is left.
 
 ## Tracking
-Tasks live in Notion: Fitness app > Build board. Keep ticket status up to date.
+Tasks live in Notion: Fitness app > Build board. Keep ticket status up to date. Mark a ticket Done once it is built and its PR is open, without waiting for a test on the phone. Assume it works unless the owner says otherwise.

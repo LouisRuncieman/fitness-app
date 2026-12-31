@@ -13,6 +13,9 @@ import {
   saveError,
   type ProfileField,
 } from '../profile/profile'
+import GoalList from './GoalList.vue'
+
+defineProps<{ today: string }>()
 
 interface Box {
   field: ProfileField
@@ -20,7 +23,7 @@ interface Box {
   placeholder: string
 }
 
-const GOALS: Box = { field: 'goals', label: 'Goals', placeholder: 'What you want from the next few months' }
+const GOALS: Box = { field: 'goals', label: 'What I want from training', placeholder: 'What you want from the next few months' }
 const LIFTS: Box[] = [
   { field: 'squatKg', label: 'Squat', placeholder: 'kg' },
   { field: 'benchPressKg', label: 'Bench press', placeholder: 'kg' },
@@ -70,6 +73,8 @@ onMounted(loadProfile)
       Your saved profile is damaged, so this page is empty. The old file is kept, and is copied to {{ damagedCopy }} when
       you type something new.
     </p>
+
+    <GoalList v-if="loaded" :today="today" />
 
     <template v-for="box in [GOALS, ...DETAILS]" :key="box.field">
       <div class="panel space-y-2">

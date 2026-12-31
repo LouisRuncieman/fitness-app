@@ -78,7 +78,7 @@ async function share() {
 
 <template>
   <section class="space-y-3">
-    <h1 class="sr-only">Program</h1>
+    <h1 class="sr-only">New program</h1>
     <p v-if="programError" class="panel border-2 border-accent" role="alert">The program could not be read. Your log is safe. {{ programError }} The days since you last opened the app will have no plan.</p>
 
     <div v-if="!preview && !programError" class="panel space-y-3">
