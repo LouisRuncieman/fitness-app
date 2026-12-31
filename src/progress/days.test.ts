@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import type { LogEntry } from '../log/log'
 import { addDays, type ProgramDay } from '../program/program'
-import { byWeekday, loads, minutesByEffort, minutesByType, planKept, streaks, toWeeks, trainedDays, type TrainedDay } from './days'
+import { byWeekday, loads, rpeOf, minutesByEffort, minutesByType, planKept, streaks, toWeeks, trainedDays, type TrainedDay } from './days'
 import { scaleFor } from './scale'
 
 const entry = (date: string, more: Partial<LogEntry>): LogEntry => ({ id: `${date}${JSON.stringify(more)}`, date, logged_at: '', raw_text: '', ...more })
@@ -31,6 +31,12 @@ it('measures every day since the first', () => {
   // Today's run can still be done.
   expect(planKept(days)).toEqual([{ type: 'powerlifting', planned: 1, done: 1 }, { type: 'running', planned: 1, done: 0 }, { type: 'yoga', planned: 1, done: 1 }])
   expect(byWeekday(days)).toEqual([40, 0, 15, 5, undefined, undefined, undefined])
+})
+
+it('reads the effort as it is typed', () => {
+  const read = (rpe: string) => rpeOf(entry('2026-12-28', { exercise: { name: 'x', rpe } }))
+  expect(['7', '7,5', '6–7', '8/10', '75', 'hard'].map(read)).toEqual([7, 7.5, 6.5, 8, undefined, undefined])
+  expect(rpeOf(entry('2026-12-28', { raw_text: 'Squat 3×5 95kg RPE 8' }))).toBe(8)
 })
 
 it('does not take one timed exercise for the whole session', () => {
