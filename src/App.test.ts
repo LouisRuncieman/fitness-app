@@ -11,7 +11,7 @@ vi.mock('@capacitor/core', () => ({
   Capacitor: { isNativePlatform: () => true },
   SystemBars: bars,
   SystemBarsStyle: { Dark: 'DARK', Light: 'LIGHT' },
-  registerPlugin: () => ({ update: async () => {} }),
+  registerPlugin: () => ({ update: async () => {}, keepOn: async () => {} }),
 }))
 vi.mock('@capacitor/haptics', () => ({ Haptics: {}, NotificationType: {} }))
 vi.mock('@capacitor/app', () => ({

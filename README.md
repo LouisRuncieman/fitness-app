@@ -53,6 +53,10 @@ One home screen widget, which shows more as it gets bigger: the ring, today's wo
 
 `cd android && ./gradlew testDebugUnitTest` tests it and draws every size to `android/app/build/widget`.
 
+## Workout clock
+
+Menu, then Tools: for time (a stopwatch with an optional cap), AMRAP, EMOM and intervals, as on a CrossFit gym's wall clock. It beeps 3, 2, 1 before every change, keeps the screen on, and carries on while another page is open or if Android closes the app. Beeps need the app to be on screen. Rounds and times are not saved to the log.
+
 ## Garmin
 
 Garmin Connect writes workouts to Health Connect on the phone, and the app reads them each time it is opened. There is no server and no Garmin login.

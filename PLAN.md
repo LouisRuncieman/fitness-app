@@ -24,6 +24,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 14. Stoic and motivating lines in notifications. Entries are edited inside their own box. Each day says how far it is from today.
 15. Home screen widget.
 16. Importing a program, and each day's plan kept in the log, where it can be edited. (Brought forward from version 1.)
+17. Workout clock under Tools.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.

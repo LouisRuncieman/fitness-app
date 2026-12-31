@@ -15,8 +15,11 @@ import ProgramScreen from './screens/ProgramScreen.vue'
 import ProfileScreen from './screens/ProfileScreen.vue'
 import ThemeSettings from './screens/ThemeSettings.vue'
 import WatchSettings from './screens/WatchSettings.vue'
+import ToolsScreen from './screens/ToolsScreen.vue'
 import SideMenu, { type View } from './screens/SideMenu.vue'
 import { swipeStep } from './swipe'
+import { formatClock } from './tools/clock'
+import { elapsed, run as clock } from './tools/runner'
 
 const today = ref(localDate(new Date()))
 const view = ref<View>('day')
@@ -33,7 +36,7 @@ const canLog = computed(() => view.value === 'day' && date.value <= today.value)
 const onToday = computed(() => view.value === 'day' && date.value === today.value)
 const title = computed(() => {
   if (view.value === 'day') return 'Day plan'
-  return { all: 'All days', program: 'Program', profile: 'Profile', settings: 'Settings', about: 'About' }[view.value]
+  return { all: 'All days', program: 'Program', tools: 'Tools', profile: 'Profile', settings: 'Settings', about: 'About' }[view.value]
 })
 const planned = computed(() => schedule.value.map((day) => day.date))
 const first = computed(() => [today.value, earliestLogged.value ?? today.value, ...planned.value].sort()[0]!)
@@ -183,6 +186,7 @@ onUnmounted(() => {
     </template>
     <AllDays v-else-if="view === 'all'" :key="logVersion" class="enter" :today="today" @open="open" @ready="onAllDaysReady" />
     <ProgramScreen v-else-if="view === 'program'" class="enter" :today="today" />
+    <ToolsScreen v-else-if="view === 'tools'" @leave="show('day')" />
     <ProfileScreen v-else-if="view === 'profile'" class="enter" />
     <AboutScreen v-else-if="view === 'about'" class="enter px-2" />
 
@@ -195,6 +199,16 @@ onUnmounted(() => {
       <NotificationSettings @problem="notificationProblem = $event" />
     </section>
   </main>
+
+  <!-- The clock carries on while the workout is on screen. -->
+  <button
+    v-if="clock && view !== 'tools'"
+    class="press fixed right-[calc(0.75rem+env(safe-area-inset-right))] bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-10 min-h-12 rounded-full bg-ink px-5 font-display text-xl text-page"
+    aria-label="Back to the clock"
+    @click="show('tools')"
+  >
+    {{ formatClock(elapsed / 1000) }}
+  </button>
 
   <nav
     v-if="view === 'day'"
