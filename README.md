@@ -72,6 +72,10 @@ Two home screen widgets. *Today's training* shows more as it gets bigger: the ri
 
 Menu, then Tools: for time (a stopwatch with an optional cap), AMRAP, EMOM and intervals, as on a CrossFit gym's wall clock. It beeps 3, 2, 1 before every change, keeps the screen on, and carries on while another page is open or if Android closes the app. Beeps need the app to be on screen. Rounds and times are not saved to the log.
 
+## Home
+
+The app opens on Home (`src/screens/HomeScreen.vue`): today's workout, the day streak, last night's sleep, the training status and this week. Each card opens the page with the rest. A notification or a widget opens the day itself, with Home behind it. *Training status* is the app's own training load against what is usual, not Garmin's.
+
 ## Health Connect
 
 The app reads workouts and sleep from Health Connect, Android's store for health data on the phone, each time it is opened. It has no connection to Garmin itself: Garmin Connect puts the data there, and only what comes from Garmin is used, so nothing counts twice. There is no server and no Garmin login.

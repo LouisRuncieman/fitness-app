@@ -17,7 +17,9 @@ const nights = ref<RecoveryResult>()
 /** What the last refresh found, once asked for. */
 const checked = ref('')
 const refused = ref(false)
-const busy = ref(false)
+/** What is being read now. Apart, because a slow night should not hold back a new workout. */
+const reading = ref(new Set<string>())
+const busy = computed(() => reading.value.size > 0)
 const errors = ref<string[]>([])
 
 const hasWorkouts = computed(() => access.value === 'full' || access.value === 'partial')
@@ -25,40 +27,46 @@ const isAllowed = (type: (typeof NIGHT_DATA)[number]) => nightAccess.value.inclu
 const isOn = computed(() => hasWorkouts.value || isAllowed('sleep'))
 const isWhole = computed(() => access.value === 'full' && NIGHT_DATA.every(isAllowed))
 
-/** One failing should not keep the others from being read. */
-async function attempt(what: string, action: () => Promise<void>) {
+/** One failing or taking long should not keep the others from being read. Gives the number of things added. */
+async function attempt(problem: string, action: () => Promise<number>): Promise<number> {
+  if (reading.value.has(problem)) return 0
+  reading.value.add(problem)
   try {
-    await action()
+    const added = await action()
+    if (added > 0) emit('logged')
+    return added
   } catch (cause) {
-    errors.value.push(`${what} ${describe(cause)}`)
+    errors.value.push(`${problem} ${describe(cause)}`)
+    return 0
+  } finally {
+    reading.value.delete(problem)
   }
 }
+const ASKING = 'Health Connect did not open.'
 
-/** The number of things added, or undefined if it was already busy. */
-async function run(before?: () => Promise<void>): Promise<number | undefined> {
-  if (busy.value) return undefined
-  busy.value = true
+async function run(before?: () => Promise<void>): Promise<number> {
+  // Coming back from Android's question also makes the app visible again.
+  if (reading.value.has(ASKING)) return 0
   errors.value = []
   checked.value = ''
-  let added = 0
-  if (before) await attempt('Health Connect did not open.', before)
-  await attempt('Workouts could not be read.', async () => {
-    access.value = await getAccess()
-    if (access.value !== 'full' && access.value !== 'partial') return
-    workouts.value = await syncWorkouts(access.value)
-    added += workouts.value.added
-  })
-  await attempt('Sleep could not be read.', async () => {
-    const granted = await getRecoveryAccess()
-    nightAccess.value = granted === 'unsupported' ? [] : granted
-    if (!isAllowed('sleep')) return
-    nights.value = await syncRecovery(nightAccess.value)
-    added += nights.value.added
-    if (nights.value.problem) errors.value.push(`Not everything could be read. ${nights.value.problem}`)
-  })
-  if (added > 0) emit('logged')
-  busy.value = false
-  return added
+  if (before) await attempt(ASKING, async () => before().then(() => 0))
+  const added = await Promise.all([
+    attempt('Workouts could not be read.', async () => {
+      access.value = await getAccess()
+      if (access.value !== 'full' && access.value !== 'partial') return 0
+      workouts.value = await syncWorkouts(access.value)
+      return workouts.value.added
+    }),
+    attempt('Sleep could not be read.', async () => {
+      const granted = await getRecoveryAccess()
+      nightAccess.value = granted === 'unsupported' ? [] : granted
+      if (!isAllowed('sleep')) return 0
+      nights.value = await syncRecovery(nightAccess.value)
+      if (nights.value.problem) errors.value.push(`Not everything could be read. ${nights.value.problem}`)
+      return nights.value.added
+    }),
+  ])
+  return added[0] + added[1]
 }
 
 async function connect() {
@@ -68,7 +76,7 @@ async function connect() {
 
 async function refreshNow() {
   const added = await run()
-  if (added === undefined || errors.value.length > 0) return
+  if (errors.value.length > 0) return
   const time = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
   checked.value = `Refreshed at ${time}: ${added === 0 ? 'nothing new' : `${added} added or updated`}.`
 }

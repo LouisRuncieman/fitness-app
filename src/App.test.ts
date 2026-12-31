@@ -111,6 +111,7 @@ describe('the morning line', () => {
     const words = sheet().find('blockquote, p').text()
     await sheet().find('button').trigger('click')
     await flushPromises()
+    await choose('Today')
     expect([isOpen(), app.find('.day-line').text().includes(words)]).toEqual([false, true])
     await at(31, 9)
     expect(isOpen()).toBe(false)
@@ -121,6 +122,7 @@ describe('the morning line', () => {
     native.back()
     await flushPromises()
     expect([isOpen(), native.minimizeApp.mock.calls.length]).toEqual([false, 0])
+    await choose('Today')
     await step(1)
     expect(app.find('.day-line').exists()).toBe(false)
   })
@@ -222,7 +224,30 @@ describe('celebrations', () => {
   })
 })
 
+describe('Home', () => {
+  it('has the main numbers, and each opens the page with the rest', async () => {
+    const card = (label: string) => app.findAll('main button').find((button) => button.text().includes(label))!
+    const tap = async (label: string) => {
+      await card(label).trigger('click')
+      await flushPromises()
+      const page = heading()
+      await choose('Home')
+      return page
+    }
+    expect(heading()).toBe('Home')
+    expect(card('Easy run').text()).toContain('15 min to do')
+    expect(card('Day streak').text()).toContain('1day in a row')
+    expect(card('This week').text()).toContain('1 day trained')
+    expect(card('Last night').text()).toContain('No sleep data yet')
+    expect([await tap('Easy run'), await tap('Tomorrow'), await tap('Day streak'), await tap('Training status'), await tap('Last night')]).toEqual([
+      'Easy run', 'Upper + core', 'All days', 'Progress', 'Settings',
+    ])
+  })
+})
+
 describe('moving between days', () => {
+  beforeEach(() => choose('Today'))
+
   it('goes to a future plan and to a past day with its log', async () => {
     expect([heading(), logBoxShown()]).toEqual(['Easy run', true])
     await step(1)
@@ -297,6 +322,7 @@ describe('moving between days', () => {
     await choose('About')
     await choose('About')
     expect([await back(), await back(), await back()]).toEqual(['ATHX competition', 'All days', 'Easy run'])
+    expect(await back()).toBe('Home')
     expect(native.minimizeApp).not.toHaveBeenCalled()
     await back()
     expect(native.minimizeApp).toHaveBeenCalledOnce()
@@ -307,7 +333,9 @@ describe('moving between days', () => {
     native.tap()
     await flushPromises()
     expect(heading()).toBe('Easy run')
-    native.minimizeApp.mockClear()
+    native.back()
+    await flushPromises()
+    expect(heading()).toBe('Home')
     native.back()
     expect(native.minimizeApp).toHaveBeenCalledOnce()
   })
@@ -321,12 +349,12 @@ describe('moving between days', () => {
     expect([menuOpen(), heading()]).toEqual([false, 'About'])
   })
 
-  it('returns to the new day when opened the next morning', async () => {
+  it('returns to Home when opened the next morning', async () => {
     await choose('All days')
     vi.setSystemTime(new Date(2026, 11, 31, 7, 30))
     document.dispatchEvent(new Event('visibilitychange'))
     await flushPromises()
-    expect(heading()).toBe('Upper + core')
+    expect([heading(), app.text().includes('Upper + core')]).toEqual(['Home', true])
   })
 })
 

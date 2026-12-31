@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-import { flushPromises, mount } from '@vue/test-utils'
-import { beforeEach, expect, it, vi } from 'vitest'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 const api = vi.hoisted(() => ({ getAccess: vi.fn(), syncWorkouts: vi.fn(), openHealthSettings: vi.fn(), getRecoveryAccess: vi.fn(), syncRecovery: vi.fn(), requestHealthAccess: vi.fn() }))
 const all = vi.hoisted(() => ['sleep', 'heartRate', 'restingHeartRate', 'heartRateVariability'])
@@ -18,6 +18,7 @@ const open = async () => {
   }
   return { wrapper, press, rows: () => wrapper.findAll('dd').map((item) => item.text()), errors: () => wrapper.findAll('[role=alert]').map((item) => item.text()) }
 }
+enableAutoUnmount(afterEach)
 beforeEach(() => {
   for (const mock of Object.values(api)) mock.mockReset()
   api.getAccess.mockResolvedValue('full')
@@ -78,4 +79,15 @@ it('still reads sleep when the workouts fail, and the other way round', async ()
   api.syncRecovery.mockRejectedValue(new Error('no'))
   const second = await open()
   expect([second.errors(), second.rows()[0]]).toEqual([['Sleep could not be read. no'], '1 workout'])
+})
+
+it('hands over a new workout while the nights are still being read, and again the next time', async () => {
+  api.syncRecovery.mockReturnValue(new Promise(() => {}))
+  api.syncWorkouts.mockResolvedValue({ added: 1, found: 1, otherApps: [] })
+  const { wrapper } = await open()
+  expect(wrapper.emitted('logged')).toHaveLength(1)
+  document.dispatchEvent(new Event('visibilitychange'))
+  await flushPromises()
+  expect(wrapper.emitted('logged')).toHaveLength(2)
+  expect(api.syncRecovery).toHaveBeenCalledOnce()
 })

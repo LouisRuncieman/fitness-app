@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { App as NativeApp } from '@capacitor/app'
 import { Capacitor, type PluginListenerHandle } from '@capacitor/core'
-import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue'
+import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { celebrationDue } from './celebrations/celebrations'
 import { closeCelebration, forcedCelebration, seenCelebrations } from './celebrations/shown'
 import { useNavigation, type View } from './navigation'
 import { onNotificationTap } from './notifications/notifications'
 import { checkTime, dayLine, isLineDue, isLineForced, isMorning, markSeen } from './notifications/today'
 import { programError, schedule } from './program/current'
-import type { LogEntry } from './log/log'
+import type { LogContents, LogEntry } from './log/log'
 import { addDays, formatShortDate, localDate } from './program/program'
 import AboutScreen from './screens/AboutScreen.vue'
 import AllDays from './screens/AllDays.vue'
@@ -17,6 +17,7 @@ import CelebrationSheet from './screens/CelebrationSheet.vue'
 import DebugScreen from './screens/DebugScreen.vue'
 import DayGoals from './screens/DayGoals.vue'
 import DayPlan from './screens/DayPlan.vue'
+import HomeScreen from './screens/HomeScreen.vue'
 import LineSheet from './screens/LineSheet.vue'
 import LogBox from './screens/LogBox.vue'
 import NotificationSettings from './screens/NotificationSettings.vue'
@@ -30,30 +31,35 @@ import SideMenu from './screens/SideMenu.vue'
 import { isRunning, isTiming, moment, run as clock, shown } from './tools/runner'
 
 const today = ref(localDate(new Date()))
-const { view, date, go, back: goBack, onPageReady, startAt } = useNavigation(today.value)
+const { view, date, go, back: goBack, keepScroll, onPageReady, startAt } = useNavigation(today.value)
 const menuOpen = ref(false)
 const notificationProblem = ref(false)
 const shownEntries = ref<LogEntry[]>([])
-/** The whole log. */
-const entries = shallowRef<LogEntry[]>([])
+/** All of it, once read. */
+const log = shallowRef<LogContents>()
+const logProblem = ref('')
+const entries = computed(() => log.value?.entries ?? [])
 const earliestLogged = computed(() => entries.value.map(({ date }) => date).sort()[0])
 const logVersion = ref(0)
+// All days and Progress start again with the new log.
+watch(logVersion, keepScroll)
 const logBox = ref<InstanceType<typeof LogBox>>()
 // There is nothing to log on a day that has not come yet.
 const canLog = computed(() => view.value === 'day' && date.value <= today.value)
 
 const onToday = computed(() => view.value === 'day' && date.value === today.value)
+const onDays = computed(() => view.value === 'home' || view.value === 'day')
 // Not over a workout that is being timed.
-const morningLine = computed(() => (isLineForced.value || (onToday.value && !isTiming.value && isLineDue.value) ? dayLine(today.value) : undefined))
+const morningLine = computed(() => (isLineForced.value || ((onToday.value || view.value === 'home') && !isTiming.value && isLineDue.value) ? dayLine(today.value) : undefined))
 // One sheet at a time, and the line comes first.
 const celebration = computed(() => {
   if (forcedCelebration.value) return forcedCelebration.value
-  if (view.value !== 'day' || menuOpen.value || isTiming.value || morningLine.value) return undefined
+  if (!onDays.value || menuOpen.value || isTiming.value || morningLine.value) return undefined
   return celebrationDue(entries.value, today.value, seenCelebrations.value)
 })
 const title = computed(() => {
   if (view.value === 'day') return 'Day plan'
-  return { all: 'All days', progress: 'Progress', program: 'Program', tools: 'Tools', profile: 'Profile', settings: 'Settings', about: 'About', debug: 'Debug' }[view.value]
+  return { home: 'Home', all: 'All days', progress: 'Progress', program: 'Program', tools: 'Tools', profile: 'Profile', settings: 'Settings', about: 'About', debug: 'Debug' }[view.value]
 })
 const planned = computed(() => schedule.value.map((day) => day.date))
 const first = computed(() => [today.value, earliestLogged.value ?? today.value, ...planned.value].sort()[0]!)
@@ -66,10 +72,19 @@ function open(day: string) {
   menuOpen.value = false
   go('day', day)
 }
-function show(target: View) {
+/** The part of the Progress page to scroll to once it is there. */
+let section: string | undefined
+function show(target: View, part?: string) {
   menuOpen.value = false
+  section = part
   // The menu's day item always means today.
   go(target, target === 'day' ? today.value : date.value)
+}
+
+function onProgressReady() {
+  if (section) document.getElementById(section)?.scrollIntoView()
+  else onPageReady()
+  section = undefined
 }
 
 function back() {
@@ -79,10 +94,10 @@ function back() {
   else if (!goBack()) void NativeApp.minimizeApp()
 }
 
-/** A new day or a tapped notification starts afresh, as if the app was just opened. */
-function startAtToday() {
+/** A new day, a tapped notification or widget starts afresh, as if the app was just opened. */
+function restart(target: 'home' | 'day', day = today.value) {
   menuOpen.value = false
-  startAt(today.value)
+  startAt(target, day)
 }
 
 function step(days: number) {
@@ -95,7 +110,7 @@ const refresh = () => {
   const now = localDate(new Date())
   if (now === today.value) return
   today.value = now
-  startAtToday()
+  restart('home')
 }
 
 let timer: ReturnType<typeof setInterval>
@@ -107,7 +122,7 @@ onMounted(() => {
   timer = setInterval(refresh, 30_000)
   stopTaps = onNotificationTap(() => {
     refresh()
-    startAtToday()
+    restart('day')
   })
   if (Capacitor.isNativePlatform()) {
     listeners = [
@@ -116,9 +131,9 @@ onMounted(() => {
       NativeApp.addListener('appUrlOpen', ({ url }) => {
         refresh()
         const day = /^quarter:\/\/day\/(\d{4}-\d{2}-\d{2})$/.exec(url)?.[1]
-        startAtToday()
         // The widget only has these three. The program may still be loading, so it cannot tell which days there are.
-        if (day && day >= addDays(today.value, -1) && day <= addDays(today.value, 1)) open(day)
+        const isNear = day && day >= addDays(today.value, -1) && day <= addDays(today.value, 1)
+        restart('day', isNear ? day : today.value)
       }),
     ]
   }
@@ -161,7 +176,7 @@ onUnmounted(() => {
     class="flex-1 pt-1 pr-[calc(0.75rem+env(safe-area-inset-right))] pb-[calc(4.5rem+env(safe-area-inset-bottom))] pl-[calc(0.75rem+env(safe-area-inset-left))]"
     :class="{ 'has-clock': clock && view !== 'tools' }"
   >
-    <template v-if="view === 'day'">
+    <template v-if="onDays">
       <div v-if="notificationProblem" class="warning panel mb-3 space-y-3 border-2 border-accent" role="alert">
         <p>Your morning notifications need attention.</p>
         <button class="button-quiet" @click="show('settings')">Open Settings</button>
@@ -170,12 +185,16 @@ onUnmounted(() => {
         <p>Your program could not be read, so it is not shown. {{ programError }}</p>
         <button class="button-quiet" @click="show('program')">Open Program</button>
       </div>
-      <DayPlan :key="date" class="enter" :date="date" :today="today" :entries="canLog ? shownEntries : []" />
+      <template v-if="view === 'home'">
+        <p v-if="logProblem" class="panel mb-3" role="alert">{{ logProblem }}</p>
+        <HomeScreen class="enter" :today="today" :log="log" @open="open" @show="show" />
+      </template>
+      <DayPlan v-else :key="date" class="enter" :date="date" :today="today" :entries="canLog ? shownEntries : []" />
       <!-- On other days it is part of the log. -->
-      <DayGoals v-if="!canLog" class="mt-3" :date="date" :today="today" :entries="[]" />
+      <DayGoals v-if="view === 'day' && !canLog" class="mt-3" :date="date" :today="today" :entries="[]" />
     </template>
     <AllDays v-else-if="view === 'all'" :key="logVersion" class="enter" :today="today" @open="open" @ready="onPageReady" />
-    <ProgressScreen v-else-if="view === 'progress'" :key="logVersion" class="enter" :today="today" @open="open" @ready="onPageReady" />
+    <ProgressScreen v-else-if="view === 'progress'" :key="logVersion" class="enter" :today="today" @open="open" @ready="onProgressReady" />
     <ProgramScreen v-else-if="view === 'program'" class="enter" :today="today" />
     <ToolsScreen v-else-if="view === 'tools'" @leave="show('day')" />
     <ProfileScreen v-else-if="view === 'profile'" class="enter" />
@@ -184,7 +203,7 @@ onUnmounted(() => {
     <DebugScreen v-else-if="view === 'debug'" class="enter" />
 
     <!-- These stay alive while hidden: the log box may be saving, and the settings schedule the notifications and log watch workouts. -->
-    <LogBox ref="logBox" v-show="canLog" :date="date > today ? today : date" :today="today" :version="logVersion" @shown="shownEntries = $event" @read="entries = $event" />
+    <LogBox ref="logBox" v-show="canLog" :date="date > today ? today : date" :today="today" :version="logVersion" @shown="shownEntries = $event" @read="((log = $event), (logProblem = ''))" @failed="logProblem = $event" />
     <section v-show="view === 'settings'" class="space-y-3">
       <h1 class="sr-only">Settings</h1>
       <ThemeSettings />
