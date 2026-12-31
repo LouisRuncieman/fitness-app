@@ -81,7 +81,7 @@ const leave = () =>
 const refresh = () =>
   run(async () => {
     isOn.value ??= await isConnected()
-    if (isOn.value && !isRefused.value) await read(false)
+    if (isOn.value) await read(false)
   })
 const onVisible = () => {
   if (document.visibilityState === 'visible') void refresh()
@@ -123,6 +123,7 @@ onUnmounted(() => document.removeEventListener('visibilitychange', onVisible))
         </label>
         <button class="button w-full" :disabled="busy || !key.trim()">{{ busy ? 'Connecting…' : 'Connect' }}</button>
       </form>
+      <button v-if="isRefused" class="button-quiet w-full" :disabled="busy" @click="leave">Stop using Garmin</button>
       <p class="text-sm text-muted">The key can read your Garmin data, so treat it like a password. It is stored encrypted on this phone, sent only to Garmin, and left out of backups.</p>
     </template>
     <p v-for="error in errors" :key="error" role="alert">{{ error }}</p>

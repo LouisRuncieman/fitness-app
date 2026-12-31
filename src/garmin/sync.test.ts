@@ -81,7 +81,7 @@ it('reads the rest if one kind fails, and all of that one the next time', async 
   pages['hrv/daily'] = 500
   await sync.connect('key')
   expect(await sync.syncBody()).toEqual({ added: 1, problems: ['Garmin answered with error 500.'] })
-  expect(Object.keys(saved().read!)).toEqual(['summary', 'sleep', 'fitness', 'load'])
+  expect(saved().read).toEqual({ summary: '2026-12-31' })
   delete pages['hrv/daily']
   native.request.mockClear()
   await sync.syncBody(true)
@@ -109,4 +109,20 @@ it('forgets the key when asked', async () => {
   await sync.connect('key')
   await sync.disconnect()
   expect([native.text, await sync.isConnected()]).toEqual([undefined, false])
+})
+
+it('asks again for days the watch had not sent yet', async () => {
+  pages.dailysummaries = { data: [{ calendarDate: '2026-12-20', stress: { avgLevel: 30 } }] }
+  await sync.connect('key')
+  await sync.syncBody()
+  native.request.mockClear()
+  await sync.syncBody(true)
+  expect(asked('dailysummaries')[0]!.url).toContain('startDate=2026-12-17')
+})
+
+it('tries again at once after being offline', async () => {
+  native.text = JSON.stringify({ key: 'key' })
+  native.request.mockRejectedValueOnce(new Error('offline'))
+  await expect(sync.syncBody()).rejects.toMatchObject({ refusal: 'offline' })
+  expect(await sync.syncBody()).toEqual({ added: 1, problems: [] })
 })

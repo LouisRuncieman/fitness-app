@@ -1,8 +1,28 @@
 <script setup lang="ts">
+import { ref } from 'vue'
+import { Capacitor } from '@capacitor/core'
 import settings from '../settings.json'
+import { describe } from '../describe'
+import { available, checkForUpdate, version } from '../update/update'
 import AppMark from './AppMark.vue'
+import UpdateCard from './UpdateCard.vue'
 
-const version = import.meta.env.VITE_APP_VERSION ?? 'dev'
+const isNative = Capacitor.isNativePlatform()
+const checking = ref(false)
+const message = ref('')
+
+async function check() {
+  checking.value = true
+  message.value = ''
+  try {
+    await checkForUpdate(true)
+    if (!available.value) message.value = 'You have the newest version.'
+  } catch (cause) {
+    message.value = describe(cause)
+  } finally {
+    checking.value = false
+  }
+}
 </script>
 
 <template>
@@ -29,6 +49,9 @@ const version = import.meta.env.VITE_APP_VERSION ?? 'dev'
       both, so make a backup in Settings now and then.
     </p>
 
-    <p class="text-muted">Version {{ version }}</p>
+    <h2 class="pt-2 font-display text-xl">Version {{ version }}</h2>
+    <UpdateCard />
+    <button v-if="isNative && !available" class="button-quiet w-full" :disabled="checking" @click="check">{{ checking ? 'Checking…' : 'Check for an update' }}</button>
+    <p v-if="message" role="status">{{ message }}</p>
   </section>
 </template>

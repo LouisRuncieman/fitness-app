@@ -35,7 +35,7 @@ async function withToken(connection: Connection, isFresh = false): Promise<Conne
   return renewed
 }
 
-/** From the day it was read up to, and a little before, because the watch can send things late. */
+/** From the latest day Garmin had something for, and a little before, because the watch can send things late. */
 function* spans(readTo: string | undefined, today: string): Generator<[from: string, to: string]> {
   const oldest = addDays(today, 1 - historyDays)
   const due = readTo ? addDays(readTo, -repeatDays) : oldest
@@ -44,6 +44,9 @@ function* spans(readTo: string | undefined, today: string): Generator<[from: str
     yield [from, to < today ? to : today]
   }
 }
+
+/** When Garmin was last asked, to leave it alone in between. */
+let askedAt = -Infinity
 
 async function sync(): Promise<BodyResult> {
   const saved = await readConnection()
@@ -67,12 +70,15 @@ async function sync(): Promise<BodyResult> {
       const found: [string, BodyDay][] = []
       for (const [from, to] of spans(connection.read?.[name], today)) found.push(...read(await get(path(from, to))))
       added += await saveBody(new Map(found))
-      connection = { ...connection, read: { ...connection.read, [name]: today } }
+      // Not today, or days the watch sends later would be passed over.
+      const latest = [connection.read?.[name] ?? '', ...found.map(([date]) => date)].sort().at(-1)!
+      if (latest) connection = { ...connection, read: { ...connection.read, [name]: latest < today ? latest : today } }
     } catch (cause) {
       if (cause instanceof GarminError && cause.refusal !== 'other') {
         // The rest would be refused as well.
         await writeConnection(connection)
         if (cause.refusal === 'key') throw cause
+        if (cause.refusal === 'offline') askedAt = -Infinity
         problems.add(cause.message)
         break
       }
@@ -84,15 +90,19 @@ async function sync(): Promise<BodyResult> {
 }
 
 const inTurn = createQueue()
-/** When Garmin was last asked, to leave it alone in between. */
-let askedAt = -Infinity
 
 /** Undefined if it was read only a moment ago. */
 export const syncBody = (isAsked = false): Promise<BodyResult | undefined> =>
   inTurn(async () => {
     if (!isAsked && Date.now() - askedAt < minutesBetween * 60_000) return undefined
     askedAt = Date.now()
-    return sync()
+    try {
+      return await sync()
+    } catch (cause) {
+      // No signal when the app was opened, so the next time may be better.
+      if (cause instanceof GarminError && cause.refusal === 'offline') askedAt = -Infinity
+      throw cause
+    }
   })
 
 export const isConnected = () => inTurn(async () => (await readConnection()) !== undefined)

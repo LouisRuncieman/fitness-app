@@ -8,8 +8,8 @@ import { CapacitorHttp } from '@capacitor/core'
 const HOST = 'https://personal.connectapi.garmin.com'
 const TOKEN = `${HOST}/personalapitoken-service/personal-api/personal-api-key/token`
 
-/** `key`: Garmin does not accept the key. `busy`: too many requests, so try later. */
-export type Refusal = 'key' | 'token' | 'busy' | 'other'
+/** `key`: Garmin does not accept the key. `busy`: too many requests, so try later. `offline`: not reached at all. */
+export type Refusal = 'key' | 'token' | 'busy' | 'offline' | 'other'
 
 export class GarminError extends Error {
   constructor(
@@ -25,7 +25,7 @@ async function request(method: 'GET' | 'POST', url: string, authorization: strin
     return await CapacitorHttp.request({ method, url, headers: { Accept: '*/*', Authorization: authorization }, responseType: 'text', connectTimeout: 15_000, readTimeout: 30_000 })
   } catch {
     // Without its own message, which could repeat the request.
-    throw new GarminError('other', 'Garmin could not be reached. Is the phone online?')
+    throw new GarminError('offline', 'Garmin could not be reached. Is the phone online?')
   }
 }
 

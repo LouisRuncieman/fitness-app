@@ -13,6 +13,7 @@ import { addDays } from '../program/program'
 import { trainedDays, weekOf } from '../progress/days'
 import settings from '../settings.json'
 import AnalyticsOverview from './AnalyticsOverview.vue'
+import GarminCharts from './GarminCharts.vue'
 import RecordList from './RecordList.vue'
 import RecoveryCharts from './RecoveryCharts.vue'
 import RunCharts from './RunCharts.vue'
@@ -22,6 +23,8 @@ import TrainingCharts from './TrainingCharts.vue'
 const props = defineProps<{ page: 'analytics' | Category; log: LogContents; today: string }>()
 const emit = defineEmits<{ open: [date: string]; show: [view: View] }>()
 
+/** What Garmin itself adds to a page. */
+const GARMIN: { [page in Category]?: 'recovery' | 'fitness' | 'load' } = { training: 'load', running: 'fitness', recovery: 'recovery' }
 const RANGES = [
   { weeks: 4, label: '4 weeks' },
   { weeks: 12, label: '12 weeks' },
@@ -58,6 +61,7 @@ const charts = computed(() => ({ entries: props.log.entries, from: from.value, t
       <RunCharts v-else-if="page === 'running'" v-bind="charts" />
       <StrengthCharts v-else-if="page === 'strength'" v-bind="charts" />
       <RecoveryCharts v-else :nights="log.nights" :from="start" :today="today" />
+      <GarminCharts v-if="GARMIN[page]" :body="log.body" :about="GARMIN[page]!" :from="start" :today="today" />
     </template>
   </section>
 </template>
