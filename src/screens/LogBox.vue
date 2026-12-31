@@ -49,6 +49,9 @@ const planned = computed(() => {
 const rpe = computed(() => efforts.value.get(props.date) ?? typedRpe.value.whole)
 const typedRpe = computed(() => rpeSoFar(shown.value))
 const isOtherDay = computed(() => !isBlank(draft.value) && draft.value.date !== props.date)
+/** Once the workout is in, there is mostly nothing left to type. */
+const adding = ref(false)
+const formOpen = computed(() => summaries.value.length === 0 || adding.value || !isBlank(draft.value) || draftError.value !== '')
 const names = computed(() => {
   const known = [...schedule.value.flatMap((day) => day.exercises), ...entries.value.flatMap((entry) => entry.exercise ?? [])]
   return [...new Set(known.map(({ name }) => name).filter(Boolean))].sort()
@@ -161,6 +164,7 @@ watch(() => props.version, loadLog)
 watch(
   () => props.date,
   () => {
+    adding.value = false
     message.value = ''
     actionError.value = ''
   },
@@ -327,15 +331,13 @@ onMounted(load)
 
     <SessionEffort
       v-if="logLoaded && shown.length > 0"
-      :key="ratings"
+      :key="`${date} ${ratings}`"
       :rpe="rpe"
       :can-clear="efforts.has(date)"
       :fallback="typedRpe.exercises"
       :disabled="busy"
       @rate="rate"
     />
-
-    <HeartRate v-for="entry in summaries.filter(({ watch }) => watch?.curve)" :key="entry.id" :entry="entry" :entries="entries" />
 
     <div v-if="planned.length > 0" class="panel">
       <h2 class="font-display text-xl">Not done yet</h2>
@@ -353,10 +355,12 @@ onMounted(load)
       </ul>
     </div>
 
-    <div v-if="exercises.length > 0" class="panel">
-      <h2 class="font-display text-xl">Done</h2>
-      <ul aria-label="Logged" class="divide-y divide-line">
-        <li v-for="entry in exercises" :key="entry.id" class="py-3 last:pb-0">
+    <p v-if="message" class="panel" role="status">{{ message }}</p>
+
+    <div v-if="exercises.length > 0 || !editor" class="panel">
+      <h2 class="font-display text-xl">Log</h2>
+      <ul v-if="exercises.length > 0" aria-label="Logged" class="divide-y divide-line">
+        <li v-for="entry in exercises" :key="entry.id" class="py-3">
           <span class="log-text">{{ entry.raw_text }}</span>
           <EntryEditor v-if="editorProps && editorPlace === entry.id" v-bind="editorProps" v-on="editorEvents" />
           <div class="flex flex-wrap items-center gap-x-4 text-sm text-muted">
@@ -367,21 +371,23 @@ onMounted(load)
           </div>
         </li>
       </ul>
+
+      <button v-if="!editor && !formOpen" class="button-quiet mt-3 w-full" @click="adding = true">Log an exercise</button>
+      <form v-else-if="!editor" class="space-y-3" :class="exercises.length > 0 ? 'border-t border-line pt-4' : 'mt-1'" @submit.prevent="save">
+        <h3 class="font-semibold">Log an exercise</h3>
+        <ExerciseForm :exercise="draft.exercise" :disabled="busy || !draftLoaded" :names="names" :last="last(draft.exercise.name, isOtherDay ? draft.date : date)" @change="onDraftChange" />
+        <template v-if="isOtherDay">
+          <p>This will be logged for {{ formatDate(draft.date) }}, the day you started it on.</p>
+          <button type="button" class="button-quiet" :disabled="busy" @click="setDraft(createDraft(date, draft.exercise))">Log it for {{ formatDate(date) }} instead</button>
+        </template>
+        <p v-if="!isBlank(draft) && draft.exercise.name.trim() === ''">Add the exercise name to save it.</p>
+        <button class="button" :disabled="busy || draft.exercise.name.trim() === ''">Save</button>
+        <button v-if="adding && summaries.length > 0 && isBlank(draft)" type="button" class="button-quiet w-full" @click="adding = false">Close</button>
+        <p v-if="draftError" role="alert">{{ draftError }}</p>
+      </form>
     </div>
 
-    <p v-if="message" class="panel" role="status">{{ message }}</p>
-
-    <form v-if="!editor" class="panel space-y-3" @submit.prevent="save">
-      <h2 class="font-display text-xl">Log an exercise</h2>
-      <ExerciseForm :exercise="draft.exercise" :disabled="busy || !draftLoaded" :names="names" :last="last(draft.exercise.name, isOtherDay ? draft.date : date)" @change="onDraftChange" />
-      <template v-if="isOtherDay">
-        <p>This will be logged for {{ formatDate(draft.date) }}, the day you started it on.</p>
-        <button type="button" class="button-quiet" :disabled="busy" @click="setDraft(createDraft(date, draft.exercise))">Log it for {{ formatDate(date) }} instead</button>
-      </template>
-      <p v-if="!isBlank(draft) && draft.exercise.name.trim() === ''">Add the exercise name to save it.</p>
-      <button class="button" :disabled="busy || draft.exercise.name.trim() === ''">Save</button>
-      <p v-if="draftError" role="alert">{{ draftError }}</p>
-    </form>
+    <HeartRate v-for="entry in summaries.filter(({ watch }) => watch?.curve)" :key="entry.id" :entry="entry" :entries="entries" />
 
     <div v-if="unreadable > 0 || loadError || (!draftLoaded && !busy)" class="panel space-y-3">
       <p v-if="unreadable > 0">{{ unreadable }} damaged log lines could not be read. They are still in the file.</p>

@@ -37,6 +37,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 27. Days without an RPE are left out of the training load.
 28. The morning's line in the app: a sheet at the first opening, and under the day's card.
 29. Debug page in Settings, to trigger today's notification.
+30. A calmer day page: smaller card, the session RPE on one line, one Log card, heart rate last with its zones folded. No swiping between days, which got in the way of the charts.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.

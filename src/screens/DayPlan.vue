@@ -50,18 +50,18 @@ const heading = computed(() => {
 <template>
   <section>
     <div
-      class="@container relative flex min-h-72 flex-col overflow-hidden rounded-[1.75rem] p-5"
+      class="@container relative flex flex-col overflow-hidden rounded-[1.75rem] px-5 py-4"
       :class="[activity.main ? `type-${activity.main.type}` : 'bg-card', { 'rounded-b-none': line }]"
     >
       <TypePattern v-if="activity.main" :type="activity.main.type" />
-      <div class="relative flex flex-wrap items-start justify-between gap-3 font-semibold">
+      <div class="relative flex flex-wrap items-start justify-between gap-3 text-sm font-semibold">
         <p>{{ formatDate(date) }}</p>
         <!-- Makes it hard to mistake another day's session for today's. -->
         <p class="from-today shrink-0 rounded-full border-2 border-current px-3">{{ fromToday(date, today) }}</p>
       </div>
 
       <template v-if="activity.main">
-        <p class="relative mt-auto pt-8 font-semibold first-letter:uppercase">
+        <p class="relative pt-5 text-sm font-semibold first-letter:uppercase">
           {{ activity.main.type }}<template v-if="plan && !activity.replaced"> · {{ EFFORT_LABELS[plan.effort] }}</template>
         </p>
         <h1 class="relative font-display leading-[0.95]" :style="{ fontSize: titleSize(activity.main.label) }">
@@ -73,21 +73,21 @@ const heading = computed(() => {
         <p v-if="plan && activity.replaced" class="relative mt-3 font-medium">Planned: {{ plan.session }}</p>
         <template v-else-if="plan">
           <h2 class="sr-only">Goal</h2>
-          <p class="relative mt-3 font-medium first-letter:uppercase">{{ plan.goal }}</p>
+          <p class="relative mt-2 leading-snug font-medium first-letter:uppercase">{{ plan.goal }}</p>
         </template>
       </template>
       <template v-else>
-        <h1 class="mt-auto font-display text-4xl leading-none">No session planned</h1>
+        <h1 class="mt-5 font-display text-3xl leading-none">No session planned</h1>
         <p v-if="result.kind === 'before'" class="mt-3">The program starts on {{ formatDate(result.firstDay.date) }}.</p>
         <p v-else-if="result.kind === 'after'" class="mt-3">The program finished on {{ formatDate(result.lastDay.date) }}.</p>
         <p v-else class="mt-3">The program has nothing for this day.</p>
       </template>
       <p v-if="record?.edited" class="relative mt-3 text-sm">Changed by you. The program said: {{ record.day?.session ?? 'nothing' }}.</p>
       <PlanEditor v-if="canEdit && editing" class="relative mt-4" :date="date" :plan="plan" @saved="editing = false" @cancel="editing = false" />
-      <button v-else-if="canEdit" class="press relative mt-1 min-h-12 self-start pr-4 text-sm font-semibold" @click="editing = true">Edit plan</button>
+      <button v-else-if="canEdit" class="press relative -mb-3 min-h-12 self-start pr-4 text-sm font-semibold" @click="editing = true">Edit plan</button>
     </div>
 
-    <LineText v-if="line" class="day-line inverse rounded-b-[1.75rem] bg-card px-5 py-4 text-ink" quote-class="leading-snug font-semibold" :line="line" />
+    <LineText v-if="line" class="day-line inverse rounded-b-[1.75rem] bg-card px-5 py-3 text-ink" quote-class="text-sm leading-snug font-semibold" :line="line" />
 
     <div class="panel mt-3 flex flex-wrap items-center gap-4">
       <QuarterRing v-if="showMinutes" :minutes="progress.minutes ?? settings.minimumMinutes" :done="progress.done" />

@@ -22,7 +22,6 @@ import WatchSettings from './screens/WatchSettings.vue'
 import ToolsScreen from './screens/ToolsScreen.vue'
 import ProgressScreen from './screens/ProgressScreen.vue'
 import SideMenu, { type View } from './screens/SideMenu.vue'
-import { swipeStep } from './swipe'
 import { isRunning, isTiming, moment, run as clock, shown } from './tools/runner'
 
 const today = ref(localDate(new Date()))
@@ -113,23 +112,6 @@ const refresh = () => {
   startAtToday()
 }
 
-let touch: { x: number; y: number } | undefined
-
-function onTouchStart(event: TouchEvent) {
-  const [point] = event.touches
-  const inText = (event.target as Element).closest('textarea, input')
-  touch = point && event.touches.length === 1 && !inText ? { x: point.clientX, y: point.clientY } : undefined
-}
-
-function onTouchEnd(event: TouchEvent) {
-  const [point] = event.changedTouches
-  if (touch && point && view.value === 'day') {
-    const days = swipeStep(point.clientX - touch.x, point.clientY - touch.y)
-    if (days !== 0) step(days)
-  }
-  touch = undefined
-}
-
 let timer: ReturnType<typeof setInterval>
 let listeners: Promise<PluginListenerHandle>[] = []
 let stopTaps: () => void
@@ -188,13 +170,9 @@ onUnmounted(() => {
   />
   <LineSheet :line="morningLine" :morning="isMorning" @close="markSeen" />
 
-  <!-- Fills the screen, so a swipe works below the text on short days, and leaves sideways movement to that swipe. -->
   <main
-    class="flex-1 touch-pan-y touch-pinch-zoom pt-1 pr-[calc(0.75rem+env(safe-area-inset-right))] pb-[calc(4.5rem+env(safe-area-inset-bottom))] pl-[calc(0.75rem+env(safe-area-inset-left))]"
+    class="flex-1 pt-1 pr-[calc(0.75rem+env(safe-area-inset-right))] pb-[calc(4.5rem+env(safe-area-inset-bottom))] pl-[calc(0.75rem+env(safe-area-inset-left))]"
     :class="{ 'has-clock': clock && view !== 'tools' }"
-    @touchstart.passive="onTouchStart"
-    @touchend.passive="onTouchEnd"
-    @touchcancel.passive="touch = undefined"
   >
     <template v-if="view === 'day'">
       <div v-if="notificationProblem" class="warning panel mb-3 space-y-3 border-2 border-accent" role="alert">

@@ -46,13 +46,16 @@ const rows = computed(() => {
       :ends="['Start', formatDuration(curve.bpm.length * curve.every)]"
       :format="(value) => String(Math.round(value))"
     />
-    <div class="space-y-3">
-      <h3 class="font-semibold">Time in zones</h3>
+    <details class="group">
+      <summary class="button-quiet mb-3 flex cursor-pointer list-none items-center justify-center gap-2">
+        Time in zones
+        <svg class="size-5 fill-none stroke-current stroke-[2.6] group-open:rotate-180" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" /></svg>
+      </summary>
       <RankBars :rows="rows" />
-      <p class="text-sm text-muted">
+      <p class="mt-3 text-sm text-muted">
         <template v-if="max.isTyped">Based on your maximum of {{ max.bpm }} bpm.</template>
         <template v-else>Based on {{ max.bpm }} bpm, the highest seen so far. For better zones, add your real maximum on the Profile page.</template>
       </p>
-    </div>
+    </details>
   </section>
 </template>

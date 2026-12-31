@@ -234,25 +234,48 @@ describe('LogBox', () => {
 
   it('rates the whole session once something is logged, and can take it back', async () => {
     let app = await open()
-    const rated = () => app.wrapper.findAll<HTMLInputElement>('[name=session-rpe]').findIndex(({ element }) => element.checked) + 1
+    const box = () => app.wrapper.find('[aria-label="Session RPE"]').text()
     const rate = async (rpe: number) => {
-      await app.wrapper.findAll('[name=session-rpe]')[rpe - 1]!.trigger('change')
+      await app.wrapper.findAll('[name=session-rpe]')[rpe - 1]!.trigger('click')
       await flushPromises()
     }
     expect(app.wrapper.find('[name=session-rpe]').exists()).toBe(false)
     await app.type('Squat')
     await app.type('8', 'RPE')
     await app.save()
-    expect([rated(), app.wrapper.find('[aria-label="Session RPE"]').text()]).toEqual([0, expect.stringContaining('average of your exercises counts: 8.')])
+    expect(box()).toContain('average of your exercises counts: 8.')
     await rate(6)
     app = await open()
-    expect([rated(), app.list()]).toEqual([6, ['Squat · RPE 8']])
+    // One line, until it is opened again.
+    expect([box(), app.list()]).toEqual(['Session RPE 6 · ModerateEdit', ['Squat · RPE 8']])
+    const editRpe = () => app.wrapper.find('[aria-label="Edit session RPE"]').trigger('click')
+    await editRpe()
     failOn('append', 'log')
     await rate(9)
     expect(app.alerts()).toContain('disk problem')
     works()
+    expect(box()).toContain('RPE 6')
+    await editRpe()
     await app.press('Clear')
-    expect([rated(), (await open()).wrapper.text().includes('Clear')]).toEqual([0, false])
+    expect(box()).toContain('How hard was it?')
+    app = await open()
+    expect(box()).toContain('How hard was it?')
+  })
+
+  it('folds the form away once the workout is in, but never with something in it', async () => {
+    const run = { id: 'watch-1', date: '2026-12-30', logged_at: '', raw_text: 'Run', watch: { kind: 'running', seconds: 1200 } }
+    files.set('log.jsonl', JSON.stringify(run))
+    const app = await open()
+    expect(app.wrapper.find('form').exists()).toBe(false)
+    await app.press('Log an exercise')
+    await app.type('Plank')
+    await app.save()
+    expect([app.list(), app.box()]).toEqual([['Plank'], ''])
+    await app.press('Close')
+    expect(app.wrapper.find('form').exists()).toBe(false)
+    await app.press('Log an exercise')
+    await app.type('Squat')
+    expect((await open()).box()).toBe('Squat')
   })
 
   it('still knows the RPE typed on a workout by an older version', async () => {
