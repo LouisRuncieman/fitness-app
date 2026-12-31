@@ -10,6 +10,7 @@ const props = defineProps<{ open: boolean; current: View | undefined }>()
 const emit = defineEmits<{ close: []; choose: [view: View] }>()
 
 const items: { view: View; label: string }[] = [
+  { view: 'home', label: 'Home' },
   { view: 'day', label: 'Today' },
   { view: 'progress', label: 'Progress' },
   { view: 'program', label: 'Program' },

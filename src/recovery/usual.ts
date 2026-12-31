@@ -82,3 +82,7 @@ export function hoursText(minutes: number): string {
   const total = Math.round(minutes)
   return total < 60 ? `${total} min` : `${Math.floor(total / 60)} h${total % 60 ? ` ${total % 60} min` : ''}`
 }
+
+/** Such as "less than usual". Empty until it is known what is usual. */
+export const compared = ({ value, usual }: Reading, less: string, more: string): string =>
+  !usual ? '' : value < usual.low ? `${less} than usual` : value > usual.high ? `${more} than usual` : 'as usual'
