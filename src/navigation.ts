@@ -36,12 +36,7 @@ export function useNavigation(today: string) {
     return true
   }
 
-  /** Before the open page is drawn afresh, such as when new workouts came in. */
-  function keepScroll() {
-    // While it is still being drawn from the last time, the page is too short to tell.
-    scrollBack ||= window.scrollY
-  }
-
+  /** Once the page is as long as it was, it can go back to where it was scrolled. */
   function onPageReady() {
     if (scrollBack > 0) window.scrollTo(0, scrollBack)
     scrollBack = 0
@@ -52,5 +47,5 @@ export function useNavigation(today: string) {
     go(target, day)
     visited = target === 'home' ? [] : [{ view: 'home', date: day, scroll: 0 }]
   }
-  return { view, date, go, back, keepScroll, onPageReady, startAt }
+  return { view, date, go, back, onPageReady, startAt }
 }

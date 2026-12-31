@@ -1,9 +1,7 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from 'vue'
-import { describe } from '../describe'
-import type { LogEntry } from '../log/log'
+import { computed, nextTick, watch } from 'vue'
 import { programProgress } from '../log/history'
-import { readLog } from '../log/storage'
+import { log, logProblem } from '../log/current'
 import { schedule } from '../program/current'
 import { listDays } from '../program/days'
 import { EFFORT_LABELS, formatDate, formatShortDate } from '../program/program'
@@ -16,9 +14,7 @@ import TypePattern from './TypePattern.vue'
 const props = defineProps<{ today: string }>()
 const emit = defineEmits<{ open: [date: string]; ready: [] }>()
 
-const entries = ref<LogEntry[]>([])
-const loaded = ref(false)
-const loadError = ref('')
+const entries = computed(() => log.value?.entries ?? [])
 
 const days = computed(() =>
   listDays(schedule.value, entries.value, props.today).map((day) => ({
@@ -28,18 +24,18 @@ const days = computed(() =>
 )
 type Tile = (typeof days.value)[number]
 
-onMounted(async () => {
-  try {
-    entries.value = (await readLog()).entries
-    loaded.value = true
-  } catch (cause) {
-    loadError.value = `The saved log could not be read. ${describe(cause)}`
-  }
-  await nextTick()
-  emit('ready')
-})
+// Where the page was can only be found again once it is all there.
+watch(
+  () => !!log.value || logProblem.value !== '',
+  async (isReady) => {
+    if (!isReady) return
+    await nextTick()
+    emit('ready')
+  },
+  { immediate: true },
+)
 
-const nothingLogged = (day: Tile) => loaded.value && day.date < props.today && day.entries.length === 0
+const nothingLogged = (day: Tile) => !!log.value && day.date < props.today && day.entries.length === 0
 
 const minimumDone = (day: Tile) => dayProgress(day.entries, settings.minimumMinutes).done === 1
 
@@ -62,9 +58,9 @@ function describeDay(day: Tile) {
 <template>
   <section>
     <h1 class="sr-only">All days</h1>
-    <p v-if="loadError" class="mb-3" role="alert">{{ loadError }}</p>
+    <p v-if="logProblem" class="mb-3" role="alert">{{ logProblem }}</p>
 
-    <DaysTrained v-if="loaded" :entries="entries" :first="schedule[0]?.date ?? today" :today="today" @open="emit('open', $event)" />
+    <DaysTrained v-if="log" :entries="entries" :first="schedule[0]?.date ?? today" :today="today" @open="emit('open', $event)" />
 
     <!-- Tiles share each row in proportion to their effort, so the order never changes and no gaps appear. -->
     <ol class="flex flex-wrap gap-2">

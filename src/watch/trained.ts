@@ -6,7 +6,7 @@ export type DayState = 'done' | 'part' | 'none' | 'later' | 'outside'
 const WEEKS = 5
 
 /** Whole weeks, Monday first, up to this one. Today counts against the total only once it is done. */
-export function trainedDays(entries: LogEntry[], first: string, today: string, minimumMinutes: number) {
+export function trainedWeeks(entries: LogEntry[], first: string, today: string, minimumMinutes: number) {
   const byDay = byDate(entries)
   const start = [first, today, ...byDay.keys()].sort()[0]!
   const isDone = (date: string) => dayProgress(byDay.get(date) ?? [], minimumMinutes).done === 1

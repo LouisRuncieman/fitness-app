@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import type { LogEntry } from '../log/log'
 import { addDays, type ProgramDay } from '../program/program'
-import { byWeekday, loads, rpeOf, rpeSoFar, minutesByEffort, minutesByType, planKept, streaks, toWeeks, trainedDays, type TrainedDay } from './days'
+import { byWeekday, loads, loadStatus, rpeOf, rpeSoFar, minutesByEffort, minutesByType, planKept, streaks, toWeeks, trainedDays, type TrainedDay } from './days'
 import { scaleFor } from './scale'
 
 const entry = (date: string, more: Partial<LogEntry>): LogEntry => ({ id: `${date}${JSON.stringify(more)}`, date, logged_at: '', raw_text: '', ...more })
@@ -132,4 +132,20 @@ it('does not make up a session without an RPE from thirds of a minute', () => {
   const [day] = trainedDays(runs, [], '2026-12-28', 15)
   expect(day!.load).toBeCloseTo(75)
   expect(day!.efforts).toHaveLength(3)
+})
+
+it.each([
+  ['more', 200, undefined],
+  ['less', 50, undefined],
+  ['usual', 100, undefined],
+  // The last week is not known, so the newest load that is known counts, not zero.
+  ['usual', 100, 7],
+])('says that a load is %s', (status, load, unknown = 0) => {
+  const days = Array.from({ length: 40 + unknown }, (_, index) => day(index, { load: index >= 40 ? undefined : index < 33 ? 100 : load }))
+  expect(loadStatus(loads(days))).toBe(status)
+})
+
+it('compares with the four weeks before, and nothing earlier', () => {
+  const days = Array.from({ length: 60 }, (_, index) => day(index, { load: index < 25 ? 1000 : 100 }))
+  expect(loads(days).at(-1)!.usual).toEqual({ low: 560, high: 910 })
 })

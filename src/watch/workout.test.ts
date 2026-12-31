@@ -3,16 +3,18 @@ import { decodeLog, encodeDeletion, encodeEntries } from '../log/log'
 import { counts } from './activity'
 import { dayProgress, formatDuration, newEntries, summaryStats, workoutEntry, type WatchWorkout } from './workout'
 
-const now = new Date('2026-12-30T18:00:00Z')
-const run: WatchWorkout = { kind: 'running', start: '2026-12-30T12:00:00Z', seconds: 1651, metres: 5018, heartRate: 151.6 }
+/** On the day of the run in every time zone. */
+const NOON = new Date(2026, 11, 30, 12).toISOString()
+const now = new Date(2026, 11, 30, 18)
+const run: WatchWorkout = { kind: 'running', start: NOON, seconds: 1651, metres: 5018, heartRate: 151.6 }
 const entry = (change: Partial<WatchWorkout> = {}) => workoutEntry({ ...run, ...change }, counts, now)!
 
 describe('workoutEntry', () => {
   it('sums up a run', () => {
     expect(entry()).toEqual({
-      id: 'watch-2026-12-30T12:00:00.000Z',
+      id: `watch-${NOON}`,
       date: '2026-12-30',
-      logged_at: '2026-12-30T18:00:00.000Z',
+      logged_at: now.toISOString(),
       raw_text: 'Run 5.02 km · 27:31 · 5:29/km · avg HR 152',
       watch: { kind: 'running', seconds: 1651, metres: 5018, heartRate: 152 },
     })

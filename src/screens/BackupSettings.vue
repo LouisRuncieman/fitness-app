@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { lastBackup, parseBackup, readBefore, shareBackup, startRestore, startUndo, type Backup } from '../backup/backup'
+import { lastBackup, missingFrom, parseBackup, readBefore, shareBackup, startRestore, startUndo, type Backup } from '../backup/backup'
 import { decodeLog } from '../log/log'
 import { formatDate, localDate } from '../program/program'
 import { useAction } from './useAction'
@@ -11,11 +11,18 @@ const chosen = ref<Backup>()
 const before = ref<Awaited<ReturnType<typeof readBefore>>>()
 const isUndoing = ref(false)
 const contents = computed(() => (chosen.value ? decodeLog(chosen.value.log).entries : []))
+/** What it has besides the log, such as "profile, program and settings". */
+const others = computed(() => ['profile', 'program'].filter((name) => chosen.value && !missingFrom(chosen.value).includes(name)))
+const joined = (names: string[]) => names.join(', ').replace(/, ([^,]*)$/, ' and $1')
 const savedOn = ({ savedAt }: { savedAt: string }) => formatDate(localDate(new Date(savedAt)))
 
 const save = () =>
   run(async () => {
-    message.value = (await shareBackup()) ? '' : 'Android did not say whether the file was saved. Check that it is there.'
+    const { isSent, missing } = await shareBackup()
+    message.value = [
+      isSent ? '' : 'Android did not say whether the file was saved. Check that it is there.',
+      missing.length > 0 ? `Your ${missing.join(' and ')} could not be read, so only the rest is in this backup. Your log is.` : '',
+    ].join(' ').trim()
     made.value = lastBackup()
   }, 'No backup was made.')
 
@@ -56,9 +63,9 @@ onMounted(async () => {
         Your profile, program and settings go back to how they were before the restore on {{ savedOn(before!) }}. Your log keeps everything.
       </p>
       <p v-if="chosen">
-        Saved on {{ savedOn(chosen) }}, with {{ contents.length }} log {{ contents.length === 1 ? 'entry' : 'entries' }}, your profile, program and settings.
+        Saved on {{ savedOn(chosen) }}, with {{ contents.length }} log {{ contents.length === 1 ? 'entry' : 'entries' }} and your {{ joined([...others, 'settings']) }}.
       </p>
-      <p v-if="chosen">What is in your log now stays, and anything missing is added. What you deleted or changed since the backup stays that way. Your profile, program and settings are replaced.</p>
+      <p v-if="chosen">What is in your log now stays, and anything missing is added. What you deleted or changed since the backup stays that way. Your {{ joined([...others, 'settings']) }} are replaced.</p>
       <div class="flex flex-wrap gap-3">
         <button class="button flex-[1_1_8rem] whitespace-normal" :disabled="busy" @click="restore">{{ isUndoing ? 'Undo' : 'Restore' }}</button>
         <button class="button-quiet" :disabled="busy" @click="cancel">Cancel</button>

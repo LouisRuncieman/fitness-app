@@ -5,12 +5,33 @@ A personal training app. The name is a working title.
 A personal Android training app: a morning notification with the day's session and the minimum, simple exercise logging, and CSV export. No server.
 
 ## Status
-Version 0 (proof of concept) is being built, one step at a time. See PLAN.md.
+In daily use, by one person. PLAN.md lists what was built, in order. What comes next is on the build board in Notion.
 
 ## Stack
 Vue + Capacitor (Android first, iOS possible later). One app, data stored on the phone.
 
-## Versions
+## Where things are
+
+Folders are by subject. Each has the rules, with their tests beside them. Screens only show things and call the rules.
+
+| Folder | What is there |
+|---|---|
+| `src/program` | The program: reading, importing and changing it. `program.ts` also has the date helpers |
+| `src/log` | The log: its format (`log.ts`), its file (`storage.ts`), exercises, and what was typed or said |
+| `src/watch` | Workouts from Health Connect. `workout.ts` decides whether a day is done |
+| `src/recovery` | Sleep and resting heart rate from Health Connect |
+| `src/garmin` | The same and more, directly from Garmin |
+| `src/progress` | Everything that is counted from the log: days, streaks, load, lifts, runs, records |
+| `src/profile` | The profile, goals and competitions |
+| `src/celebrations`, `src/notifications`, `src/tools`, `src/update` | As they say |
+| `src/widget` | What the widgets are told. They draw it themselves, in Java |
+| `src/backup` | Backup, restore and merging two logs |
+| `src/screens` | Every page and card. `App.vue` puts them together |
+| `android/app/src/main/java` | The widgets, and small plugins: secrets, speech, screen, update |
+
+What the app knows is in modules that load it once and are shared: `program/current.ts`, `log/current.ts` and `profile/profile.ts`. After writing to the log, call `refreshLog()`, and every page and widget follows. Choices are in `src/settings.json`. Most phone features are called from the folder they belong to, not from a screen.
+
+## Versions, as first planned
 0. Proof of concept: 07:30 notification, Today screen, one-box log, CSV export, all days view.
 1. Program import, morning notification, Today screen, one-box log, CSV export. No AI in the app.
 2. Tap logging, timers, history, charts, competitions, local database (SQLite), connected apps (Garmin via Health Connect, Strava).
@@ -128,7 +149,10 @@ The app, the package and the repository are called Quarter. The app ID is `com.l
 - The CSV keeps the log exactly as typed, so a spreadsheet may read a line starting with `-`, `+` or `=` as a formula, and reps such as `6-8` as a date.
 
 ## Setup and build
-Needs Node 24. `npm ci`, then `npm run dev` for the browser or `npm run sync` to copy the app into `android/`. `npm test` runs the unit tests.
+Needs Node 24. `npm ci`, then `npm run dev` for the browser or `npm run sync` to copy the app into `android/`. `npm test` runs the tests.
+
+### Tests
+Rules are tested beside their code. `src/testing/phone.ts` is a phone for tests, with Android's own error codes. `src/journey.test.ts` runs the whole app on it from `main.ts`: log, restart, back up, new phone, restore. `src/screens/actions.test.ts` follows buttons from the tap to the file. The Java tests draw the widgets, some of them from `widget.json`, which `src/widget/contract.test.ts` keeps the same as what the app sends. GitHub also runs everything in Auckland's time zone, which finds dates that are a day off.
 
 Personal settings are in `src/settings.json`.
 

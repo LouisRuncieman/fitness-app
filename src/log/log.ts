@@ -268,5 +268,9 @@ function isPlan(value: unknown): value is DayRecord & { plan: string } {
 
 function isEntry(value: unknown): value is LogEntry {
   const entry = value as Partial<Record<keyof LogEntry, unknown>> | undefined
-  return [entry?.id, entry?.date, entry?.logged_at, entry?.raw_text].every((field) => typeof field === 'string')
+  const isText = (field: unknown) => typeof field === 'string'
+  const { exercise } = entry ?? {}
+  // A line that does not fit is counted as unreadable and stays in the file. Taken in, it could break every page.
+  const isExercise = typeof exercise === 'object' && exercise !== null && 'name' in exercise && Object.values(exercise).every(isText)
+  return [entry?.id, entry?.date, entry?.logged_at, entry?.raw_text].every(isText) && (exercise === undefined || isExercise)
 }
