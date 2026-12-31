@@ -5,6 +5,7 @@ import { formatExercise } from '../log/exercise'
 import { listen } from '../log/listen'
 import { createEntry, type LogEntry } from '../log/log'
 import { parseSpoken } from '../log/speech'
+import { addWords, setWords, words } from '../log/words'
 import { formatDate } from '../program/program'
 
 /** Logs several exercises from what was said. The words can be corrected before anything is saved. */
@@ -17,50 +18,27 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ save: [entries: LogEntry[]]; open: [isOpen: boolean] }>()
 
-interface Words {
-  /** Changes with every edit, so saving the same words twice cannot log them twice. */
-  batch: string
-  /** The day it was said on. */
-  date: string
-  text: string
-}
-
-const KEY = 'spokenWords'
-// Android may close the app at any moment.
-const stored = (): Words | undefined => {
-  try {
-    const value = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<Words> | null
-    return [value?.batch, value?.date, value?.text].every((field) => typeof field === 'string') ? (value as Words) : undefined
-  } catch {
-    return undefined
-  }
-}
-const words = ref(stored())
 const listening = ref(false)
 const error = ref('')
 const found = computed(() => (words.value ? parseSpoken(words.value.text, props.names) : []))
 
-watch(words, (value) => {
-  if (value) localStorage.setItem(KEY, JSON.stringify(value))
-  else localStorage.removeItem(KEY)
-})
 watch(() => words.value !== undefined, (isOpen) => emit('open', isOpen), { immediate: true })
 // It reached the log.
 watch(() => props.seenIds, (ids) => {
   if (words.value && ids?.has(`${words.value.batch}-1`)) words.value = undefined
 }, { immediate: true })
 
-const setText = (text: string) => (words.value = { batch: crypto.randomUUID(), date: words.value?.date ?? props.date, text })
-
 async function speak() {
   error.value = ''
   listening.value = true
+  // Open before listening: if Android closes the app meanwhile, the words still go to this day.
+  if (!words.value) setWords('', props.date)
   try {
     const heard = await listen()
-    if (heard || !words.value) setText([words.value?.text, heard].filter(Boolean).join('\n'))
+    if (heard) addWords(heard, props.date)
+    else if (heard === '' && !words.value?.text) words.value = undefined
   } catch (cause) {
     error.value = describe(cause)
-    if (!words.value) setText('')
   } finally {
     listening.value = false
   }
@@ -84,7 +62,7 @@ function save() {
     <p v-if="words.date !== date">This will be logged for {{ formatDate(words.date) }}, the day you said it on.</p>
     <label class="field-label">
       What I heard
-      <textarea class="field field-sizing-content block resize-none py-3" rows="2" :value="words.text" :readonly="disabled" placeholder="Squat 3 sets of 5 at 95, then plank 1 minute" @input="setText(($event.target as HTMLTextAreaElement).value)" />
+      <textarea class="field field-sizing-content block resize-none py-3" rows="2" :value="words.text" :readonly="disabled" placeholder="Squat 3 sets of 5 at 95, then plank 1 minute" @input="setWords(($event.target as HTMLTextAreaElement).value, date)" />
     </label>
     <ul v-if="found.length > 0" class="divide-y divide-line" aria-label="To be logged">
       <li v-for="({ exercise }, index) in found" :key="index" class="log-text py-2 font-semibold">{{ formatExercise(exercise) }}</li>

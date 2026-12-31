@@ -95,7 +95,7 @@ it('starts from last time where the plan leaves it open', () => {
 
 it('needs no numbers for what had no weight last time either', () => {
   const exact = (plan: string, last: string) => isExact(parseExercise(plan), parseExercise(last))
-  expect([exact('Push-ups 3×20', 'Push-ups 3×18'), exact('S2OH 5×3', 'S2OH 5×3 60kg'), exact('Push-ups 3×15–20', 'Push-ups 3×18')]).toEqual([true, false, false])
+  expect([exact('Push-ups 3×20', 'Push-ups 3×18'), exact('S2OH 5×3', 'S2OH 5×3 60kg'), exact('Push-ups 3×15–20', 'Push-ups 3×18'), exact('Farmer carry 40 m', 'Farmer carry 40 m 32kg')]).toEqual([true, false, false, false])
 })
 
 it('steps a number up and down', () => {

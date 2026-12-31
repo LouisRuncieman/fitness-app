@@ -42,3 +42,28 @@ it('keeps what it does not understand', () => {
   expect(said('squat 5 at 60 kilos 5 at 80 kilos')).toEqual(['Squat · 5 at 60 kg 5 at 80 kg'])
   expect(said('12 15')).toEqual(['12 15'])
 })
+
+it('gives numbers to the name after them', () => {
+  const names = [...NAMES, 'Pull-ups']
+  expect(said('50 push-ups and 20 pull-ups', names)).toEqual(['Push-ups 50 reps', 'Pull-ups 20 reps'])
+  expect(said('50 push ups 20 pull ups', names)).toEqual(['Push-ups 50 reps', 'Pull-ups 20 reps'])
+  expect(said('3 sets of 20 push ups and 3 sets of 5 pull ups', names)).toEqual(['Push-ups 3×20', 'Pull-ups 3×5'])
+  expect(said('20 minutes of yoga and 20 push-ups')).toEqual(['Yoga 20 min', 'Push-ups 20 reps'])
+  expect(said('plank for 1 minute and 20 push-ups')).toEqual(['Plank 1 min', 'Push-ups 20 reps'])
+  expect(said('bench press 3 sets of 8 at 60 push ups 30')).toEqual(['Bench press 3×8 60kg', 'Push-ups 30 reps'])
+  expect(said('bodyweight squats 3 sets of 20')).toEqual(['Squat 3×20 bodyweight'])
+})
+
+it('is not fooled by halves, thousands, paces and watts', () => {
+  expect(said('squat 92 1/2 kg 3 sets of 5')).toEqual(['Squat 3×5 92.5kg'])
+  expect(said('squat 92½ kg 3 sets of 5')).toEqual(['Squat 3×5 92.5kg'])
+  expect(said('yoga for 1 and 1/2 hours')).toEqual(['Yoga 90 min'])
+  expect(said('yoga for half an hour')).toEqual(['Yoga 30 min'])
+  expect(said('row 2,000 m in 8 minutes')).toEqual(['Row 8 min 2000 m'])
+  expect(said('bench press 70 x 8')).toEqual(['Bench press 8 reps 70kg'])
+  expect(said('bench press 70 times 8')).toEqual(['Bench press 8 reps 70kg'])
+  expect(said('squat 3 sets of 5 at 95 with 2 minute rests')).toEqual(['Squat 3×5 95kg · 2 min rests'])
+  expect(said('ran 5 km at 5:30 per km')).toEqual(['Ran 5 km · 5:30 per km'])
+  expect(said('bike 30 minutes at 150 watts')).toEqual(['Bike 30 min · 150 watts'])
+  expect(said('squat 5 sets of 3 at 80 percent')).toEqual(['Squat 5×3 · 80 percent'])
+})

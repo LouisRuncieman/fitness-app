@@ -8,6 +8,7 @@ import { CATEGORIES, isCategory, useNavigation, type View } from './navigation'
 import { onNotificationTap } from './notifications/notifications'
 import { checkTime, dayLine, isLineDue, isLineForced, isMorning, markSeen } from './notifications/today'
 import { programError, schedule } from './program/current'
+import { addWords } from './log/words'
 import type { LogContents, LogEntry } from './log/log'
 import { addDays, formatShortDate, localDate } from './program/program'
 import AboutScreen from './screens/AboutScreen.vue'
@@ -126,6 +127,11 @@ onMounted(() => {
   })
   if (Capacitor.isNativePlatform()) {
     listeners = [
+      // Android closed the app while the speech window was open.
+      NativeApp.addListener('appRestoredResult', ({ pluginId, data }) => {
+        const text: unknown = (data as { text?: unknown } | undefined)?.text
+        if (pluginId === 'Speech' && typeof text === 'string' && text.trim()) addWords(text, today.value)
+      }),
       NativeApp.addListener('backButton', back),
       // A card on the home screen widget opens its own day, also when it starts the app.
       NativeApp.addListener('appUrlOpen', ({ url }) => {

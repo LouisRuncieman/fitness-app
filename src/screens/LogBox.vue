@@ -193,6 +193,8 @@ const entryOf = ({ id, date, exercise, plan, summary }: Editor): LogEntry => ({
 
 /** Everything that needs no numbers, just as planned. */
 const didAll = () => {
+  // It moves up under the finger when the last one above it is done.
+  if (performance.now() - lastDone < DOUBLE_TAP_MS) return
   const done = planned.value.filter(canTick).map((plan) => entryOf(fromPlan(plan)))
   return run(async () => {
     await addEntries(done)

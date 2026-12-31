@@ -20,7 +20,10 @@ function below100(words = ''): number {
 /** "ninety two point five kilos" becomes "92.5 kg". */
 function normalise(text: string): string {
   const swaps: [RegExp, string][] = [
-    [/(\d+) (?:and )?a half\b/g, '$1.5'],
+    [/(\d),(\d{3})(?!\d)/g, '$1$2'],
+    [/\bhalf an hour\b/g, '30 min'],
+    [/\ban hour\b/g, '1 h'],
+    [/(\d+)(?: and a half\b| a half\b| ?(?:and )?(?:½|1\/2))/g, '$1.5'],
     [/(\d+) point (\d+)/g, '$1.$2'],
     [/(\d),(\d{1,2})(?!\d)/g, '$1.$2'],
     [/(\d+(?:\.\d+)?)\s*(?:to|-|–)\s*(\d+(?:\.\d+)?)/g, '$1–$2'],
@@ -43,23 +46,35 @@ function normalise(text: string): string {
 const NUMBER = String.raw`\d+(?:\.\d+)?(?:–\d+(?:\.\d+)?)?`
 const UNIT = String.raw`\s*(?:sec|min|h|km|m|cal|kg|lb)\b`
 /** What can come right before the next exercise: the end of the numbers of this one. */
-const END = String.raw`(?:\d|\b(?:kg|lb|sec|min|h|km|m|cal|reps?|sets?|bodyweight|each|side|rest))`
+const END = String.raw`(?:\d|\b(?:kg|lb|sec|min|h|km|m|cal|reps?|sets?|each|side|rests?))$`
 
-/** Where one exercise ends and the next begins: at "then", or where a known name comes right after numbers. */
+/** Numbers that belong to the name after them, as in "20 push-ups", "3 sets of 20 push-ups" and "20 min of yoga". */
+const LEAD = new RegExp(String.raw`(?:^|\s)(?:\d+ (?:sets? (?:of )?|x |by |times ))?${NUMBER}(?:${UNIT}| reps?)?(?: of)? $`, 'i')
+const FILLERS = new RegExp(String.raw`${NUMBER}(?:${UNIT})?|\b(?:sets?|reps?|of|at|for|with|rpe|and|did|today|some|also)\b`, 'gi')
+const isNamed = (text: string) => /\p{L}{3}/u.test(text.replace(FILLERS, ''))
+
+/** Where one exercise ends and the next begins: at "then", or around a name that is known. */
 function split(text: string, names: string[]): string[] {
   const parts = text.split(/\n|;|[.!?](?=\s|$)|,?\s*\b(?:and then|then|after that|followed by|next)\b,?/i)
   const known = [...new Set(names.map((name) => normalise(name).toLowerCase()))].filter((name) => /[a-z]{3}/.test(name)).sort((a, b) => b.length - a.length)
   if (known.length === 0) return parts
-  const pattern = new RegExp(`(?<=${END}),? (?:and )?(?=(?:${known.map((name) => name.replace(/[^\p{L}\p{N}]+/gu, String.raw`[^\p{L}\p{N}]+`)).join('|')})s?(?![\\p{L}\\p{N}]))`, 'giu')
+  const pattern = new RegExp(`(?<= )(?:${known.map((name) => name.replace(/[^\p{L}\p{N}]+/gu, String.raw`[^\p{L}\p{N}]+`)).join('|')})s?(?![\\p{L}\\p{N}])`, 'giu')
   return parts.flatMap((part) => {
     const result: string[] = []
-    for (const piece of part.split(pattern)) {
-      // "20 min yoga": the number belongs to the name after it.
-      const isNamed = result.length > 0 && /[\p{L}]{3}/u.test(result.at(-1)!.replace(new RegExp(`${NUMBER}(?:${UNIT})?|\\b(?:sets?|reps?|of|rpe|and|did)\\b`, 'gi'), ''))
-      if (result.length === 0 || isNamed) result.push(piece)
-      else result.push(`${result.pop()} ${piece}`)
+    let start = 0
+    for (const { index } of part.matchAll(pattern)) {
+      const before = part.slice(start, index)
+      const lead = LEAD.exec(before)
+      const head = lead ? before.slice(0, lead.index) : ''
+      // "50 push-ups and 20 pull-ups", but not "squat at 60 push-ups 30".
+      const isLed = isNamed(head) && (/(?:\band|,)$/i.test(head) || /^\s*(?:i did )?\d/i.test(before))
+      const isEnd = isNamed(before) && new RegExp(END, 'i').test(before.replace(/(?:,|\s|\band)+$/i, ''))
+      if (!isLed && !isEnd) continue
+      const cut = start + (isLed ? head.length : before.length)
+      result.push(part.slice(start, cut))
+      start = cut
     }
-    return result
+    return [...result, part.slice(start)]
   })
 }
 
@@ -72,18 +87,24 @@ const total = (h = '', min = '', sec = '') => {
   return String(Math.round(minutes * 100) / 100)
 }
 
+/** "70 by 8" is a weight. */
+const MOST_SETS = 20
+
 const PATTERNS: [RegExp, (match: string[]) => Partial<Exercise>][] = [
   // A rest is not training time.
-  [/(?:\brest(?:ing)?(?: of| for)? \d+(?::\d\d|\.\d+)?(?: (?:sec|min))?|\d+(?::\d\d|\.\d+)? (?:sec|min)(?: of)? rest)\b/i, ([all]) => ({ notes: all })],
+  [/(?:\brest(?:ing)?(?: of| for)? \d+(?::\d\d|\.\d+)?(?: (?:sec|min))?|\d+(?::\d\d|\.\d+)? (?:sec|min)(?: of)? rests?)\b/i, ([all]) => ({ notes: all })],
+  // Neither is a pace, and watts are not a weight.
+  [/(?:\d+:\d\d(?: min)?|\d+ min(?: \d+(?: sec)?)?) ?(?:\/|per|an?) ?(?:km|mile|500 ?m)\b/i, ([all]) => ({ notes: all })],
+  [/\d+(?:\.\d+)? ?(?:watts?|bpm|beats(?: (?:per|a) min)?|km\/h|kph|km (?:per|an) h|percent|%)(?![\p{L}])/iu, ([all]) => ({ notes: all })],
   [new RegExp(`(?:\\bat )?(?:\\ban )?\\brpe (?:of |was )?(${NUMBER})`, 'i'), ([, rpe]) => ({ rpe })],
   [new RegExp(`(?:@ ?|\\b(?:at|with|of) )?(${NUMBER})\\s*(kg|lb)\\b`, 'i'), ([, weight, unit]) => ({ weight: unit!.toLowerCase() === 'lb' ? `${weight} lb` : weight })],
   [/\bbodyweight\b/i, ([all]) => ({ weight: all })],
   [new RegExp(`(\\d+) sets? (?:of )?(${NUMBER})(?!${UNIT})(?: reps?)?(?![\\d.–])`, 'i'), ([, sets, reps]) => ({ sets, reps })],
-  [new RegExp(`(\\d+)\\s*(?:×|x|by|times)\\s*(${NUMBER})(?!${UNIT})(?: reps?)?(?![\\d.–])`, 'i'), ([, sets, reps]) => ({ sets, reps })],
+  [new RegExp(`(\\d+)\\s*(?:×|x|by|times)\\s*(${NUMBER})(?!${UNIT})(?: reps?)?(?![\\d.–])`, 'i'), ([, first, reps]) => (Number(first) > MOST_SETS ? { weight: first, reps } : { sets: first, reps })],
   [new RegExp(`(\\d+)(?: sets?(?: of)?|\\s*(?:×|x|by|times)(?=\\s*\\d))`, 'i'), ([, sets]) => ({ sets })],
   [new RegExp(`(${NUMBER}) reps?\\b`, 'i'), ([, reps]) => ({ reps })],
   [/\b\d+:\d\d(?::\d\d)?\b/, ([all]) => ({ time: all })],
-  [/\b(\d+(?:\.\d+)?) ?h\b(?:(?: and)? (\d+)(?: min\b)?)?/i, ([, h, min]) => ({ time: total(h, min) })],
+  [/\b(\d+(?:\.\d+)?) ?h\b(?:(?: and)? (\d+)(?: min\b|$))?/i, ([, h, min]) => ({ time: total(h, min) })],
   [/\b(\d+(?:\.\d+)?) ?min\b(?:(?: and)? (\d+)(?: sec\b|$))?/i, ([, min, sec]) => ({ time: total('', min, sec) })],
   [/\b(\d+) ?sec\b/i, ([, sec]) => ({ time: total('', '', sec) })],
   [new RegExp(`(${NUMBER}) ?(km|m|cal)\\b`, 'i'), ([, amount, unit]) => ({ distance: `${amount} ${unit!.toLowerCase()}` })],
@@ -104,8 +125,8 @@ function read(heard: string, names: string[]): Exercise {
     const match = pattern.exec(rest)
     if (!match) continue
     const found = fields([...match])
-    if ((Object.keys(found) as (keyof Exercise)[]).some((field) => exercise[field])) continue
-    exercise = { ...exercise, ...found }
+    if ((Object.keys(found) as (keyof Exercise)[]).some((field) => field !== 'notes' && exercise[field])) continue
+    exercise = { ...exercise, ...found, notes: [exercise.notes, found.notes].filter(Boolean).join(', ') }
     rest = `${rest.slice(0, match.index)}\n${rest.slice(match.index + match[0].length)}`
   }
   const parts = rest.split('\n').map(trim).filter(Boolean)

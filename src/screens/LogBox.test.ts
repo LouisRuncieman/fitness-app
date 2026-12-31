@@ -380,8 +380,16 @@ describe('LogBox', () => {
     await app.press('Save')
     expect(app.list()).toEqual(['Row 1 sets 45 cal'])
     const before = app.planned().length
-    await app.wrapper.findAll('button').find((button) => /as planned/.test(button.text()))!.trigger('click')
-    await flushPromises()
+    const all = async () => {
+      await app.wrapper.findAll('button').find((button) => /as planned/.test(button.text()))!.trigger('click')
+      await flushPromises()
+    }
+    // A double tap on the button that was here before.
+    await all()
+    expect(app.list()).toHaveLength(1)
+    const now = vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 1000)
+    await all()
+    now.mockRestore()
     expect(app.planned().length + app.list().length).toBe(before + 1)
     expect(app.list().length).toBeGreaterThan(2)
     expect((await open('2027-01-09')).list()).toEqual(app.list())
