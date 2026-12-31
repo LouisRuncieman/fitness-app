@@ -21,6 +21,7 @@ import CelebrationSheet from './screens/CelebrationSheet.vue'
 import DebugScreen from './screens/DebugScreen.vue'
 import DayGoals from './screens/DayGoals.vue'
 import DayPlan from './screens/DayPlan.vue'
+import GoalHistory from './screens/GoalHistory.vue'
 import HomeScreen from './screens/HomeScreen.vue'
 import LineSheet from './screens/LineSheet.vue'
 import LogBox from './screens/LogBox.vue'
@@ -67,7 +68,7 @@ const celebration = computed(() => {
 })
 const title = computed(() => {
   if (view.value === 'day') return 'Program'
-  return { home: 'Home', all: 'All days', analytics: 'Analytics', ...CATEGORIES, program: 'New program', tools: 'Tools', profile: 'Profile', settings: 'Settings', about: 'About', debug: 'Debug' }[view.value]
+  return { home: 'Home', all: 'All days', analytics: 'Analytics', ...CATEGORIES, program: 'New program', tools: 'Tools', profile: 'Profile', goals: 'Goals by year', settings: 'Settings', about: 'About', debug: 'Debug' }[view.value]
 })
 const planned = computed(() => schedule.value.map((day) => day.date))
 const first = computed(() => [today.value, earliestLogged.value ?? today.value, ...planned.value].sort()[0]!)
@@ -179,7 +180,7 @@ onUnmounted(() => {
   </header>
   <SideMenu
     :open="menuOpen"
-    :current="view === 'day' && !onToday ? undefined : view === 'debug' ? 'settings' : view"
+    :current="view === 'day' && !onToday ? undefined : view === 'debug' ? 'settings' : view === 'goals' ? 'profile' : view"
     @close="menuOpen = false"
     @choose="show"
   />
@@ -216,7 +217,8 @@ onUnmounted(() => {
     </template>
     <ProgramScreen v-else-if="view === 'program'" class="enter" :today="today" />
     <ToolsScreen v-else-if="view === 'tools'" @leave="show('day')" />
-    <ProfileScreen v-else-if="view === 'profile'" class="enter" :today="today" :log="log" />
+    <ProfileScreen v-else-if="view === 'profile'" class="enter" :today="today" :log="log" @history="show('goals')" />
+    <GoalHistory v-else-if="view === 'goals'" class="enter" :today="today" :log="log" />
     <AboutScreen v-else-if="view === 'about'" class="enter px-2" />
 
     <DebugScreen v-else-if="view === 'debug'" class="enter" />

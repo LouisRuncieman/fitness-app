@@ -109,7 +109,7 @@ Menu, then Tools: for time (a stopwatch with an optional cap), AMRAP, EMOM and i
 
 Goals and competitions are on the Profile page (`src/profile/goals.ts`, both stored in the profile as `targets`). Home shows only the next competition, and up to three goals. Competitions in the program are suggested. Both are part of the message for planning a new program.
 
-A goal is chosen from lists (`src/profile/targets.ts`), so the log can always tell whether it was reached: a max weight (strength), a distance or a distance within a time (running), reps in one set or a hold (calisthenics), or days in a row (training). It ticks itself off when the log shows it, from the day it was set. That is worked out each time and never stored, so correcting the log corrects the goal. Goals in words from before version 0.0.86 stay, and are ticked off by hand. Writing goals freely waits for the AI integration.
+A goal is chosen from lists (`src/profile/targets.ts`), so the log can always tell whether it was reached: a max weight (strength), a distance or a distance within a time (running), reps in one set or a hold (calisthenics), or days in a row (training). It ticks itself off when the log shows it, from the day it was set. That is worked out each time and never stored, so correcting the log corrects the goal. Each goal keeps the day it was set, and *Look back at all goals* shows them by year with when they were reached. Another target for a goal that was reached makes a new one, so the old one stays. Goals in words from before version 0.0.86 stay, and are ticked off by hand. Writing goals freely waits for the AI integration.
 
 ## Home
 

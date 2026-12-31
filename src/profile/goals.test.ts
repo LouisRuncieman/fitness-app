@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import { program } from '../program/bundled'
 import type { LogEntry } from '../log/log'
-import { check, competitionsAhead, competitionsOver, daysUntil, suggested, withGoal, type Goal } from './goals'
+import { check, competitionsAhead, competitionsOver, daysUntil, goalsByYear, suggested, withGoal, type Goal } from './goals'
 import { decodeProfile } from './profile'
 
 vi.mock('@capacitor/filesystem', () => ({ Directory: {}, Encoding: {}, Filesystem: {} }))
@@ -35,6 +35,16 @@ it('ticks off what the log shows, and takes it back if the log is corrected', ()
   // One in words, or of a kind from a newer version, is up to the user.
   for (const target of [undefined, { kind: 'swim' }]) expect(read([{ ...lift, target } as Goal], done)[0]).toMatchObject({ progress: {}, isReached: false })
   expect(read([goal('Touch my toes', { isDone: true })])[0]!.isReached).toBe(true)
+})
+
+it('looks back by the year each was set in, with when it was reached', () => {
+  const lift = goal('Deadlift 200 kg', { since: '2025-06-01', target: { kind: 'lift', name: 'Deadlift', kg: 200 } })
+  const list = [goal('old'), lift, goal('toes', { since: '2026-02-01', isDone: true, doneOn: '2026-03-01' }), goal('new', { since: '2026-05-01' })]
+  expect(goalsByYear(read(list, [entry('Deadlift 1×1 200kg')])).map(({ year, list }) => [year, list.map((item) => [item.goal.id, item.reachedOn])])).toEqual([
+    ['2026', [['new', undefined], ['toes', '2026-03-01']]],
+    ['2025', [['Deadlift 200 kg', TODAY]]],
+    [undefined, [['old', undefined]]],
+  ])
 })
 
 it('adds one, or replaces it', () => {

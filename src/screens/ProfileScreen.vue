@@ -19,6 +19,7 @@ import GoalList from './GoalList.vue'
 
 /** `log` is undefined until it has been read. */
 defineProps<{ today: string; log?: LogContents }>()
+const emit = defineEmits<{ history: [] }>()
 
 interface Box {
   field: ProfileField
@@ -88,7 +89,7 @@ onUnmounted(() => clearTimeout(hiding))
       you type something new.
     </p>
 
-    <GoalList v-if="loaded" :today="today" :log="log" />
+    <GoalList v-if="loaded" :today="today" :log="log" @history="emit('history')" />
     <CompetitionList v-if="loaded" :today="today" />
 
     <template v-for="box in [GOALS, ...DETAILS]" :key="box.field">
