@@ -1,3 +1,4 @@
+import { exerciseOf } from '../log/history'
 import type { LogEntry } from '../log/log'
 import { addDays, type ProgramDay, type TrainingType } from '../program/program'
 import { counts, dayActivity } from '../watch/activity'
@@ -25,10 +26,10 @@ export const USUAL_RPE = 5
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0)
 export const mean = (values: number[]) => (values.length > 0 ? sum(values) / values.length : undefined)
 
-/** "7", "7,5" or the middle of "6–7". Undefined if it is not from 0 to 10. */
+/** "7", "7,5", "7/10" or the middle of "6–7". Undefined if it is not from 0 to 10. */
 export function rpeOf(entry: LogEntry): number | undefined {
-  const numbers = (entry.exercise?.rpe?.match(/\d+(?:[.,]\d+)?/g) ?? []).map((text) => Number(text.replace(',', '.')))
-  const rpe = mean(numbers.slice(0, 2))
+  const match = /(\d+(?:[.,]\d+)?)(?:\s*[–-]\s*(\d+(?:[.,]\d+)?))?/.exec((entry.exercise ?? exerciseOf(entry))?.rpe ?? '')
+  const rpe = mean((match?.slice(1) ?? []).filter(Boolean).map((text) => Number(text.replace(',', '.'))))
   return rpe !== undefined && rpe <= 10 ? rpe : undefined
 }
 

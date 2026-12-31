@@ -49,7 +49,8 @@ const minutesText = (minutes: number) => {
   const total = Math.round(minutes)
   return total < 60 ? `${total} min` : `${Math.floor(total / 60)} h${total % 60 ? ` ${total % 60} min` : ''}`
 }
-const whole = (value: number) => String(Math.round(value))
+/** Half a step is still at its own height. */
+const whole = (value: number) => String(Math.round(value * 10) / 10)
 
 const streak = computed(() => streaks(all.value))
 const thisWeek = computed(() => minutesIn(toWeeks(all.value).at(-1)!.days))
@@ -70,12 +71,12 @@ const minutePoints = computed((): Point[] =>
 )
 const ends = computed((): [string, string] => [formatShortDate(days.value[0]!.date), 'Today'])
 
-const allLoads = computed(() => loads(all.value))
+const allLoads = computed(() => loads(settled(all.value)))
 const loadPoints = computed(() =>
-  allLoads.value.filter(({ date }) => date >= from.value).map(({ date, load, usual }): Point => ({ label: `7 days to ${formatShortDate(date)}`, value: load, text: whole(load), ...(usual && { range: usual }) })),
+  allLoads.value.filter(({ date }) => date >= from.value).map(({ date, load, usual }): Point => ({ label: `7 days to ${formatShortDate(date)}`, value: load, text: String(Math.round(load)), ...(usual && { range: usual }) })),
 )
 const loadVerdict = computed(() => {
-  const { load, usual } = loads(settled(all.value)).at(-1) ?? { load: 0 }
+  const { load, usual } = allLoads.value.at(-1) ?? { load: 0 }
   if (!usual) return 'After three weeks, a grey band shows what is usual for you.'
   if (load > usual.high) return 'More than you are used to. Fine for a big week, but keep the next days easier.'
   if (load < usual.low) return 'Less than you are used to. Good for a rest week or a taper.'
@@ -150,7 +151,7 @@ const weekdayPoints = computed(() =>
       </div>
 
       <div v-if="loadPoints.length > 0" class="panel">
-        <TrendChart title="Training load, last 7 days" kind="line" :points="loadPoints" :ends="[loadPoints[0]!.label.slice(10), 'Today']" :format="whole">
+        <TrendChart title="Training load, last 7 days" kind="line" :points="loadPoints" :ends="[loadPoints[0]!.label.slice(10), loadPoints.at(-1)!.label.slice(10)]" :format="whole">
           <p class="mt-2">{{ loadVerdict }}</p>
           <p class="mt-2 text-sm text-muted">
             Minutes times RPE, against your four weeks before. A guide, not a rule.<template v-if="hasUsualRpe"> Workouts without an RPE count as {{ USUAL_RPE }}.</template>
