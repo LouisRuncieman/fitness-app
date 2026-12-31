@@ -121,6 +121,8 @@ async function openEditor(next: Editor) {
 }
 
 const onDraftChange = (exercise: Exercise) => {
+  // Or it would close when the last letter is taken away.
+  adding.value = true
   message.value = ''
   void setDraft(editDraft(draft.value, exercise, props.date))
 }

@@ -42,6 +42,8 @@ it('tells the whole program from the minimum', () => {
   expect(day(squat, plank)).toMatchObject({ asPlanned: true, inFull: true })
   // The tick counts for the whole session, and says nothing about how hard it was.
   expect(day(squat, entry('2026-12-28', { program: true }))).toMatchObject({ inFull: true, minutes: 15, load: undefined })
+  // A short workout from the watch does not take the minimum away again.
+  expect(day(entry('2026-12-28', { program: true }), entry('2026-12-28', { watch: watch('strengthTraining', 12) }))).toMatchObject({ done: true, inFull: true, minutes: 15 })
   // Without exercises in the plan, only the tick can tell.
   expect(trainedDays([squat], [plan('2026-12-28', 'powerlifting')], '2026-12-28', 15)[0]!.inFull).toBe(false)
 })
