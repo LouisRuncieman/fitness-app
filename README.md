@@ -47,7 +47,7 @@ The profile is in `profile.json`, with a backup copy beside it.
 
 ## Progress
 
-Charts made from the log alone (`src/progress/`). *Training load* is minutes times RPE (session RPE), the last seven days against the four weeks before them, as Garmin does with its own measure. The session RPE is asked for on each day with something logged (*How hard was it?*). Without it, the average RPE of the exercises counts. A training day with neither is left out, and the average of the other days stands in for it. At least 5 of the 7 days must be known; a day without training is, as 0. A day that is done counts as at least the daily minimum. *Estimated max* is Epley's formula, with the reps left in reserve by the RPE added to those done. *Intensity minutes* are those from 64% of the maximum heart rate, and count twice from 77%. *Heart load* is the minutes in each heart rate zone times its number (Edwards).
+Charts made from the log alone (`src/progress/`). *Training load* is minutes times RPE (session RPE), the last seven days against the four weeks before them, as Garmin does with its own measure. The session RPE is asked for on each day with something logged (*How hard was it?*). Without it, the average RPE of the exercises counts. A training day with neither is left out, and the average of the other days stands in for it. At least 5 of the 7 days must be known; a day without training is, as 0. A day that is done counts as at least the daily minimum. *Estimated max* is Epley's formula, with the reps left in reserve by the RPE added to those done. *Intensity minutes* are those from 64% of the maximum heart rate, and count twice from 77%. *Heart load* is the minutes in each heart rate zone times its number (Edwards). *Recovery* compares each night with the 28 before it: the average, give or take one and a half standard deviations, once there are 7 nights of 3 hours or more (`src/recovery/`). *Resting heart rate* is the calmest half hour of the night, or the watch's own number if that is there more than twice as often.
 
 ## Backup
 
@@ -81,9 +81,11 @@ The heart rate during a workout is kept in its log entry as at most 120 averages
 - The program is a second goal next to the minimum. It is done once every planned exercise is logged, or with *Did it all*. On All days, one tick is the minimum and two are the whole program.
 - Each workout becomes one log entry with an id made from its start time, so it is never logged twice. A deleted one stays deleted.
 - `AndroidManifest.xml` removes the plugin's unused health permissions. Check that list when updating `@capgo/capacitor-health`.
+- Sleep, resting heart rate and heart rate variability are asked for apart from the workouts, under *Recovery* in Settings, which also shows what Garmin really shares. Garmin is said to share sleep and heart rate, but not heart rate variability (not confirmed by Garmin's own pages). They are kept in the log, because Android only gives an app the last 30 days.
 - Garmin may only send workouts recorded after Health Connect was turned on. Fill in earlier days by hand: open the day and log it there.
 
 ## Known limits
+- Flying east over the date line can put two nights on the same date together.
 - If the phone is off, or restarted and not yet unlocked, at the notification time, that day's notification is not shown. Later days are.
 - After installing an update or changing time zone, open the app once so notifications are scheduled afresh.
 - The CSV keeps the log exactly as typed, so a spreadsheet may read a line starting with `-`, `+` or `=` as a formula, and reps such as `6-8` as a date.

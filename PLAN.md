@@ -41,6 +41,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 31. Two goals each day: the whole program, and the minimum.
 32. Drag logged exercises into another order.
 33. Sleep and resting heart rate from Garmin, kept in the log.
+34. Sleep, resting heart rate and heart rate variability on the Progress page, next to what is usual.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.
