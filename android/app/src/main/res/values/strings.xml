@@ -10,4 +10,20 @@
     <string name="time_widget_description">How long you have trained today.</string>
     <string name="time_widget_empty">Open Quarter</string>
     <string name="widget_empty">Open Quarter to load your plan</string>
+    <string name="stat_week_name">Your week</string>
+    <string name="stat_week_description">Each day in the colour of what you did, with your time and streak.</string>
+    <string name="stat_analytics_name">Analytics</string>
+    <string name="stat_analytics_description">Training, running, strength and recovery. Tap one to open it.</string>
+    <string name="stat_running_name">Running</string>
+    <string name="stat_running_description">Your distance in the last 4 weeks.</string>
+    <string name="stat_strength_name">Strength</string>
+    <string name="stat_strength_description">The estimated max of your most trained lift.</string>
+    <string name="stat_sleep_name">Sleep</string>
+    <string name="stat_sleep_description">Your average night in the last 7 days.</string>
+    <string name="stat_streak_circle_name">Day streak</string>
+    <string name="stat_streak_circle_description">Days in a row.</string>
+    <string name="stat_sleep_circle_name">Last night</string>
+    <string name="stat_sleep_circle_description">How long you slept.</string>
+    <string name="stat_battery_circle_name">Body Battery</string>
+    <string name="stat_battery_circle_description">From Garmin, if you connected it in Settings.</string>
 </resources>

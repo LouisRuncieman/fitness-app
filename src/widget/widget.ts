@@ -1,6 +1,9 @@
 import { Capacitor, registerPlugin } from '@capacitor/core'
-import { isWhole, type LogEntry } from '../log/log'
+import { isWhole, type LogContents, type LogEntry } from '../log/log'
+import type { Category } from '../navigation'
 import { addDays, EFFORT_LABELS, type ProgramDay, type TrainingType } from '../program/program'
+import { streaks, trainedDays } from '../progress/days'
+import { overview } from '../progress/overview'
 import settings from '../settings.json'
 import { counts, dayActivity, family } from '../watch/activity'
 import { dayProgress, summaryStats, summaryTitle } from '../watch/workout'
@@ -12,6 +15,23 @@ export interface WidgetData {
   days: { date: string; title: string; type: TrainingType; label: string }[]
   /** Yesterday and today. The widget finds them by date, so today's becomes yesterday's by itself. */
   logs: WidgetLog[]
+  numbers: WidgetNumbers
+}
+
+/** For the widgets with numbers. StatWidgets.java reads it. */
+export interface WidgetNumbers {
+  /** The day they are from. The widgets say so when it is no longer today. */
+  date: string
+  /** Days in a row. Tomorrow it is still right if today is done. */
+  streak: number
+  isDone: boolean
+  /** The last seven days, today last. */
+  week: { date: string; done: boolean; minutes: number; type?: TrainingType }[]
+  /** Last night, such as "6:40". */
+  sleep?: string
+  /** Body Battery, and when the watch said so, such as "18:05". */
+  battery?: { value: number; at: string }
+  cards: { page: Category; title: string; value: string; line: string; bars: number[] }[]
 }
 
 interface WidgetLog {
@@ -52,7 +72,27 @@ function dayLog(program: ProgramDay[], entries: LogEntry[], day: string): Widget
   }
 }
 
-export function widgetData(program: ProgramDay[], entries: LogEntry[], today: string): WidgetData {
+function numbersOf(program: ProgramDay[], log: LogContents, today: string): WidgetNumbers {
+  const all = trainedDays(log.entries, program, today, settings.minimumMinutes, log.efforts)
+  const asleep = log.nights.get(today)?.asleep
+  const { batteryNow, batteryAt } = log.body.get(today) ?? {}
+  return {
+    date: today,
+    streak: streaks(all).current,
+    isDone: all.at(-1)!.done,
+    week: all.slice(-7).map(({ date, done, minutes }) => {
+      const { type } = dayLog(program, log.entries, date)
+      return { date, done, minutes, ...(type && { type }) }
+    }),
+    ...(asleep !== undefined && { sleep: `${Math.floor(Math.round(asleep) / 60)}:${String(Math.round(asleep) % 60).padStart(2, '0')}` }),
+    ...(batteryNow !== undefined && batteryAt && { battery: { value: batteryNow, at: new Date(batteryAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) } }),
+    // "2 h 5" instead of "2 h 5 min", which does not fit.
+    cards: overview(log, all, program, today).map(({ page, title, value, lines, bars }) => ({ page, title, value: value.replace(/( h \d+) min$/, '$1'), line: lines[0]!, bars: bars.map((share) => Math.round(share * 100) / 100) })),
+  }
+}
+
+export function widgetData(program: ProgramDay[], log: LogContents, today: string): WidgetData {
+  const { entries } = log
   const yesterday = addDays(today, -1)
   return {
     minimumMinutes: settings.minimumMinutes,
@@ -65,6 +105,7 @@ export function widgetData(program: ProgramDay[], entries: LogEntry[], today: st
         label: `${capitalise(type)} · ${EFFORT_LABELS[effort]}`,
       })),
     logs: [yesterday, today].map((day) => dayLog(program, entries, day)),
+    numbers: numbersOf(program, log, today),
   }
 }
 

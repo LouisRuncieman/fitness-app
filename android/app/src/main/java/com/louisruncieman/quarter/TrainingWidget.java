@@ -52,7 +52,8 @@ public class TrainingWidget extends AppWidgetProvider {
         int[] timeIds = manager.getAppWidgetIds(new ComponentName(context, TimeWidget.class));
         for (int id : ids) update(context, manager, id);
         for (int id : timeIds) TimeWidget.update(context, manager, id);
-        if (ids.length + timeIds.length > 0) updateAfterMidnight(context);
+        int stats = StatWidgets.updateAll(context, manager);
+        if (ids.length + timeIds.length + stats > 0) updateAfterMidnight(context);
         else context.getSystemService(AlarmManager.class).cancel(updateIntent(context));
     }
 
@@ -111,7 +112,16 @@ public class TrainingWidget extends AppWidgetProvider {
 
     /** Opens the app on this day. App.vue reads the address. */
     static PendingIntent open(Context context, LocalDate date) {
-        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("quarter://day/" + date), context, MainActivity.class);
+        return open(context, "quarter://day/" + date);
+    }
+
+    /** Opens the app on this page. */
+    static PendingIntent show(Context context, String page) {
+        return open(context, "quarter://show/" + page);
+    }
+
+    private static PendingIntent open(Context context, String address) {
+        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(address), context, MainActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE);
     }
@@ -412,7 +422,7 @@ public class TrainingWidget extends AppWidgetProvider {
         }
     }
 
-    private static int colorOf(String type) {
+    static int colorOf(String type) {
         switch (type) {
             case "running": return R.color.running;
             case "powerlifting": return R.color.powerlifting;
