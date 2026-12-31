@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue'
 import type { LogEntry } from '../log/log'
+import { programProgress } from '../log/history'
 import { readLog } from '../log/storage'
 import { schedule } from '../program/current'
 import { listDays } from '../program/days'
@@ -43,11 +44,15 @@ const nothingLogged = (day: Tile) => loaded.value && day.date < props.today && d
 
 const minimumDone = (day: Tile) => dayProgress(day.entries, settings.minimumMinutes).done === 1
 
+/** Not only the minimum. */
+const programDone = (day: Tile) => !!day.plan && !day.replaced && programProgress(day.plan.exercises, day.entries).done
+
 function describeDay(day: Tile) {
   const names = [day.main?.label ?? 'nothing planned', ...day.extras.map(({ label }) => label)].join(' and ')
   const parts = [day.plan && !day.replaced ? `${names}, ${EFFORT_LABELS[day.plan.effort]}` : names]
   if (day.replaced) parts.push(`instead of ${day.plan!.session}`)
   if (day.date === props.today) parts.push('today')
+  if (programDone(day)) parts.push('program done')
   if (minimumDone(day)) parts.push('minimum done')
   else if (day.entries.length > 0) parts.push('minimum not reached')
   else if (nothingLogged(day)) parts.push('nothing logged')
@@ -83,8 +88,9 @@ function describeDay(day: Tile) {
           <TypePattern v-if="day.main" :type="day.main.type" />
           <span class="relative flex w-full justify-between gap-1 text-[0.8125rem] leading-tight font-semibold">
             {{ day.date === today ? 'Today' : formatShortDate(day.date) }}
-            <svg v-if="minimumDone(day)" class="size-5 shrink-0 fill-none stroke-current stroke-[3.5]" viewBox="0 0 24 24">
-              <path d="M4 13l5 5L20 6" />
+            <!-- One tick for the minimum, two for the whole program. -->
+            <svg v-if="minimumDone(day) || programDone(day)" class="h-5 shrink-0 fill-none stroke-current stroke-[3.5]" :viewBox="programDone(day) ? '0 0 33 24' : '0 0 24 24'">
+              <path d="M4 13l5 5L20 6" /><path v-if="programDone(day)" d="M17 17l1 1L29 6" />
             </svg>
           </span>
           <span v-if="day.main" class="relative flex flex-wrap items-end gap-1.5">

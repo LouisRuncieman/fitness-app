@@ -3,7 +3,7 @@ import type { LogEntry } from './log'
 
 /** The exercise in an entry. Entries from before the log had fields are read from their text. */
 export function exerciseOf(entry: LogEntry): Exercise | undefined {
-  if (entry.watch || entry.summary || entry.minimum) return undefined
+  if (entry.watch || entry.summary || entry.minimum || entry.program) return undefined
   return entry.exercise ?? parseExercise(entry.raw_text)
 }
 
@@ -33,4 +33,20 @@ export function notDone(plans: Exercise[], logged: LogEntry[]): Exercise[] {
     if (name) take((plan) => sameExercise(plan.name, name))
   }
   return left
+}
+
+export interface ProgramProgress {
+  /** Every planned exercise is logged, or the session was ticked off. */
+  done: boolean
+  ticked: boolean
+  /** Planned exercises, and how many of them are logged. */
+  total: number
+  logged: number
+}
+
+/** How much of the planned session was done. Without exercises in the plan, only the tick can tell. */
+export function programProgress(plans: Exercise[], logged: LogEntry[]): ProgramProgress {
+  const ticked = logged.some(({ program }) => program)
+  const left = notDone(plans, logged).length
+  return { done: ticked || (plans.length > 0 && left === 0), ticked, total: plans.length, logged: plans.length - left }
 }

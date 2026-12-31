@@ -385,6 +385,13 @@
     font-stretch: 118%;
     hyphens: manual;
   }
+  .is-dragged {
+    z-index: 1;
+    border-radius: 1rem;
+    outline: 2px solid var(--accent);
+    outline-offset: 0;
+    box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 25%);
+  }
   .faded {
     filter: saturate(0.25);
   }

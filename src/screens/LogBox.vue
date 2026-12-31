@@ -5,11 +5,12 @@ import { createDraft, draftEntry, dropSaved, editDraft, isBlank, type Draft, typ
 import { formatExercise, isExact, startFromPlan, type Exercise } from '../log/exercise'
 import { exerciseOf, lastTime, notDone } from '../log/history'
 import { createEntry, editEntry, type LogEntry } from '../log/log'
-import { addEntries, deleteEntry, keepPlans, readDraft, readEditor, readLog, saveEffort, updateEntry, writeDraft, writeEditor } from '../log/storage'
+import { addEntries, deleteEntry, keepPlans, readDraft, readEditor, readLog, saveEffort, saveOrder, updateEntry, writeDraft, writeEditor } from '../log/storage'
 import { dayPlans, loadProgram, plansLoaded, program, programError, schedule } from '../program/current'
 import { formatDate, localDate } from '../program/program'
 import { rpeSoFar } from '../progress/days'
 import settings from '../settings.json'
+import { moved, useReorder } from '../reorder'
 import { updateWidget, widgetData } from '../widget/widget'
 import EntryEditor from './EntryEditor.vue'
 import ExerciseForm from './ExerciseForm.vue'
@@ -39,7 +40,7 @@ const draftError = ref('')
 
 const shown = computed(() => entries.value.filter((entry) => entry.date === props.date))
 const summaries = computed(() => shown.value.filter(({ watch, summary }) => watch || summary))
-const exercises = computed(() => shown.value.filter(({ watch, summary }) => !watch && !summary))
+const exercises = computed(() => shown.value.filter(({ watch, summary, minimum, program }) => !watch && !summary && !minimum && !program))
 const planned = computed(() => {
   const plans = schedule.value.find((day) => day.date === props.date)?.exercises ?? []
   // Before the log is read, everything would wrongly look undone. Without the program, it would look like a rest day.
@@ -49,6 +50,9 @@ const planned = computed(() => {
 const rpe = computed(() => efforts.value.get(props.date) ?? typedRpe.value.whole)
 const typedRpe = computed(() => rpeSoFar(shown.value))
 const isOtherDay = computed(() => !isBlank(draft.value) && draft.value.date !== props.date)
+/** Once the workout is in, there is mostly nothing left to type. */
+const adding = ref(false)
+const formOpen = computed(() => summaries.value.length === 0 || adding.value || !isBlank(draft.value) || draftError.value !== '')
 const names = computed(() => {
   const known = [...schedule.value.flatMap((day) => day.exercises), ...entries.value.flatMap((entry) => entry.exercise ?? [])]
   return [...new Set(known.map(({ name }) => name).filter(Boolean))].sort()
@@ -117,6 +121,8 @@ async function openEditor(next: Editor) {
 }
 
 const onDraftChange = (exercise: Exercise) => {
+  // Or it would close when the last letter is taken away.
+  adding.value = true
   message.value = ''
   void setDraft(editDraft(draft.value, exercise, props.date))
 }
@@ -161,6 +167,7 @@ watch(() => props.version, loadLog)
 watch(
   () => props.date,
   () => {
+    adding.value = false
     message.value = ''
     actionError.value = ''
   },
@@ -248,6 +255,19 @@ const remove = (entry: LogEntry) =>
     await loadLog()
   }, 'Not deleted.')
 
+const list = ref<HTMLElement>()
+const reorder = (from: number, to: number) => {
+  const { date } = props
+  const ids = moved(exercises.value, from, to).map(({ id }) => id)
+  return run(async () => {
+    await saveOrder(date, ids)
+    await loadLog()
+  }, 'The new order was not saved.')
+}
+const { start: startDrag, cancel: cancelDrag, onKey: onDragKey, dragged, styleOf } = useReorder(list, reorder)
+
+watch(() => [props.date, ...exercises.value.map(({ id }) => id)].join(), cancelDrag)
+
 /** Goes up to draw the choice afresh when it was not stored. */
 const ratings = ref(0)
 
@@ -269,14 +289,14 @@ const rate = (rpe: number | undefined) => {
 let lastTick = -Infinity
 const isDoubleTap = () => performance.now() - lastTick < DOUBLE_TAP_MS
 
-/** Ticks off the daily minimum without saying what was done. */
-const tick = () => {
+/** Ticks off the daily minimum, or the whole program, without saying what was done. */
+const tick = (kind: 'minimum' | 'program') => {
   if (isDoubleTap()) return
   const { date } = props
   return run(async () => {
-    const raw_text = `${settings.minimumMinutes}-minute minimum done`
+    const raw_text = kind === 'minimum' ? `${settings.minimumMinutes}-minute minimum done` : 'Whole program done'
     // One id a day, so it cannot be ticked twice.
-    await addEntries([{ id: `minimum-${date}`, date, logged_at: new Date().toISOString(), raw_text, minimum: true }])
+    await addEntries([{ id: `${kind}-${date}`, date, logged_at: new Date().toISOString(), raw_text, [kind]: true }])
     successBuzz()
     await loadLog()
     lastTick = performance.now()
@@ -284,9 +304,9 @@ const tick = () => {
 }
 
 /** Takes the tick away again. What the watch or the user logged stays. */
-const untick = () => {
+const untick = (kind: 'minimum' | 'program') => {
   if (isDoubleTap()) return
-  const ticks = shown.value.filter(({ minimum }) => minimum)
+  const ticks = shown.value.filter((entry) => entry[kind])
   return run(async () => {
     for (const { id } of ticks) await deleteEntry(id)
     await loadLog()
@@ -327,7 +347,7 @@ onMounted(load)
 
     <SessionEffort
       v-if="logLoaded && shown.length > 0"
-      :key="ratings"
+      :key="`${date} ${ratings}`"
       :rpe="rpe"
       :can-clear="efforts.has(date)"
       :fallback="typedRpe.exercises"
@@ -335,10 +355,8 @@ onMounted(load)
       @rate="rate"
     />
 
-    <HeartRate v-for="entry in summaries.filter(({ watch }) => watch?.curve)" :key="entry.id" :entry="entry" :entries="entries" />
-
     <div v-if="planned.length > 0" class="panel">
-      <h2 class="font-display text-xl">Not done yet</h2>
+      <h2 class="font-display text-xl">{{ shown.some(({ program }) => program) ? 'Not logged yet' : 'Not done yet' }}</h2>
       <ul class="divide-y divide-line" aria-label="Planned, not done yet">
         <li v-for="(plan, index) in planned" :key="index" class="flex flex-wrap items-center justify-between gap-3 py-3 last:pb-0">
           <div class="flex-[1_1_9rem] text-muted">
@@ -353,35 +371,57 @@ onMounted(load)
       </ul>
     </div>
 
-    <div v-if="exercises.length > 0" class="panel">
-      <h2 class="font-display text-xl">Done</h2>
-      <ul aria-label="Logged" class="divide-y divide-line">
-        <li v-for="entry in exercises" :key="entry.id" class="py-3 last:pb-0">
-          <span class="log-text">{{ entry.raw_text }}</span>
+    <p v-if="message" class="panel" role="status">{{ message }}</p>
+
+    <div v-if="exercises.length > 0 || !editor" class="panel">
+      <h2 class="font-display text-xl">Log</h2>
+      <ul v-if="exercises.length > 0" ref="list" aria-label="Logged" class="divide-y divide-line">
+        <li
+          v-for="(entry, index) in exercises"
+          :key="entry.id"
+          class="relative bg-card py-3"
+          :class="{ 'is-dragged': dragged === index, 'transition-transform duration-150': dragged !== undefined && dragged !== index }"
+          :style="styleOf(index)"
+        >
+          <div class="flex items-start justify-between gap-2">
+            <span class="log-text">{{ entry.raw_text }}</span>
+            <button
+              v-if="!editor && exercises.length > 1"
+              type="button"
+              class="-my-2 -mr-2 grid size-12 shrink-0 cursor-grab touch-none place-items-center text-muted"
+              :disabled="busy"
+              :aria-label="`Move ${entry.raw_text}: drag, or use the arrow keys`"
+              @pointerdown="startDrag($event, index)"
+              @keydown="onDragKey($event, index, exercises.length)"
+              @contextmenu.prevent
+            >
+              <svg class="size-6 stroke-current stroke-[2.6]" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14M5 15h14" /></svg>
+            </button>
+          </div>
           <EntryEditor v-if="editorProps && editorPlace === entry.id" v-bind="editorProps" v-on="editorEvents" />
-          <div class="flex flex-wrap items-center gap-x-4 text-sm text-muted">
-            <template v-if="!editor">
-              <button v-if="!entry.minimum" class="press min-h-12 pr-2 font-semibold" :disabled="busy" :aria-label="`Edit ${entry.raw_text}`" @click="edit(entry)">Edit</button>
-              <button class="press min-h-12 pr-2" :disabled="busy" :aria-label="`Delete ${entry.raw_text}`" @click="remove(entry)">Delete</button>
-            </template>
+          <div v-if="!editor" class="flex flex-wrap items-center gap-x-4 text-sm text-muted">
+            <button class="press min-h-12 pr-2 font-semibold" :disabled="busy" :aria-label="`Edit ${entry.raw_text}`" @click="edit(entry)">Edit</button>
+            <button class="press min-h-12 pr-2" :disabled="busy" :aria-label="`Delete ${entry.raw_text}`" @click="remove(entry)">Delete</button>
           </div>
         </li>
       </ul>
+
+      <button v-if="!editor && !formOpen" class="button-quiet mt-3 w-full" @click="adding = true">Log an exercise</button>
+      <form v-else-if="!editor" class="space-y-3" :class="exercises.length > 0 ? 'border-t border-line pt-4' : 'mt-1'" @submit.prevent="save">
+        <h3 class="font-semibold">Log an exercise</h3>
+        <ExerciseForm :exercise="draft.exercise" :disabled="busy || !draftLoaded" :names="names" :last="last(draft.exercise.name, isOtherDay ? draft.date : date)" @change="onDraftChange" />
+        <template v-if="isOtherDay">
+          <p>This will be logged for {{ formatDate(draft.date) }}, the day you started it on.</p>
+          <button type="button" class="button-quiet" :disabled="busy" @click="setDraft(createDraft(date, draft.exercise))">Log it for {{ formatDate(date) }} instead</button>
+        </template>
+        <p v-if="!isBlank(draft) && draft.exercise.name.trim() === ''">Add the exercise name to save it.</p>
+        <button class="button" :disabled="busy || draft.exercise.name.trim() === ''">Save</button>
+        <button v-if="adding && summaries.length > 0 && isBlank(draft)" type="button" class="button-quiet w-full" @click="adding = false">Close</button>
+        <p v-if="draftError" role="alert">{{ draftError }}</p>
+      </form>
     </div>
 
-    <p v-if="message" class="panel" role="status">{{ message }}</p>
-
-    <form v-if="!editor" class="panel space-y-3" @submit.prevent="save">
-      <h2 class="font-display text-xl">Log an exercise</h2>
-      <ExerciseForm :exercise="draft.exercise" :disabled="busy || !draftLoaded" :names="names" :last="last(draft.exercise.name, isOtherDay ? draft.date : date)" @change="onDraftChange" />
-      <template v-if="isOtherDay">
-        <p>This will be logged for {{ formatDate(draft.date) }}, the day you started it on.</p>
-        <button type="button" class="button-quiet" :disabled="busy" @click="setDraft(createDraft(date, draft.exercise))">Log it for {{ formatDate(date) }} instead</button>
-      </template>
-      <p v-if="!isBlank(draft) && draft.exercise.name.trim() === ''">Add the exercise name to save it.</p>
-      <button class="button" :disabled="busy || draft.exercise.name.trim() === ''">Save</button>
-      <p v-if="draftError" role="alert">{{ draftError }}</p>
-    </form>
+    <HeartRate v-for="entry in summaries.filter(({ watch }) => watch?.curve)" :key="entry.id" :entry="entry" :entries="entries" />
 
     <div v-if="unreadable > 0 || loadError || (!draftLoaded && !busy)" class="panel space-y-3">
       <p v-if="unreadable > 0">{{ unreadable }} damaged log lines could not be read. They are still in the file.</p>

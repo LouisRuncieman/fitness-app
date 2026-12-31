@@ -1,4 +1,4 @@
-import { exerciseOf } from '../log/history'
+import { exerciseOf, programProgress } from '../log/history'
 import type { LogEntry } from '../log/log'
 import { addDays, type ProgramDay, type TrainingType } from '../program/program'
 import { counts, dayActivity } from '../watch/activity'
@@ -18,6 +18,8 @@ export interface TrainedDay {
   planned?: TrainingType
   /** Done as planned, or anything of the same kind. */
   asPlanned: boolean
+  /** The whole planned session was done, not only the minimum. */
+  inFull: boolean
 }
 
 const average = (list: LogEntry[]) => mean(list.flatMap((entry) => rpeOf(entry) ?? []))
@@ -49,6 +51,7 @@ function measure(date: string, entries: LogEntry[], plan: ProgramDay | undefined
   // One timed plank says nothing about how long the lifts around it took.
   const minutes = Math.max(progress.minutes ?? 0, done ? minimum : 0)
   const activity = dayActivity(plan, entries, true)
+  const inFull = !!plan && !activity.replaced && programProgress(plan.exercises, entries).done
   const watched = entries.filter(({ watch }) => watch)
   // What was typed for each lift says how hard the gym session on the watch was.
   const typedRpe = sessionRpe ?? average(entries.filter(({ summary }) => summary)) ?? average(entries.filter(({ watch }) => !watch))
@@ -71,7 +74,8 @@ function measure(date: string, entries: LogEntry[], plan: ProgramDay | undefined
     efforts: sessions.flatMap(({ rpe, minutes }) => (rpe === undefined ? [] : { rpe, minutes })),
     types,
     ...(plan && { planned: plan.type }),
-    asPlanned: done && !activity.replaced,
+    asPlanned: inFull || (done && !activity.replaced),
+    inFull,
   }
 }
 
@@ -166,13 +170,13 @@ export function minutesByEffort(days: TrainedDay[]): [easy: number, moderate: nu
   return zones
 }
 
-/** How many planned days of each kind were done. Today only counts once it is. */
-export function planKept(days: TrainedDay[]): { type: TrainingType; planned: number; done: number }[] {
-  const kinds = new Map<TrainingType, { planned: number; done: number }>()
-  days.forEach(({ planned, asPlanned }, index) => {
+/** How many planned days of each kind were done, and in full. Today only counts once it is. */
+export function planKept(days: TrainedDay[]): { type: TrainingType; planned: number; done: number; full: number }[] {
+  const kinds = new Map<TrainingType, { planned: number; done: number; full: number }>()
+  days.forEach(({ planned, asPlanned, inFull }, index) => {
     if (!planned || (index === days.length - 1 && !asPlanned)) return
-    const kind = kinds.get(planned) ?? { planned: 0, done: 0 }
-    kinds.set(planned, { planned: kind.planned + 1, done: kind.done + (asPlanned ? 1 : 0) })
+    const kind = kinds.get(planned) ?? { planned: 0, done: 0, full: 0 }
+    kinds.set(planned, { planned: kind.planned + 1, done: kind.done + (asPlanned ? 1 : 0), full: kind.full + (inFull ? 1 : 0) })
   })
   return [...kinds].map(([type, kind]) => ({ type, ...kind })).sort((a, b) => b.planned - a.planned)
 }

@@ -87,8 +87,8 @@ export interface DayProgress {
  * telling how long it took. Times of the same workout overlap, so the longest is used, not the sum.
  */
 export function dayProgress(entries: LogEntry[], minimumMinutes: number): DayProgress {
-  const ticked = entries.some(({ minimum }) => minimum)
-  const exercises = entries.filter(({ watch, summary, minimum }) => !watch && !summary && !minimum)
+  const ticked = entries.some(({ minimum, program }) => minimum || program)
+  const exercises = entries.filter(({ watch, summary, minimum, program }) => !watch && !summary && !minimum && !program)
   // Next to a whole workout, a time in old free text is worth reading. Alone, such an entry is a done day.
   const typedMinutes = (list: LogEntry[]) =>
     sum(list.map((entry) => minutesOf((entry.exercise ?? (hasSummary ? exerciseOf(entry) : undefined))?.time) ?? 0))

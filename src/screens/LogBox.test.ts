@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { flushPromises, mount } from '@vue/test-utils'
+import type { LogEntry } from '../log/log'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const files = new Map<string, string>()
@@ -50,6 +51,7 @@ async function open(date = '2026-12-30') {
     },
     box: () => wrapper.find('form').find('input').element.value,
     list: () => wrapper.findAll('[aria-label=Logged] span.log-text').map((item) => item.text()),
+    ticks: () => ((wrapper.emitted('shown')?.at(-1)?.[0] ?? []) as LogEntry[]).filter(({ minimum, program }) => minimum || program).map(({ raw_text }) => raw_text),
     planned: () => wrapper.findAll('[aria-label^=Planned] li').map((item) => item.find('.log-text').text()),
     summary: () => wrapper.find('[aria-label="Workout summary"]').text(),
     alerts: () => wrapper.findAll('[role=alert]').map((item) => item.text()).join(' '),
@@ -234,25 +236,51 @@ describe('LogBox', () => {
 
   it('rates the whole session once something is logged, and can take it back', async () => {
     let app = await open()
-    const rated = () => app.wrapper.findAll<HTMLInputElement>('[name=session-rpe]').findIndex(({ element }) => element.checked) + 1
+    const box = () => app.wrapper.find('[aria-label="Session RPE"]').text()
     const rate = async (rpe: number) => {
-      await app.wrapper.findAll('[name=session-rpe]')[rpe - 1]!.trigger('change')
+      await app.wrapper.findAll('[name=session-rpe]')[rpe - 1]!.trigger('click')
       await flushPromises()
     }
     expect(app.wrapper.find('[name=session-rpe]').exists()).toBe(false)
     await app.type('Squat')
     await app.type('8', 'RPE')
     await app.save()
-    expect([rated(), app.wrapper.find('[aria-label="Session RPE"]').text()]).toEqual([0, expect.stringContaining('average of your exercises counts: 8.')])
+    expect(box()).toContain('average of your exercises counts: 8.')
     await rate(6)
     app = await open()
-    expect([rated(), app.list()]).toEqual([6, ['Squat · RPE 8']])
+    // One line, until it is opened again.
+    expect([box(), app.list()]).toEqual(['Session RPE 6 · ModerateEdit', ['Squat · RPE 8']])
+    const editRpe = () => app.wrapper.find('[aria-label="Edit session RPE"]').trigger('click')
+    await editRpe()
     failOn('append', 'log')
     await rate(9)
     expect(app.alerts()).toContain('disk problem')
     works()
+    expect(box()).toContain('RPE 6')
+    await editRpe()
     await app.press('Clear')
-    expect([rated(), (await open()).wrapper.text().includes('Clear')]).toEqual([0, false])
+    expect(box()).toContain('How hard was it?')
+    app = await open()
+    expect(box()).toContain('How hard was it?')
+  })
+
+  it('folds the form away once the workout is in, but never with something in it', async () => {
+    const run = { id: 'watch-1', date: '2026-12-30', logged_at: '', raw_text: 'Run', watch: { kind: 'running', seconds: 1200 } }
+    files.set('log.jsonl', JSON.stringify(run))
+    const app = await open()
+    expect(app.wrapper.find('form').exists()).toBe(false)
+    await app.press('Log an exercise')
+    await app.type('Plank')
+    await app.save()
+    expect([app.list(), app.box()]).toEqual([['Plank'], ''])
+    await app.press('Close')
+    expect(app.wrapper.find('form').exists()).toBe(false)
+    await app.press('Log an exercise')
+    await app.type('Squat')
+    const again = await open()
+    expect(again.box()).toBe('Squat')
+    await again.type('')
+    expect(again.box()).toBe('')
   })
 
   it('still knows the RPE typed on a workout by an older version', async () => {
@@ -339,29 +367,56 @@ describe('LogBox', () => {
     const run = { id: 'watch-1', date: '2026-12-30', logged_at: '', raw_text: 'Run · 20:00', watch: { kind: 'running', seconds: 1200 } }
     files.set('log.jsonl', JSON.stringify(run))
     let app = await open()
-    await app.wrapper.vm.tick()
+    await app.wrapper.vm.tick('minimum')
     await flushPromises()
     // A double tap lands on the button that took its place.
-    await app.wrapper.vm.untick()
+    await app.wrapper.vm.untick('minimum')
     await flushPromises()
-    expect(app.list()).toEqual(['15-minute minimum done'])
+    expect(app.ticks()).toEqual(['15-minute minimum done'])
     const later = vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 1000)
-    await app.wrapper.vm.untick()
+    await app.wrapper.vm.untick('minimum')
     await flushPromises()
     later.mockRestore()
     app = await open()
-    expect([app.list(), app.summary().includes('20:00')]).toEqual([[], true])
-    await app.wrapper.vm.tick()
+    expect([app.ticks(), app.summary().includes('20:00')]).toEqual([[], true])
+    await app.wrapper.vm.tick('minimum')
     await flushPromises()
-    expect((await open()).list()).toEqual(['15-minute minimum done'])
+    expect((await open()).ticks()).toEqual(['15-minute minimum done'])
+  })
+
+  it('keeps the order that exercises are moved to', async () => {
+    const app = await open()
+    for (const name of ['Squat', 'Plank', 'Row']) {
+      await app.type(name)
+      await app.save()
+    }
+    const handle = (name: string) => app.wrapper.find(`[aria-label^="Move ${name}"]`)
+    await handle('Row').trigger('keydown', { key: 'ArrowUp' })
+    await flushPromises()
+    expect(app.list()).toEqual(['Squat', 'Row', 'Plank'])
+    failOn('append', 'log')
+    await handle('Squat').trigger('keydown', { key: 'ArrowDown' })
+    await flushPromises()
+    expect(app.alerts()).toContain('order was not saved')
+    works()
+    expect((await open()).list()).toEqual(['Squat', 'Row', 'Plank'])
   })
 
   it('ticks off the minimum once', async () => {
     const app = await open()
-    await app.wrapper.vm.tick()
-    await app.wrapper.vm.tick()
+    await app.wrapper.vm.tick('minimum')
+    await app.wrapper.vm.tick('minimum')
     await flushPromises()
-    expect(app.list()).toEqual(['15-minute minimum done'])
+    expect(app.ticks()).toEqual(['15-minute minimum done'])
+  })
+
+  it('ticks off the whole program next to the minimum', async () => {
+    const app = await open('2026-12-31')
+    await app.wrapper.vm.tick('program')
+    await flushPromises()
+    // Ticks are shown with the goals, not among the exercises.
+    expect([app.ticks(), app.list()]).toEqual([['Whole program done'], []])
+    expect(app.wrapper.text()).toContain('Not logged yet')
   })
 })
 

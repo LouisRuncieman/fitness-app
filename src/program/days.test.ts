@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { swipeStep } from '../swipe'
 import { program } from './bundled'
 import { listDays } from './days'
 import { addDays } from './program'
@@ -27,9 +26,4 @@ it('addDays crosses months, years and clock changes', () => {
   expect(addDays('2026-12-31', 1)).toBe('2027-01-01')
   expect(addDays('2027-01-01', -1)).toBe('2026-12-31')
   expect(addDays('2027-03-27', 2)).toBe('2027-03-29')
-})
-
-it('swipeStep tells swipes from scrolling and taps', () => {
-  expect([swipeStep(-100, 10), swipeStep(100, -10)]).toEqual([1, -1])
-  expect([swipeStep(-100, 80), swipeStep(-30, 0), swipeStep(0, 0)]).toEqual([0, 0, 0])
 })

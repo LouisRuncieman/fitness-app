@@ -108,7 +108,7 @@ const effortRows = computed(() => {
   }))
 })
 const planRows = computed(() =>
-  planKept(days.value).map(({ type, planned, done }) => ({ label: name(type), text: `${done} of ${planned}`, share: done / planned, color: `var(--${type})` })),
+  planKept(days.value).map(({ type, planned, done, full }) => ({ label: name(type), text: `${done} of ${planned}, ${full} in full`, share: done / planned, color: `var(--${type})` })),
 )
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 const weekdayPoints = computed(() =>
@@ -184,6 +184,7 @@ const weekdayPoints = computed(() =>
       <div v-if="planRows.length > 0" class="panel space-y-3">
         <h2 class="font-semibold">Planned days done</h2>
         <RankBars :rows="planRows" />
+        <p class="text-sm text-muted">In full means the whole program, not only the minimum.</p>
       </div>
 
       <div v-if="effortRows.length > 0" class="panel space-y-3">
