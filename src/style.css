@@ -121,12 +121,11 @@
     /* Android's large text setting can make a word wider than its card, which would cut it off. */
     overflow-wrap: anywhere;
   }
-  /* Like a screen print: a hard outline and a hard shadow. */
+  /* Like a screen print: a hard outline. */
   .poster {
     border: 3px solid var(--ink);
     /* Or the page shines through between the outline and what is in it. */
     background: var(--ink);
-    box-shadow: 4px 4px 0 var(--ink);
   }
   /* Only there while it moves. */
   .burst {

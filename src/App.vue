@@ -62,8 +62,8 @@ const celebration = computed(() => {
   return celebrationDue(entries.value, today.value, seenCelebrations.value)
 })
 const title = computed(() => {
-  if (view.value === 'day') return 'Day plan'
-  return { home: 'Home', all: 'All days', analytics: 'Analytics', ...CATEGORIES, program: 'Program', tools: 'Tools', profile: 'Profile', settings: 'Settings', about: 'About', debug: 'Debug' }[view.value]
+  if (view.value === 'day') return 'Program'
+  return { home: 'Home', all: 'All days', analytics: 'Analytics', ...CATEGORIES, program: 'New program', tools: 'Tools', profile: 'Profile', settings: 'Settings', about: 'About', debug: 'Debug' }[view.value]
 })
 const planned = computed(() => schedule.value.map((day) => day.date))
 const first = computed(() => [today.value, earliestLogged.value ?? today.value, ...planned.value].sort()[0]!)
@@ -78,7 +78,7 @@ function open(day: string) {
 }
 function show(target: View) {
   menuOpen.value = false
-  // The menu's day item always means today.
+  // The menu's Program item always means today.
   go(target, target === 'day' ? today.value : date.value)
 }
 
@@ -163,7 +163,7 @@ onUnmounted(() => {
       <svg v-if="view !== 'all'" class="size-5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M3 3h18v8H3zM3 13h8v8H3zM13 13h8v8h-8z" />
       </svg>
-      {{ view === 'all' ? 'Today' : 'All days' }}
+      {{ view === 'all' ? 'Program' : 'All days' }}
     </button>
   </header>
   <SideMenu
@@ -186,7 +186,7 @@ onUnmounted(() => {
       </div>
       <div v-if="programError" class="warning panel mb-3 space-y-3 border-2 border-accent" role="alert">
         <p>Your program could not be read, so it is not shown. {{ programError }}</p>
-        <button class="button-quiet" @click="show('program')">Open Program</button>
+        <button class="button-quiet" @click="show('program')">Open New program</button>
       </div>
       <template v-if="view === 'home'">
         <UpdateCard class="mb-3" />

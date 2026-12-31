@@ -113,7 +113,7 @@ describe('the morning line', () => {
     const words = sheet().find('blockquote, p').text()
     await sheet().find('button').trigger('click')
     await flushPromises()
-    await choose('Today')
+    await choose('Program')
     expect([isOpen(), app.find('.day-line').text().includes(words)]).toEqual([false, true])
     await at(31, 9)
     expect(isOpen()).toBe(false)
@@ -124,7 +124,7 @@ describe('the morning line', () => {
     native.back()
     await flushPromises()
     expect([isOpen(), native.minimizeApp.mock.calls.length]).toEqual([false, 0])
-    await choose('Today')
+    await choose('Program')
     await step(1)
     expect(app.find('.day-line').exists()).toBe(false)
   })
@@ -248,7 +248,7 @@ describe('Home', () => {
 })
 
 describe('moving between days', () => {
-  beforeEach(() => choose('Today'))
+  beforeEach(() => choose('Program'))
 
   it('goes to a future plan and to a past day with its log', async () => {
     expect([heading(), logBoxShown()]).toEqual(['Easy run', true])
@@ -289,7 +289,7 @@ describe('moving between days', () => {
     expect(label()).toBe('Tomorrow')
     await step(1)
     expect(label()).toBe('+2 days')
-    await choose('Today')
+    await choose('Program')
     await step(-1)
     expect(label()).toBe('Yesterday')
   })
@@ -376,16 +376,16 @@ describe('export', () => {
 
 describe('the menu', () => {
   it('opens each screen and closes itself', async () => {
-    for (const [item, title] of [['All days', 'All days'], ['About', 'About'], ['Today', 'Easy run']] as const) {
+    for (const [item, title] of [['All days', 'All days'], ['About', 'About'], ['Program', 'Easy run']] as const) {
       await choose(item)
       expect([heading(), menuOpen()]).toEqual([title, false])
-      expect(logBoxShown()).toBe(item === 'Today')
+      expect(logBoxShown()).toBe(item === 'Program')
     }
   })
 
   it('keeps the notification settings alive on every screen, but only shows them in Settings', async () => {
     const settings = () => app.findAll('main > section').find((section) => section.text().includes('notification settings'))!
-    for (const item of ['Today', 'All days', 'About', 'Settings']) {
+    for (const item of ['Program', 'All days', 'About', 'Settings']) {
       await choose(item)
       expect(settings().attributes('style') ?? '').toBe(item === 'Settings' ? '' : 'display: none;')
     }

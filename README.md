@@ -29,7 +29,7 @@ Colours are set in `src/style.css`, and again for the widgets in `colors.xml`. E
 
 ### Importing another one
 
-Menu, then Program: choose a CSV file or paste the text, see what changes, then use it. The columns are the same. `Day` is optional, but if it is there it must match the date, which catches a program with its dates one off. The app starts with `program.csv`, which is bundled at build time.
+Menu, then New program: choose a CSV file or paste the text, see what changes, then use it. The columns are the same. `Day` is optional, but if it is there it must match the date, which catches a program with its dates one off. The app starts with `program.csv`, which is bundled at build time.
 
 If it starts later, the days until then stay as they are.
 
