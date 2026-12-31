@@ -11,7 +11,7 @@ vi.mock('@capgo/capacitor-health', () => ({ Health: health }))
 vi.mock('../log/storage', () => ({
   addChosen: async (choose: (contents: LogContents) => LogEntry[]) => {
     const seenIds = new Set(log.entries.map(({ id }) => id))
-    return log.entries.push(...choose({ entries: log.entries, plans: new Map(), unreadable: 0, seenIds })) - seenIds.size
+    return log.entries.push(...choose({ entries: log.entries, plans: new Map(), unreadable: 0, seenIds, restored: false })) - seenIds.size
   },
 }))
 const { getAccess, syncWorkouts } = await import('./watch')

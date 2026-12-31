@@ -1,11 +1,11 @@
 import { Filesystem } from '@capacitor/filesystem'
 import { inStorage, isMissingFile, readText } from '../files'
 import { shareFile } from '../log/export'
-import { decodeLog, encodeDeletion, encodeEntries, encodePlanDrop, encodePlans } from '../log/log'
 import { keepPlans, logFile } from '../log/storage'
 import { decodeProfile, profileFile } from '../profile/profile'
-import { bundledFrom, isUntouched, loadProgram, program, programError, programFile, programToRestore, source, type Source } from '../program/current'
+import { bundledFrom, isUntouched, loadProgram, program, programError, programFile, programToRestore } from '../program/current'
 import { localDate } from '../program/program'
+import { isInUse, mergeLog } from './merge'
 
 /** One file with everything that would be lost with the phone. */
 export interface Backup {
@@ -71,63 +71,6 @@ export function parseBackup(text: string): Backup {
   return { app: 'quarter', version: 1, savedAt, log, profile, program, settings: Object.fromEntries(known) }
 }
 
-/** The lines about each entry and each day's plan, in order. Anything else, such as a damaged line, stands alone. */
-function histories(text: string): Map<string, string[]> {
-  const found = new Map<string, string[]>()
-  for (const line of text.split('\n')) {
-    if (line.trim() === '') continue
-    const { entries, plans } = decodeLog(line)
-    let key = `line ${line}`
-    if (entries[0]) key = `entry ${entries[0].id}`
-    else if (plans.size > 0) key = `plan ${[...plans.keys()][0]}`
-    else if (decodeLog(line).unreadable === 0) {
-      const { deleted, droppedPlan } = JSON.parse(line) as { deleted?: string; droppedPlan?: string }
-      key = deleted === undefined ? `plan ${droppedPlan}` : `entry ${deleted}`
-    }
-    found.set(key, [...(found.get(key) ?? []), line])
-  }
-  return found
-}
-
-/**
- * What to add to the log here. For each entry and plan, the side that knows more of its history wins,
- * and this phone if they went different ways, so nothing done here is lost and what was deleted here
- * stays deleted. With `isFresh`, the plans here only came from the built-in program, so the backup
- * knows better.
- */
-export function mergeLog(current: string, backup: string, isFresh: boolean): string {
-  const here = histories(current)
-  const there = histories(backup)
-  let extra = ''
-  for (const [key, lines] of there) {
-    const own = here.get(key) ?? []
-    if (own.every((line, index) => line === lines[index])) {
-      extra += lines.slice(own.length).map((line) => `\n${line}`).join('')
-      continue
-    }
-    const { entries, plans } = decodeLog(lines.join('\n'))
-    const states = own.map((line) => decodeLog(line))
-    if (key.startsWith('entry ')) {
-      // The watch's workouts may have come in again before the restore, without what was done to them.
-      const isUntouched = states.every(({ entries: [entry] }) => entry?.watch && !entry.exercise)
-      const last = states.at(-1)!.entries[0]
-      if (!isUntouched) continue
-      if (!entries[0]) extra += encodeDeletion(last!.id)
-      else if (entries[0].exercise) extra += encodeEntries([{ ...last!, exercise: entries[0].exercise }])
-    } else if (key.startsWith('plan ')) {
-      // The app makes a copy of every past day by itself, which says less than a change made by hand.
-      const isUntouched = states.every(({ plans }) => [...plans.values()].some(({ edited }) => !edited))
-      const record = [...plans.values()][0]
-      if (record && isUntouched && (isFresh || record.edited)) extra += encodePlans(plans)
-    }
-  }
-  if (isFresh) {
-    const known = decodeLog(current + extra).plans
-    for (const [date, { edited }] of known) if (!edited && !there.has(`plan ${date}`)) extra += encodePlanDrop(date)
-  }
-  return current + extra
-}
-
 /*
  * A restore is first written down whole, and only done when the app next starts, before anything else
  * is read. If that is interrupted, the next start does it again from the same file.
@@ -138,16 +81,21 @@ interface Before {
   savedAt: string
   files: Texts
   settings: Texts
+  /** Not put back by an undo, but never thrown away. */
+  log: string
+  /** What the restore put in their place. */
+  next: { files: Texts; settings: Texts }
 }
 interface Restore {
   log: { before: string; after: string }
   files: Texts
   settings: Texts
-  /** Missing if there is nothing new to go back to. */
-  before?: Before
+  before: Before
 }
 
 const RESTORE = inStorage('restore.json')
+/** For changing the plan: always whole before the first one is written over. */
+const RESTORE_NEXT = inStorage('restore-next.json')
 const BEFORE = inStorage('before-restore.json')
 const FILES = ['profile.json', 'profile-backup.json', 'program.json', 'program-backup.json']
 
@@ -159,12 +107,16 @@ async function readFiles(): Promise<Texts> {
 
 const allSettings = (settings: Texts): Texts => Object.fromEntries(SETTINGS.map((key) => [key, settings[key] ?? null]))
 
-async function writeDown(files: Texts, settings: Texts, merge: (log: string) => string) {
-  // Raw, so that even a damaged file can be put back.
-  const before: Before = { savedAt: new Date().toISOString(), files: await readFiles(), settings: allSettings(readSettings()) }
-  const isSame = JSON.stringify([files, settings]) === JSON.stringify([before.files, before.settings])
+async function writeDown(files: Texts, settings: Texts, merge: (log: string) => string, isUndo = false) {
   const log = await logFile()
-  const restore: Restore = { log: { before: log, after: merge(log) }, files, settings, ...(!isSame && { before }) }
+  // Raw, so that even a damaged file can be put back.
+  const now = { files: await readFiles(), settings: allSettings(readSettings()) }
+  const next = { files, settings }
+  const earlier = await readBefore()
+  // Nothing was changed since the last restore, so there is still the same to go back to.
+  const isUnchanged = !isUndo && earlier && JSON.stringify(earlier.next) === JSON.stringify(now)
+  const before: Before = isUnchanged ? { ...earlier, next } : { savedAt: new Date().toISOString(), ...now, log, next }
+  const restore: Restore = { log: { before: log, after: merge(log) }, files, settings, before }
   try {
     await Filesystem.writeFile({ ...RESTORE, data: JSON.stringify(restore) })
   } catch (cause) {
@@ -190,9 +142,7 @@ async function keepPast(today: string) {
 export async function startRestore(backup: Backup): Promise<void> {
   const today = localDate(new Date())
   await keepPast(today)
-  // On a phone in use for a while, the built-in program was the real plan.
-  const isInUse = decodeLog(await logFile()).entries.some(({ date, watch }) => !watch && date < today)
-  const isFresh = !isInUse && isUntouched() && (JSON.parse(backup.program) as { current: Source }).current.csv !== source.value.csv
+  const isFresh = isUntouched() && !isInUse(await logFile(), today)
   const next = programToRestore(backup.program, isFresh ? '' : today)
   if (!next) throw new Error('The program in the backup is damaged.')
   await writeDown(twice(backup.profile, next), allSettings(backup.settings), (log) => mergeLog(log, backup.log, isFresh))
@@ -213,23 +163,29 @@ export async function startUndo({ files, settings }: Before): Promise<void> {
   await keepPast(today)
   const old = files['program.json']
   const next = old === null || old === undefined ? bundledFrom(today) : (programToRestore(old, today) ?? old)
-  await writeDown({ ...files, 'program.json': next }, settings, (log) => log)
+  await writeDown({ ...files, 'program.json': next }, settings, (log) => log, true)
+}
+
+function decodeRestore(text: string): Restore | undefined {
+  try {
+    return JSON.parse(text) as Restore
+  } catch {
+    return undefined
+  }
 }
 
 /** Call before anything is read. True if there was a restore to do, and then everything must be read afresh. */
 export async function finishRestore(): Promise<boolean> {
   const text = await readText(RESTORE)
   if (text === undefined) return false
-  let restore: Restore
-  try {
-    restore = JSON.parse(text) as Restore
-  } catch {
+  const restore = decodeRestore(text) ?? decodeRestore((await readText(RESTORE_NEXT)) ?? '')
+  if (!restore) {
     // It was cut short while it was written down, so nothing was done yet.
     await Filesystem.deleteFile(RESTORE)
     return false
   }
   const { before, log, files, settings } = restore
-  if (before) await Filesystem.writeFile({ ...BEFORE, data: JSON.stringify(before) })
+  await Filesystem.writeFile({ ...BEFORE, data: JSON.stringify(before) })
   const current = (await readText(inStorage('log.jsonl'))) ?? ''
   let { after } = log
   // A write cut short leaves the start of the new log, perhaps with half a character.
@@ -238,7 +194,9 @@ export async function finishRestore(): Promise<boolean> {
   if (!isDone && !isCutShort && current.startsWith(log.before) && current !== log.before) {
     // Something was logged since. It goes in the plan first, so it cannot be lost either.
     after += current.slice(log.before.length)
-    await Filesystem.writeFile({ ...RESTORE, data: JSON.stringify({ ...restore, log: { before: current, after } }) })
+    const data = JSON.stringify({ ...restore, log: { before: current, after } })
+    await Filesystem.writeFile({ ...RESTORE_NEXT, data })
+    await Filesystem.writeFile({ ...RESTORE, data })
   }
   if (!isDone) await Filesystem.writeFile({ ...inStorage('log.jsonl'), data: after })
   for (const [path, data] of Object.entries(files)) await write(path, data)
@@ -246,6 +204,8 @@ export async function finishRestore(): Promise<boolean> {
     if (value === null) localStorage.removeItem(key)
     else localStorage.setItem(key, value)
   }
+  // In this order, so the second one is never taken for a new restore.
+  await write(RESTORE_NEXT.path, null)
   await Filesystem.deleteFile(RESTORE)
   return true
 }
