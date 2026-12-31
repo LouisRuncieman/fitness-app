@@ -20,7 +20,7 @@ const cards = computed(() => overview(props.log, props.all, schedule.value, prop
       v-for="card in cards"
       :key="card.page"
       class="press relative block w-full overflow-hidden text-left"
-      :class="[card.type ? `poster rounded-[1.75rem] type-${card.type}` : 'panel', { 'inverse text-ink': card.page === 'training' }, card.type && 'px-5 py-4']"
+      :class="[card.type ? `poster rounded-[1.75rem] type-${card.type}` : 'panel', card.type && 'px-5 py-4']"
       @click="emit('show', card.page)"
     >
       <TypePattern v-if="card.type" :type="card.type" />

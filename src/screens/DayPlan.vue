@@ -67,8 +67,11 @@ const line = computed(() => (props.date <= props.today ? dayLine(props.date) : u
         <PlanEditor v-if="canEdit && editing" class="relative mt-4" :date="date" :plan="plan" @saved="editing = false" @cancel="editing = false" />
         <button v-else-if="canEdit" class="press relative -mb-3 min-h-12 self-start pr-4 text-sm font-semibold" @click="editing = true">Edit plan</button>
       </div>
+    </div>
 
-      <LineText v-if="line" class="day-line inverse bg-card px-5 py-3 text-ink" quote-class="text-sm leading-snug font-semibold" :line="line" />
+    <div v-if="line" class="day-line panel mt-3 flex gap-4 py-4">
+      <span class="w-2 shrink-0 rounded-full" :class="activity.main ? `type-${activity.main.type}` : 'bg-line'" aria-hidden="true" />
+      <LineText quote-class="font-display text-lg leading-snug" :line="line" />
     </div>
   </section>
 </template>

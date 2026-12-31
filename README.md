@@ -78,7 +78,7 @@ Settings, then Backup: one JSON file with the log, profile, program and settings
 
 The time and days are chosen in Settings and kept on the phone. `notificationTime` in `src/settings.json` is only the starting time. Each opening of the app schedules the next four weeks. So does importing a program or editing a day. A plan that changes in an app update only reaches the notifications once the app is opened, so change the plan by importing it instead. The text is a line, or the session's goal if lines are off. They follow the program, with or without rest days, or chosen weekdays. A rest day is a date with no row in `program.csv`.
 
-The stoic and motivating lines are in `src/notifications/lines.json`. Quotes are word for word (one leaves out "said Epictetus") from public domain translations: Marcus Aurelius and Epictetus by George Long (Project Gutenberg 15877 and 10661), Seneca's letters by Richard M. Gummere and *Of Peace of Mind* by Aubrey Stewart (both on Wikisource). Lines without a name are the app's own. The app shows the same line under the day's card, and large the first time it is opened each day (from `morningFrom`, 4:00, so a look during the night does not use it up). *Debug*, at the end of Settings, sends today's notification and opens the sheet at once.
+The stoic and motivating lines are in `src/notifications/lines.json`. Quotes are word for word (one leaves out "said Epictetus") from public domain translations: Marcus Aurelius and Epictetus by George Long (Project Gutenberg 15877 and 10661), Seneca's letters by Richard M. Gummere and *Of Peace of Mind* by Aubrey Stewart (both on Wikisource). Lines without a name are the app's own. The app shows the same line in a card of its own below the day, and large the first time it is opened each day (from `morningFrom`, 4:00, so a look during the night does not use it up). *Debug*, at the end of Settings, sends today's notification and opens the sheet at once.
 
 ## Celebrations
 A sheet for 7, 30, 91, 182, 273 and 365 days in a row, each once per streak. After one missed day, 3 days in a row get a small one. After a rough patch (at least 2 missed days in the 14 before the streak), 7 days in a row get the big "back on track" in place of the ordinary one. A day counts once its minimum is done, and today is not missed until it is over. Only what was reached today or yesterday is shown. The numbers are in `src/settings.json`, and *Debug* shows each one.
@@ -113,7 +113,7 @@ A goal is chosen from lists (`src/profile/targets.ts`), so the log can always te
 
 ## Home
 
-The app opens on Home (`src/screens/HomeScreen.vue`): today's workout, the day streak, last night's sleep, the training status and this week. Each card opens the page with the rest. A notification or a widget opens the day itself, with Home behind it. *Training status* is the app's own training load against what is usual, not Garmin's.
+The app opens on Home (`src/screens/HomeScreen.vue`): today's workout with tomorrow's below it, then the next competition, goals, day streak, sleep, training status and time trained this week. Once today is done, its card shows the same as the widget: the ring, the ticks and the numbers. Each card opens the page with the rest. A notification or a widget opens the day itself, with Home behind it. *Training status* is the app's own training load against what is usual, not Garmin's.
 
 ## Health Connect
 

@@ -57,7 +57,7 @@ const heading = computed(() => {
 </script>
 
 <template>
-  <section class="panel inverse px-3 text-ink" aria-label="Goals">
+  <section class="panel px-3" aria-label="Goals">
     <!-- Fewer beside each other only if large text leaves no room. -->
     <div class="grid grid-cols-[repeat(auto-fit,minmax(min(5.5rem,100%),1fr))] gap-x-2 gap-y-5">
       <div class="goal flex flex-col items-center text-center">

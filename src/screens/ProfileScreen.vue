@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { onMounted, onUnmounted, ref, watch } from 'vue'
 import {
   damagedCopy,
   editProfile,
@@ -63,6 +63,17 @@ const onInput = (field: ProfileField, event: Event) =>
   void editProfile(field, (event.target as HTMLInputElement | HTMLTextAreaElement).value)
 
 onMounted(loadProfile)
+
+const SAVED_MS = 2000
+const showSaved = ref(false)
+let hiding: ReturnType<typeof setTimeout> | undefined
+watch(saved, (isSaved) => {
+  if (!isSaved) return
+  showSaved.value = true
+  clearTimeout(hiding)
+  hiding = setTimeout(() => (showSaved.value = false), SAVED_MS)
+})
+onUnmounted(() => clearTimeout(hiding))
 </script>
 
 <template>
@@ -125,10 +136,10 @@ onMounted(loadProfile)
     </template>
 
     <!-- Stays in view, because the page is longer than the screen. -->
-    <div class="pointer-events-none sticky bottom-3 flex min-h-8 justify-end">
-      <p v-if="saveError" class="panel w-full border-2 border-accent wrap-anywhere" role="alert">{{ saveError }}</p>
-      <!-- Not announced: it changes with every letter typed. -->
-      <p v-else-if="saved" class="rounded-full border border-line bg-card px-3 py-1 text-sm text-muted">Saved</p>
+    <div v-if="saveError" class="pointer-events-none sticky bottom-3">
+      <p class="panel border-2 border-accent wrap-anywhere" role="alert">{{ saveError }}</p>
     </div>
+    <!-- Not announced: it comes back with every pause in the typing. -->
+    <p v-if="showSaved && !saveError" class="pointer-events-none fixed inset-x-0 bottom-[calc(1.25rem+env(safe-area-inset-bottom))] z-10 mx-auto w-fit rounded-full bg-ink px-4 py-2 text-sm font-semibold text-page">Saved</p>
   </section>
 </template>

@@ -50,7 +50,8 @@ interface WidgetLog {
 
 const capitalise = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
-function dayLog(program: ProgramDay[], entries: LogEntry[], day: string): WidgetLog {
+/** A day at a glance. Home shows the same as the widget. */
+export function dayLog(program: ProgramDay[], entries: LogEntry[], day: string): WidgetLog {
   const logged = entries.filter(({ date }) => date === day)
   const { done, minutes } = dayProgress(logged, settings.minimumMinutes)
   const plan = program.find(({ date }) => date === day)
