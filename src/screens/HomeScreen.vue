@@ -14,7 +14,7 @@ import TypePattern from './TypePattern.vue'
 
 /** The main numbers at a glance. Each card opens the page with the rest. `log` is undefined until it has been read. */
 const props = defineProps<{ today: string; log?: LogContents }>()
-const emit = defineEmits<{ open: [date: string]; show: [view: View, section?: string] }>()
+const emit = defineEmits<{ open: [date: string]; show: [view: View] }>()
 
 const entriesOn = (date: string) => props.log?.entries.filter((entry) => entry.date === date) ?? []
 const planOn = (date: string) => schedule.value.find((day) => day.date === date)
@@ -48,6 +48,24 @@ const sleep = computed(() => {
   }
   if (!props.log) return UNKNOWN
   return { value: '–', text: props.log.nights.size === 0 ? 'No sleep data yet. See Health Connect in Settings.' : 'Nothing for last night yet' }
+})
+/** Only once Garmin itself is connected. A reading from another day would say nothing about now. */
+const battery = computed(() => {
+  const day = props.log?.body.get(props.today)
+  if (day?.battery === undefined) return undefined
+  const { battery: most, batteryNow: now, batteryAt: at } = day
+  if (now === undefined || at === undefined) return { value: most, text: 'highest today' }
+  const time = new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+  return { value: now, text: `out of 100 at ${time}, highest ${most}` }
+})
+/** It is only measured now and then. */
+const vo2Max = computed(() => {
+  const known = [...(props.log?.body ?? [])].flatMap(([date, { vo2Max }]) => (vo2Max !== undefined && date <= props.today ? { date, value: vo2Max } : [])).sort((a, b) => a.date.localeCompare(b.date))
+  const latest = known.at(-1)
+  if (!latest || latest.date < addDays(props.today, -60)) return undefined
+  const before = known.filter(({ date }) => date <= addDays(latest.date, -28) && date >= addDays(latest.date, -42)).at(-1)
+  const change = before && Math.round((latest.value - before.value) * 10) / 10
+  return { value: Math.round(latest.value * 10) / 10, text: change === undefined ? formatDate(latest.date) : change === 0 ? 'the same as a month before' : `${change > 0 ? 'up' : 'down'} ${Math.abs(change)} from a month before` }
 })
 const STATUS = {
   more: { value: 'Pushing', text: 'More than you are used to. Keep the next days easier.' },
@@ -87,21 +105,31 @@ const training = computed(() => {
           <span v-for="(done, index) in lately" :key="index" class="h-2.5 flex-1 rounded-full" :class="done ? 'bg-accent' : 'bg-line'" />
         </span>
       </button>
-      <button class="home-card" @click="log && log.nights.size === 0 ? emit('show', 'settings') : emit('show', 'progress', 'recovery')">
+      <button class="home-card" @click="log && log.nights.size === 0 ? emit('show', 'settings') : emit('show', 'recovery')">
         <span class="home-label">Last night</span>
         <span class="font-display text-2xl leading-tight">{{ sleep.value }}</span>
         <span class="text-sm">{{ sleep.text }}</span>
         <span v-if="sleep.more" class="mt-auto pt-2 text-sm text-muted">{{ sleep.more }}</span>
       </button>
-      <button class="home-card" @click="emit('show', 'progress', 'load')">
+      <button class="home-card" @click="emit('show', 'training')">
         <span class="home-label">Training status</span>
         <span class="font-display text-2xl leading-tight">{{ training.value }}</span>
         <span class="text-sm">{{ training.text }}</span>
       </button>
-      <button class="home-card" @click="emit('show', 'progress')">
+      <button class="home-card" @click="emit('show', 'training')">
         <span class="home-label">This week</span>
         <span class="font-display text-2xl leading-tight">{{ log ? short(minutesText(minutesIn(week))) : '–' }}</span>
         <span v-if="log" class="text-sm">{{ trained }} {{ trained === 1 ? 'day' : 'days' }} trained</span>
+      </button>
+      <button v-if="battery" class="home-card" @click="emit('show', 'recovery')">
+        <span class="home-label">Body Battery</span>
+        <span class="font-display text-2xl leading-tight">{{ battery.value }}</span>
+        <span class="text-sm">{{ battery.text }}</span>
+      </button>
+      <button v-if="vo2Max" class="home-card" @click="emit('show', 'running')">
+        <span class="home-label">VO2 max</span>
+        <span class="font-display text-2xl leading-tight">{{ vo2Max.value }}</span>
+        <span class="text-sm">{{ vo2Max.text }}</span>
       </button>
     </div>
 

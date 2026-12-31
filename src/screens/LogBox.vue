@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue'
 import { describe } from '../describe'
 import { successBuzz } from '../haptics'
 import { createDraft, draftEntry, editDraft, isBlank, type Editor } from '../log/draft'
@@ -32,6 +32,7 @@ const section = ref<HTMLElement>()
 const entries = ref<LogEntry[]>([])
 const efforts = ref<ReadonlyMap<string, number>>(new Map())
 const logLoaded = ref(false)
+const log = shallowRef<LogContents>()
 const unreadable = ref(0)
 const { busy, message, error: actionError, run } = useAction()
 const loadError = ref('')
@@ -119,6 +120,7 @@ async function loadLog() {
     dayPlans.value = contents.plans
     plansLoaded.value = true
     entries.value = contents.entries
+    log.value = contents
     efforts.value = contents.efforts
     unreadable.value = contents.unreadable
     logLoaded.value = true
@@ -133,9 +135,9 @@ async function loadLog() {
 
 watch(shown, (list) => emit('shown', list))
 // Also on every start and every new day, which keeps the widget's plan up to date.
-watch([entries, schedule, () => props.today], () => {
+watch([log, schedule, () => props.today], () => {
   // Before the log is read, a finished day would look undone. Without the program, it would look like a rest day.
-  if (logLoaded.value && !programError.value) void updateWidget(widgetData(schedule.value, entries.value, localDate(new Date())))
+  if (log.value && !programError.value) void updateWidget(widgetData(schedule.value, log.value, localDate(new Date())))
 })
 watch(() => props.version, loadLog)
 watch(

@@ -22,7 +22,6 @@ const groups = computed(() => [
 
 <template>
   <div class="panel space-y-4">
-    <h2 class="font-display text-xl">Records</h2>
     <template v-for="{ title, list } in groups" :key="title">
       <div v-if="list.length > 0">
         <h3 class="text-sm text-muted">{{ title }}</h3>
