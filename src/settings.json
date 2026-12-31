@@ -8,6 +8,13 @@
     "hard": 77,
     "weeklyMinutes": 150
   },
+  "recovery": {
+    "sleepHours": 7,
+    "usualDays": 28,
+    "usualSpread": 1.5,
+    "leastNights": 7,
+    "leastHours": 3
+  },
   "watch": {
     "name": "Garmin",
     "app": "com.garmin.android.apps.connectmobile",

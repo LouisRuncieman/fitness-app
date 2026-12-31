@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { localDate, type ProgramDay } from '../program/program'
+import { createQueue } from '../queue'
 import type { NotificationChoices } from './choices'
 import { findLeftovers, notificationText, planNotifications } from './plan'
 
@@ -88,14 +89,11 @@ async function sync(program: ProgramDay[], choices: NotificationChoices, changed
   return planned[0]?.at
 }
 
-let queue: Promise<unknown> = Promise.resolve()
+const inTurn = createQueue()
 
 /** Runs one sync at a time, because opening the app can trigger several at once. */
-export function scheduleNotifications(program: ProgramDay[], choices: NotificationChoices, changed = false): Promise<Date | undefined> {
-  const result = queue.then(() => sync(program, choices, changed))
-  queue = result.catch(() => undefined)
-  return result
-}
+export const scheduleNotifications = (program: ProgramDay[], choices: NotificationChoices, changed = false): Promise<Date | undefined> =>
+  inTurn(() => sync(program, choices, changed))
 
 /** Shows today's notification at once, to try it out. The scheduled ones stay as they are. */
 export async function notifyNow(program: ProgramDay[], { lines }: NotificationChoices): Promise<void> {

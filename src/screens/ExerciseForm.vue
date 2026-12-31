@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue'
 import { formatLoad, LOAD_FIELDS, type Exercise } from '../log/exercise'
-import type { lastTime } from '../log/history'
+import type { LastTime } from '../log/history'
 import { formatDate } from '../program/program'
 
 const props = defineProps<{
@@ -10,7 +10,7 @@ const props = defineProps<{
   /** Shown as hints in empty fields. */
   plan?: Exercise
   names?: string[]
-  last?: ReturnType<typeof lastTime>
+  last?: LastTime
   /** Only these, besides the notes. A whole workout needs no name, sets or reps. */
   only?: readonly (keyof Exercise)[]
 }>()

@@ -126,3 +126,10 @@ it('puts round numbers around the values', () => {
   expect(scaleFor([0, 0], true).ticks).toEqual([0, 1, 2])
   for (const values of [[0], [0.001], [99999]]) expect(scaleFor(values, true).high).toBeGreaterThan(0)
 })
+
+it('does not make up a session without an RPE from thirds of a minute', () => {
+  const runs = [2, 869, 29].map((seconds) => entry('2026-12-28', { id: String(seconds), watch: { kind: 'running', seconds }, exercise: { name: '', rpe: '5' } }))
+  const [day] = trainedDays(runs, [], '2026-12-28', 15)
+  expect(day!.load).toBeCloseTo(75)
+  expect(day!.efforts).toHaveLength(3)
+})

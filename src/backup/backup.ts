@@ -1,10 +1,10 @@
 import { Filesystem } from '@capacitor/filesystem'
 import { inStorage, readText } from '../files'
-import { shareFile } from '../log/export'
-import { keepPlans, logFile } from '../log/storage'
+import { keepPlans, LOG, logFile } from '../log/storage'
 import { decodeProfile, profileFile } from '../profile/profile'
 import { bundledFrom, isUntouched, loadProgram, program, programError, programFile, programToRestore } from '../program/current'
 import { addDays, localDate } from '../program/program'
+import { shareFile } from '../share'
 import { addLater, inUseSince, mergeLog } from './merge'
 
 /** One file with everything that would be lost with the phone. */
@@ -188,7 +188,7 @@ export async function finishRestore(): Promise<boolean> {
   }
   const { before, log, files, settings } = restore
   await Filesystem.writeFile({ ...BEFORE, data: JSON.stringify(before) })
-  const current = (await readText(inStorage('log.jsonl'))) ?? ''
+  const current = (await readText(LOG)) ?? ''
   let { after } = log
   // A write cut short leaves the start of the new log, perhaps with half a character.
   const isCutShort = after.startsWith(current.replace(/\uFFFD+$/, ''))
@@ -200,7 +200,7 @@ export async function finishRestore(): Promise<boolean> {
     await Filesystem.writeFile({ ...RESTORE_NEXT, data })
     await Filesystem.writeFile({ ...RESTORE, data })
   }
-  if (!isDone) await Filesystem.writeFile({ ...inStorage('log.jsonl'), data: after })
+  if (!isDone) await Filesystem.writeFile({ ...LOG, data: after })
   for (const [path, data] of Object.entries(files)) await write(path, data)
   for (const [key, value] of Object.entries(settings)) {
     if (value === null) localStorage.removeItem(key)

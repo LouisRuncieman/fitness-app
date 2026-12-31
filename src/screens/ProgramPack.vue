@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { Share } from '@capacitor/share'
 import { computed, ref, watch } from 'vue'
-import { shareFile } from '../log/export'
+import { describe } from '../describe'
 import { keepPlans } from '../log/storage'
 import { loaded, loadError, loadProfile, profile } from '../profile/profile'
 import { loadProgram, program, schedule } from '../program/current'
 import { createPack, type Request } from '../program/pack'
 import { addDays, formatDate } from '../program/program'
+import { shareFile } from '../share'
+import { useAction } from './useAction'
 
 const props = defineProps<{ today: string }>()
 
@@ -17,9 +19,7 @@ const hasDaysLeft = computed(() => lastDay.value > props.today)
 const kind = ref<Request['kind']>('next')
 const weeks = ref(4)
 const wishes = ref('')
-const busy = ref(false)
-const message = ref('')
-const error = ref('')
+const { busy, message, error, run } = useAction()
 const pack = ref('')
 
 const from = computed(() => (kind.value === 'next' && hasDaysLeft.value ? addDays(lastDay.value, 1) : tomorrow.value))
@@ -27,8 +27,6 @@ const to = computed(() => (kind.value === 'rest' ? lastDay.value : addDays(from.
 
 // It would no longer be what is copied.
 watch([kind, weeks, wishes], () => (pack.value = ''))
-
-const describe = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause))
 
 async function create(): Promise<string> {
   await loadProfile()
@@ -41,28 +39,16 @@ async function create(): Promise<string> {
   )
 }
 
-async function run(action: (text: string) => Promise<void>) {
-  if (busy.value) return
-  busy.value = true
-  message.value = ''
-  error.value = ''
-  try {
-    await action(await create())
-  } catch (cause) {
-    error.value = `That did not work. ${describe(cause)}`
-  } finally {
-    busy.value = false
-  }
-}
+const withPack = (action: (text: string) => Promise<void>) => run(async () => action(await create()), 'That did not work.')
 
 const copy = () =>
-  run(async (text) => {
+  withPack(async (text) => {
     await navigator.clipboard.writeText(text)
     message.value = 'Copied. Paste it into a new chat in your Claude app, then bring its answer back below.'
   })
 
 const share = () =>
-  run(async (text) => {
+  withPack(async (text) => {
     try {
       await Share.share({ text, dialogTitle: 'Send to Claude' })
     } catch (cause) {
@@ -72,7 +58,7 @@ const share = () =>
   })
 
 const see = () =>
-  run(async (text) => {
+  withPack(async (text) => {
     pack.value = pack.value ? '' : text
   })
 </script>

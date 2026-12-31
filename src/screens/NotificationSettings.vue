@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { describe } from '../describe'
 import { choices, choose, isTime, type NotificationChoices } from '../notifications/choices'
 import {
   getStatus,
@@ -43,7 +44,7 @@ async function run(action: () => Promise<unknown>, changed = false) {
     await action()
     await refresh(changed)
   } catch (cause) {
-    error.value = `Notifications failed: ${cause instanceof Error ? cause.message : String(cause)}`
+    error.value = `Notifications failed: ${describe(cause)}`
   }
 }
 

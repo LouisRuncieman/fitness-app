@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { App as NativeApp } from '@capacitor/app'
 import { Capacitor, type PluginListenerHandle } from '@capacitor/core'
-import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { useNavigation, type View } from './navigation'
 import { onNotificationTap } from './notifications/notifications'
 import { checkTime, dayLine, isLineDue, isLineForced, isMorning, markSeen } from './notifications/today'
 import { programError, schedule } from './program/current'
@@ -22,14 +23,13 @@ import RecoverySettings from './screens/RecoverySettings.vue'
 import WatchSettings from './screens/WatchSettings.vue'
 import ToolsScreen from './screens/ToolsScreen.vue'
 import ProgressScreen from './screens/ProgressScreen.vue'
-import SideMenu, { type View } from './screens/SideMenu.vue'
+import SideMenu from './screens/SideMenu.vue'
 import { isRunning, isTiming, moment, run as clock, shown } from './tools/runner'
 
 const today = ref(localDate(new Date()))
-const view = ref<View>('day')
+const { view, date, go, back: goBack, onPageReady, startAt } = useNavigation(today.value)
 const menuOpen = ref(false)
 const notificationProblem = ref(false)
-const date = ref(today.value)
 const shownEntries = ref<LogEntry[]>([])
 const earliestLogged = ref<string>()
 const logVersion = ref(0)
@@ -51,53 +51,26 @@ const last = computed(() => [today.value, ...planned.value].sort().at(-1)!)
 const previous = computed(() => (date.value > first.value ? formatShortDate(addDays(date.value, -1)) : ''))
 const next = computed(() => (date.value < last.value ? formatShortDate(addDays(date.value, 1)) : ''))
 
-/** Pages left behind, for the Back button. */
-let visited: { view: View; date: string; scroll: number }[] = []
-/** Where the page was scrolled to. All days and Progress need it again once the log has been read. */
-let scrollBack = 0
-
-function go(target: View, day: string) {
+function open(day: string) {
   menuOpen.value = false
-  if (target === view.value && (target !== 'day' || day === date.value)) return
-  visited.push({ view: view.value, date: date.value, scroll: window.scrollY })
-  view.value = target
-  date.value = day
-  scrollBack = 0
-  window.scrollTo(0, 0)
+  go('day', day)
+}
+function show(target: View) {
+  menuOpen.value = false
+  // The menu's day item always means today.
+  go(target, target === 'day' ? today.value : date.value)
 }
 
-// The menu's day item always means today.
-const show = (target: View) => go(target, target === 'day' ? today.value : date.value)
-const open = (day: string) => go('day', day)
-
-async function back() {
-  if (menuOpen.value) {
-    menuOpen.value = false
-    return
-  }
-  if (morningLine.value) {
-    markSeen()
-    return
-  }
-  const page = visited.pop()
-  if (page) {
-    view.value = page.view
-    date.value = page.date
-    scrollBack = page.scroll
-    await nextTick()
-    window.scrollTo(0, scrollBack)
-  } else void NativeApp.minimizeApp()
-}
-
-function onPageReady() {
-  if (scrollBack > 0) window.scrollTo(0, scrollBack)
-  scrollBack = 0
+function back() {
+  if (menuOpen.value) menuOpen.value = false
+  else if (morningLine.value) markSeen()
+  else if (!goBack()) void NativeApp.minimizeApp()
 }
 
 /** A new day or a tapped notification starts afresh, as if the app was just opened. */
 function startAtToday() {
-  open(today.value)
-  visited = []
+  menuOpen.value = false
+  startAt(today.value)
 }
 
 function step(days: number) {
@@ -126,7 +99,7 @@ onMounted(() => {
   })
   if (Capacitor.isNativePlatform()) {
     listeners = [
-      NativeApp.addListener('backButton', () => void back()),
+      NativeApp.addListener('backButton', back),
       // A card on the home screen widget opens its own day, also when it starts the app.
       NativeApp.addListener('appUrlOpen', ({ url }) => {
         refresh()

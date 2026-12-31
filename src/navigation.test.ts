@@ -1,0 +1,36 @@
+// @vitest-environment happy-dom
+import { nextTick } from 'vue'
+import { beforeEach, expect, it } from 'vitest'
+import { useNavigation } from './navigation'
+
+let scrollY = 0
+beforeEach(() => {
+  scrollY = 0
+  Object.defineProperty(window, 'scrollY', { get: () => scrollY, configurable: true })
+  window.scrollTo = ((_x: number, y: number) => (scrollY = y)) as unknown as typeof window.scrollTo
+})
+
+it('goes back page by page, to where each was scrolled', async () => {
+  const { view, date, go, back, onPageReady } = useNavigation('2026-12-30')
+  go('all', '2026-12-30')
+  scrollY = 400
+  go('day', '2026-12-28')
+  expect([view.value, date.value, scrollY]).toEqual(['day', '2026-12-28', 0])
+  expect(back()).toBe(true)
+  await nextTick()
+  expect([view.value, date.value, scrollY]).toEqual(['all', '2026-12-30', 400])
+  // The page was still too short to scroll that far until its log was read.
+  scrollY = 0
+  onPageReady()
+  expect(scrollY).toBe(400)
+  expect([back(), view.value, back()]).toEqual([true, 'day', false])
+})
+
+it('does not count the page that is already open, and forgets the way back at a fresh start', () => {
+  const { date, go, back, startAt } = useNavigation('2026-12-30')
+  go('day', '2026-12-30')
+  expect(back()).toBe(false)
+  go('settings', '2026-12-30')
+  startAt('2026-12-31')
+  expect([date.value, back()]).toEqual(['2026-12-31', false])
+})

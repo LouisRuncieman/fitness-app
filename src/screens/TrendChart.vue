@@ -105,7 +105,7 @@ function step(by: number) {
           aria-valuemin="1"
           :aria-valuemax="points.length"
           :aria-valuenow="index + 1"
-          :aria-valuetext="`${current.label}: ${current.text}`"
+          :aria-valuetext="`${current.label}: ${current.text}${current.range ? `, usual is ${format(current.range.low)} to ${format(current.range.high)}` : ''}`"
           @pointerdown="choose"
           @pointermove="choose"
           @keydown.left.prevent="step(-1)"

@@ -105,7 +105,7 @@ const roundTotal = computed(() => (settings.value.mode === 'emom' ? settings.val
       <h2 class="font-display text-xl">Workout clock</h2>
       <div class="grid grid-cols-[repeat(auto-fit,minmax(min(8rem,100%),1fr))] gap-2" role="radiogroup" aria-label="Kind of clock">
         <label v-for="{ mode, label } in modes" :key="mode" class="choice day-choice press flex min-h-14 items-center justify-center rounded-2xl px-3 text-center font-semibold">
-          <input class="sr-only" type="radio" name="mode" :value="mode" :checked="settings.mode === mode" @change="change({ mode })" />
+          <input class="sr-only" type="radio" name="clock-mode" :value="mode" :checked="settings.mode === mode" @change="change({ mode })" />
           {{ label }}
         </label>
       </div>
