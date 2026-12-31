@@ -4,7 +4,7 @@ import type { LogEntry } from '../log/log'
 import { readLog } from '../log/storage'
 import { schedule } from '../program/current'
 import { addDays, formatDate, formatShortDate } from '../program/program'
-import { byWeekday, loads, minutesByEffort, minutesByType, minutesIn, planKept, streaks, toWeeks, trainedDays, USUAL_RPE, weekOf, type TrainedDay } from '../progress/days'
+import { byWeekday, LEAST_KNOWN_DAYS, loads, minutesByEffort, minutesByType, minutesIn, planKept, streaks, toWeeks, trainedDays, weekOf, type TrainedDay } from '../progress/days'
 import settings from '../settings.json'
 import RecordList from './RecordList.vue'
 import HeartCharts from './HeartCharts.vue'
@@ -77,16 +77,20 @@ const ends = computed((): [string, string] => [formatShortDate(days.value[0]!.da
 
 const allLoads = computed(() => loads(settled(all.value)))
 const loadPoints = computed(() =>
-  allLoads.value.filter(({ date }) => date >= from.value).map(({ date, load, usual }): Point => ({ label: `7 days to ${formatShortDate(date)}`, value: load, text: String(Math.round(load)), ...(usual && { range: usual }) })),
+  allLoads.value.filter(({ date }) => date >= from.value).map(({ date, load, usual }): Point => ({ label: `7 days to ${formatShortDate(date)}`, value: load, text: load === undefined ? '' : String(Math.round(load)), ...(usual && { range: usual }) })),
 )
 const loadVerdict = computed(() => {
-  const { load, usual } = allLoads.value.at(-1) ?? { load: 0 }
-  if (!usual) return 'After three weeks, a grey band shows what is usual for you.'
+  // The one shown above it.
+  const { load = 0, usual } = allLoads.value.filter(({ load }) => load !== undefined).at(-1) ?? {}
+  if (!usual) return 'Once two earlier weeks have an RPE, a grey band shows what is usual for you.'
   if (load > usual.high) return 'More than you are used to. Fine for a big week, but keep the next days easier.'
   if (load < usual.low) return 'Less than you are used to. Good for a rest week or a taper.'
   return 'In your usual range, which is where fitness builds steadily.'
 })
-const hasUsualRpe = computed(() => days.value.some(({ minutes, efforts }) => minutes > 0 && efforts.length === 0))
+const hasLoad = computed(() => loadPoints.value.some(({ value }) => value !== undefined))
+const isStale = computed(() => hasLoad.value && loadPoints.value.at(-1)!.value === undefined)
+/** Of the last seven days. */
+const unrated = computed(() => settled(all.value).slice(-7).filter(({ load }) => load === undefined).length)
 
 const name = (type: string) => type.charAt(0).toUpperCase() + type.slice(1)
 const typeRows = computed(() => {
@@ -155,12 +159,21 @@ const weekdayPoints = computed(() =>
       </div>
 
       <div v-if="loadPoints.length > 0" class="panel">
-        <TrendChart title="Training load, last 7 days" kind="line" :points="loadPoints" :ends="[loadPoints[0]!.label.slice(10), loadPoints.at(-1)!.label.slice(10)]" :format="whole">
+        <template v-if="!hasLoad">
+          <h2 class="font-semibold">Training load, last 7 days</h2>
+          <p class="mt-1">Not enough days have an RPE yet. It takes {{ LEAST_KNOWN_DAYS }} out of 7, and rest days count.</p>
+        </template>
+        <TrendChart v-else title="Training load, last 7 days" kind="line" :points="loadPoints" :ends="[loadPoints[0]!.label.slice(10), loadPoints.at(-1)!.label.slice(10)]" :format="whole">
           <p class="mt-2">{{ loadVerdict }}</p>
           <p class="mt-2 text-sm text-muted">
-            Minutes times session RPE, against your four weeks before. A guide, not a rule.<template v-if="hasUsualRpe"> Without one, the average of your lifts counts, or else {{ USUAL_RPE }}. You can fill it in on any past day.</template>
+            Minutes times session RPE, against your four weeks before. A guide, not a rule.
           </p>
         </TrendChart>
+        <p v-if="unrated > 0" class="mt-2 text-sm font-semibold">
+          {{ unrated }} of the last 7 days {{ unrated === 1 ? 'needs' : 'need' }} a session RPE.
+          {{ isStale ? `A new number takes ${LEAST_KNOWN_DAYS} known days, so the one above is older.` : hasLoad ? `Until then, ${unrated === 1 ? 'it is' : 'they are'} left out.` : '' }}
+          You can still rate a past day on its own page.
+        </p>
       </div>
 
       <div v-if="typeRows.length > 0" class="panel space-y-3">

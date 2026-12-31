@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { dayLine } from '../notifications/today'
 import { dayPlans, plansLoaded, programError, schedule } from '../program/current'
 import { EFFORT_LABELS, formatDate, fromToday, lookUp } from '../program/program'
 import type { LogEntry } from '../log/log'
@@ -7,12 +8,13 @@ import settings from '../settings.json'
 import { titleSize } from '../titleSize'
 import { dayActivity } from '../watch/activity'
 import { dayProgress } from '../watch/workout'
+import LineText from './LineText.vue'
 import PlanEditor, { readPlanDraft } from './PlanEditor.vue'
 import QuarterRing from './QuarterRing.vue'
 import TypePattern from './TypePattern.vue'
 
 const props = defineProps<{ date: string; today: string; entries: LogEntry[] }>()
-const emit = defineEmits<{ tick: [] }>()
+const emit = defineEmits<{ tick: []; untick: [] }>()
 
 const result = computed(() => lookUp(schedule.value, props.date))
 const plan = computed(() => (result.value.kind === 'session' ? result.value.day : undefined))
@@ -24,6 +26,9 @@ const canEdit = computed(() => props.date <= props.today && plansLoaded.value &&
 const editing = ref(!!readPlanDraft(props.date))
 const record = computed(() => dayPlans.value.get(props.date))
 
+// The line of a day to come is kept for that morning.
+const line = computed(() => (props.date <= props.today ? dayLine(props.date) : undefined))
+
 const minimum = computed(() =>
   result.value.kind === 'session'
     ? result.value.day.minimum
@@ -33,6 +38,7 @@ const minimum = computed(() =>
 const showMinutes = computed(() => new RegExp(`\\b${settings.minimumMinutes} min`).test(minimum.value))
 
 const progress = computed(() => dayProgress(props.entries, settings.minimumMinutes))
+const isTicked = computed(() => props.entries.some(({ minimum }) => minimum))
 const heading = computed(() => {
   if (props.entries.length === 0) return 'At the very least'
   if (!showMinutes.value) return 'Logged'
@@ -45,7 +51,7 @@ const heading = computed(() => {
   <section>
     <div
       class="@container relative flex min-h-72 flex-col overflow-hidden rounded-[1.75rem] p-5"
-      :class="activity.main ? `type-${activity.main.type}` : 'bg-card'"
+      :class="[activity.main ? `type-${activity.main.type}` : 'bg-card', { 'rounded-b-none': line }]"
     >
       <TypePattern v-if="activity.main" :type="activity.main.type" />
       <div class="relative flex flex-wrap items-start justify-between gap-3 font-semibold">
@@ -81,12 +87,15 @@ const heading = computed(() => {
       <button v-else-if="canEdit" class="press relative mt-1 min-h-12 self-start pr-4 text-sm font-semibold" @click="editing = true">Edit plan</button>
     </div>
 
+    <LineText v-if="line" class="day-line inverse rounded-b-[1.75rem] bg-card px-5 py-4 text-ink" quote-class="leading-snug font-semibold" :line="line" />
+
     <div class="panel mt-3 flex flex-wrap items-center gap-4">
       <QuarterRing v-if="showMinutes" :minutes="progress.minutes ?? settings.minimumMinutes" :done="progress.done" />
       <div class="flex-[1_1_9rem]">
         <h2 class="font-display text-xl">{{ heading }}</h2>
         <p class="mt-1 first-letter:uppercase">{{ minimum }}</p>
         <button v-if="showMinutes && date <= today && progress.done < 1" class="button-quiet mt-3 px-5" @click="emit('tick')">Tick it off</button>
+        <button v-else-if="isTicked" class="button-quiet mt-3 px-5" @click="emit('untick')">Undo tick</button>
       </div>
     </div>
   </section>

@@ -5,8 +5,8 @@ import { computed } from 'vue'
 const props = defineProps<{
   rpe?: number
   canClear: boolean
-  /** What counts until it is filled in. */
-  fallback: { rpe: number; isTyped: boolean }
+  /** The average of the exercises, which counts until it is filled in. */
+  fallback?: number
   disabled: boolean
 }>()
 const emit = defineEmits<{ rate: [rpe: number | undefined] }>()
@@ -37,7 +37,7 @@ const word = computed(() => (props.rpe === undefined ? '' : WORDS[Math.max(1, Ma
         <button v-if="canClear" type="button" class="press min-h-12 pl-2" :disabled="disabled" @click="emit('rate', undefined)">Clear</button>
       </template>
       <p v-else class="text-muted">
-        Optional. Until you pick, {{ fallback.isTyped ? `the average of your exercises counts: ${tidy(fallback.rpe)}` : `it counts as ${tidy(fallback.rpe)}` }}.
+        Optional. Until you pick, {{ fallback === undefined ? 'this day is left out of your training load' : `the average of your exercises counts: ${tidy(fallback)}` }}.
       </p>
     </div>
   </section>

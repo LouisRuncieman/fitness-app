@@ -47,7 +47,7 @@ The profile is in `profile.json`, with a backup copy beside it.
 
 ## Progress
 
-Charts made from the log alone (`src/progress/`). *Training load* is minutes times RPE (session RPE), the last seven days against the four weeks before them, as Garmin does with its own measure. The session RPE is asked for on each day with something logged (*How hard was it?*). Without it, the average RPE of the exercises counts, or else 5. A day that is done counts as at least the daily minimum. *Estimated max* is Epley's formula, with the reps left in reserve by the RPE added to those done. *Intensity minutes* are those from 64% of the maximum heart rate, and count twice from 77%. *Heart load* is the minutes in each heart rate zone times its number (Edwards).
+Charts made from the log alone (`src/progress/`). *Training load* is minutes times RPE (session RPE), the last seven days against the four weeks before them, as Garmin does with its own measure. The session RPE is asked for on each day with something logged (*How hard was it?*). Without it, the average RPE of the exercises counts. A training day with neither is left out, and the average of the other days stands in for it. At least 5 of the 7 days must be known; a day without training is, as 0. A day that is done counts as at least the daily minimum. *Estimated max* is Epley's formula, with the reps left in reserve by the RPE added to those done. *Intensity minutes* are those from 64% of the maximum heart rate, and count twice from 77%. *Heart load* is the minutes in each heart rate zone times its number (Edwards).
 
 ## Backup
 
@@ -57,7 +57,7 @@ Settings, then Backup: one JSON file with the log, profile, program and settings
 
 The time and days are chosen in Settings and kept on the phone. `notificationTime` in `src/settings.json` is only the starting time. Each opening of the app schedules the next four weeks. So does importing a program or editing a day. A plan that changes in an app update only reaches the notifications once the app is opened, so change the plan by importing it instead. The text is a line, or the session's goal if lines are off. They follow the program, with or without rest days, or chosen weekdays. A rest day is a date with no row in `program.csv`.
 
-The stoic and motivating lines are in `src/notifications/lines.json`. Quotes are word for word (one leaves out "said Epictetus") from public domain translations: Marcus Aurelius and Epictetus by George Long (Project Gutenberg 15877 and 10661), Seneca's letters by Richard M. Gummere and *Of Peace of Mind* by Aubrey Stewart (both on Wikisource). Lines without a name are the app's own.
+The stoic and motivating lines are in `src/notifications/lines.json`. Quotes are word for word (one leaves out "said Epictetus") from public domain translations: Marcus Aurelius and Epictetus by George Long (Project Gutenberg 15877 and 10661), Seneca's letters by Richard M. Gummere and *Of Peace of Mind* by Aubrey Stewart (both on Wikisource). Lines without a name are the app's own. The app shows the same line under the day's card, and large the first time it is opened each day (from `morningFrom`, 4:00, so a look during the night does not use it up).
 
 ## Widget
 
@@ -77,7 +77,7 @@ The heart rate during a workout is kept in its log entry as at most 120 averages
 
 - `watch` in `src/settings.json` sets which app to read from, how many days back to check, and which kinds of workout count. Kinds that are not listed, such as walking, are ignored.
 - A workout is shown at the top of its day as a summary, not in the list of exercises. Without one, the time can be added by hand (`summary` in the log).
-- The ring and the daily minimum use the workout's minutes. Only without a workout does an untimed exercise count as the minimum.
+- The ring and the daily minimum use the workout's minutes. Only without a workout does an untimed exercise count as the minimum. A tick finishes the day but adds no minutes to a workout, and *Undo tick* takes it away.
 - Each workout becomes one log entry with an id made from its start time, so it is never logged twice. A deleted one stays deleted.
 - `AndroidManifest.xml` removes the plugin's unused health permissions. Check that list when updating `@capgo/capacitor-health`.
 - Garmin may only send workouts recorded after Health Connect was turned on. Fill in earlier days by hand: open the day and log it there.

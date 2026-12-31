@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { lineAt } from './lines'
+import { asText, lineAt } from './lines'
 import lines from './lines.json'
 
 it('uses every line before repeating one', () => {
@@ -9,6 +9,6 @@ it('uses every line before repeating one', () => {
 })
 
 it('names who said it and has a source for every quote', () => {
-  expect(lineAt('big', 0)).toMatch(/^“.+” (Epictetus|Seneca|Marcus Aurelius)$/)
+  expect(asText(lineAt('big', 0))).toMatch(/^“.+” (Epictetus|Seneca|Marcus Aurelius)$/)
   for (const line of Object.values(lines).flat()) expect('by' in line).toBe('source' in line)
 })

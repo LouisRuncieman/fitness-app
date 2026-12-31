@@ -335,6 +335,27 @@ describe('LogBox', () => {
     expect(app.list()).toEqual(['squat 3×5 95kg'])
   })
 
+  it('undoes a tick without touching the workout, and can tick again', async () => {
+    const run = { id: 'watch-1', date: '2026-12-30', logged_at: '', raw_text: 'Run · 20:00', watch: { kind: 'running', seconds: 1200 } }
+    files.set('log.jsonl', JSON.stringify(run))
+    let app = await open()
+    await app.wrapper.vm.tick()
+    await flushPromises()
+    // A double tap lands on the button that took its place.
+    await app.wrapper.vm.untick()
+    await flushPromises()
+    expect(app.list()).toEqual(['15-minute minimum done'])
+    const later = vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 1000)
+    await app.wrapper.vm.untick()
+    await flushPromises()
+    later.mockRestore()
+    app = await open()
+    expect([app.list(), app.summary().includes('20:00')]).toEqual([[], true])
+    await app.wrapper.vm.tick()
+    await flushPromises()
+    expect((await open()).list()).toEqual(['15-minute minimum done'])
+  })
+
   it('ticks off the minimum once', async () => {
     const app = await open()
     await app.wrapper.vm.tick()

@@ -8,7 +8,7 @@ import { createEntry, editEntry, type LogEntry } from '../log/log'
 import { addEntries, deleteEntry, keepPlans, readDraft, readEditor, readLog, saveEffort, updateEntry, writeDraft, writeEditor } from '../log/storage'
 import { dayPlans, loadProgram, plansLoaded, program, programError, schedule } from '../program/current'
 import { formatDate, localDate } from '../program/program'
-import { rpeSoFar, USUAL_RPE } from '../progress/days'
+import { rpeSoFar } from '../progress/days'
 import settings from '../settings.json'
 import { updateWidget, widgetData } from '../widget/widget'
 import EntryEditor from './EntryEditor.vue'
@@ -265,8 +265,13 @@ const rate = (rpe: number | undefined) => {
   }, 'Not saved.')
 }
 
+// Undo tick appears where Tick it off was, so a double tap would do both.
+let lastTick = -Infinity
+const isDoubleTap = () => performance.now() - lastTick < DOUBLE_TAP_MS
+
 /** Ticks off the daily minimum without saying what was done. */
 const tick = () => {
+  if (isDoubleTap()) return
   const { date } = props
   return run(async () => {
     const raw_text = `${settings.minimumMinutes}-minute minimum done`
@@ -274,9 +279,21 @@ const tick = () => {
     await addEntries([{ id: `minimum-${date}`, date, logged_at: new Date().toISOString(), raw_text, minimum: true }])
     successBuzz()
     await loadLog()
+    lastTick = performance.now()
   }, 'Not ticked off.')
 }
-defineExpose({ tick })
+
+/** Takes the tick away again. What the watch or the user logged stays. */
+const untick = () => {
+  if (isDoubleTap()) return
+  const ticks = shown.value.filter(({ minimum }) => minimum)
+  return run(async () => {
+    for (const { id } of ticks) await deleteEntry(id)
+    await loadLog()
+    lastTick = performance.now()
+  }, 'The tick was not undone.')
+}
+defineExpose({ tick, untick })
 
 onMounted(load)
 </script>
@@ -313,7 +330,7 @@ onMounted(load)
       :key="ratings"
       :rpe="rpe"
       :can-clear="efforts.has(date)"
-      :fallback="{ rpe: typedRpe.exercises ?? USUAL_RPE, isTyped: typedRpe.exercises !== undefined }"
+      :fallback="typedRpe.exercises"
       :disabled="busy"
       @rate="rate"
     />

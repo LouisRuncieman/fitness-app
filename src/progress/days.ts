@@ -10,8 +10,8 @@ export interface TrainedDay {
   /** A day that is done counts as the minimum or more. */
   minutes: number
   done: boolean
-  /** Minutes times effort (session RPE, Foster 2001). */
-  load: number
+  /** Minutes times effort (session RPE, Foster 2001). Undefined if any of it has no RPE, and 0 on a day without training. */
+  load: number | undefined
   /** Minutes whose effort was typed in, by effort. */
   efforts: { rpe: number; minutes: number }[]
   types: Partial<Record<TrainingType, number>>
@@ -28,13 +28,10 @@ const isApart = (type: TrainingType) => type === 'running' || type === 'yoga'
 export function rpeSoFar(entries: LogEntry[]): { whole?: number; exercises?: number } {
   const isWhole = ({ watch, summary }: LogEntry) => !!(watch || summary)
   const watched = entries.filter(({ watch }) => watch)
-  // Lifts say nothing about a run or yoga.
-  const isGym = watched.length === 0 || watched.some(({ watch }) => !isApart(typeOf(watch!.kind)))
+  // Lifts say nothing about a run or yoga, so with one of those they are not enough for the day.
+  const isGym = watched.every(({ watch }) => !isApart(typeOf(watch!.kind)))
   return { whole: average(entries.filter(isWhole)), exercises: isGym ? average(entries.filter((entry) => !isWhole(entry))) : undefined }
 }
-
-/** For a workout without an RPE: "hard" on the 0 to 10 scale, a normal session. */
-export const USUAL_RPE = 5
 
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0)
 export const mean = (values: number[]) => (values.length > 0 ? sum(values) / values.length : undefined)
@@ -70,7 +67,7 @@ function measure(date: string, entries: LogEntry[], plan: ProgramDay | undefined
     date,
     minutes,
     done,
-    load: sum(sessions.map((session) => session.minutes * (session.rpe ?? USUAL_RPE))),
+    load: sessions.some(({ rpe }) => rpe === undefined) ? undefined : sum(sessions.map((session) => session.minutes * session.rpe!)),
     efforts: sessions.flatMap(({ rpe, minutes }) => (rpe === undefined ? [] : { rpe, minutes })),
     types,
     ...(plan && { planned: plan.type }),
@@ -128,24 +125,30 @@ export const minutesIn = (days: TrainedDay[]) => sum(days.map(({ minutes }) => m
 
 export interface Load {
   date: string
-  /** The last seven days together. */
-  load: number
+  /** The last seven days together, at the average of those known. Undefined if too few are. */
+  load: number | undefined
   /** What the four weeks before those say is usual. Missing until there are two weeks to go by. */
   usual?: { low: number; high: number }
 }
 
+/** Fewer known days out of seven say too little about the week. */
+export const LEAST_KNOWN_DAYS = 5
+
+const knownLoads = (days: TrainedDay[]) => days.flatMap(({ load }) => load ?? [])
+
 /**
  * Seven days against what was usual before them, as on a Garmin watch. The seven days are left out
- * of the usual ones, because counting them twice hides a jump (Lolli 2019).
+ * of the usual ones, because counting them twice hides a jump (Lolli 2019). A day whose effort is not
+ * known is left out of the average, not guessed.
  */
 export function loads(days: TrainedDay[]): Load[] {
   // Before there are seven days, it would only show them adding up.
   return days.slice(6).map(({ date }, position) => {
     const index = position + 6
-    const recent = days.slice(index - 6, index + 1)
-    const before = days.slice(Math.max(0, index - 34), index - 6)
-    const week = (mean(before.map(({ load }) => load)) ?? 0) * 7
-    return { date, load: sum(recent.map(({ load }) => load)), ...(before.length >= 14 && week > 0 && { usual: { low: week * 0.8, high: week * 1.3 } }) }
+    const recent = knownLoads(days.slice(index - 6, index + 1))
+    const before = knownLoads(days.slice(Math.max(0, index - 34), index - 6))
+    const week = (mean(before) ?? 0) * 7
+    return { date, load: recent.length >= LEAST_KNOWN_DAYS ? mean(recent)! * 7 : undefined, ...(before.length >= 14 && week > 0 && { usual: { low: week * 0.8, high: week * 1.3 } }) }
   })
 }
 

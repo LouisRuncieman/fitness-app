@@ -21,9 +21,9 @@ it('measures every day since the first', () => {
   const schedule = [plan('2026-12-28', 'powerlifting'), plan('2026-12-29', 'running'), plan('2026-12-30', 'yoga'), plan('2026-12-31', 'running')]
   const days = trainedDays(entries, schedule, '2026-12-31', 15)
   expect(days.map(({ minutes, load, done }) => [minutes, load, done])).toEqual([
-    [40, 30 * 7.5 + 10 * 5, true],
+    [40, undefined, true],
     [0, 0, false],
-    [15, 75, true],
+    [15, undefined, true],
     [5, 15, false],
   ])
   expect(minutesByType(days)).toEqual([{ type: 'powerlifting', minutes: 30 }, { type: 'running', minutes: 15 }, { type: 'yoga', minutes: 15 }])
@@ -50,7 +50,10 @@ it('shows the RPE that it uses', () => {
   const whole = entry('2026-12-28', { summary: true, exercise: { name: 'Workout', time: '30', rpe: '8' } })
   expect([rpeSoFar([lift, whole]).whole, trainedDays([lift, whole], [], '2026-12-28', 15)[0]!.load]).toEqual([8, 240])
   const run = entry('2026-12-28', { watch: watch('running', 30) })
-  expect([rpeSoFar([lift, run]).exercises, trainedDays([lift, run], [], '2026-12-28', 15)[0]!.load]).toEqual([undefined, 150])
+  expect([rpeSoFar([lift, run]).exercises, trainedDays([lift, run], [], '2026-12-28', 15)[0]!.load]).toEqual([undefined, undefined])
+  const gym = entry('2026-12-28', { watch: watch('strengthTraining', 30) })
+  expect(rpeSoFar([lift, gym]).exercises).toBe(6)
+  expect([rpeSoFar([lift, gym, run]).exercises, trainedDays([lift, gym, run], [], '2026-12-28', 15)[0]!.load]).toEqual([undefined, undefined])
 })
 
 it('does not take one timed exercise for the whole session', () => {
@@ -60,10 +63,10 @@ it('does not take one timed exercise for the whole session', () => {
     const [day] = trainedDays(entries, [plan('2026-12-28', 'powerlifting')], '2026-12-28', 15)
     return [day!.minutes, day!.load, day!.types]
   }
-  expect(measure(squat, plank)).toEqual([15, 75, { powerlifting: 15 }])
-  expect(measure(plank)).toEqual([1, 5, { powerlifting: 1 }])
+  expect(measure(squat, plank)).toEqual([15, undefined, { powerlifting: 15 }])
+  expect(measure(plank)).toEqual([1, undefined, { powerlifting: 1 }])
   // The watch only saw a part of it.
-  expect(measure(entry('2026-12-28', { minimum: true }), entry('2026-12-28', { watch: watch('running', 5) }))).toEqual([15, 75, { running: 5, powerlifting: 10 }])
+  expect(measure(entry('2026-12-28', { minimum: true }), entry('2026-12-28', { watch: watch('running', 5) }))).toEqual([15, undefined, { running: 5, powerlifting: 10 }])
 })
 
 const day = (index: number, more: Partial<TrainedDay> = {}): TrainedDay => ({ date: addDays('2026-12-30', index), minutes: 20, done: true, load: 100, efforts: [], types: {}, asPlanned: false, ...more })
@@ -89,6 +92,14 @@ it('compares the last seven days with those before them', () => {
   expect(all[14]!.load).toBe(1400)
   expect(all[14]!.usual!.low).toBeCloseTo(560)
   expect(all[14]!.usual!.high).toBeCloseTo(910)
+})
+
+it('leaves out days without an RPE, and says nothing when most have none', () => {
+  const week = (...values: (number | undefined)[]) => loads(values.map((load, index) => day(index, { load })))[0]!.load
+  expect(week(300, undefined, 0, 300, 0, undefined, 100)).toBe(140 * 7)
+  expect(week(300, undefined, 0, 300, undefined, undefined, 100)).toBeUndefined()
+  const month = loads(Array.from({ length: 22 }, (_, index) => day(index, { load: index % 14 === 3 ? undefined : 100 })))
+  expect([month[14]!.usual, month[15]!.usual!.low]).toEqual([undefined, expect.closeTo(560)])
 })
 
 it('puts round numbers around the values', () => {

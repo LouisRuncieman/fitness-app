@@ -2,6 +2,9 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App.vue'
+import { pause, reset, start } from './tools/runner'
+import { choose as setChoices } from './notifications/choices'
+import { checkTime, markSeen } from './notifications/today'
 import { encodeEntries } from './log/log'
 import NotificationSettings from './screens/NotificationSettings.vue'
 
@@ -78,10 +81,64 @@ beforeEach(async () => {
   window.scrollTo = () => {}
   Element.prototype.scrollIntoView = () => {}
   native.minimizeApp.mockClear()
+  checkTime()
+  markSeen()
   app = mount(App)
   await flushPromises()
 })
 afterEach(() => app.unmount())
+
+describe('the morning line', () => {
+  const sheet = () => app.find('.sheet')
+  const isOpen = () => (sheet().element as HTMLDialogElement).open
+  const at = async (day: number, hour: number) => {
+    vi.setSystemTime(new Date(2026, 11, day, hour))
+    document.dispatchEvent(new Event('visibilitychange'))
+    await flushPromises()
+  }
+
+  it('comes up once each day, but not during the night, and stays under the card', async () => {
+    expect(isOpen()).toBe(false)
+    await at(31, 1)
+    expect(isOpen()).toBe(false)
+    await at(31, 6)
+    expect(isOpen()).toBe(true)
+    expect(sheet().text()).toContain('This morning')
+    const words = sheet().find('blockquote, p').text()
+    await sheet().find('button').trigger('click')
+    await flushPromises()
+    expect([isOpen(), app.find('.day-line').text().includes(words)]).toEqual([false, true])
+    await at(31, 9)
+    expect(isOpen()).toBe(false)
+  })
+
+  it('closes with the Back button, and is not given away for a day to come', async () => {
+    await at(31, 6)
+    native.back()
+    await flushPromises()
+    expect([isOpen(), native.minimizeApp.mock.calls.length]).toEqual([false, 0])
+    await swipe(-150)
+    expect(app.find('.day-line').exists()).toBe(false)
+  })
+
+  it('waits for a workout that is being timed, but not for a forgotten clock', async () => {
+    await at(31, 6)
+    start()
+    await flushPromises()
+    expect(isOpen()).toBe(false)
+    pause()
+    await flushPromises()
+    expect(isOpen()).toBe(true)
+    reset()
+  })
+
+  it('is not there when lines are off', async () => {
+    setChoices({ lines: false })
+    await at(31, 6)
+    expect([isOpen(), app.find('.day-line').exists()]).toEqual([false, false])
+    setChoices({ lines: true })
+  })
+})
 
 describe('moving between days', () => {
   it('swipes to a future plan and to a past day with its log', async () => {
