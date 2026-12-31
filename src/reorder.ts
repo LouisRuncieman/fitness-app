@@ -1,10 +1,15 @@
 import { computed, nextTick, onUnmounted, ref, type Ref } from 'vue'
+import { holdBuzz } from './haptics'
 
 /** How close to the edge of the screen the page starts to scroll along. */
 const EDGE = 90
 const SCROLL_STEP = 8
-/** Less is a tap that trembled. */
+/** How long the handle is held before the item comes loose, so scrolling past it moves nothing. */
+export const HOLD_MS = 300
+/** Less is a finger that trembled. */
 const STEADY = 6
+/** The same while holding, where the finger is still settling. */
+const STEADY_HOLD = 10
 
 interface Drag {
   from: number
@@ -38,8 +43,10 @@ export function useReorder(list: Ref<HTMLElement | undefined>, drop: (from: numb
   const drag = ref<Drag>()
   const settling = ref(false)
   let pointer: number | undefined
+  let screenX = 0
   let screenY = 0
   let frame = 0
+  let hold: ReturnType<typeof setTimeout> | undefined
   let hasMoved = false
 
   const follow = () => {
@@ -63,6 +70,11 @@ export function useReorder(list: Ref<HTMLElement | undefined>, drop: (from: numb
   }
   const onMove = (event: PointerEvent) => {
     if (event.pointerId !== pointer) return
+    if (!drag.value) {
+      // The finger is on its way somewhere else, such as down the page.
+      if (Math.hypot(event.clientX - screenX, event.clientY - screenY) > STEADY_HOLD) stop()
+      return
+    }
     if (Math.abs(event.clientY - screenY) > STEADY) hasMoved = true
     if (!hasMoved) return
     screenY = event.clientY
@@ -70,6 +82,7 @@ export function useReorder(list: Ref<HTMLElement | undefined>, drop: (from: numb
   }
   function stop() {
     pointer = undefined
+    clearTimeout(hold)
     cancelAnimationFrame(frame)
     window.removeEventListener('pointermove', onMove)
     window.removeEventListener('pointerup', onUp)
@@ -86,7 +99,8 @@ export function useReorder(list: Ref<HTMLElement | undefined>, drop: (from: numb
   async function onUp(event: PointerEvent) {
     if (event.pointerId !== pointer) return
     stop()
-    const { from, to } = drag.value!
+    if (!drag.value) return
+    const { from, to } = drag.value
     settling.value = true
     try {
       if (from !== to) await drop(from, to)
@@ -97,21 +111,33 @@ export function useReorder(list: Ref<HTMLElement | undefined>, drop: (from: numb
   }
 
   function start(event: PointerEvent, index: number) {
-    if (drag.value || !list.value || event.button !== 0) return
-    event.preventDefault()
+    if (drag.value || pointer !== undefined || event.button !== 0) return
     pointer = event.pointerId
     hasMoved = false
+    screenX = event.clientX
     screenY = event.clientY
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+    // Also when the page starts to scroll.
+    window.addEventListener('pointercancel', onCancel)
+    hold = setTimeout(() => lift(index), HOLD_MS)
+  }
+
+  function lift(index: number) {
+    if (!list.value) return
+    holdBuzz()
     const y = screenY + window.scrollY
     const boxes = [...list.value.children].map((item) => {
       const { top, height } = item.getBoundingClientRect()
       return { top: top + window.scrollY, height }
     })
     drag.value = { from: index, to: index, startY: y, y, boxes }
-    window.addEventListener('pointermove', onMove)
-    window.addEventListener('pointerup', onUp)
-    window.addEventListener('pointercancel', onCancel)
     frame = requestAnimationFrame(scrollAlong)
+  }
+
+  /** Once the item is loose, the page must stay where it is. Android decides that at the first move. */
+  const onTouchMove = (event: TouchEvent) => {
+    if (drag.value && event.cancelable) event.preventDefault()
   }
 
   /** The arrow keys do the same. */
@@ -145,6 +171,7 @@ export function useReorder(list: Ref<HTMLElement | undefined>, drop: (from: numb
   onUnmounted(stop)
   return {
     start,
+    onTouchMove,
     cancel,
     onKey,
     dragged: computed(() => drag.value?.from),

@@ -10,7 +10,8 @@ import { addLater, inUseSince, mergeLog } from './merge'
 /** One file with everything that would be lost with the phone. */
 export interface Backup {
   app: 'quarter'
-  version: 1
+  /** 2 if a part is missing, which versions before 0.0.86 cannot restore. They then ask for an update. */
+  version: 1 | 2
   savedAt: string
   /** The files as they are, so nothing is lost on the way. */
   log: string
@@ -36,15 +37,12 @@ function readSettings(): Record<string, string> {
 /** The log matters most, so a problem with another file must not stop it from being saved. */
 const orNull = (file: Promise<string>) => file.catch(() => null)
 
-const createBackup = async (): Promise<Backup> => ({
-  app: 'quarter',
-  version: 1,
-  savedAt: new Date().toISOString(),
-  log: await logFile(),
-  profile: await orNull(profileFile()),
-  program: await orNull(programFile()),
-  settings: readSettings(),
-})
+async function createBackup(): Promise<Backup> {
+  const log = await logFile()
+  const profile = await orNull(profileFile())
+  const program = await orNull(programFile())
+  return { app: 'quarter', version: profile === null || program === null ? 2 : 1, savedAt: new Date().toISOString(), log, profile, program, settings: readSettings() }
+}
 
 /** What could not be read, and so is not in the file. */
 export const missingFrom = ({ profile, program }: Backup): string[] => [...(profile === null ? ['profile'] : []), ...(program === null ? ['program'] : [])]
@@ -70,7 +68,7 @@ export function parseBackup(text: string): Backup {
     throw new Error('This is not a Quarter backup, or it is damaged.')
   }
   if (value?.app !== 'quarter') throw new Error('This is not a Quarter backup.')
-  if (value.version !== 1) throw new Error('This backup is from a newer version of Quarter. Update the app first.')
+  if (value.version !== 1 && value.version !== 2) throw new Error('This backup is from a newer version of Quarter. Update the app first.')
   const { log, profile, program, savedAt, settings } = value
   const isFile = (file: unknown): file is string | null => typeof file === 'string' || file === null
   if (typeof log !== 'string' || !isFile(profile) || !isFile(program) || typeof savedAt !== 'string') {

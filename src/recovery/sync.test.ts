@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { HealthDataType } from '@capgo/capacitor-health'
 import type { Night } from '../log/log'
 
@@ -22,7 +22,9 @@ const ALL: HealthDataType[] = ['sleep', 'heartRate', 'restingHeartRate', 'heartR
 let samples: Record<string, unknown[]>
 const nights = async (): Promise<[string, Night][]> => [...(await readLog()).nights]
 
+// The nights below are in this time zone, wherever the tests run.
 beforeEach(() => {
+  vi.stubEnv('TZ', 'UTC')
   log.text = ''
   vi.useFakeTimers({ now: new Date('2026-12-30T09:00:00Z'), toFake: ['Date'] })
   const pulse = Array.from({ length: 420 }, (_, index) => {
@@ -35,6 +37,8 @@ beforeEach(() => {
     return { samples: samples[dataType] }
   })
 })
+
+afterEach(() => vi.unstubAllEnvs())
 
 it('stores a night once, and works without what is not shared', async () => {
   expect(await syncRecovery(ALL)).toEqual({ added: 1, nights: 1, pulse: 1, resting: 0, hrv: 0, problem: 'not allowed' })
@@ -76,19 +80,15 @@ it('only asks for what is allowed', async () => {
 })
 
 it('keeps the dates of nights after a flight', async () => {
-  try {
-    vi.stubEnv('TZ', 'America/Los_Angeles')
-    samples.sleep = [27, 28, 29].map((day) => sample(`2026-12-${day}T06:00:00Z`, `2026-12-${day}T14:00:00Z`))
-    await syncRecovery(ALL)
-    const before = await nights()
-    expect(before.map(([date]) => date)).toEqual(['2026-12-27', '2026-12-28', '2026-12-29'])
-    vi.stubEnv('TZ', 'Asia/Tokyo')
-    samples.sleep = samples.sleep.concat(sample('2026-12-29T15:30:00Z', '2026-12-29T22:00:00Z'))
-    await syncRecovery(ALL)
-    expect((await nights()).map(([date, { asleep }]) => [date, asleep])).toEqual([...before.map(([date]) => [date, 480]), ['2026-12-30', 390]])
-  } finally {
-    vi.unstubAllEnvs()
-  }
+  vi.stubEnv('TZ', 'America/Los_Angeles')
+  samples.sleep = [27, 28, 29].map((day) => sample(`2026-12-${day}T06:00:00Z`, `2026-12-${day}T14:00:00Z`))
+  await syncRecovery(ALL)
+  const before = await nights()
+  expect(before.map(([date]) => date)).toEqual(['2026-12-27', '2026-12-28', '2026-12-29'])
+  vi.stubEnv('TZ', 'Asia/Tokyo')
+  samples.sleep = samples.sleep.concat(sample('2026-12-29T15:30:00Z', '2026-12-29T22:00:00Z'))
+  await syncRecovery(ALL)
+  expect((await nights()).map(([date, { asleep }]) => [date, asleep])).toEqual([...before.map(([date]) => [date, 480]), ['2026-12-30', 390]])
 })
 
 it('does not pull a night into the day of the doze before it', async () => {

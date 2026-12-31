@@ -35,6 +35,8 @@ jobs:
 
       - run: npm ci
       - run: npm test
+      # Half a day ahead of the server's clock, so a date taken in the wrong time zone shows.
+      - run: npm run test:auckland
       - run: npm run sync
 
       - name: Load signing key
@@ -77,6 +79,9 @@ jobs:
           # The app only offers versions from main, because a branch may be unfinished or lack what is on main.
           kind=()
           [ "$GITHUB_REF" = refs/heads/main ] || kind=(--prerelease)
-          gh release view "$tag" >/dev/null 2>&1 ||
-            gh release create "$tag" "${kind[@]}" --target "$GITHUB_SHA" --title "Quarter $VITE_APP_VERSION" --notes "Tap quarter.apk below to install."
-          gh release upload "$tag" "$apk" --clobber
+          # With the file at once, or the app could find a release that has none yet. Only a re-run finds one already there.
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "$apk" --clobber
+          else
+            gh release create "$tag" "$apk" "${kind[@]}" --target "$GITHUB_SHA" --title "Quarter $VITE_APP_VERSION" --notes "Tap quarter.apk below to install."
+          fi

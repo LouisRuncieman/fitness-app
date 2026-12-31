@@ -29,7 +29,7 @@ Folders are by subject. Each has the rules, with their tests beside them. Screen
 | `src/screens` | Every page and card. `App.vue` puts them together |
 | `android/app/src/main/java` | The widgets, and small plugins: secrets, speech, screen, update |
 
-What the app knows is in modules that load it once and are shared: `program/current.ts` and `profile/profile.ts`. Choices are in `src/settings.json`. Most phone features are called from the folder they belong to, not from a screen.
+What the app knows is in modules that load it once and are shared: `program/current.ts`, `log/current.ts` and `profile/profile.ts`. After writing to the log, call `refreshLog()`, and every page and widget follows. Choices are in `src/settings.json`. Most phone features are called from the folder they belong to, not from a screen.
 
 ## Versions, as first planned
 0. Proof of concept: 07:30 notification, Today screen, one-box log, CSV export, all days view.
@@ -149,7 +149,10 @@ The app, the package and the repository are called Quarter. The app ID is `com.l
 - The CSV keeps the log exactly as typed, so a spreadsheet may read a line starting with `-`, `+` or `=` as a formula, and reps such as `6-8` as a date.
 
 ## Setup and build
-Needs Node 24. `npm ci`, then `npm run dev` for the browser or `npm run sync` to copy the app into `android/`. `npm test` runs the unit tests.
+Needs Node 24. `npm ci`, then `npm run dev` for the browser or `npm run sync` to copy the app into `android/`. `npm test` runs the tests.
+
+### Tests
+Rules are tested beside their code. `src/testing/phone.ts` is a phone for tests, with Android's own error codes. `src/journey.test.ts` runs the whole app on it from `main.ts`: log, restart, back up, new phone, restore. `src/screens/actions.test.ts` follows buttons from the tap to the file. The Java tests draw the widgets, some of them from `widget.json`, which `src/widget/contract.test.ts` keeps the same as what the app sends. GitHub also runs everything in Auckland's time zone, which finds dates that are a day off.
 
 Personal settings are in `src/settings.json`.
 
