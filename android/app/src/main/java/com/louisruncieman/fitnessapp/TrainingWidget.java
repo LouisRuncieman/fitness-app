@@ -13,12 +13,14 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Typeface;
+import android.net.Uri;
 import android.os.Bundle;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.StaticLayout;
 import android.text.TextPaint;
 import android.text.style.RelativeSizeSpan;
+import android.util.TypedValue;
 import android.view.View;
 import android.widget.RemoteViews;
 import java.time.LocalDate;
@@ -28,9 +30,9 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * The home screen widget. It shows more as it gets bigger: the ring, today's workout, its details or
- * what was done, and then tomorrow as well. It works from what the app last saved, so it can move on
- * to the next day by itself.
+ * The home screen widget. It shows more as it gets bigger: the ring, today's card, and then tomorrow's
+ * as well. Across the whole screen there is also yesterday's. A finished day shows what was done. It works from what the app last saved, so it can move
+ * on to the next day by itself. TimeWidget is the small one with only the minutes.
  */
 public class TrainingWidget extends AppWidgetProvider {
 
@@ -44,11 +46,14 @@ public class TrainingWidget extends AppWidgetProvider {
         updateAll(context);
     }
 
-    private static void updateAll(Context context) {
+    static void updateAll(Context context) {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         int[] ids = manager.getAppWidgetIds(new ComponentName(context, TrainingWidget.class));
+        int[] timeIds = manager.getAppWidgetIds(new ComponentName(context, TimeWidget.class));
         for (int id : ids) update(context, manager, id);
-        if (ids.length > 0) updateAfterMidnight(context);
+        for (int id : timeIds) TimeWidget.update(context, manager, id);
+        if (ids.length + timeIds.length > 0) updateAfterMidnight(context);
+        else context.getSystemService(AlarmManager.class).cancel(updateIntent(context));
     }
 
     @Override
@@ -71,7 +76,7 @@ public class TrainingWidget extends AppWidgetProvider {
 
     @Override
     public void onDisabled(Context context) {
-        context.getSystemService(AlarmManager.class).cancel(updateIntent(context));
+        updateAll(context);
     }
 
     /** Does not wake the phone: being right when the screen is next on is enough. */
@@ -87,17 +92,28 @@ public class TrainingWidget extends AppWidgetProvider {
 
     private static void update(Context context, AppWidgetManager manager, int id) {
         Bundle options = manager.getAppWidgetOptions(id);
-        // The size when the phone is upright.
-        int width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH);
-        int height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT);
-        // Some launchers say 0 until the widget has been laid out.
-        if (width <= 0) width = 250;
-        if (height <= 0) height = 110;
-        String data = context.getSharedPreferences("widget", Context.MODE_PRIVATE).getString(DATA, null);
-        RemoteViews views = build(context, data, LocalDate.now(), width, height);
-        Intent open = new Intent(context, MainActivity.class).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
-        views.setOnClickPendingIntent(R.id.widget, PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE));
+        LocalDate today = LocalDate.now();
+        RemoteViews views = build(context, data(context), today, sizeOf(options, true, 250), sizeOf(options, false, 110));
+        // The empty widget and the gap between two cards open the app too.
+        views.setOnClickPendingIntent(R.id.widget, open(context, today));
         manager.updateAppWidget(id, views);
+    }
+
+    static String data(Context context) {
+        return context.getSharedPreferences("widget", Context.MODE_PRIVATE).getString(DATA, null);
+    }
+
+    /** In dp, when the phone is upright. Some launchers say 0 until the widget has been laid out. */
+    static int sizeOf(Bundle options, boolean isWidth, int usual) {
+        int size = options.getInt(isWidth ? AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH : AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT);
+        return size > 0 ? size : usual;
+    }
+
+    /** Opens the app on this day. App.vue reads the address. */
+    static PendingIntent open(Context context, LocalDate date) {
+        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("quarter://day/" + date), context, MainActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE);
     }
 
     /** Sizes are in dp. */
@@ -111,19 +127,28 @@ public class TrainingWidget extends AppWidgetProvider {
     }
 
     private static RemoteViews build(Context context, JSONObject data, LocalDate today, int width, int height) throws JSONException {
-        boolean wide = width >= 320 && height >= 130;
+        boolean wide = width >= 300 && height >= 130;
         boolean tall = height >= 280 && width >= 120;
         if (!wide && !tall) {
             RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_one);
             put(views, R.id.widget_today, day(context, data, today, true, width, height));
+            views.setOnClickPendingIntent(R.id.widget_today, open(context, today));
             return views;
         }
         // Next to each other if there is room for that, or else below each other.
-        int cardWidth = wide ? (width - 8) / 2 : width;
+        // The middle one is wider: 1.5 to 1, as in widget_wide.xml.
+        int cardWidth = wide ? Math.round((width - 16) * 1.5f / 3.5f) : width;
+        int sideWidth = wide ? Math.round((width - 16) / 3.5f) : width;
         int cardHeight = wide ? height : (height - 8) / 2;
         RemoteViews views = new RemoteViews(context.getPackageName(), wide ? R.layout.widget_wide : R.layout.widget_tall);
+        if (wide) {
+            put(views, R.id.widget_yesterday, side(context, data, today.minusDays(1), true, sideWidth, cardHeight));
+            views.setOnClickPendingIntent(R.id.widget_yesterday, open(context, today.minusDays(1)));
+        }
         put(views, R.id.widget_today, day(context, data, today, true, cardWidth, cardHeight));
-        put(views, R.id.widget_tomorrow, day(context, data, today.plusDays(1), false, cardWidth, cardHeight));
+        put(views, R.id.widget_tomorrow, wide ? side(context, data, today.plusDays(1), false, sideWidth, cardHeight) : day(context, data, today.plusDays(1), false, cardWidth, cardHeight));
+        views.setOnClickPendingIntent(R.id.widget_today, open(context, today));
+        views.setOnClickPendingIntent(R.id.widget_tomorrow, open(context, today.plusDays(1)));
         return views;
     }
 
@@ -136,14 +161,13 @@ public class TrainingWidget extends AppWidgetProvider {
     private static RemoteViews day(Context context, JSONObject data, LocalDate date, boolean isToday, int width, int height)
         throws JSONException {
         JSONObject plan = find(data.getJSONArray("days"), date);
-        JSONObject log = data.getJSONObject("today");
-        // Yesterday's log says nothing about today.
-        if (!isToday || !log.getString("date").equals(date.toString())) log = new JSONObject();
+        JSONObject log = logOf(data, date);
         double done = log.optDouble("done", 0);
         int minimum = data.getInt("minimumMinutes");
         boolean isDone = done >= 1;
 
-        String type = plan == null ? "" : plan.getString("type");
+        // Once done, it is about what was done, which may not be what was planned.
+        String type = isDone && log.has("type") ? log.getString("type") : plan == null ? "" : plan.getString("type");
         String name = context.getPackageName();
         int layout;
         if (width < 110 || height < 50) layout = R.layout.widget_tiny;
@@ -154,56 +178,136 @@ public class TrainingWidget extends AppWidgetProvider {
 
         // A finished day turns into the box from the app.
         boolean isBox = isDone && layout != R.layout.widget_tiny && layout != R.layout.widget_small;
-        // The box is the opposite of the phone's mode, as in the app. Its colours are fixed together here:
-        // the launcher would look up only some of them again when the mode changes.
-        boolean isNight = (context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-        boolean hasType = !isBox && !type.isEmpty();
-        int background = hasType ? backgroundOf(type) : isNight ? R.drawable.widget_box_light : R.drawable.widget_box_dark;
-        int cardColor = context.getColor(hasType ? colorOf(type) : isNight ? R.color.box_light : R.color.box_dark);
-        int text = context.getColor(hasType ? textOf(type) : isNight ? R.color.box_dark : R.color.box_light);
-        views.setInt(R.id.card, "setBackgroundResource", background);
+        Look look = lookOf(context, isBox ? "" : type);
+        int text = look.text;
+        paintCard(context, views, look, isBox ? "" : type, width, height);
 
-        String title = plan == null ? "No session planned" : plan.getString("title");
-        String least = plan == null ? "At least " + minimum + " minutes, and make it hard." : plan.getString("minimum");
+        String title = isDone ? log.getString("title") : plan == null ? "No session planned" : plan.getString("title");
         String status = isDone ? "Minimum done" : done > 0 ? (minimum - log.optInt("minutes")) + " min to go" : minimum + " min to do";
 
         if (isToday) {
             int fill = isBox ? context.getColor(R.color.accent) : text;
-            int mark = isBox ? context.getColor(R.color.on_running) : cardColor;
+            int mark = isBox ? context.getColor(R.color.on_running) : look.card;
             int size = layout == R.layout.widget_tiny ? Math.min(width, height) : 44;
             float density = context.getResources().getDisplayMetrics().density;
-            views.setImageViewBitmap(R.id.ring, ring(Math.max(1, Math.round(size * density)), done, minimum, fill, mark));
+            views.setImageViewBitmap(R.id.ring, ring(Math.max(1, Math.round(size * density)), done, done >= 1 ? "" : String.valueOf(minimum), "", fill, mark));
             views.setContentDescription(R.id.ring, layout == R.layout.widget_tiny ? title + ". " + status : status);
         } else {
             views.setViewVisibility(R.id.ring, View.GONE);
         }
         if (layout == R.layout.widget_tiny) return views;
 
-        views.setTextViewText(R.id.title, isBox ? log.getString("title") : title);
+        String label = plan == null ? "" : plan.getString("label");
+        views.setTextViewText(R.id.title, title);
         views.setTextColor(R.id.title, text);
+        // Beside the ring. The plan's title has a size of its own.
+        if (isBox) views.setTextViewTextSize(R.id.title, TypedValue.COMPLEX_UNIT_DIP, titleSize(title, width - 82, 46, 21, 12));
         if (layout == R.layout.widget_summary) {
             showStats(views, log.getJSONArray("stats"), text, Math.round(width / fontScale(context)), Math.round(height / fontScale(context)));
-            return views;
-        }
-        views.setTextColor(R.id.detail, text);
-        if (layout == R.layout.widget_small) {
-            views.setTextViewText(R.id.detail, isToday ? smallDetail(log, status) : "Tomorrow");
         } else if (layout == R.layout.widget_lines) {
             JSONArray lines = log.getJSONArray("lines");
             StringBuilder list = new StringBuilder();
             for (int i = 0; i < lines.length(); i++) list.append(i == 0 ? "" : "\n").append(lines.getString(i));
             views.setTextViewText(R.id.detail, list);
+            views.setTextColor(R.id.detail, text);
             views.setInt(R.id.detail, "setMaxLines", linesIn(height - 28 - 44 - 6, 14, context));
+        } else if (layout == R.layout.widget_small) {
+            String line = isDone ? smallDetail(log, status) : isToday ? label : "Tomorrow";
+            views.setTextViewText(R.id.detail, line);
+            views.setTextColor(R.id.detail, text);
+            views.setViewVisibility(R.id.detail, line.isEmpty() ? View.GONE : View.VISIBLE);
         } else {
             views.setTextColor(R.id.label, text);
-            String label = plan == null ? "" : plan.getString("label");
-            views.setTextViewText(R.id.label, isToday ? label : label.isEmpty() ? "Tomorrow" : "Tomorrow\n" + label);
-            int titleHeight = Math.round(titleLines(context, title, width - 28) * 26 * fontScale(context));
-            int labelHeight = Math.max(isToday ? 44 : 0, Math.round(32 * fontScale(context)));
-            views.setInt(R.id.detail, "setMaxLines", linesIn(height - 28 - labelHeight - titleHeight - 8, 13, context));
-            views.setTextViewText(R.id.detail, plan == null ? least : plan.getString("goal") + "\nAt least: " + least);
+            // A narrow card has no room for the type, but its colour and pattern say it.
+            String day = isToday ? "Today" : "Tomorrow";
+            boolean isRoomy = width >= 200 && !label.isEmpty();
+            views.setTextViewText(R.id.label, !isRoomy ? day : isToday ? label : day + "\n" + label);
+            int labelHeight = Math.max(isToday ? 44 : 0, Math.round((isToday || !isRoomy ? 16 : 32) * fontScale(context)));
+            views.setTextViewTextSize(R.id.title, TypedValue.COMPLEX_UNIT_DIP, titleSize(title, width - 30, height - 28 - labelHeight - 6, 40, 14));
         }
         return views;
+    }
+
+    /** Empty if nothing is known about this day, such as after midnight. */
+    static JSONObject logOf(JSONObject data, LocalDate date) throws JSONException {
+        // The version before this one saved only today's.
+        JSONArray logs = data.has("logs") ? data.getJSONArray("logs") : new JSONArray().put(data.getJSONObject("today"));
+        JSONObject log = find(logs, date);
+        return log == null ? new JSONObject() : log;
+    }
+
+    /** A narrow card beside today's: what was done yesterday, or what comes tomorrow. */
+    private static RemoteViews side(Context context, JSONObject data, LocalDate date, boolean isPast, int width, int height) throws JSONException {
+        JSONObject plan = find(data.getJSONArray("days"), date);
+        JSONObject log = logOf(data, date);
+        double done = log.optDouble("done", 0);
+        // Yesterday is what was done. Without anything done, it is what was planned.
+        boolean isDone = isPast && done > 0;
+        String type = isDone && log.has("type") ? log.getString("type") : plan == null ? "" : plan.getString("type");
+        String title = isDone ? log.getString("title") : plan == null ? "No session" : plan.getString("title");
+        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_side);
+        Look look = lookOf(context, type);
+        paintCard(context, views, look, type, width, height);
+        views.setTextViewText(R.id.label, isPast ? "Yesterday" : "Tomorrow");
+        views.setTextColor(R.id.label, look.text);
+        views.setTextViewText(R.id.title, title);
+        views.setTextColor(R.id.title, look.text);
+        views.setTextViewTextSize(R.id.title, TypedValue.COMPLEX_UNIT_DIP, titleSize(title, width - 22, height - 24 - 18 - (isPast ? 40 : 0) - 6, 26, 11));
+        // After days without opening the app there is no telling.
+        if (isPast && log.has("done")) {
+            float density = context.getResources().getDisplayMetrics().density;
+            String number = done >= 1 ? "" : String.valueOf(log.optInt("minutes", 0));
+            views.setImageViewBitmap(R.id.ring, ring(Math.round(34 * density), done, number, "", look.text, look.card));
+            views.setContentDescription(R.id.ring, done >= 1 ? "Minimum done" : number + " minutes done");
+        } else {
+            views.setViewVisibility(R.id.ring, View.GONE);
+        }
+        return views;
+    }
+
+    static class Look {
+
+        int background;
+        int card;
+        int text;
+    }
+
+    /**
+     * Without a type it is the box, the opposite of the phone's mode, as in the app. Its colours are fixed
+     * together here: the launcher would look up only some of them again when the mode changes.
+     */
+    static Look lookOf(Context context, String type) {
+        boolean isNight = (context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        boolean hasType = !type.isEmpty();
+        Look look = new Look();
+        look.background = hasType ? backgroundOf(type) : isNight ? R.drawable.widget_box_light : R.drawable.widget_box_dark;
+        look.card = context.getColor(hasType ? colorOf(type) : isNight ? R.color.box_light : R.color.box_dark);
+        look.text = context.getColor(hasType ? textOf(type) : isNight ? R.color.box_dark : R.color.box_light);
+        return look;
+    }
+
+    static void paintCard(Context context, RemoteViews views, Look look, String type, int width, int height) {
+        views.setInt(R.id.card, "setBackgroundResource", look.background);
+        if (type.isEmpty()) {
+            views.setViewVisibility(R.id.pattern, View.GONE);
+            return;
+        }
+        views.setViewVisibility(R.id.pattern, View.VISIBLE);
+        views.setImageViewBitmap(R.id.pattern, TypePattern.draw(type, look.text, width, height, context.getResources().getDisplayMetrics().density));
+    }
+
+    /** The biggest that fits without breaking a word, in dp, so a large text setting cannot push it out. */
+    private static int titleSize(String title, int width, int height, int biggest, int smallest) {
+        TextPaint paint = new TextPaint();
+        paint.setTypeface(Typeface.create("sans-serif-black", Typeface.NORMAL));
+        for (int size = biggest; size > smallest; size--) {
+            paint.setTextSize(size);
+            float widest = 0;
+            for (String word : title.split(" ")) widest = Math.max(widest, paint.measureText(word));
+            StaticLayout layout = StaticLayout.Builder.obtain(title, 0, title.length(), paint, Math.max(1, width)).setIncludePad(false).build();
+            if (widest <= width && layout.getHeight() <= height && layout.getLineCount() <= 4) return size;
+        }
+        return smallest;
     }
 
     /** A finished workout's first numbers, such as "27:31 · 5.02 km". */
@@ -228,14 +332,7 @@ public class TrainingWidget extends AppWidgetProvider {
         return Math.max(1, (int) (height / (textSize * 1.2f * fontScale(context))));
     }
 
-    private static int titleLines(Context context, String title, int width) {
-        TextPaint paint = new TextPaint();
-        paint.setTypeface(Typeface.create("sans-serif-black", Typeface.NORMAL));
-        paint.setTextSize(21 * fontScale(context));
-        return Math.min(2, StaticLayout.Builder.obtain(title, 0, title.length(), paint, Math.max(1, width)).build().getLineCount());
-    }
-
-    private static JSONObject find(JSONArray days, LocalDate date) throws JSONException {
+    static JSONObject find(JSONArray days, LocalDate date) throws JSONException {
         for (int i = 0; i < days.length(); i++) {
             if (days.getJSONObject(i).getString("date").equals(date.toString())) return days.getJSONObject(i);
         }
@@ -245,7 +342,7 @@ public class TrainingWidget extends AppWidgetProvider {
     /** Two rows of two. In a narrow or low widget only the first ones fit. */
     private static void showStats(RemoteViews views, JSONArray stats, int color, int width, int height) throws JSONException {
         boolean isNarrow = width < 160;
-        int fits = isNarrow ? 2 : height < 165 ? 2 : 4;
+        int fits = isNarrow ? (height < 176 ? 1 : 2) : height < 165 ? 2 : 4;
         for (int i = 0; i < STATS.length; i++) {
             // One in each row if narrow.
             int index = isNarrow ? (i % 2 == 0 ? i / 2 : STATS.length) : i;
@@ -264,15 +361,15 @@ public class TrainingWidget extends AppWidgetProvider {
         }
     }
 
-    /** The quarter ring with the minutes to do, or a filled one with a tick. */
-    private static Bitmap ring(int size, double done, int minutes, int color, int mark) {
+    /** The quarter ring around a number, or a filled one with a tick if there is none. */
+    static Bitmap ring(int size, double done, String number, String unit, int color, int mark) {
         Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         paint.setColor(color);
         float middle = size / 2f;
         float line = size * 0.11f;
-        if (done >= 1) {
+        if (number.isEmpty()) {
             canvas.drawCircle(middle, middle, middle, paint);
             Path tick = new Path();
             tick.moveTo(size * 0.29f, size * 0.52f);
@@ -288,14 +385,19 @@ public class TrainingWidget extends AppWidgetProvider {
         }
         paint.setTypeface(Typeface.create("sans-serif-black", Typeface.NORMAL));
         paint.setTextAlign(Paint.Align.CENTER);
-        paint.setTextSize(size * 0.42f);
-        canvas.drawText(String.valueOf(minutes), middle, middle - (paint.ascent() + paint.descent()) / 2, paint);
+        paint.setTextSize(size * (number.length() > 2 ? 0.31f : 0.42f));
+        // A little higher if the unit is below it.
+        float base = middle - (paint.ascent() + paint.descent()) / 2 - (unit.isEmpty() ? 0 : size * 0.06f);
+        canvas.drawText(number, middle, base, paint);
+        paint.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        paint.setTextSize(size * 0.14f);
+        canvas.drawText(unit, middle, middle + size * 0.27f, paint);
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(line);
         paint.setAlpha(70);
         canvas.drawCircle(middle, middle, middle - line / 2, paint);
         paint.setAlpha(255);
-        canvas.drawArc(line / 2, line / 2, size - line / 2, size - line / 2, -90, (float) (360 * done), false, paint);
+        canvas.drawArc(line / 2, line / 2, size - line / 2, size - line / 2, -90, (float) (360 * Math.min(1, done)), false, paint);
         return bitmap;
     }
 

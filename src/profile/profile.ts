@@ -1,6 +1,6 @@
-import { Capacitor } from '@capacitor/core'
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
 import { ref } from 'vue'
+import { readText } from '../files'
 
 /** Everything is kept exactly as typed, weights included. */
 const EMPTY = {
@@ -83,6 +83,15 @@ async function load() {
   }
 }
 
+/** The profile for a backup. */
+export async function profileFile(): Promise<string> {
+  await loadProfile()
+  if (!loaded.value) throw new Error(loadError.value)
+  // It would look complete.
+  if (mustCopy) throw new Error('Your profile is damaged. Fill in something on the Profile page first.')
+  return JSON.stringify(profile.value)
+}
+
 let writes: Promise<unknown> = Promise.resolve()
 let latest = 0
 
@@ -93,7 +102,17 @@ export async function editProfile(field: ProfileField, text: string): Promise<vo
   profile.value = { ...profile.value, [field]: text }
   saved.value = false
   const edit = ++latest
-  const data = JSON.stringify(profile.value)
+  try {
+    await write(JSON.stringify(profile.value))
+    if (edit !== latest) return
+    saved.value = true
+    saveError.value = ''
+  } catch (cause) {
+    if (edit === latest) saveError.value = `Not saved. It will be tried again when you next type. ${describe(cause)}`
+  }
+}
+
+function write(data: string): Promise<void> {
   const write = writes.then(async () => {
     if (mustCopy) {
       await Filesystem.copy({
@@ -109,26 +128,5 @@ export async function editProfile(field: ProfileField, text: string): Promise<vo
     await Filesystem.writeFile({ ...BACKUP, data })
   })
   writes = write.catch(() => undefined)
-  try {
-    await write
-    if (edit !== latest) return
-    saved.value = true
-    saveError.value = ''
-  } catch (cause) {
-    if (edit === latest) saveError.value = `Not saved. It will be tried again when you next type. ${describe(cause)}`
-  }
-}
-
-/** Undefined only if the file does not exist yet. Any other problem must be shown, not hidden. */
-async function readText(file: typeof FILE): Promise<string | undefined> {
-  try {
-    const { data } = await Filesystem.readFile(file)
-    return typeof data === 'string' ? data : await data.text()
-  } catch (error) {
-    const { code, message } = error as { code?: string; message?: string }
-    // The browser version has no error codes.
-    const missing = Capacitor.isNativePlatform() ? code === 'OS-PLUG-FILE-0008' : message === 'File does not exist.'
-    if (missing) return undefined
-    throw error
-  }
+  return write
 }

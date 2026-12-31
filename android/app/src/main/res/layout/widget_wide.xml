@@ -6,10 +6,17 @@
     android:orientation="horizontal">
 
     <FrameLayout
-        android:id="@+id/widget_today"
+        android:id="@+id/widget_yesterday"
         android:layout_width="0dp"
         android:layout_height="match_parent"
         android:layout_weight="1" />
+
+    <FrameLayout
+        android:id="@+id/widget_today"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_marginStart="8dp"
+        android:layout_weight="1.5" />
 
     <FrameLayout
         android:id="@+id/widget_tomorrow"

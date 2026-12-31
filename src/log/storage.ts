@@ -1,7 +1,8 @@
-import { Capacitor } from '@capacitor/core'
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
+import { readText } from '../files'
 import { decodeDraft, decodeEditor, encodeDraft, type Draft, type Editor } from './draft'
-import { decodeLog, encodeDeletion, encodeEntries, type LogContents, type LogEntry } from './log'
+import type { ProgramDay } from '../program/program'
+import { decodeLog, encodeDeletion, encodeEntries, encodePlanDrop, encodePlans, plansToDrop, plansToKeep, type DayRecord, type LogContents, type LogEntry } from './log'
 
 // Private app storage: kept across updates, deleted if the app is uninstalled.
 const LOCATION = { directory: Directory.Data, encoding: Encoding.UTF8 }
@@ -38,6 +39,33 @@ export const addChosen = (choose: (contents: LogContents) => LogEntry[]) =>
 /** Changes an entry as it is now, because the watch may have updated it since it was shown. */
 export const updateEntry = (id: string, change: (entry: LogEntry) => LogEntry) =>
   addChosen(({ entries }) => entries.filter((entry) => entry.id === id).map(change))
+
+/** Reads the log, after giving it its own copy of the plans it needs by now. */
+export const keepPlans = (program: ProgramDay[], today: string): Promise<LogContents> =>
+  inTurn(async () => {
+    const contents = await readLog()
+    const early = plansToDrop(contents, today)
+    const missing = plansToKeep(program, contents, today)
+    if (early.length + missing.length > 0) {
+      await Filesystem.appendFile({ ...LOG, data: early.map(encodePlanDrop).join('') + encodePlans(missing) })
+    }
+    for (const date of early) contents.plans.delete(date)
+    for (const [date, record] of missing) contents.plans.set(date, record)
+    return contents
+  })
+
+/** The whole log as it is, damaged lines included. */
+export const logFile = (): Promise<string> => inTurn(async () => (await readText(LOG)) ?? '')
+
+/** Changes the log's copy of a day's plan. Without `edited`, it goes back to what was prescribed. */
+export const savePlan = (date: string, prescribed: ProgramDay | undefined, edited?: ProgramDay): Promise<LogContents['plans']> =>
+  inTurn(async () => {
+    const { plans } = await readLog()
+    const kept = plans.get(date)
+    const record: DayRecord = { day: kept ? kept.day : (prescribed ?? null), ...(edited && { edited }) }
+    await Filesystem.appendFile({ ...LOG, data: encodePlans([[date, record]]) })
+    return plans.set(date, record)
+  })
 
 let draftVersion = 0
 
@@ -76,21 +104,4 @@ export function writeEditor(editor: Editor | undefined): Promise<void> {
   })
   editorWrites = write.catch(() => undefined)
   return write
-}
-
-/** Undefined only if the file does not exist yet. Any other problem must be shown, not hidden. */
-async function readText(file: typeof LOG): Promise<string | undefined> {
-  try {
-    const { data } = await Filesystem.readFile(file)
-    return typeof data === 'string' ? data : await data.text()
-  } catch (error) {
-    if (isMissingFile(error)) return undefined
-    throw error
-  }
-}
-
-function isMissingFile(error: unknown): boolean {
-  const { code, message } = error as { code?: string; message?: string }
-  // The browser version has no error codes.
-  return Capacitor.isNativePlatform() ? code === 'OS-PLUG-FILE-0008' : message === 'File does not exist.'
 }

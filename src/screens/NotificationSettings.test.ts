@@ -10,6 +10,11 @@ const api = vi.hoisted(() => ({
   scheduleNotifications: vi.fn(),
 }))
 vi.mock('../notifications/notifications', () => api)
+vi.mock('@capacitor/filesystem', () => ({
+  Directory: {},
+  Encoding: {},
+  Filesystem: { readFile: async () => Promise.reject(new Error('File does not exist.')) },
+}))
 
 const good = { supported: true, notificationsAllowed: true, exactAlarmsAllowed: true, channelMuted: false }
 

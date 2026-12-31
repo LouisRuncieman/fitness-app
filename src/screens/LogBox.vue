@@ -5,8 +5,8 @@ import { createDraft, draftEntry, dropSaved, editDraft, isBlank, type Draft, typ
 import { formatExercise, isExact, startFromPlan, type Exercise } from '../log/exercise'
 import { exerciseOf, lastTime, notDone } from '../log/history'
 import { createEntry, editEntry, type LogEntry } from '../log/log'
-import { addEntries, deleteEntry, readDraft, readEditor, readLog, updateEntry, writeDraft, writeEditor } from '../log/storage'
-import { program } from '../program/bundled'
+import { addEntries, deleteEntry, keepPlans, readDraft, readEditor, readLog, updateEntry, writeDraft, writeEditor } from '../log/storage'
+import { dayPlans, loadProgram, plansLoaded, program, programError, schedule } from '../program/current'
 import { formatDate, localDate } from '../program/program'
 import settings from '../settings.json'
 import { updateWidget, widgetData } from '../widget/widget'
@@ -15,7 +15,7 @@ import ExerciseForm from './ExerciseForm.vue'
 import WorkoutSummary from './WorkoutSummary.vue'
 
 /** `date` is the day on screen. A change of `version` means that something else wrote to the log. */
-const props = defineProps<{ date: string; version: number }>()
+const props = defineProps<{ today: string; date: string; version: number }>()
 const emit = defineEmits<{ shown: [entries: LogEntry[]]; earliest: [date: string | undefined] }>()
 
 const draft = ref(createDraft(props.date))
@@ -37,13 +37,13 @@ const shown = computed(() => entries.value.filter((entry) => entry.date === prop
 const summaries = computed(() => shown.value.filter(({ watch, summary }) => watch || summary))
 const exercises = computed(() => shown.value.filter(({ watch, summary }) => !watch && !summary))
 const planned = computed(() => {
-  const plans = program.find((day) => day.date === props.date)?.exercises ?? []
-  // Before the log is read, everything would wrongly look undone.
+  const plans = schedule.value.find((day) => day.date === props.date)?.exercises ?? []
+  // Before the log is read, everything would wrongly look undone. Without the program, it would look like a rest day.
   return logLoaded.value ? notDone(plans, shown.value) : []
 })
 const isOtherDay = computed(() => !isBlank(draft.value) && draft.value.date !== props.date)
 const names = computed(() => {
-  const known = [...program.flatMap((day) => day.exercises), ...entries.value.flatMap((entry) => entry.exercise ?? [])]
+  const known = [...schedule.value.flatMap((day) => day.exercises), ...entries.value.flatMap((entry) => entry.exercise ?? [])]
   return [...new Set(known.map(({ name }) => name).filter(Boolean))].sort()
 })
 
@@ -114,9 +114,21 @@ const onDraftChange = (exercise: Exercise) => {
   void setDraft(editDraft(draft.value, exercise, props.date))
 }
 
+async function readWithPlans() {
+  try {
+    await loadProgram()
+    return await keepPlans(program.value, localDate(new Date()))
+  } catch {
+    // The copies can wait for the next time, but the log itself should show.
+    return readLog()
+  }
+}
+
 async function loadLog() {
   try {
-    const contents = await readLog()
+    const contents = await readWithPlans()
+    dayPlans.value = contents.plans
+    plansLoaded.value = true
     entries.value = contents.entries
     unreadable.value = contents.unreadable
     logLoaded.value = true
@@ -132,8 +144,11 @@ async function loadLog() {
 }
 
 watch(shown, (list) => emit('shown', list))
-// Also on every start, which keeps the widget's plan up to date.
-watch(entries, (list) => void updateWidget(widgetData(program, list, localDate(new Date()))))
+// Also on every start and every new day, which keeps the widget's plan up to date.
+watch([entries, schedule, () => props.today], () => {
+  // Before the log is read, a finished day would look undone. Without the program, it would look like a rest day.
+  if (logLoaded.value && !programError.value) void updateWidget(widgetData(schedule.value, entries.value, localDate(new Date())))
+})
 watch(() => props.version, loadLog)
 watch(
   () => props.date,

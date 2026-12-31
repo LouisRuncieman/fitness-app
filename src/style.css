@@ -147,6 +147,122 @@
   :is(.button, .button-quiet):disabled {
     opacity: 0.45;
   }
+  /* On a day's own colour, so they take the colour of its text. */
+  .plan-button,
+  .plan-button-quiet {
+    min-height: 3.25rem;
+    border-radius: 99px;
+    padding: 0.5rem 1.25rem;
+    font-weight: 700;
+  }
+  .plan-button {
+    background: var(--ink);
+    color: var(--page);
+  }
+  .plan-button-quiet {
+    border: 2px solid currentcolor;
+  }
+  :is(.plan-button, .plan-button-quiet):disabled {
+    opacity: 0.6;
+  }
+  .clock-step {
+    width: 3.25rem;
+    height: 3.25rem;
+    border-radius: 99px;
+    background: var(--page);
+    font-size: 1.5rem;
+    font-weight: 700;
+  }
+  .clock-step:disabled {
+    opacity: 0.4;
+  }
+  .wall-clock {
+    gap: 1rem;
+    /* Only with very large text, or a phone on its side. */
+    overflow-y: auto;
+    background: #000;
+    padding: calc(1rem + env(safe-area-inset-top)) calc(1rem + env(safe-area-inset-right)) calc(1rem + env(safe-area-inset-bottom))
+      calc(1rem + env(safe-area-inset-left));
+    color: #fff;
+  }
+  .wall-clock .digits {
+    color: var(--running);
+    /* As big as fits, upright or on its side, whatever the text size in Android. */
+    font-size: min(38vw, 42vh);
+    font-stretch: 100%;
+    font-variant-numeric: tabular-nums;
+    font-weight: 850;
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+  .wall-clock .digits.is-long {
+    font-size: min(26vw, 42vh);
+  }
+  .wall-clock.is-ready .digits {
+    color: var(--powerlifting);
+  }
+  .wall-clock.is-rest .digits {
+    color: #4fd08f;
+  }
+  .wall-clock.is-done .digits {
+    color: #fff;
+  }
+  .clock-button {
+    min-height: 3.25rem;
+    border: 2px solid rgb(255 255 255 / 35%);
+    border-radius: 99px;
+    padding: 0.5rem 1.25rem;
+    white-space: nowrap;
+    font-weight: 700;
+  }
+  .clock-button:disabled {
+    opacity: 0.6;
+  }
+  /* The end of the page must be able to scroll clear of it. */
+  .has-clock::after {
+    display: block;
+    height: 3.5rem;
+    content: '';
+  }
+  .clock-button.is-main {
+    flex: 1 1 8rem;
+    border-color: #fff;
+    background: #fff;
+    color: #000;
+  }
+  .clock-splits {
+    flex-shrink: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+  }
+  .plot-bar {
+    position: absolute;
+    bottom: 0;
+    border-radius: 4px 4px 0 0;
+    background: var(--accent);
+    translate: -50%;
+  }
+  .plot-bar.is-chosen {
+    background: var(--ink);
+  }
+  .plot-dot {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border-radius: 99px;
+    background: var(--accent);
+    box-shadow: 0 0 0 2px var(--card);
+    translate: -50% 50%;
+  }
+  .plot-dot.is-chosen {
+    width: 12px;
+    height: 12px;
+    background: var(--ink);
+  }
+  .range-choice {
+    background: var(--card);
+  }
   .day-choice {
     background: var(--page);
   }

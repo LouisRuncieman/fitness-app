@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { createEntry, decodeLog, editEntry, encodeDeletion, encodeEntries } from './log'
+import type { ProgramDay } from '../program/program'
+import { createEntry, decodeLog, editEntry, encodeDeletion, encodeEntries, encodePlans, plansToKeep } from './log'
 
 const now = new Date('2026-12-30T18:00:00Z')
 
@@ -44,5 +45,31 @@ describe('the log file', () => {
     const cut = encodeEntries([entries[0]!]).slice(0, -10)
     expect(decodeLog(cut + encodeEntries([entries[1]!]))).toMatchObject({ entries: [entries[1]], unreadable: 1 })
     expect(decodeLog('\nnull\n5\n{"id":1}').unreadable).toBe(3)
+  })
+})
+
+describe('the plan of each day', () => {
+  const day = (date: string, session = 'Squat'): ProgramDay => ({ date, session, goal: 'g', minimum: 'm', type: 'yoga', effort: 1, exercises: [] })
+
+  it('is kept once the day has passed, or something is logged today', () => {
+    const program = [day('2026-12-29'), day('2026-12-30'), day('2026-12-31')]
+    const dates = (text: string, today = '2026-12-30') => plansToKeep(program, decodeLog(text), today).map(([date]) => date)
+    expect(dates('')).toEqual(['2026-12-29'])
+    const logged = encodeEntries([entry('a', 'Run')])
+    expect(dates(logged)).toEqual(['2026-12-29', '2026-12-30'])
+    expect(dates(logged + encodePlans([['2026-12-29', { day: day('2026-12-29') }]]))).toEqual(['2026-12-30'])
+  })
+
+  it('reads back with its edit, and the last one counts', () => {
+    const first = encodePlans([['2026-12-29', { day: day('2026-12-29') }]])
+    const edited = { day: day('2026-12-29'), edited: day('2026-12-29', 'Run') }
+    const { plans, unreadable, entries } = decodeLog(first + encodePlans([['2026-12-29', edited]]))
+    expect([plans.get('2026-12-29'), unreadable, entries]).toEqual([edited, 0, []])
+    expect(decodeLog(encodePlans([['2026-12-28', { day: null }]])).plans.get('2026-12-28')).toEqual({ day: null })
+  })
+
+  it('counts a damaged one as unreadable', () => {
+    expect(decodeLog('\n{"plan":"2026-12-29","day":{"date":"2026-12-29"}}')).toMatchObject({ unreadable: 1, plans: new Map() })
+    expect(decodeLog(encodePlans([['2026-12-29', { day: day('2026-12-30') }]])).unreadable).toBe(1)
   })
 })
