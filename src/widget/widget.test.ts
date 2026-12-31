@@ -28,6 +28,18 @@ it('shows the longest workout of the day', () => {
   expect(today!.stats.map(({ value }) => value)).toEqual(['27:31', '5.02', '5:29', '152'])
 })
 
+it('keeps the colour of the plan, unless something else was done', () => {
+  const colour = (date: string, kind: string) =>
+    widgetData(program, [entry('a', { date, watch: { kind, seconds: 1800 } })], date).logs[1]!.type
+  // Upper + core is calisthenics, and Garmin calls it strength.
+  expect(colour('2026-12-31', 'strengthTraining')).toBe('calisthenics')
+  expect(colour('2026-12-31', 'running')).toBe('running')
+  expect(colour('2027-02-01', 'strengthTraining')).toBe('powerlifting')
+  // A run was planned, and the longest of the others gives both the title and the colour.
+  const others = [600, 2400].map((seconds, i) => entry(`${i}`, { watch: { kind: i ? 'strengthTraining' : 'crossTraining', seconds } }))
+  expect(widgetData(program, others, TODAY).logs[1]).toMatchObject({ title: 'Strength', type: 'powerlifting' })
+})
+
 it('lists what was typed when there is no whole workout', () => {
   const [, today] = widgetData(program, [entry('Bench press 3×5 80kg'), entry('Plank')], TODAY).logs
   expect(today).toMatchObject({ done: 1, stats: [], lines: ['Bench press 3×5 80kg', 'Plank'] })

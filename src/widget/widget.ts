@@ -2,7 +2,7 @@ import { Capacitor, registerPlugin } from '@capacitor/core'
 import { isWhole, type LogEntry } from '../log/log'
 import { addDays, EFFORT_LABELS, type ProgramDay, type TrainingType } from '../program/program'
 import settings from '../settings.json'
-import { counts, dayActivity } from '../watch/activity'
+import { counts, dayActivity, family } from '../watch/activity'
 import { dayProgress, summaryStats, summaryTitle } from '../watch/workout'
 
 /** What the home screen widget knows. TrainingWidget.java reads it, so change both together. */
@@ -38,7 +38,9 @@ function dayLog(program: ProgramDay[], entries: LogEntry[], day: string): Widget
   const seconds = (entry: LogEntry) => entry.watch?.seconds ?? 0
   const whole = logged.filter(isWhole).sort((a, b) => seconds(b) - seconds(a))[0]
   const main = dayActivity(plan, logged, true).main
-  const type = (whole?.watch && counts[whole.watch.kind]?.type) ?? main?.type
+  const kind = whole?.watch && counts[whole.watch.kind]
+  // Garmin calls most gym sessions "Strength", so the day keeps the colour of its plan unless it was something else.
+  const type = kind && (!plan || family(kind) !== family(plan)) ? kind.type : main?.type
   return {
     date: day,
     done,
