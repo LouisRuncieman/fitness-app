@@ -16,13 +16,12 @@ const props = defineProps<{
   /** Of everything saved so far. */
   seenIds?: Set<string>
 }>()
-const emit = defineEmits<{ save: [entries: LogEntry[]]; open: [isOpen: boolean] }>()
+const emit = defineEmits<{ save: [entries: LogEntry[]] }>()
 
 const listening = ref(false)
 const error = ref('')
 const found = computed(() => (words.value ? parseSpoken(words.value.text, props.names) : []))
 
-watch(() => words.value !== undefined, (isOpen) => emit('open', isOpen), { immediate: true })
 // It reached the log.
 watch(() => props.seenIds, (ids) => {
   if (words.value && ids?.has(`${words.value.batch}-1`)) words.value = undefined
@@ -51,7 +50,7 @@ function save() {
 </script>
 
 <template>
-  <button v-if="!words" class="button-quiet flex items-center justify-center gap-2" :disabled="disabled || listening" aria-label="Say what you did" @click="speak">
+  <button v-if="!words" class="button-quiet flex items-center justify-center gap-2" :disabled="disabled || listening" aria-label="Say it: what you did" @click="speak">
     <svg class="size-5 fill-none stroke-current stroke-[2.4]" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true">
       <rect x="9" y="3" width="6" height="11" rx="3" />
       <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />

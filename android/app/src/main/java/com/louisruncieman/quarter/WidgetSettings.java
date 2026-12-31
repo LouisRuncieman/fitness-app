@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProviderInfo;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Insets;
 import android.graphics.Typeface;
 import android.os.Build;
 import android.os.Bundle;
@@ -12,6 +13,7 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.WindowInsets;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -43,7 +45,7 @@ public class WidgetSettings extends Activity {
     }
 
     private void choose(int id, boolean isCircle, String kind) {
-        WidgetChoice.set(this, id, kind);
+        WidgetChoice.set(this, id, isCircle, kind);
         WidgetChoice.update(this, AppWidgetManager.getInstance(this), id, isCircle);
         // For the change at midnight, in case this is the first one.
         TrainingWidget.updateAll(this);
@@ -86,7 +88,12 @@ public class WidgetSettings extends Activity {
         page.setBackgroundColor(context.getColor(R.color.page));
         page.setClipToPadding(false);
         page.setOnApplyWindowInsetsListener((view, insets) -> {
-            view.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(), insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
+            if (Build.VERSION.SDK_INT >= 30) {
+                Insets edges = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                view.setPadding(edges.left, edges.top, edges.right, edges.bottom);
+            } else {
+                view.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(), insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
+            }
             return insets;
         });
         page.addView(list);

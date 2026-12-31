@@ -24,6 +24,7 @@ enableAutoUnmount(afterEach)
 beforeEach(() => {
   for (const mock of Object.values(api)) mock.mockReset()
   api.getAccess.mockResolvedValue('full')
+  api.isConnected.mockResolvedValue(false)
   api.canReadSteps.mockResolvedValue(true)
   api.syncSteps.mockResolvedValue({ added: 0, found: 14 })
   api.syncWorkouts.mockResolvedValue({ added: 0, found: 2, otherApps: [] })

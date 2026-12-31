@@ -80,7 +80,7 @@ const step = async (days: 1 | -1) => {
   await app.findAll('nav[aria-label="Days"] button')[days === 1 ? 2 : 0]!.trigger('click')
   await flushPromises()
 }
-const logBoxShown = () => (app.find('[aria-label="Log an exercise"]').element.closest('section') as HTMLElement).style.display !== 'none'
+const logBoxShown = () => (app.find('[aria-label="Type it: log an exercise"]').element.closest('section') as HTMLElement).style.display !== 'none'
 
 beforeEach(async () => {
   vi.useFakeTimers({ now: new Date(2026, 11, 30, 12, 0), toFake: ['Date'] })

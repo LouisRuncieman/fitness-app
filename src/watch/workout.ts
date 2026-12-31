@@ -11,6 +11,8 @@ export interface WatchWorkout {
   kind: string
   /** ISO 8601. */
   start: string
+  /** Where it was done, if known. The phone can be in another time zone by now. */
+  date?: string
   seconds: number
   metres?: number
   heartRate?: number
@@ -53,7 +55,7 @@ export function workoutEntry(workout: WatchWorkout, counts: Counts, now: Date): 
   return {
     // From the start time, so the same workout is never logged twice.
     id: `watch-${new Date(start).toISOString()}`,
-    date: localDate(new Date(start)),
+    date: workout.date ?? localDate(new Date(start)),
     logged_at: now.toISOString(),
     raw_text: textOf(watch, counted),
     watch,

@@ -11,7 +11,7 @@ const home = () => document.querySelector('main')!.textContent!
 const widget = () => JSON.parse((callsOf('TrainingWidget', 'update').at(-1) as { data: string }).data)
 
 async function log(words: string) {
-  if (!document.querySelector('[aria-label="New exercise"]')) await press('Log an exercise')
+  if (!document.querySelector('[aria-label="New exercise"]')) await press('Type it: log an exercise')
   const input = document.querySelector<HTMLInputElement>('[aria-label="New exercise"] input')!
   input.value = words
   input.dispatchEvent(new Event('input'))
@@ -125,13 +125,13 @@ it('says on Home when Health Connect or Garmin no longer lets it in', async () =
   await startApp()
   expect(home()).not.toContain('no longer')
   phone.healthAllowed = false
+  await startApp()
+  expect(home()).toContain('Health Connect no longer lets the app read your workouts.')
+  // Workouts come from Garmin now, so only that one matters.
   phone.secret = '{"key":"old"}'
   phone.answer = () => ({ status: 401, data: '' })
   await startApp()
   expect(home()).toContain('Garmin no longer accepts your key.')
-  expect(home()).toContain('Health Connect no longer lets the app read your workouts.')
-  phone.healthAllowed = true
-  await startApp()
   expect(home()).not.toContain('Health Connect no longer')
 })
 
@@ -145,4 +145,41 @@ it('shows a changed plan on the widget at once', async () => {
   await settle()
   await press('Save')
   expect(widget().days.find(({ date }: { date: string }) => date === '2026-12-30').title).toBe('Sled day')
+})
+
+it('reads the steps of a day again that was not over yet', async () => {
+  const steps = (day: number, value: number) => ({ dataType: 'steps', startDate: at(day, 0), endDate: at(day + 1, 0), value, sourceId: GARMIN })
+  vi.setSystemTime(new Date(2026, 11, 20, 9, 0))
+  phone.samples = [steps(20, 1200)]
+  await startApp()
+  expect(phone.files.get('log.jsonl')).toContain('"steps":1200')
+  vi.setSystemTime(new Date(2026, 11, 27, 9, 0))
+  phone.samples = [steps(20, 11000)]
+  await startApp()
+  expect(phone.files.get('log.jsonl')).toContain('"steps":11000')
+  // Not a zero, before the first ones of today are in.
+  expect(home()).toContain('not in yet today')
+})
+
+it('says on Home when Garmin has not worked since another day, until told to stop', async () => {
+  phone.secret = '{"key":"key"}'
+  phone.answer = () => ({ status: 500, data: '' })
+  await startApp()
+  expect(home()).not.toContain('Garmin’s data')
+  vi.setSystemTime(new Date(2026, 11, 31, 7, 0))
+  await startApp()
+  expect(home()).toContain('Some of Garmin’s data could not be read since Wednesday 30 December.')
+  await press('Stop reminding me on Home')
+  await startApp()
+  expect(home()).not.toContain('Garmin’s data')
+})
+
+it('knows a profile that an undo took away from one that went missing', async () => {
+  const gone = async (savedAt: string) => {
+    phone.files.set('safety-copy.json', JSON.stringify({ version: '', date: '2026-12-29', madeAt: '2026-12-29T08:00:00Z', log: '', profile: '{"version":1}', program: null }))
+    phone.files.set('before-restore.json', JSON.stringify({ savedAt, files: {}, settings: {}, log: '', next: { files: { 'profile.json': null }, settings: {} } }))
+    await startApp()
+    return home().includes('Something is missing from your profile')
+  }
+  expect([await gone('2026-12-29T09:00:00Z'), await gone('2026-12-01T09:00:00Z')]).toEqual([false, true])
 })

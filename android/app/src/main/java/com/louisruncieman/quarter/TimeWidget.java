@@ -32,12 +32,12 @@ public class TimeWidget extends AppWidgetProvider {
 
     @Override
     public void onDeleted(Context context, int[] ids) {
-        WidgetChoice.forget(context, ids);
+        WidgetChoice.forget(context, ids, true);
     }
 
     @Override
     public void onRestored(Context context, int[] from, int[] to) {
-        WidgetChoice.move(context, from, to);
+        WidgetChoice.move(context, from, to, true);
     }
 
     @Override

@@ -6,7 +6,7 @@ import { decodeProfile } from '../profile/profile'
 import { programToRestore } from '../program/current'
 import { localDate } from '../program/program'
 import { version } from '../update/update'
-import { readSettings, startRestore } from './backup'
+import { readBefore, readSettings, startRestore } from './backup'
 
 /*
  * A second copy of everything on the phone itself. Installing an update never touches the data, but the
@@ -24,6 +24,8 @@ interface Copy {
   version: string
   /** The day it was made. */
   date: string
+  /** The moment. */
+  madeAt?: string
   log: string
   profile: string | null
   program: string | null
@@ -56,21 +58,28 @@ async function readPart(name: 'profile' | 'program'): Promise<string | null> {
   return texts.find((text) => text !== undefined && isUsable[name](text)) ?? texts[0] ?? null
 }
 
-/** The log is only added to, except by a restore, which keeps everything that was in it. */
-function isLogWhole(before: string, now: string): boolean {
+/**
+ * The log is only added to, so every line must still be there. Only a restore writes it anew. It can choose the
+ * better version of an entry, but it keeps every entry, night and day.
+ */
+export function isLogWhole(before: string, now: string): boolean {
   if (now.startsWith(before)) return true
-  const [old, current] = [decodeLog(before), decodeLog(now)]
+  const [old, current] = [before, now].map((text) => new Set(text.split('\n').filter((line) => line.trim() !== ''))) as [Set<string>, Set<string>]
   const keeps = <Value>(a: Iterable<Value>, b: { has(value: Value): boolean }) => [...a].every((value) => b.has(value))
-  return keeps(old.seenIds, current.seenIds) && keeps(old.nights.keys(), current.nights) && keeps(old.body.keys(), current.body)
+  const isRestored = [...current].some((line) => line.startsWith('{"restored"') && !old.has(line))
+  if (!isRestored) return keeps(old, current)
+  const [was, is] = [decodeLog(before), decodeLog(now)]
+  return keeps(was.seenIds, is.seenIds) && keeps(was.nights.keys(), is.nights) && keeps(was.body.keys(), is.body)
 }
 
 async function read(date: string): Promise<Copy> {
-  return { version, date, log: (await readText(inStorage('log.jsonl'))) ?? '', profile: await readPart('profile'), program: await readPart('program') }
+  return { version, date, madeAt: new Date().toISOString(), log: (await readText(inStorage('log.jsonl'))) ?? '', profile: await readPart('profile'), program: await readPart('program') }
 }
 
-const compare = (copy: Copy, now: Copy): Part[] => [
+/** `removed` is what the last restore or undo took away on purpose. */
+const compare = (copy: Copy, now: Copy, removed: Part[]): Part[] => [
   ...(isLogWhole(copy.log, now.log) ? [] : ['log' as const]),
-  ...(['profile', 'program'] as const).filter((name) => copy[name] !== null && isUsable[name](copy[name]) && !(now[name] !== null && isUsable[name](now[name]))),
+  ...(['profile', 'program'] as const).filter((name) => !removed.includes(name) && copy[name] !== null && isUsable[name](copy[name]) && !(now[name] !== null && isUsable[name](now[name]))),
 ]
 
 async function write(copy: Copy) {
@@ -88,7 +97,11 @@ export async function keepSafe(): Promise<void> {
     const today = localDate(new Date())
     if (copy?.version === version && copy.date === today) return
     const now = await read(today)
-    const parts = copy ? compare(copy, now) : []
+    const restore = await readBefore()
+    // An older one was already done when the copy was made.
+    const next = restore && restore.savedAt > (copy?.madeAt ?? copy?.date ?? '') ? restore.next.files : undefined
+    const removed = (['profile', 'program'] as const).filter((name) => next?.[`${name}.json`] === null && now[name] === null)
+    const parts = copy ? compare(copy, now, removed) : []
     if (copy && parts.length > 0) lost.value = { parts, copy }
     // A new phone has nothing to keep yet.
     else if (now.log || now.profile !== null || now.program !== null) await write(now)
