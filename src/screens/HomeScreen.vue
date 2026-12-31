@@ -8,6 +8,7 @@ import { loaded as profileLoaded, loadProfile, profile } from '../profile/profil
 import { programError, schedule } from '../program/current'
 import { addDays, formatDate, formatShortDate } from '../program/program'
 import { LEAST_KNOWN_DAYS, loads, loadStatus, mean, minutesIn, minutesText, settled, streaks, trainedDays, weekOf } from '../progress/days'
+import { latestVo2Max } from '../progress/vo2'
 import { compared, hoursText, recoveryOn } from '../recovery/usual'
 import settings from '../settings.json'
 import { titleSize } from '../titleSize'
@@ -80,13 +81,10 @@ const steps = computed((): typeof UNKNOWN & { isMissing?: boolean } => {
   if (on(0) === undefined && before === undefined) return { value: 'No data yet', text: 'Tap to allow steps in Settings.', isMissing: true }
   return { value: text(on(0) ?? 0), text: 'today', ...(before !== undefined && { more: `${text(before)} on an average day` }) }
 })
-/** It is only measured now and then. */
 const vo2Max = computed(() => {
-  const known = [...(props.log?.body ?? [])].flatMap(([date, { vo2Max }]) => (vo2Max !== undefined && date <= props.today ? { date, value: vo2Max } : [])).sort((a, b) => a.date.localeCompare(b.date))
-  const latest = known.at(-1)
-  if (!latest || latest.date < addDays(props.today, -60)) return undefined
-  const before = known.filter(({ date }) => date <= addDays(latest.date, -28) && date >= addDays(latest.date, -42)).at(-1)
-  const change = before && Math.round((latest.value - before.value) * 10) / 10
+  const latest = props.log && latestVo2Max(props.log.body, props.today)
+  if (!latest) return undefined
+  const change = latest.before === undefined ? undefined : Math.round((latest.value - latest.before) * 10) / 10
   return { value: Math.round(latest.value * 10) / 10, text: change === undefined ? formatDate(latest.date) : change === 0 ? 'the same as a month before' : `${change > 0 ? 'up' : 'down'} ${Math.abs(change)} from a month before` }
 })
 onMounted(loadProfile)

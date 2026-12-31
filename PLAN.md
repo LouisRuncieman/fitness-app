@@ -68,6 +68,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 58. A copy of everything on the phone itself, made each day and before a new version writes anything.
 59. Workouts, sleep and steps from Garmin or Health Connect, as chosen, with steps on Home and in Analytics.
 60. "3 by 3" is understood however Android writes it, and typing and speaking are two buttons side by side.
+61. Two home screen widgets, a circle and a card, each of which asks what it should show.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.

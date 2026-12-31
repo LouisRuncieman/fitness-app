@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One cell shows the ring. TrainingWidget.java adds more as it gets bigger. The daily change has its own alarm. -->
+<!-- The card. One cell shows the ring. TrainingWidget.java adds more as it gets bigger. The daily change has its own alarm. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="com.louisruncieman.quarter.WidgetSettings"
     android:description="@string/widget_description"
     android:initialLayout="@layout/widget_empty"
     android:minWidth="250dp"
@@ -12,4 +13,5 @@
     android:targetCellWidth="4"
     android:targetCellHeight="2"
     android:updatePeriodMillis="7200000"
-    android:widgetCategory="home_screen" />
+    android:widgetCategory="home_screen"
+    android:widgetFeatures="reconfigurable" />

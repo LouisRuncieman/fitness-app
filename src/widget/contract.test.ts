@@ -18,7 +18,7 @@ it('gives the widgets exactly what their own tests draw', async () => {
     ]) +
     encodeEffort(TODAY, 4) +
     encodeNights([[TODAY, { asleep: 400, from: '2026-12-30T23:00:00Z', to: '2026-12-31T05:40:00Z' }]]) +
-    encodeBody([[TODAY, { batteryNow: 64, batteryAt: new Date(`${TODAY}T18:05:00`).toISOString() }]])
+    encodeBody([[TODAY, { batteryNow: 64, batteryAt: new Date(`${TODAY}T18:05:00`).toISOString(), sleepScore: 81, steps: 7421, vo2Max: 50.4 }]])
   const days = program.filter(({ date }) => date < '2027-01-03')
   const data = JSON.stringify(widgetData(days, decodeLog(text), TODAY), null, 2)
   await expect(`${data}\n`).toMatchFileSnapshot('../../android/app/src/test/resources/widget.json')
