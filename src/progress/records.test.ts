@@ -27,6 +27,7 @@ it('reads sets as they are typed', () => {
   expect(read({ reps: '5, 5, 4', weight: '90 kg' })).toEqual([90, 5, 3, 1260])
   expect(read({ sets: '3', reps: '6–8', weight: '20' })).toEqual([20, 6, 3, 360])
   expect(read({ sets: '3', reps: '5', weight: '90–100kg' })).toEqual([90, 5, 3, 1350])
+  expect(read({ sets: '3', reps: '10/10', weight: '20' })).toEqual([20, 10, 3, 600])
   for (const weight of ['bodyweight', 'BW+10', '2×20', '200 lb', '']) expect(read({ sets: '3', reps: '5', weight })).toBeUndefined()
   // From before the log had fields.
   expect(liftsIn([{ id: '1', date: '2026-12-29', logged_at: '', raw_text: 'Squat 3×5 95kg RPE 7' }])[0]).toMatchObject({ weight: 95, max: 95 * (1 + 8 / 30) })
@@ -48,6 +49,7 @@ it('reads runs from the watch, and typed ones where there is none', () => {
     ran('2026-12-30', 5, 25, 150),
     typed('2026-12-30', { name: 'Easy run', time: '25', distance: '5 km' }),
     typed('2026-12-29', { name: 'Run', time: '30', distance: '5km' }, { summary: true }),
+    typed('2026-12-29', { name: 'Easy run', time: '30', distance: '5 km' }),
     typed('2026-12-28', { name: 'Run', sets: '5', reps: '1', time: '2', distance: '400 m' }),
     typed('2026-12-28', { name: 'Row', time: '8', distance: '2 km' }),
     ran('2026-12-27', 0.2, 2),

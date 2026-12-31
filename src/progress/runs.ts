@@ -32,18 +32,22 @@ function kmIn(text = ''): number | undefined {
 export function runsIn(entries: LogEntry[], runDays: ReadonlySet<string>): Run[] {
   // The watch knows best, so on its days a run that was typed in as well is the same one.
   const watched = new Set(entries.filter(({ watch }) => watch?.kind.startsWith('running') && (watch.metres ?? 0) >= LEAST_KM * 1000).map(({ date }) => date))
+  const read = (entry: LogEntry): Run[] => {
+    const { watch, date } = entry
+    if (watch) {
+      if (!watch.kind.startsWith('running')) return []
+      return toRun(date, (watch.metres ?? 0) / 1000, watch.seconds, watch.heartRate)
+    }
+    const exercise = entry.summary ? entry.exercise : exerciseOf(entry)
+    // Intervals have a time for each one, not for the whole.
+    if (!exercise || watched.has(date) || exercise.sets || exercise.reps || !(isRun(exercise.name) || (entry.summary && runDays.has(date)))) return []
+    return toRun(date, kmIn(exercise.distance) ?? 0, (minutesOf(exercise.time) ?? 0) * 60)
+  }
   return entries
-    .flatMap((entry): Run[] => {
-      const { watch, date } = entry
-      if (watch) {
-        if (!watch.kind.startsWith('running')) return []
-        return toRun(date, (watch.metres ?? 0) / 1000, watch.seconds, watch.heartRate)
-      }
-      const exercise = entry.summary ? entry.exercise : exerciseOf(entry)
-      // Intervals have a time for each one, not for the whole.
-      if (!exercise || watched.has(date) || exercise.sets || exercise.reps || !(isRun(exercise.name) || (entry.summary && runDays.has(date)))) return []
-      return toRun(date, kmIn(exercise.distance) ?? 0, (minutesOf(exercise.time) ?? 0) * 60)
-    })
+    .flatMap((entry) => read(entry).map((run) => ({ entry, run })))
+    // A whole workout typed in is the same run as an exercise typed next to it.
+    .filter(({ entry, run }, _, all) => entry.watch || entry.summary || !all.some((other) => other.entry.summary && other.run.date === run.date))
+    .map(({ run }) => run)
     .sort((a, b) => a.date.localeCompare(b.date))
 }
 

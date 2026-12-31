@@ -41,8 +41,8 @@ export function liftsIn(entries: LogEntry[]): Lift[] {
   return entries.flatMap((entry) => {
     const exercise = exerciseOf(entry)
     const weight = kilos(exercise?.weight)
-    // Always whole, so the commas in "5,5,5" stand between sets.
-    const listed = (exercise?.reps?.match(/\d+/g) ?? []).map(Number)
+    // "10/10" is ten on each side. Always whole, so the commas in "5,5,5" stand between sets.
+    const listed = (exercise?.reps?.replace(/(\d+)\s*\/\s*\d+/g, '$1').match(/\d+/g) ?? []).map(Number)
     if (!exercise || !weight || listed.length === 0) return []
     const isRange = /\d\s*[–-]\s*\d/.test(exercise.reps!)
     // "5–8" is at least 5. "5, 5, 4" is three sets.
@@ -50,7 +50,7 @@ export function liftsIn(entries: LogEntry[]): Lift[] {
     const isList = !isRange && listed.length > 1
     const sets = isList ? listed.length : (numbersIn(exercise.sets)[0] ?? 1)
     const volume = weight * (isList ? listed.reduce((total, count) => total + count, 0) : sets * reps)
-    const max = estimateMax(weight, reps, rpeOf(entry) ?? numbersIn(exercise.rpe)[0])
+    const max = estimateMax(weight, reps, rpeOf(entry))
     return [{ date: entry.date, key: exerciseKey(exercise.name), name: exercise.name, weight, reps, sets, volume, ...(max && { max }) }]
   })
 }

@@ -25,7 +25,7 @@ const chosen = ref('')
 const key = computed(() => (names.value.some((lift) => lift.key === chosen.value) ? chosen.value : names.value[0]?.key))
 
 const kg = (value: number) => `${Math.round(value * 10) / 10} kg`
-const whole = (value: number) => String(Math.round(value))
+const whole = (value: number) => String(Math.round(value * 10) / 10)
 
 const points = computed(() =>
   maxByDay(lifts.value.filter((lift) => lift.key === key.value)).map(
