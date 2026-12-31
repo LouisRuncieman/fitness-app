@@ -21,6 +21,8 @@ interface Stored {
   previous?: Source
   /** The day it was imported. Its earlier rows are not used: those days belong to the log. */
   from: string
+  /** It came from a backup, so nobody chose it on this phone. */
+  restored?: true
 }
 
 const BUNDLED: Source = { name: 'Built-in program', csv: bundledCsv }
@@ -138,11 +140,15 @@ export async function programFile(): Promise<string> {
 /** Undefined if it cannot be used. `earliest` is the first day it may count for, because earlier days belong to the log. */
 export function programToRestore(text: string, earliest: string): string | undefined {
   const found = decode(text)
-  return found && JSON.stringify({ ...found.stored, from: found.stored.from > earliest ? found.stored.from : earliest })
+  return found && JSON.stringify({ ...found.stored, from: found.stored.from > earliest ? found.stored.from : earliest, restored: true })
 }
 
-/** Whether a program was never imported here, so the built-in one says nothing about what was planned. */
-export const isUntouched = () => programError.value === '' && !previous.value && source.value.csv === bundledCsv
+/** Whether no program was chosen on this phone, so the one here may not be what was planned. */
+export const isUntouched = () => {
+  if (programError.value !== '' || storedText === undefined) return false
+  const stored = JSON.parse(storedText) as Stored
+  return stored.restored === true || (!stored.previous && stored.current.csv === bundledCsv)
+}
 
 /** As if there were no file, but only from a day on. */
 export const bundledFrom = (from: string) => JSON.stringify({ current: BUNDLED, from } satisfies Stored)
