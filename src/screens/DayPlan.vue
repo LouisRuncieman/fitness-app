@@ -12,7 +12,7 @@ import QuarterRing from './QuarterRing.vue'
 import TypePattern from './TypePattern.vue'
 
 const props = defineProps<{ date: string; today: string; entries: LogEntry[] }>()
-const emit = defineEmits<{ tick: [] }>()
+const emit = defineEmits<{ tick: []; untick: [] }>()
 
 const result = computed(() => lookUp(schedule.value, props.date))
 const plan = computed(() => (result.value.kind === 'session' ? result.value.day : undefined))
@@ -33,6 +33,7 @@ const minimum = computed(() =>
 const showMinutes = computed(() => new RegExp(`\\b${settings.minimumMinutes} min`).test(minimum.value))
 
 const progress = computed(() => dayProgress(props.entries, settings.minimumMinutes))
+const isTicked = computed(() => props.entries.some(({ minimum }) => minimum))
 const heading = computed(() => {
   if (props.entries.length === 0) return 'At the very least'
   if (!showMinutes.value) return 'Logged'
@@ -87,6 +88,7 @@ const heading = computed(() => {
         <h2 class="font-display text-xl">{{ heading }}</h2>
         <p class="mt-1 first-letter:uppercase">{{ minimum }}</p>
         <button v-if="showMinutes && date <= today && progress.done < 1" class="button-quiet mt-3 px-5" @click="emit('tick')">Tick it off</button>
+        <button v-else-if="isTicked" class="button-quiet mt-3 px-5" @click="emit('untick')">Undo tick</button>
       </div>
     </div>
   </section>
