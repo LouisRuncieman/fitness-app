@@ -33,6 +33,19 @@ it('measures every day since the first', () => {
   expect(byWeekday(days)).toEqual([40, 0, 15, 5, undefined, undefined, undefined])
 })
 
+it('does not take one timed exercise for the whole session', () => {
+  const squat = entry('2026-12-28', { exercise: { name: 'Squat', sets: '5', reps: '5' } })
+  const plank = entry('2026-12-28', { exercise: { name: 'Plank', time: '1:00' } })
+  const measure = (...entries: LogEntry[]) => {
+    const [day] = trainedDays(entries, [plan('2026-12-28', 'powerlifting')], '2026-12-28', 15)
+    return [day!.minutes, day!.load, day!.types]
+  }
+  expect(measure(squat, plank)).toEqual([15, 75, { powerlifting: 15 }])
+  expect(measure(plank)).toEqual([1, 5, { powerlifting: 1 }])
+  // The watch only saw a part of it.
+  expect(measure(entry('2026-12-28', { minimum: true }), entry('2026-12-28', { watch: watch('running', 5) }))).toEqual([15, 75, { running: 5, powerlifting: 10 }])
+})
+
 const day = (index: number, more: Partial<TrainedDay> = {}): TrainedDay => ({ date: addDays('2026-12-30', index), minutes: 20, done: true, load: 100, efforts: [], types: {}, asPlanned: false, ...more })
 
 it('counts days in a row', () => {
@@ -51,11 +64,11 @@ it('starts weeks on Monday', () => {
 
 it('compares the last seven days with those before them', () => {
   const all = loads(Array.from({ length: 21 }, (_, index) => day(index, { load: index < 14 ? 100 : 200 })))
-  expect(all[2]).toEqual({ date: '2027-01-01', load: 300 })
-  expect(all[19]!.usual).toBeUndefined()
-  expect(all[20]!.load).toBe(1400)
-  expect(all[20]!.usual!.low).toBeCloseTo(560)
-  expect(all[20]!.usual!.high).toBeCloseTo(910)
+  expect(all[0]).toEqual({ date: '2027-01-05', load: 700 })
+  expect(all[13]!.usual).toBeUndefined()
+  expect(all[14]!.load).toBe(1400)
+  expect(all[14]!.usual!.low).toBeCloseTo(560)
+  expect(all[14]!.usual!.high).toBeCloseTo(910)
 })
 
 it('puts round numbers around the values', () => {
@@ -64,5 +77,6 @@ it('puts round numbers around the values', () => {
   expect(scaleFor([101, 119], false).ticks).toEqual([100, 110, 120])
   expect(scaleFor([330, 342], false, [5, 10, 15, 30, 60, 120]).ticks).toEqual([330, 340, 350])
   expect(scaleFor([330], false, [5, 10, 15, 30, 60]).ticks).toEqual([330, 335, 340])
+  expect(scaleFor([0, 0], true).ticks).toEqual([0, 1, 2])
   for (const values of [[0], [0.001], [99999]]) expect(scaleFor(values, true).high).toBeGreaterThan(0)
 })

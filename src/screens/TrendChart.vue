@@ -1,3 +1,11 @@
+<script lang="ts">
+import { formatShortDate } from '../program/program'
+
+/** The week that is not over yet must not look like a bad one. */
+export const weekLabel = ({ from, to }: { from: string; to: string }, today: string) =>
+  to === today ? 'This week so far' : `${formatShortDate(from)} to ${formatShortDate(to)}`
+</script>
+
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { scaleFor } from '../progress/scale'
