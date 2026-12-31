@@ -9,7 +9,7 @@ vi.mock('@capacitor/filesystem', () => ({ Directory: {}, Encoding: {}, Filesyste
 
 const TODAY = '2026-12-31'
 const entry = (date: string, raw_text: string, more: Partial<LogEntry> = {}): LogEntry => ({ id: raw_text, date, logged_at: '', raw_text, ...more })
-const profile = { goals: 'Total 500 kg\nby June', squatKg: '140', benchPressKg: '', deadliftKg: '', overheadPressKg: '', run5km: '', run10km: '', maxHeartRate: '', equipment: '', injuries: 'Left knee', coaches: '', other: '', targets: [{ id: 'a', title: 'ATHX', isCompetition: true as const, isMain: true as const, date: '2027-03-06', notes: 'Team of two' }, { id: 'b', title: 'Over', date: '2020-01-01' }] }
+const profile = { goals: 'Total 500 kg\nby June', squatKg: '140', benchPressKg: '', deadliftKg: '', overheadPressKg: '', run5km: '', run10km: '', maxHeartRate: '', equipment: '', injuries: 'Left knee', coaches: '', other: '', targets: [{ id: 'a', title: 'ATHX', isCompetition: true as const, date: '2027-03-06', notes: 'Team of two' }, { id: 'b', title: 'Over', isCompetition: true as const, date: '2020-01-01' }, { id: 'c', title: 'Squat 100 kg', term: 'short' as const, target: { kind: 'lift' as const, name: 'Squat', kg: 100 } }, { id: 'd', title: 'Squat 80 kg', target: { kind: 'lift' as const, name: 'Squat', kg: 80 } }] }
 const data: PackData = {
   profile,
   entries: [entry('2026-12-29', 'Squat 3×5 90kg · RPE 8'), entry('2026-12-30', 'Run 5.02 km · 27:31', { watch: { kind: 'running', seconds: 1651 }, exercise: { name: '', rpe: '6', notes: 'windy' } })],
@@ -25,7 +25,7 @@ it('puts what was done next to what was planned', () => {
   expect(text).toContain('from 2027-01-24 Sun to 2027-02-20 Sat')
   expect(text).toMatch(/windy\n- How hard the whole session was: RPE 6\n/)
   expect(text).toContain('- What I want: More / running')
-  expect(text).toContain('- Goal: ATHX (competition, on 2027-03-06 Sat, my main goal). Team of two\n- What I want from training: Total 500 kg / by June\n- Best squat: 140 kg\n- Injuries or limits: Left knee')
+  expect(text).toContain('- Competition: ATHX (on 2027-03-06 Sat). Team of two\n- Goal: Squat 100 kg (short term, best so far: 90 kg, Tue 29 Dec)\n- What I want from training: Total 500 kg / by June\n- Best squat: 140 kg\n- Injuries or limits: Left knee')
   expect(text).toMatch(/2026-12-29 Tue\n- Planned: Squat \(powerlifting, big day\).*Exercises: Squat 3×5 90–100kg · RPE 6\. Minimum: .*\n- I changed it to: Light squat.*\n- Done: Squat 3×5 90kg · RPE 8/)
   expect(text).toContain('- Done: Run 5.02 km · 27:31 · RPE 6 · windy')
   // Today is not over.

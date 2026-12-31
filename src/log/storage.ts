@@ -9,12 +9,14 @@ export const LOG = inStorage('log.jsonl')
 // Two copies, written in turn: a write cut short can only damage one of them.
 const DRAFTS = [0, 1].map((slot) => inStorage(`draft-${slot}.json`))
 
-export async function readLog(): Promise<LogContents> {
-  return decodeLog((await readText(LOG)) ?? '')
-}
-
 /** One at a time, because a workout from the watch can arrive while something typed is being saved. */
 const inTurn = createQueue()
+
+/** Only from within a turn. */
+const read = async (): Promise<LogContents> => decodeLog((await readText(LOG)) ?? '')
+
+/** Waits its turn, so it never sees half of what is being written. */
+export const readLog = (): Promise<LogContents> => inTurn(read)
 
 const append = (data: string) => inTurn(() => Filesystem.appendFile({ ...LOG, data }))
 
@@ -28,7 +30,7 @@ export const saveOrder = (date: string, ids: string[]) => append(encodeOrder(dat
 /** Adds entries chosen from what is in the log, with no other write in between. Returns how many. */
 export const addChosen = (choose: (contents: LogContents) => LogEntry[]) =>
   inTurn(async () => {
-    const entries = choose(await readLog())
+    const entries = choose(await read())
     if (entries.length > 0) await Filesystem.appendFile({ ...LOG, data: encodeEntries(entries) })
     return entries.length
   })
@@ -36,7 +38,7 @@ export const addChosen = (choose: (contents: LogContents) => LogEntry[]) =>
 /** Adds what is new about each night. A detail that is missing this time stays as it was. Returns how many changed. */
 export const saveNights = (found: ReadonlyMap<string, Night>) =>
   inTurn(async () => {
-    const { nights } = await readLog()
+    const { nights } = await read()
     const changed = [...found].flatMap(([date, night]): [string, Night][] => {
       const old = nights.get(date)
       const merged = { ...old, ...night }
@@ -49,7 +51,7 @@ export const saveNights = (found: ReadonlyMap<string, Night>) =>
 /** Adds what is new about each day. Returns how many changed. */
 export const saveBody = (found: ReadonlyMap<string, BodyDay>) =>
   inTurn(async () => {
-    const { body } = await readLog()
+    const { body } = await read()
     const changed = [...found].filter(([date, day]) => Object.entries(day).some(([key, value]) => body.get(date)?.[key as keyof BodyDay] !== value))
     if (changed.length > 0) await Filesystem.appendFile({ ...LOG, data: encodeBody(changed) })
     return changed.length
@@ -62,7 +64,7 @@ export const updateEntry = (id: string, change: (entry: LogEntry) => LogEntry) =
 /** Reads the log, after giving it its own copy of the plans it needs by now. */
 export const keepPlans = (program: ProgramDay[], today: string): Promise<LogContents> =>
   inTurn(async () => {
-    const contents = await readLog()
+    const contents = await read()
     const early = plansToDrop(contents, today)
     const missing = plansToKeep(program, contents, today)
     if (early.length + missing.length > 0) {
@@ -79,7 +81,7 @@ export const logFile = (): Promise<string> => inTurn(async () => (await readText
 /** Changes the log's copy of a day's plan. Without `edited`, it goes back to what was prescribed. */
 export const savePlan = (date: string, prescribed: ProgramDay | undefined, edited?: ProgramDay): Promise<LogContents['plans']> =>
   inTurn(async () => {
-    const { plans } = await readLog()
+    const { plans } = await read()
     const kept = plans.get(date)
     const record: DayRecord = { day: kept ? kept.day : (prescribed ?? null), ...(edited && { edited }) }
     await Filesystem.appendFile({ ...LOG, data: encodePlans([[date, record]]) })

@@ -3,6 +3,8 @@ import type { Exercise } from '../log/exercise'
 import type { LogEntry } from '../log/log'
 import { placeOf, toWeeks, trainedDays, weeksFrom } from './days'
 import { estimateMax, liftNames, liftsIn, maxByDay } from './lifts'
+import { decodeLog, encodeEntries } from '../log/log'
+import { overview } from './overview'
 import { recordsIn } from './records'
 import { runsIn } from './runs'
 
@@ -85,6 +87,19 @@ it('finds the records, dated when they were first set', () => {
     time: [{ label: 'Longest day', text: '25 min', date: '2026-12-30' }, { label: 'Biggest week', text: '63 min', date: '2026-12-29' }, { label: 'Longest streak', text: '3 days' }],
   })
   expect(recordsIn([], [], new Set())).toEqual({ lifts: [], runs: [], time: [] })
+})
+
+it('counts more reps at the same weight as a record', () => {
+  const squat = (date: string, reps: string) => typed(date, { name: 'Squat', sets: '1', reps, weight: '100' })
+  const entries = [squat('2026-12-28', '5'), squat('2026-12-30', '8')]
+  expect(recordsIn(entries, trainedDays(entries, [], '2026-12-31', 15), new Set()).lifts).toEqual([{ label: 'Squat', text: '100 kg × 8', date: '2026-12-30' }])
+})
+
+it('counts the running of the last four weeks on the overview', () => {
+  const entries = [ran('2026-12-03', 7, 40), ran('2026-12-04', 5, 25), ran('2026-12-31', 3, 15)]
+  const log = decodeLog(encodeEntries(entries))
+  const card = overview(log, trainedDays(entries, [], '2026-12-31', 15), [], '2026-12-31').find(({ page }) => page === 'running')!
+  expect([card.value, card.lines[0]]).toEqual(['8.0 km', 'last 4 weeks'])
 })
 
 it('has the same weeks everywhere', () => {

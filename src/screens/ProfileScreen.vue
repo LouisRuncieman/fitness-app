@@ -13,9 +13,12 @@ import {
   saveError,
   type ProfileField,
 } from '../profile/profile'
+import type { LogContents } from '../log/log'
+import CompetitionList from './CompetitionList.vue'
 import GoalList from './GoalList.vue'
 
-defineProps<{ today: string }>()
+/** `log` is undefined until it has been read. */
+defineProps<{ today: string; log?: LogContents }>()
 
 interface Box {
   field: ProfileField
@@ -74,7 +77,8 @@ onMounted(loadProfile)
       you type something new.
     </p>
 
-    <GoalList v-if="loaded" :today="today" />
+    <GoalList v-if="loaded" :today="today" :log="log" />
+    <CompetitionList v-if="loaded" :today="today" />
 
     <template v-for="box in [GOALS, ...DETAILS]" :key="box.field">
       <div class="panel space-y-2">

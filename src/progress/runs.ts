@@ -16,7 +16,7 @@ export interface Run {
 }
 
 /** Shorter ones say little about pace. */
-const LEAST_KM = 0.5
+export const LEAST_KM = 0.5
 
 export interface RunSummary {
   runs: number
@@ -50,8 +50,14 @@ function kmIn(text = ''): number | undefined {
   return match[2]!.toLowerCase() === 'm' ? number / 1000 : number
 }
 
-/** `runDays` are the days with a run planned: a workout typed in as a whole has no name of its own. */
-export function runsIn(entries: LogEntry[], runDays: ReadonlySet<string>): Run[] {
+/** In seconds for each km. Nobody is faster, so then the time is a pace, as in "10 km at 5:00/km", or a slip. */
+export const FASTEST_PACE = 150
+
+/**
+ * `runDays` are the days with a run planned: a workout typed in as a whole has no name of its own.
+ * With `isAnyTime`, also those without a time that makes sense, for when only the distance matters.
+ */
+export function runsIn(entries: LogEntry[], runDays: ReadonlySet<string>, isAnyTime = false): Run[] {
   // The watch knows best, so on its days a run that was typed in as well is the same one.
   const watched = new Set(entries.filter(({ watch }) => watch?.kind.startsWith('running') && (watch.metres ?? 0) >= LEAST_KM * 1000).map(({ date }) => date))
   const read = (entry: LogEntry): Run[] => {
@@ -63,7 +69,7 @@ export function runsIn(entries: LogEntry[], runDays: ReadonlySet<string>): Run[]
     const exercise = entry.summary ? entry.exercise : exerciseOf(entry)
     // Intervals have a time for each one, not for the whole.
     if (!exercise || watched.has(date) || exercise.sets || exercise.reps || !(isRun(exercise.name) || (entry.summary && runDays.has(date)))) return []
-    return toRun(date, kmIn(exercise.distance) ?? 0, (minutesOf(exercise.time) ?? 0) * 60)
+    return toRun(date, kmIn(exercise.distance) ?? 0, (minutesOf(exercise.time) ?? 0) * 60, undefined, isAnyTime)
   }
   return entries
     .flatMap((entry) => read(entry).map((run) => ({ entry, run })))
@@ -73,7 +79,7 @@ export function runsIn(entries: LogEntry[], runDays: ReadonlySet<string>): Run[]
     .sort((a, b) => a.date.localeCompare(b.date))
 }
 
-function toRun(date: string, km: number, seconds: number, heartRate?: number): Run[] {
-  if (km < LEAST_KM || seconds <= 0) return []
+function toRun(date: string, km: number, seconds: number, heartRate?: number, isAnyTime = false): Run[] {
+  if (km < LEAST_KM || (!isAnyTime && seconds < km * FASTEST_PACE)) return []
   return [{ date, km, seconds, pace: seconds / km, ...(heartRate && { heartRate, metresPerBeat: (km * 1000) / ((heartRate * seconds) / 60) }) }]
 }

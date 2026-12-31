@@ -1,0 +1,173 @@
+{
+  "minimumMinutes": 15,
+  "days": [
+    {
+      "date": "2026-12-30",
+      "title": "Easy run",
+      "type": "running",
+      "label": "Running · easy day"
+    },
+    {
+      "date": "2026-12-31",
+      "title": "Upper + core",
+      "type": "calisthenics",
+      "label": "Calisthenics · easy day"
+    },
+    {
+      "date": "2027-01-01",
+      "title": "S2OH technique + upper",
+      "type": "powerlifting",
+      "label": "Powerlifting · solid day"
+    },
+    {
+      "date": "2027-01-02",
+      "title": "Metcon familiarisation",
+      "type": "conditioning",
+      "label": "Conditioning · solid day"
+    }
+  ],
+  "logs": [
+    {
+      "date": "2026-12-30",
+      "done": 1,
+      "type": "powerlifting",
+      "title": "Gym",
+      "stats": [],
+      "lines": [
+        "Squat 3×5 95kg"
+      ]
+    },
+    {
+      "date": "2026-12-31",
+      "done": 1,
+      "minutes": 27,
+      "type": "running",
+      "title": "Run",
+      "stats": [
+        {
+          "label": "Time",
+          "value": "27:31"
+        },
+        {
+          "label": "Distance",
+          "value": "5.02",
+          "unit": "km"
+        },
+        {
+          "label": "Pace",
+          "value": "5:29",
+          "unit": "/km"
+        },
+        {
+          "label": "Average heart rate",
+          "value": "152",
+          "unit": "bpm"
+        }
+      ],
+      "lines": []
+    }
+  ],
+  "numbers": {
+    "date": "2026-12-31",
+    "streak": 2,
+    "isDone": true,
+    "week": [
+      {
+        "date": "2026-12-29",
+        "done": false,
+        "minutes": 0,
+        "type": "powerlifting"
+      },
+      {
+        "date": "2026-12-30",
+        "done": true,
+        "minutes": 15,
+        "type": "powerlifting"
+      },
+      {
+        "date": "2026-12-31",
+        "done": true,
+        "minutes": 27,
+        "type": "running"
+      }
+    ],
+    "sleep": "6:40",
+    "battery": {
+      "value": 64,
+      "at": "18:05"
+    },
+    "cards": [
+      {
+        "page": "training",
+        "title": "Training",
+        "value": "42 min",
+        "line": "this week",
+        "bars": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "page": "running",
+        "title": "Running",
+        "value": "5.0 km",
+        "line": "last 4 weeks",
+        "bars": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "page": "strength",
+        "title": "Strength",
+        "value": "111 kg",
+        "line": "Squat, estimated max",
+        "bars": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "page": "recovery",
+        "title": "Recovery",
+        "value": "6 h 40",
+        "line": "of sleep a night, last 7 days",
+        "bars": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "page": "records",
+        "title": "Personal bests",
+        "value": "5.02 km",
+        "line": "Longest run, Thursday 31 December",
+        "bars": []
+      }
+    ]
+  }
+}

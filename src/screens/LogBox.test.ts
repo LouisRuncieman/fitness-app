@@ -1,6 +1,5 @@
 // @vitest-environment happy-dom
 import { flushPromises, mount } from '@vue/test-utils'
-import type { LogEntry } from '../log/log'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const files = new Map<string, string>()
@@ -31,7 +30,8 @@ vi.mock('@capacitor/filesystem', () => ({
 async function open(date = '2026-12-30') {
   vi.resetModules()
   const { default: LogBox } = await import('./LogBox.vue')
-  const wrapper = mount(LogBox, { props: { date, today: date, version: 0 } })
+  const { log, refreshLog } = await import('../log/current')
+  const wrapper = mount(LogBox, { props: { date, today: date } })
   await flushPromises()
   const press = async (label: string) => {
     await wrapper.findAll('button').find((button) => button.text() === label)!.trigger('click')
@@ -39,6 +39,8 @@ async function open(date = '2026-12-30') {
   }
   return {
     wrapper,
+    refreshLog,
+    entries: () => log.value!.entries,
     press,
     type: async (text: string, field = 'Exercise', within = 'form') => {
       const label = wrapper.findAll(`${within} label`).find((item) => item.text().startsWith(field))!
@@ -51,7 +53,7 @@ async function open(date = '2026-12-30') {
     },
     box: () => wrapper.find('form').find('input').element.value,
     list: () => wrapper.findAll('[aria-label=Logged] span.log-text').map((item) => item.text()),
-    ticks: () => ((wrapper.emitted('shown')?.at(-1)?.[0] ?? []) as LogEntry[]).filter(({ minimum, program }) => minimum || program).map(({ raw_text }) => raw_text),
+    ticks: () => log.value!.entries.filter(({ minimum, program }) => minimum || program).map(({ raw_text }) => raw_text),
     planned: () => wrapper.findAll('[aria-label^=Planned] li').map((item) => item.find('.log-text').text()),
     summary: () => wrapper.find('[aria-label="Workout summary"]').text(),
     goals: () => wrapper.findComponent({ name: 'DayGoals' }),
@@ -88,13 +90,13 @@ describe('LogBox', () => {
     expect([again.box(), again.list()]).toEqual(['', ['Squat 3×5', 'Run 5km']])
   })
 
-  it('logs to a past day, and tells the app what is shown', async () => {
+  it('logs to a past day, and only shows it there', async () => {
     const app = await open('2026-12-30')
     await app.wrapper.setProps({ date: '2026-12-29' })
     await app.type('Squat')
     await app.save()
     expect(app.list()).toEqual(['Squat'])
-    expect(app.wrapper.emitted('shown')!.at(-1)![0]).toMatchObject([{ date: '2026-12-29', raw_text: 'Squat' }])
+    expect(app.entries()).toMatchObject([{ date: '2026-12-29', raw_text: 'Squat' }])
     await app.wrapper.setProps({ date: '2026-12-30' })
     expect(app.list()).toEqual([])
   })
@@ -104,7 +106,7 @@ describe('LogBox', () => {
     await app.type('Plank')
     const run = { id: 'watch-1', date: '2026-12-30', logged_at: '', raw_text: 'Run', watch: { kind: 'running', seconds: 60 } }
     files.set('log.jsonl', JSON.stringify(run))
-    await app.wrapper.setProps({ version: 1 })
+    await app.refreshLog()
     await flushPromises()
     // It is the whole workout, so it is not listed as an exercise.
     expect([app.box(), app.list()]).toEqual(['Plank', []])

@@ -169,29 +169,84 @@ describe('ProfileScreen', () => {
   })
 })
 
-it('adds, changes and deletes a goal', async () => {
-  vi.stubGlobal('confirm', () => true)
-  const { wrapper } = await open()
-  const press = async (text: string) => {
-    await wrapper.findAll('button').find((button) => button.text() === text || button.attributes('aria-label') === text)!.trigger('click')
-    await flushPromises()
+describe('goals and competitions', () => {
+  async function start() {
+    vi.stubGlobal('confirm', () => true)
+    localStorage.clear()
+    const { wrapper } = await open()
+    const press = async (text: string) => {
+      await wrapper.findAll('button').find((button) => button.text() === text || button.attributes('aria-label') === text)!.trigger('click')
+      await flushPromises()
+    }
+    const submit = async () => {
+      await wrapper.find('form').trigger('submit')
+      await flushPromises()
+    }
+    const name = (title: string) => wrapper.find('form input[autocapitalize]').setValue(title)
+    return { wrapper, press, submit, name }
   }
-  await press('Add a goal')
-  await wrapper.find('form input[autocapitalize]').setValue(' 10 km race ')
-  await wrapper.find('form input[type=date]').setValue('2027-02-01')
-  await wrapper.find('form').trigger('submit')
-  await flushPromises()
-  expect(stored().targets).toMatchObject([{ title: '10 km race', date: '2027-02-01', isCompetition: true }])
-  expect(wrapper.text()).toContain('in 32 days')
 
-  await press('Change 10 km race')
-  await wrapper.findAll('form input[type=checkbox]')[0]!.setValue()
-  await wrapper.find('form input[type=date]').setValue('')
-  await wrapper.find('form').trigger('submit')
-  await flushPromises()
-  expect(stored().targets).toEqual([{ id: expect.any(String), title: '10 km race', isCompetition: true, isMain: true }])
+  it('adds, changes and deletes a competition', async () => {
+    const { wrapper, press, submit, name } = await start()
+    await press('Add a competition')
+    await name(' 10 km race ')
+    await wrapper.find('form input[type=date]').setValue('2027-02-01')
+    await submit()
+    expect(stored().targets).toEqual([{ id: expect.any(String), title: '10 km race', date: '2027-02-01', isCompetition: true }])
+    expect(wrapper.text()).toContain('in 32 days')
+    await press('Change 10 km race')
+    await press('Delete')
+    expect(stored().targets).toEqual([])
+  })
 
-  await press('Change 10 km race')
-  await press('Delete')
-  expect(stored().targets).toEqual([])
+  const field = (wrapper: Awaited<ReturnType<typeof start>>['wrapper'], label: string) =>
+    wrapper.findAll('form label').find((item) => item.text().startsWith(label))!.find('input, select, textarea')
+
+  it('makes a goal from choices, says what will tick it off, and counts from that day', async () => {
+    const { wrapper, press, submit } = await start()
+    await press('Add a goal')
+    await field(wrapper, 'Type').setValue('strength')
+    await field(wrapper, 'Exercise').setValue('Deadlift')
+    expect(wrapper.find('form .button').attributes('disabled')).toBeDefined()
+    await field(wrapper, 'Max weight').setValue('200')
+    expect(wrapper.find('form').text()).toContain('Ticks itself off when your log shows any set of Deadlift at 200 kg or more.')
+    await field(wrapper, 'How far ahead').setValue('long')
+    await submit()
+    const goal = { id: expect.any(String), title: 'Deadlift 200 kg', target: { kind: 'lift', name: 'Deadlift', kg: 200 }, term: 'long', since: '2026-12-31' }
+    expect(stored().targets).toEqual([goal])
+    expect(wrapper.find('[aria-label="Long term"]').text()).toContain('Deadlift 200 kg')
+
+    // Another type starts with empty fields.
+    await press('Change Deadlift 200 kg')
+    await field(wrapper, 'Type').setValue('running')
+    await field(wrapper, 'Goal').setValue('time')
+    await field(wrapper, 'minutes').setValue('25')
+    await field(wrapper, 'How far ahead').setValue('')
+    await submit()
+    expect(stored().targets).toEqual([{ id: goal.id, title: '5 km in 25:00', target: { kind: 'run', km: 5, seconds: 1500 }, since: '2026-12-31' }])
+  })
+
+  it('gives what an older version left half typed to the right form, and ignores what makes no sense', async () => {
+    const { wrapper } = await start()
+    wrapper.unmount()
+    const race = { id: 'a', title: 'Hyrox', isCompetition: true, date: '2027-02-01' }
+    localStorage.setItem('goalForm', JSON.stringify(race))
+    const again = await open()
+    expect(again.wrapper.find('form h3').text()).toBe('New competition')
+    expect([localStorage.getItem('goalForm'), JSON.parse(localStorage.getItem('competitionForm')!)]).toEqual([null, race])
+    again.wrapper.unmount()
+    localStorage.clear()
+    localStorage.setItem('goalForm', JSON.stringify({ id: 'b', title: '', fields: { subject: 'strength' } }))
+    expect((await open()).wrapper.find('form').exists()).toBe(false)
+  })
+
+  it('keeps a goal in words from an older version, to tick off by hand', async () => {
+    files.set('profile.json', JSON.stringify({ targets: [{ id: 'a', title: 'Touch my toes', isMain: true, notes: 'Slowly' }] }))
+    const { wrapper, press, submit } = await start()
+    await press('Change Touch my toes')
+    await wrapper.find('form input[type=checkbox]').setValue()
+    await submit()
+    expect(stored().targets).toEqual([{ id: 'a', title: 'Touch my toes', notes: 'Slowly', isDone: true }])
+    expect(wrapper.text()).toContain('Goals reached (1)')
+  })
 })

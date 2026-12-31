@@ -1,6 +1,6 @@
 # Project guidance
 
-Read README.md first. Work on version 0 only unless asked. The plan is in Notion and in PLAN.md.
+Read README.md first: it says what the app does and where the code is. The app is in daily use, so work on what is asked, on top of `main`. What is planned is in Notion. PLAN.md lists what was built, in order.
 Morning notification time: 07:30, phone local time.
 
 ## Rules for the app
@@ -8,7 +8,7 @@ Morning notification time: 07:30, phone local time.
 - Owner's profile: train every day, at least 15 minutes, and the minimum must be genuinely hard.
 - Counts: running, focused yoga (about once a week), dumbbells, gym, push-ups, calisthenics. Walking does not count.
 - The app always prompts to train. Skipping is the user's choice. Missed days are not rescheduled.
-- No AI calls in versions 1 and 2. No server.
+- No AI calls until the owner asks for them. No server.
 
 ## Engineering
 - Schedule local notifications a few weeks ahead and top up when the app opens.

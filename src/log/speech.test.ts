@@ -17,6 +17,7 @@ it('reads lifts, in words or digits', () => {
 it('reads times, distances and plain counts', () => {
   expect(said('plank three sets of forty five seconds')).toEqual(['Plank 3 sets 45 sec'])
   expect(said('plank one minute thirty seconds')).toEqual(['Plank 1:30'])
+  expect(said('plank 1 minute 5 seconds')).toEqual(['Plank 1:05'])
   expect(said('row 2 kilometres in 8 minutes 15 seconds')).toEqual(['Row 8:15 2 km'])
   expect(said('20 minutes of yoga')).toEqual(['Yoga 20 min'])
   expect(said('yoga for 1 hour 10')).toEqual(['Yoga 70 min'])

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { encodeBody, encodeNights } from '../log/log'
-import { beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { addLater, mergeLog } from './merge'
 import { decodeLog, encodeDeletion, encodeEffort, encodeEntries, encodePlans, type LogEntry } from '../log/log'
 import type { ProgramDay } from '../program/program'
@@ -120,6 +120,16 @@ it('never takes anything away from a log in use', async () => {
   })
   expect([merged.plans.get('2026-12-29')?.day?.session, merged.plans.get('2026-12-28')?.day?.session]).toEqual(['Old', 'Older'])
   expect(decodeLog(mergeLog(text, there, '')).entries).toEqual(merged.entries)
+})
+
+it('takes the later version from a backup', () => {
+  const old = encodeEntries([entry('a', { raw_text: 'v1' })])
+  const newer = old + encodeEntries([entry('a', { raw_text: 'v2' })])
+  // Edited here as well, so only the order of the versions tells which one is later.
+  const here = old + encodeEntries([entry('a', { raw_text: 'v2' }), entry('a', { raw_text: 'v3' })])
+  const there = here + encodeEntries([entry('a', { raw_text: 'v4' })])
+  const result = (ours: string, theirs: string) => decodeLog(mergeLog(ours, theirs, '')).entries.map(({ raw_text }) => raw_text)
+  expect([result(old, newer), result(here, there), result(there, here)]).toEqual([['v2'], ['v4'], ['v4']])
 })
 
 it('takes the newer of two backups, whatever the order', async () => {
@@ -340,8 +350,60 @@ it('refuses anything else', async () => {
   const { parseBackup } = await open()
   expect(() => parseBackup('Date,Session')).toThrow('not a Quarter backup')
   expect(() => parseBackup('null')).toThrow('not a Quarter backup')
-  expect(() => parseBackup('{"app":"quarter","version":2}')).toThrow('newer version')
-  expect(() => parseBackup('{"app":"quarter","version":1,"savedAt":"x","log":"","profile":"{}","program":"{}"}')).toThrow('damaged')
+  expect(() => parseBackup('{"app":"quarter","version":3}')).toThrow('newer version')
+})
+
+describe('one damaged part', () => {
+  const PROGRAM = JSON.stringify({ current: { name: 'Mine', csv: `${HEADER}\n2027-01-02,Sat,Swim,g,m,conditioning,2` }, from: '' })
+  const good = { app: 'quarter', version: 1, savedAt: '2026-12-31T12:00:00Z', log: '', profile: '{}', program: PROGRAM, settings: {} }
+
+  it('refuses a backup with any one part damaged', async () => {
+    const { parseBackup } = await open()
+    expect(parseBackup(JSON.stringify(good))).toMatchObject({ profile: '{}' })
+    for (const damage of [{ profile: '{"goals":' }, { program: '{}' }, { log: null }, { profile: 5 }, { savedAt: 5 }]) {
+      expect(() => parseBackup(JSON.stringify({ ...good, ...damage })), JSON.stringify(damage)).toThrow('damaged')
+    }
+  })
+
+  it.each([
+    ['profile', { profile: null }],
+    ['program', { program: null }],
+  ] as const)('still backs up the log beside a damaged %s, and leaves that of the phone alone at a restore', async (name, missing) => {
+    files.set('log.jsonl', encodeEntries([entry('mine')])).set('profile.json', '{}').set('program.json', PROGRAM)
+    files.set(`${name}.json`, '{"cut').set(`${name}-backup.json`, '{"cut')
+    let app = await open()
+    expect(await app.shareBackup()).toEqual({ isSent: true, missing: [name] })
+    // It is not a whole one, so it does not count as the last.
+    expect(app.lastBackup()).toBeNull()
+    const text = files.get('quarter-backup-2026-12-31.json')!
+    expect(JSON.parse(text)).toMatchObject({ version: 2, log: expect.stringContaining('mine'), ...missing })
+
+    files.clear()
+    files.set('profile.json', '{"goals":"Here"}').set('program.json', PROGRAM.replace('Mine', 'Here'))
+    app = await open()
+    await app.startRestore(app.parseBackup(text))
+    expect(await app.finishRestore()).toBe(true)
+    expect(files.get('log.jsonl')).toContain('mine')
+    expect(files.get(`${name}.json`)).toContain('Here')
+    // Nothing was changed since, so restoring again still goes back to how it was at first.
+    app = await open()
+    await app.startRestore(app.parseBackup(text))
+    await app.finishRestore()
+    expect((await app.readBefore())!.files[`${name === 'profile' ? 'program' : 'profile'}.json`]).toContain('Here')
+    expect(files.get(`${name === 'profile' ? 'program' : 'profile'}.json`)).not.toContain('Here')
+  })
+})
+
+it('does not count a backup that was not shared, and leaves no plan behind after a restore', async () => {
+  const app = await open()
+  shared.mockRejectedValueOnce(new Error('Share canceled'))
+  expect(await app.shareBackup()).toEqual({ isSent: false, missing: [] })
+  expect(app.lastBackup()).toBeNull()
+  await app.startRestore(app.parseBackup(files.get('quarter-backup-2026-12-31.json')!))
+  // Something is logged after it was written down, so there are two plans.
+  files.set('log.jsonl', (files.get('log.jsonl') ?? '') + encodeEntries([entry('late')]))
+  await app.finishRestore()
+  expect([...files.keys()].filter((path) => path.startsWith('restore'))).toEqual([])
 })
 
 it('brings the nights along', () => {

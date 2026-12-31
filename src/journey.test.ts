@@ -1,0 +1,76 @@
+// @vitest-environment happy-dom
+import { beforeEach, expect, it, vi } from 'vitest'
+import { callsOf, chooseFile, isReloaded, phone, press, settle, startApp, wipe } from './testing/phone'
+
+// The whole app, from main.ts, with only the phone replaced. Everything else about it is in the tests beside the code.
+
+const GARMIN = 'com.garmin.android.apps.connectmobile'
+const at = (day: number, hour: number) => new Date(2026, 11, day, hour).toISOString()
+const logged = () => document.querySelector('[aria-label=Logged]')?.textContent ?? ''
+const home = () => document.querySelector('main')!.textContent!
+const widget = () => JSON.parse((callsOf('TrainingWidget', 'update').at(-1) as { data: string }).data)
+
+async function log(words: string) {
+  const input = document.querySelector<HTMLInputElement>('form input')!
+  input.value = words
+  input.dispatchEvent(new Event('input'))
+  await settle()
+  document.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }))
+  await settle()
+}
+
+beforeEach(() => {
+  wipe()
+  vi.stubGlobal('fetch', async () => new Response('{}'))
+  vi.useFakeTimers({ now: new Date(2026, 11, 30, 7, 0), toFake: ['Date'] })
+})
+
+it('keeps a logged day through a restart, a backup and a new phone', async () => {
+  await startApp()
+  await log('Zercher squat')
+  expect(logged()).toContain('Zercher squat')
+  expect(widget().logs[1].lines).toEqual(['Zercher squat'])
+  await startApp()
+  expect(logged()).toContain('Zercher squat')
+
+  localStorage.setItem('notifications', '{"time":"06:15","mode":"program","restDays":true,"lines":true,"days":[1]}')
+  await press('Back up now')
+  const backup = [...phone.files].find(([path]) => path.startsWith('quarter-backup'))![1]
+
+  wipe()
+  await startApp()
+  expect(logged()).toBe('')
+  await chooseFile('section', 'backup.json', backup)
+  await press('Restore')
+  expect(isReloaded()).toBe(true)
+  // The restore itself is done at the next start, which then loads once more.
+  expect(await startApp()).toBe(true)
+  expect(await startApp()).toBe(false)
+  expect(logged()).toContain('Zercher squat')
+  expect(localStorage.getItem('notifications')).toContain('06:15')
+})
+
+it('shows what the watch did as soon as it is read, with nights and notifications', async () => {
+  phone.notificationsAllowed = false
+  // Twelve days ago, within the two weeks that are checked.
+  phone.workouts = [18, 29].map((day) => ({ workoutType: 'running', startDate: at(day, 12), endDate: at(day, 13), duration: 3600, totalDistance: 9000, sourceId: GARMIN }))
+  phone.samples = [19, 30].map((day) => ({ dataType: 'sleep', startDate: at(day - 1, 23), endDate: at(day, 6), value: 0, sourceId: GARMIN }))
+  await startApp()
+  const file = phone.files.get('log.jsonl')!
+  for (const start of [at(18, 12), at(29, 12)]) expect(file).toContain(`watch-${start}`)
+  expect(file).toContain('"night":"2026-12-19"')
+  // Without another start.
+  expect(home()).toContain('7 h')
+  expect(widget().logs[0]).toMatchObject({ title: 'Run', done: 1 })
+
+  expect(callsOf('LocalNotifications', 'requestPermissions')).toHaveLength(1)
+  expect(phone.pending.length).toBeGreaterThan(20)
+  // Lower, and Android shows them without a sound.
+  expect(callsOf('LocalNotifications', 'createChannel')[0]).toMatchObject({ importance: 4 })
+
+  // Android cleared them, and the app comes back on screen.
+  phone.pending = []
+  document.dispatchEvent(new Event('visibilitychange'))
+  await settle()
+  expect(phone.pending.length).toBeGreaterThan(20)
+})

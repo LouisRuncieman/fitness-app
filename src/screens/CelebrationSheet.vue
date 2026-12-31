@@ -8,7 +8,9 @@ import TypePattern from './TypePattern.vue'
 const props = defineProps<{ celebration?: Celebration }>()
 const emit = defineEmits<{ close: [celebration: Celebration] }>()
 
-const LOOKS = { streak: 'powerlifting', again: 'calisthenics', back: 'bodybuilding' } as const
+const LOOKS = { streak: 'powerlifting', again: 'calisthenics', back: 'bodybuilding', goal: 'powerlifting' } as const
+/** A goal looks like the training it was for. */
+const look = computed(() => props.celebration && (props.celebration.type ?? LOOKS[props.celebration.kind]))
 const COLOURS = ['running', 'yoga', 'calisthenics', 'conditioning', 'powerlifting']
 /** Shapes that fly out from the thumb. */
 const pieces = Array.from({ length: 20 }, (_, i) => {
@@ -25,6 +27,7 @@ const pieces = Array.from({ length: 20 }, (_, i) => {
 
 const words = computed(() => {
   const { kind, days, name } = props.celebration!
+  if (kind === 'goal') return { title: name!, text: 'You set it, you trained for it, and your log says you did it. Well done.' }
   if (kind === 'back') return { title: 'You’re back on track', text: `After some missed days you trained ${days} in a row. That is the hard part. Well done.` }
   if (kind === 'again') return { title: 'Straight back to it', text: `One missed day, then ${days} in a row. Well done.` }
   return { title: `${name} in a row`, text: 'You trained every single day. Well done.' }
@@ -38,10 +41,11 @@ function tapAway() {
   if (props.celebration && performance.now() - openedAt >= DOUBLE_TAP_MS) emit('close', props.celebration)
 }
 watch(
-  () => props.celebration,
-  (celebration, before) => {
-    if (celebration && !before) {
-      dialog.value?.showModal()
+  // Another one can come right after it, but the same one can be worked out afresh.
+  () => props.celebration && `${props.celebration.kind} ${props.celebration.id} ${props.celebration.name}`,
+  (celebration) => {
+    if (celebration) {
+      if (!dialog.value?.open) dialog.value?.showModal()
       openedAt = performance.now()
       successBuzz()
     } else if (!celebration) dialog.value?.close()
@@ -62,8 +66,8 @@ watch(
     <!-- Focus starts on the words, so they are read out first. -->
     <div v-if="celebration" tabindex="-1" autofocus class="px-5 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] outline-none">
       <div class="poster overflow-hidden rounded-[1.75rem]">
-        <div class="relative overflow-hidden p-5" :class="`type-${LOOKS[celebration.kind]}`">
-          <TypePattern :type="LOOKS[celebration.kind]" />
+        <div class="relative overflow-hidden p-5" :class="`type-${look}`">
+          <TypePattern :type="look!" />
           <div class="relative grid w-fit place-items-center">
             <template v-if="celebration.big">
               <span v-for="(piece, index) in pieces" :key="index" class="burst" :style="piece" aria-hidden="true" />
@@ -73,8 +77,11 @@ watch(
             </svg>
           </div>
           <p class="relative mt-3 flex flex-wrap items-baseline gap-x-2" aria-hidden="true">
-            <span class="font-display text-[min(5.5rem,26vw)] leading-[0.9]">{{ celebration.days }}</span>
-            <span class="font-display text-xl">days</span>
+            <span v-if="celebration.kind === 'goal'" class="font-display text-xl">Goal reached</span>
+            <template v-else>
+              <span class="font-display text-[min(5.5rem,26vw)] leading-[0.9]">{{ celebration.days }}</span>
+              <span class="font-display text-xl">days</span>
+            </template>
           </p>
           <h2 id="celebration-title" class="relative mt-3 font-display text-[min(1.75rem,8vw)] leading-[1.05]">{{ words.title }}</h2>
           <p class="relative mt-2 font-medium">{{ words.text }}</p>

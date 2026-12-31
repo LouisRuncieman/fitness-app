@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { addDays } from '../program/program'
-import { celebrationDue, celebrationOn } from './celebrations'
+import { celebrationDue, celebrationOn, goalDue } from './celebrations'
 
 const TODAY = '2026-12-30'
 /** One sign a day, up to today: x is done, o is started, - is nothing. */
@@ -43,4 +43,14 @@ it('leaves out what was seen, and what was reached longer ago', () => {
   expect(celebrationDue(log(x(7)), TODAY, ['7-2026-12-24'])).toBeUndefined()
   expect(celebrationDue(log(x(9)), TODAY, [])).toBeUndefined()
   expect(celebrationDue(log(`${x(7)}--`), TODAY, [])).toBeUndefined()
+})
+
+it('celebrates a goal the log shows was reached, once, and while it is news', () => {
+  const reached = (reachedOn?: string, more = {}) => [{ goal: { id: 'a', title: 'Deadlift 200 kg', ...more }, target: { kind: 'lift' as const, name: 'Deadlift', kg: 200 }, progress: { ...(reachedOn && { reachedOn }) }, isReached: true }]
+  expect(goalDue(reached('2026-12-30'), '2026-12-31', [])).toMatchObject({ id: 'goal-a-Deadlift 200 kg', kind: 'goal', name: 'Deadlift 200 kg', type: 'powerlifting' })
+  expect(goalDue(reached('2026-12-30'), '2026-12-31', ['goal-a-Deadlift 200 kg'])).toBeUndefined()
+  // It was raised since.
+  expect(goalDue(reached('2026-12-30'), '2026-12-31', ['goal-a-Deadlift 180 kg'])).toBeDefined()
+  expect(goalDue(reached('2026-12-01'), '2026-12-31', [])).toBeUndefined()
+  expect(goalDue(reached('2026-12-30', { isDone: true }), '2026-12-31', [])).toBeUndefined()
 })

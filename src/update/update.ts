@@ -6,7 +6,8 @@ import { ref } from 'vue'
  * first, and only takes a version that is signed with the same key.
  */
 
-const RELEASES = 'https://api.github.com/repos/LouisRuncieman/quarter/releases?per_page=30'
+/** Never one from a branch, however many of those there are. */
+const LATEST = 'https://api.github.com/repos/LouisRuncieman/quarter/releases/latest'
 const HOUR = 3_600_000
 
 export const version = import.meta.env.VITE_APP_VERSION ?? 'dev'
@@ -28,18 +29,15 @@ const buildOf = (name: string) => {
   return build === undefined ? undefined : Number(build)
 }
 
-/** The newest release from main that is later than this version. One from a branch is a prerelease. One that is still being uploaded has no file yet. */
-export function newest(answer: unknown, current: string): Release | undefined {
+/** The release GitHub answered with, if it is later than this version. One from a branch is a prerelease. One that is still being uploaded has no file yet. */
+export function newer(answer: unknown, current: string): Release | undefined {
+  const { tag_name = '', prerelease, assets = [] } = (answer ?? {}) as { tag_name?: string; prerelease?: boolean; assets?: { name?: string; state?: string; browser_download_url?: string; digest?: string | null }[] }
   const own = buildOf(current)
-  if (own === undefined || !Array.isArray(answer)) return undefined
-  const found = (answer as { tag_name?: string; draft?: boolean; prerelease?: boolean; assets?: { name?: string; state?: string; browser_download_url?: string; digest?: string | null }[] }[]).flatMap(({ tag_name = '', draft, prerelease, assets = [] }) => {
-    const build = buildOf(tag_name)
-    const file = assets.find(({ name, state }) => name === 'quarter.apk' && state === 'uploaded')
-    const sha256 = /^sha256:([0-9a-f]{64})$/i.exec(file?.digest ?? '')?.[1]
-    if (draft || prerelease || build === undefined || build <= own || !file?.browser_download_url || !sha256) return []
-    return { build, release: { version: `0.0.${build}`, url: file.browser_download_url, sha256 } }
-  })
-  return found.sort((a, b) => b.build - a.build)[0]?.release
+  const build = buildOf(tag_name)
+  const file = assets.find(({ name, state }) => name === 'quarter.apk' && state === 'uploaded')
+  const sha256 = /^sha256:([0-9a-f]{64})$/i.exec(file?.digest ?? '')?.[1]
+  if (own === undefined || build === undefined || build <= own || prerelease || !file?.browser_download_url || !sha256) return undefined
+  return { version: `0.0.${build}`, url: file.browser_download_url, sha256 }
 }
 
 /** The version that can be installed, once known. */
@@ -52,14 +50,14 @@ export async function checkForUpdate(isAsked = false): Promise<void> {
   checkedAt = Date.now()
   let response: Response
   try {
-    response = await fetch(RELEASES, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' })
+    response = await fetch(LATEST, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' })
   } catch {
     // Offline when the app was opened, so the next time may be better.
     checkedAt = -Infinity
     throw new Error('GitHub could not be reached. Is the phone online?')
   }
   if (!response.ok) throw new Error(`GitHub answered with error ${response.status}. Try again later.`)
-  available.value = newest(await response.json(), version)
+  available.value = newer(await response.json(), version)
 }
 
 /** Downloads it and opens Android's own question. */

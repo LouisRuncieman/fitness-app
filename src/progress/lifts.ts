@@ -21,7 +21,7 @@ export interface Lift {
 const numbersIn = (text = '') => (text.match(/\d+(?:[.,]\d+)?/g) ?? []).map((number) => Number(number.replace(',', '.')))
 
 /** "92,5" or "92.5kg", or the lower end of a range. Pounds, "2×20" and "bodyweight + 10" say something else. */
-function kilos(text = ''): number | undefined {
+export function kilos(text = ''): number | undefined {
   const match = /^(\d+(?:[.,]\d+)?)\s*(?:[–-]\s*\d+(?:[.,]\d+)?\s*)?(?:kgs?)?$/i.exec(text.trim())
   return match ? Number(match[1]!.replace(',', '.')) : undefined
 }
@@ -37,17 +37,23 @@ export function estimateMax(weight: number, reps: number, rpe?: number): number 
   return all <= 1 ? weight : weight * (1 + all / 30)
 }
 
+/** The reps of the best set, and of each one if they are listed. "10/10" is ten on each side. */
+export function repsIn(text?: string): { reps: number; listed: number[] } | undefined {
+  // Always whole, so the commas in "5,5,5" stand between sets.
+  const listed = (text?.replace(/(\d+)\s*\/\s*\d+/g, '$1').match(/\d+/g) ?? []).map(Number)
+  if (listed.length === 0) return undefined
+  // "5–8" is at least 5. "5, 5, 4" is three sets.
+  return /\d\s*[–-]\s*\d/.test(text!) ? { reps: Math.min(...listed), listed: [] } : { reps: Math.max(...listed), listed: listed.length > 1 ? listed : [] }
+}
+
 export function liftsIn(entries: LogEntry[]): Lift[] {
   return entries.flatMap((entry) => {
     const exercise = exerciseOf(entry)
     const weight = kilos(exercise?.weight)
-    // "10/10" is ten on each side. Always whole, so the commas in "5,5,5" stand between sets.
-    const listed = (exercise?.reps?.replace(/(\d+)\s*\/\s*\d+/g, '$1').match(/\d+/g) ?? []).map(Number)
-    if (!exercise || !weight || listed.length === 0) return []
-    const isRange = /\d\s*[–-]\s*\d/.test(exercise.reps!)
-    // "5–8" is at least 5. "5, 5, 4" is three sets.
-    const reps = isRange ? Math.min(...listed) : Math.max(...listed)
-    const isList = !isRange && listed.length > 1
+    const found = repsIn(exercise?.reps)
+    if (!exercise || !weight || !found) return []
+    const { reps, listed } = found
+    const isList = listed.length > 0
     const sets = isList ? listed.length : (numbersIn(exercise.sets)[0] ?? 1)
     const volume = weight * (isList ? listed.reduce((total, count) => total + count, 0) : sets * reps)
     const max = estimateMax(weight, reps, rpeOf(entry))

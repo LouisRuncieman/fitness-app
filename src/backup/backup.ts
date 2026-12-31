@@ -10,12 +10,14 @@ import { addLater, inUseSince, mergeLog } from './merge'
 /** One file with everything that would be lost with the phone. */
 export interface Backup {
   app: 'quarter'
-  version: 1
+  /** 2 if a part is missing, which versions before 0.0.86 cannot restore. They then ask for an update. */
+  version: 1 | 2
   savedAt: string
   /** The files as they are, so nothing is lost on the way. */
   log: string
-  profile: string
-  program: string
+  /** Null if it was damaged. A restore then keeps the phone's own. */
+  profile: string | null
+  program: string | null
   /** From localStorage: the choices, not what was half typed. */
   settings: Record<string, string>
 }
@@ -32,22 +34,27 @@ function readSettings(): Record<string, string> {
   return found
 }
 
-const createBackup = async (): Promise<Backup> => ({
-  app: 'quarter',
-  version: 1,
-  savedAt: new Date().toISOString(),
-  log: await logFile(),
-  profile: await profileFile(),
-  program: await programFile(),
-  settings: readSettings(),
-})
+/** The log matters most, so a problem with another file must not stop it from being saved. */
+const orNull = (file: Promise<string>) => file.catch(() => null)
 
-/** Whether Android says it was sent somewhere. It cannot always tell. */
-export async function shareBackup(): Promise<boolean> {
+async function createBackup(): Promise<Backup> {
+  const log = await logFile()
+  const profile = await orNull(profileFile())
+  const program = await orNull(programFile())
+  return { app: 'quarter', version: profile === null || program === null ? 2 : 1, savedAt: new Date().toISOString(), log, profile, program, settings: readSettings() }
+}
+
+/** What could not be read, and so is not in the file. */
+export const missingFrom = ({ profile, program }: Backup): string[] => [...(profile === null ? ['profile'] : []), ...(program === null ? ['program'] : [])]
+
+/** `isSent` is whether Android says it was sent somewhere. It cannot always tell. */
+export async function shareBackup(): Promise<{ isSent: boolean; missing: string[] }> {
   const today = localDate(new Date())
-  const isSent = await shareFile(`quarter-backup-${today}.json`, JSON.stringify(await createBackup()), 'Save backup')
-  if (isSent) localStorage.setItem(MADE, today)
-  return isSent
+  const backup = await createBackup()
+  const missing = missingFrom(backup)
+  const isSent = await shareFile(`quarter-backup-${today}.json`, JSON.stringify(backup), 'Save backup')
+  if (isSent && missing.length === 0) localStorage.setItem(MADE, today)
+  return { isSent, missing }
 }
 
 export const lastBackup = () => localStorage.getItem(MADE)
@@ -61,12 +68,13 @@ export function parseBackup(text: string): Backup {
     throw new Error('This is not a Quarter backup, or it is damaged.')
   }
   if (value?.app !== 'quarter') throw new Error('This is not a Quarter backup.')
-  if (value.version !== 1) throw new Error('This backup is from a newer version of Quarter. Update the app first.')
+  if (value.version !== 1 && value.version !== 2) throw new Error('This backup is from a newer version of Quarter. Update the app first.')
   const { log, profile, program, savedAt, settings } = value
-  if (typeof log !== 'string' || typeof profile !== 'string' || typeof program !== 'string' || typeof savedAt !== 'string') {
+  const isFile = (file: unknown): file is string | null => typeof file === 'string' || file === null
+  if (typeof log !== 'string' || !isFile(profile) || !isFile(program) || typeof savedAt !== 'string') {
     throw new Error('This backup is damaged.')
   }
-  if (Number.isNaN(Date.parse(savedAt)) || !decodeProfile(profile) || !programToRestore(program, '')) throw new Error('This backup is damaged.')
+  if (Number.isNaN(Date.parse(savedAt)) || (profile !== null && !decodeProfile(profile)) || (program !== null && !programToRestore(program, ''))) throw new Error('This backup is damaged.')
   const known = Object.entries(settings ?? {}).filter(([key, value]) => SETTINGS.includes(key) && typeof value === 'string')
   return { app: 'quarter', version: 1, savedAt, log, profile, program, settings: Object.fromEntries(known) }
 }
@@ -125,12 +133,8 @@ async function writeDown(files: Texts, settings: Texts, merge: (log: string) => 
   }
 }
 
-const twice = (profile: string | null, program: string | null): Texts => ({
-  'profile.json': profile,
-  'profile-backup.json': profile,
-  'program.json': program,
-  'program-backup.json': program,
-})
+/** For the file and for the copy beside it. */
+const twice = (name: 'profile' | 'program', data: string): Texts => ({ [`${name}.json`]: data, [`${name}-backup.json`]: data })
 
 /** The plans of past days belong in the log before their program goes. */
 async function keepPast(today: string) {
@@ -145,9 +149,10 @@ export async function startRestore(backup: Backup): Promise<void> {
   // On a new phone, the program that came with the app was only followed once something was logged.
   const isGiven = isUntouched()
   const planned = isGiven ? (inUseSince(await logFile()) ?? addDays(today, 1)) : ''
-  const next = programToRestore(backup.program, isGiven ? '' : today)
-  if (!next) throw new Error('The program in the backup is damaged.')
-  await writeDown(twice(backup.profile, next), allSettings(backup.settings), (log) => mergeLog(log, backup.log, planned))
+  const next = backup.program === null ? null : programToRestore(backup.program, isGiven ? '' : today)
+  if (next === undefined) throw new Error('The program in the backup is damaged.')
+  const files = { ...(await readFiles()), ...(backup.profile !== null && twice('profile', backup.profile)), ...(next !== null && twice('program', next)) }
+  await writeDown(files, allSettings(backup.settings), (log) => mergeLog(log, backup.log, planned))
 }
 
 export async function readBefore(): Promise<Before | undefined> {
