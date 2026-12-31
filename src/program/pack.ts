@@ -35,6 +35,7 @@ const PROFILE_LABELS: [ProfileField, string, string?][] = [
   ['overheadPressKg', 'Best overhead press', ' kg'],
   ['run5km', 'Best 5 km'],
   ['run10km', 'Best 10 km'],
+  ['maxHeartRate', 'Maximum heart rate', ' bpm'],
   ['equipment', 'Equipment and gym access'],
   ['injuries', 'Injuries or limits'],
   ['coaches', 'Coaches and programs I like'],

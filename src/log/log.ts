@@ -1,12 +1,21 @@
 import { isProgramDay, type ProgramDay } from '../program/program'
 import { formatExercise, parseExercise, tidy, type Exercise } from './exercise'
 
+/** Heart rate during a workout: the average of each `every` seconds, or null where there was no reading. */
+export interface HeartCurve {
+  every: number
+  bpm: (number | null)[]
+}
+
 /** What the watch recorded, kept as numbers for later use. */
 export interface WatchDetails {
   kind: string
   seconds: number
   metres?: number
+  /** The average. */
   heartRate?: number
+  maxHeartRate?: number
+  curve?: HeartCurve
 }
 
 export interface LogEntry {

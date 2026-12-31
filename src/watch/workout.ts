@@ -1,4 +1,4 @@
-import type { LogContents, LogEntry, WatchDetails } from '../log/log'
+import type { HeartCurve, LogContents, LogEntry, WatchDetails } from '../log/log'
 import { minutesOf } from '../log/exercise'
 import { exerciseOf } from '../log/history'
 import { localDate, type TrainingType } from '../program/program'
@@ -13,6 +13,8 @@ export interface WatchWorkout {
   seconds: number
   metres?: number
   heartRate?: number
+  maxHeartRate?: number
+  curve?: HeartCurve
 }
 
 const pad = (value: number) => String(value).padStart(2, '0')
@@ -26,7 +28,7 @@ export function formatDuration(seconds: number): string {
 
 /** A log entry for a workout, or undefined if its kind does not count. */
 export function workoutEntry(workout: WatchWorkout, counts: Counts, now: Date): LogEntry | undefined {
-  const { kind, start, seconds, metres = 0, heartRate } = workout
+  const { kind, start, seconds, metres = 0, heartRate, maxHeartRate, curve } = workout
   const counted = Object.hasOwn(counts, kind) ? counts[kind] : undefined
   if (!counted) return undefined
   const watch: WatchDetails = { kind, seconds: Math.round(seconds) }
@@ -42,6 +44,7 @@ export function workoutEntry(workout: WatchWorkout, counts: Counts, now: Date): 
     watch.heartRate = Math.round(heartRate)
     parts.push(`avg HR ${watch.heartRate}`)
   }
+  if (curve) Object.assign(watch, { maxHeartRate, curve })
   return {
     // From the start time, so the same workout is never logged twice.
     id: `watch-${new Date(start).toISOString()}`,
@@ -65,7 +68,7 @@ export function newEntries(found: LogEntry[], { entries, seenIds }: LogContents)
   return [...unique.values()].flatMap((entry) => {
     const logged = entries.find(({ id }) => id === entry.id)
     if (!logged) return seenIds.has(entry.id) ? [] : entry
-    if (logged.raw_text === entry.raw_text || !keepsDetails(logged, entry)) return []
+    if (JSON.stringify(logged.watch) === JSON.stringify(entry.watch) || !keepsDetails(logged, entry)) return []
     // The RPE and notes were typed by the user.
     return logged.exercise ? { ...entry, exercise: logged.exercise } : entry
   })

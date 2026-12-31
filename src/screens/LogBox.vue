@@ -13,6 +13,7 @@ import settings from '../settings.json'
 import { updateWidget, widgetData } from '../widget/widget'
 import EntryEditor from './EntryEditor.vue'
 import ExerciseForm from './ExerciseForm.vue'
+import HeartRate from './HeartRate.vue'
 import SessionEffort from './SessionEffort.vue'
 import WorkoutSummary from './WorkoutSummary.vue'
 
@@ -316,6 +317,8 @@ onMounted(load)
       :disabled="busy"
       @rate="rate"
     />
+
+    <HeartRate v-for="entry in summaries.filter(({ watch }) => watch?.curve)" :key="entry.id" :entry="entry" :entries="entries" />
 
     <div v-if="planned.length > 0" class="panel">
       <h2 class="font-display text-xl">Not done yet</h2>

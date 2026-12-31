@@ -86,7 +86,7 @@ const last = (lines: string[]) => (lines.length > 0 ? read(lines.at(-1)!).entry 
 
 /** The watch can correct a workout later, so the numbers come from the fuller or else the later reading. */
 function betterNumbers(kept: LogEntry, other: LogEntry): LogEntry {
-  if (!kept.watch || !other.watch || kept.raw_text === other.raw_text) return kept
+  if (!kept.watch || !other.watch || JSON.stringify(kept.watch) === JSON.stringify(other.watch)) return kept
   const more = Object.keys(other.watch).length - Object.keys(kept.watch).length
   if (more < 0 || (more === 0 && other.logged_at <= kept.logged_at)) return kept
   return { ...kept, watch: other.watch, raw_text: other.raw_text, logged_at: other.logged_at }

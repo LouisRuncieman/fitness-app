@@ -3,12 +3,14 @@ import type { LogContents, LogEntry } from '../log/log'
 
 const GARMIN = 'com.garmin.android.apps.connectmobile'
 const { health, log } = vi.hoisted(() => ({
-  health: { isAvailable: vi.fn(), checkAuthorization: vi.fn(), queryWorkouts: vi.fn(), queryAggregated: vi.fn() },
+  health: { isAvailable: vi.fn(), checkAuthorization: vi.fn(), queryWorkouts: vi.fn(), queryAggregated: vi.fn(), readSamples: vi.fn() },
   log: { entries: [] as LogEntry[] },
 }))
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => true } }))
 vi.mock('@capgo/capacitor-health', () => ({ Health: health }))
+vi.mock('@capacitor/filesystem', () => ({ Directory: {}, Encoding: {}, Filesystem: {} }))
 vi.mock('../log/storage', () => ({
+  readLog: async () => ({ entries: log.entries }),
   addChosen: async (choose: (contents: LogContents) => LogEntry[]) => {
     const seenIds = new Set(log.entries.map(({ id }) => id))
     return log.entries.push(...choose({ entries: log.entries, efforts: new Map(), plans: new Map(), unreadable: 0, seenIds, restored: false })) - seenIds.size
@@ -30,6 +32,7 @@ beforeEach(() => {
   log.entries = []
   health.isAvailable.mockResolvedValue({ available: true })
   health.queryAggregated.mockResolvedValue({ samples: [{ value: 150 }] })
+  health.readSamples.mockReset().mockResolvedValue({ samples: [] })
 })
 
 it('tells full, partial and no access apart', async () => {
@@ -59,6 +62,22 @@ it('still logs a workout whose heart rate cannot be read', async () => {
   health.queryAggregated.mockRejectedValue(new Error('rate limited'))
   expect((await syncWorkouts('full')).added).toBe(1)
   expect(log.entries[0]!.raw_text).toBe('Run 4.00 km · 20:00 · 5:00/km')
+})
+
+it('keeps the heart rate during a workout, and reads it only until it is complete', async () => {
+  health.queryWorkouts.mockResolvedValue({ workouts: [workout()] })
+  const sample = (minute: number, value: number, sourceId = GARMIN) => ({ value, sourceId, startDate: `2026-12-30T12:${String(minute).padStart(2, '0')}:00Z` })
+  // The workout itself often comes first.
+  await syncWorkouts('full')
+  log.entries[0]!.exercise = { name: '', notes: 'windy' }
+  health.readSamples.mockResolvedValue({ samples: [...Array(21).keys()].map((minute) => sample(minute, 120 + minute)).concat(sample(3, 200, 'other')) })
+  expect((await syncWorkouts('full')).added).toBe(1)
+  const { watch, exercise } = log.entries.at(-1)!
+  expect([watch!.maxHeartRate, watch!.curve!.every, watch!.curve!.bpm.length, watch!.curve!.bpm[0], exercise!.notes]).toEqual([140, 15, 80, 120, 'windy'])
+  log.entries = [log.entries.at(-1)!]
+  health.readSamples.mockClear()
+  expect((await syncWorkouts('full')).added).toBe(0)
+  expect(health.readSamples).not.toHaveBeenCalled()
 })
 
 it('writes nothing when a read fails, and works the next time', async () => {
