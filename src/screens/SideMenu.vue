@@ -2,10 +2,9 @@
 import { ref, watch } from 'vue'
 import { describe } from '../describe'
 import { exportLog } from '../log/export'
+import type { View } from '../navigation'
 import { localDate } from '../program/program'
 import AppMark from './AppMark.vue'
-
-export type View = 'day' | 'all' | 'progress' | 'program' | 'tools' | 'profile' | 'settings' | 'about' | 'debug'
 
 const props = defineProps<{ open: boolean; current: View | undefined }>()
 const emit = defineEmits<{ close: []; choose: [view: View] }>()
