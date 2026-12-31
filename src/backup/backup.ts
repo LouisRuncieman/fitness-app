@@ -1,10 +1,10 @@
 import { Filesystem } from '@capacitor/filesystem'
 import { inStorage, readText } from '../files'
-import { shareFile } from '../log/export'
 import { keepPlans, LOG, logFile } from '../log/storage'
 import { decodeProfile, profileFile } from '../profile/profile'
 import { bundledFrom, isUntouched, loadProgram, program, programError, programFile, programToRestore } from '../program/current'
 import { addDays, localDate } from '../program/program'
+import { shareFile } from '../share'
 import { addLater, inUseSince, mergeLog } from './merge'
 
 /** One file with everything that would be lost with the phone. */

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue'
+import { describe } from '../describe'
 import type { LogEntry } from '../log/log'
 import { programProgress } from '../log/history'
 import { readLog } from '../log/storage'
@@ -26,8 +27,6 @@ const days = computed(() =>
   })),
 )
 type Tile = (typeof days.value)[number]
-
-const describe = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause))
 
 onMounted(async () => {
   try {

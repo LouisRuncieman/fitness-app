@@ -1,5 +1,6 @@
 import { Filesystem } from '@capacitor/filesystem'
 import { computed, ref, shallowRef } from 'vue'
+import { describe } from '../describe'
 import { inStorage, readText } from '../files'
 import type { DayRecord } from '../log/log'
 import { keepPlans, readLog } from '../log/storage'
@@ -82,7 +83,7 @@ let storedText: string | undefined
 export function loadProgram(): Promise<void> {
   loading ??= load().catch((cause) => {
     loading = undefined
-    programError.value = cause instanceof Error ? cause.message : String(cause)
+    programError.value = describe(cause)
     throw cause
   })
   return loading

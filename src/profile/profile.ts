@@ -1,5 +1,6 @@
 import { Filesystem } from '@capacitor/filesystem'
 import { ref } from 'vue'
+import { describe } from '../describe'
 import { inStorage, readText } from '../files'
 import { createQueue } from '../queue'
 
@@ -60,8 +61,6 @@ export const loadError = ref('')
 export const saveError = ref('')
 /** Name of the copy made of a damaged file. */
 export const damagedCopy = ref('')
-
-const describe = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause))
 
 let mustCopy = false
 let loading: Promise<void> | undefined

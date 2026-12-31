@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { describe } from '../describe'
 import { successBuzz } from '../haptics'
 import { createDraft, draftEntry, dropSaved, editDraft, isBlank, type Draft, type Editor } from '../log/draft'
 import { formatExercise, isExact, startFromPlan, type Exercise } from '../log/exercise'
@@ -16,6 +17,7 @@ import EntryEditor from './EntryEditor.vue'
 import ExerciseForm from './ExerciseForm.vue'
 import HeartRate from './HeartRate.vue'
 import SessionEffort from './SessionEffort.vue'
+import { useAction } from './useAction'
 import WorkoutSummary from './WorkoutSummary.vue'
 
 /** `date` is the day on screen. A change of `version` means that something else wrote to the log. */
@@ -30,11 +32,9 @@ const entries = ref<LogEntry[]>([])
 const efforts = ref<ReadonlyMap<string, number>>(new Map())
 const logLoaded = ref(false)
 const unreadable = ref(0)
-const busy = ref(false)
+const { busy, message, error: actionError, run } = useAction()
 // Until the stored draft has been read, typing would overwrite it.
 const draftLoaded = ref(false)
-const message = ref('')
-const actionError = ref('')
 const loadError = ref('')
 const draftError = ref('')
 
@@ -89,8 +89,6 @@ const editorEvents = {
   save: () => void saveEditor(editor.value!),
   cancel: () => void setEditor(undefined),
 }
-
-const describe = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause))
 
 /** Android may close the app at any moment, so every edit is stored. */
 async function setDraft(next: Draft) {
@@ -173,20 +171,6 @@ watch(
     actionError.value = ''
   },
 )
-
-async function run(action: () => Promise<void>, failure: string) {
-  if (busy.value) return
-  busy.value = true
-  message.value = ''
-  actionError.value = ''
-  try {
-    await action()
-  } catch (cause) {
-    actionError.value = `${failure} ${describe(cause)}`
-  } finally {
-    busy.value = false
-  }
-}
 
 const load = () =>
   run(async () => {

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
+import { describe } from '../describe'
 import { exportLog } from '../log/export'
 import { localDate } from '../program/program'
 import AppMark from './AppMark.vue'
@@ -32,7 +33,7 @@ async function exportCsv() {
     if (exported === 0) message.value = 'There is nothing in the log to export yet.'
     if (unreadable > 0) message.value += ` ${unreadable} damaged log lines could not be included.`
   } catch (cause) {
-    exportError.value = `The log could not be exported. ${cause instanceof Error ? cause.message : String(cause)}`
+    exportError.value = `The log could not be exported. ${describe(cause)}`
   } finally {
     exporting.value = false
   }
