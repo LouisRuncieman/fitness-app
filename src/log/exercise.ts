@@ -109,20 +109,41 @@ export function minutesOf(time: string | undefined): number | undefined {
   return hours * 60 + minutes + seconds / 60
 }
 
-/** What to start from when a planned exercise is logged. Ranges and effort are for the user to say. */
-export function startFromPlan(plan: Exercise): Exercise {
+/** Whether "95" is in "90–100kg". A lighter day should not start from last time's heavy one. */
+function isWithin(value: string, range: string): boolean {
+  const [low = NaN, high = NaN] = (range.match(/\d+(?:[.,]\d+)?/g) ?? []).map((number) => Number(number.replace(',', '.')))
+  const number = Number(/^\d+(?:[.,]\d+)?/.exec(value)?.[0].replace(',', '.'))
+  return number >= low && number <= high
+}
+
+/**
+ * What to start from when a planned exercise is logged. Where the plan gives a range or no weight, that is
+ * what was done last time, if it fits. Effort is for the user to say.
+ */
+export function startFromPlan(plan: Exercise, last?: Exercise): Exercise {
   const start: Exercise = { name: plan.name }
   for (const field of LOAD_FIELDS) {
     const value = plan[field]
+    const before = value || field === 'weight' ? last?.[field] : undefined
     if (value && !isRange(value)) start[field] = value
+    else if (before && !isRange(before) && (!value || isWithin(before, value))) start[field] = before
   }
   return start
 }
 
-/** Whether "did it" says everything, so there is nothing left to fill in. */
-export function isExact(plan: Exercise): boolean {
-  const hasLoad = Boolean(plan.weight || plan.time || plan.distance)
+/** Whether "did it" says everything, so there is nothing left to fill in. Push-ups had no weight last time either. */
+export function isExact(plan: Exercise, last?: Exercise): boolean {
+  const hasLoad = Boolean(plan.weight || plan.time || plan.distance || (plan.reps && last?.reps && !last.weight))
   return hasLoad && LOAD_FIELDS.every((field) => !plan[field] || !isRange(plan[field]))
+}
+
+/** One step up or down from what is typed, or from the hint in an empty field. Undefined if that is not one number. */
+export function stepped(text: string | undefined, hint: string | undefined, step: number): string | undefined {
+  const typed = text?.trim() || hint?.trim() || '0'
+  const match = /^(\d+(?:[.,]\d+)?)\s*(?:kg)?$/i.exec(typed)
+  if (!match) return undefined
+  const value = Math.round((Number(match[1]!.replace(',', '.')) + step) * 100) / 100
+  return value > 0 ? String(value) : undefined
 }
 
 /** An average has more decimals than anyone wants to read. */

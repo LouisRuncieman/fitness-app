@@ -371,6 +371,32 @@ describe('LogBox', () => {
     expect(app.planned().at(-1)).toBe('Row 45 cal')
   })
 
+  it('logs everything that needs no numbers in one tap, or changes one first', async () => {
+    const app = await open('2027-01-09')
+    await app.wrapper.find('[aria-label="Change: Row"]').trigger('click')
+    await flushPromises()
+    await app.wrapper.find('[aria-label="Sets up"]').trigger('click')
+    await app.press('Save')
+    expect(app.list()).toEqual(['Row 1 sets 45 cal'])
+    const before = app.planned().length
+    await app.wrapper.findAll('button').find((button) => /as planned/.test(button.text()))!.trigger('click')
+    await flushPromises()
+    expect(app.planned().length + app.list().length).toBe(before + 1)
+    expect(app.list().length).toBeGreaterThan(2)
+    expect((await open('2027-01-09')).list()).toEqual(app.list())
+  })
+
+  it('fills in what is logged often with one tap', async () => {
+    const lines = ['2026-12-20', '2026-12-22'].flatMap((date, i) => [{ id: `a${i}`, date, logged_at: '', raw_text: `Squat 3×5 ${90 + i * 5}kg RPE 7` }, { id: `b${i}`, date: '2026-12-20', logged_at: '', raw_text: 'Plank 1:00' }])
+    files.set('log.jsonl', lines.map((line) => JSON.stringify(line)).join('\n'))
+    const app = await open('2026-12-30')
+    expect(app.wrapper.findAll('[aria-label="Often logged"] button').map((button) => button.text())).toEqual(['Squat', 'Plank'])
+    await app.press('Squat')
+    await app.wrapper.find('[aria-label="Weight up"]').trigger('click')
+    await app.save()
+    expect(app.list()).toEqual(['Squat 3×5 97.5kg'])
+  })
+
   it('shows last time and copies its numbers, but not how it felt', async () => {
     const squat = { id: 'a', date: '2026-12-29', logged_at: '', raw_text: 'Squat 3×5 95kg · RPE 7' }
     files.set('log.jsonl', JSON.stringify(squat))

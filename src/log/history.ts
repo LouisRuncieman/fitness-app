@@ -34,6 +34,18 @@ export function lastTimes(entries: LogEntry[]): (name: string, before: string) =
   }
 }
 
+/** The names logged on the most days since `from`, most first, as they were last written. */
+export function mostLogged(entries: LogEntry[], from: string): string[] {
+  const found = new Map<string, { name: string; days: Set<string> }>()
+  for (const entry of entries) {
+    const name = entry.date >= from && exerciseOf(entry)?.name.trim()
+    if (!name) continue
+    const days = found.get(exerciseKey(name))?.days ?? new Set()
+    found.set(exerciseKey(name), { name, days: days.add(entry.date) })
+  }
+  return [...found.values()].sort((a, b) => b.days.size - a.days.size).map(({ name }) => name)
+}
+
 /** Planned exercises with no entry yet that day. Each entry covers one: the one it was logged from, or one of that name. */
 export function notDone(plans: Exercise[], logged: LogEntry[]): Exercise[] {
   const left = [...plans]
