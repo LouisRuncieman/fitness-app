@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { addDays, formatDate, formatShortDate } from '../program/program'
 import { mean, weeksFrom } from '../progress/days'
-import { hoursText, pulseSource, recoveryOn, usualBefore, wholeNights, type Nights, type Reading } from '../recovery/usual'
+import { compared, hoursText, pulseSource, recoveryOn, usualBefore, wholeNights, type Nights, type Reading } from '../recovery/usual'
 import settings from '../settings.json'
 import RankBars from './RankBars.vue'
 import TrendChart, { weekLabel, type Point } from './TrendChart.vue'
@@ -21,15 +21,15 @@ const shown = computed(() => dates.value.flatMap((date) => nights.value.get(date
 const ends = computed((): [string, string] => [formatShortDate(from.value), 'Today'])
 
 const lastNight = computed(() => recoveryOn(props.nights, props.today))
-const compared = ({ value, usual }: Reading, less: string, more: string) =>
-  !usual ? '' : value < usual.low ? `, ${less} than usual` : value > usual.high ? `, ${more} than usual` : ', as usual'
+/** After the number, if there is something to compare it with. */
+const next = (words: string) => (words ? `, ${words}` : '')
 const lines = computed(() => {
   if (!lastNight.value) return []
   const { asleep, pulse, hrv } = lastNight.value
   return [
-    `${hoursText(asleep.value)} of sleep${compared(asleep, 'less', 'more')}`,
-    ...(pulse ? [`Resting heart rate ${Math.round(pulse.value)} bpm${compared(pulse, 'lower', 'higher')}`] : []),
-    ...(hrv ? [`Heart rate variability ${Math.round(hrv.value)} ms${compared(hrv, 'lower', 'higher')}`] : []),
+    `${hoursText(asleep.value)} of sleep${next(compared(asleep, 'less', 'more'))}`,
+    ...(pulse ? [`Resting heart rate ${Math.round(pulse.value)} bpm${next(compared(pulse, 'lower', 'higher'))}`] : []),
+    ...(hrv ? [`Heart rate variability ${Math.round(hrv.value)} ms${next(compared(hrv, 'lower', 'higher'))}`] : []),
   ]
 })
 const verdict = computed(() => {

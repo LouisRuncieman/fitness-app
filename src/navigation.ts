@@ -1,10 +1,10 @@
 import { nextTick, ref } from 'vue'
 
-export type View = 'day' | 'all' | 'progress' | 'program' | 'tools' | 'profile' | 'settings' | 'about' | 'debug'
+export type View = 'home' | 'day' | 'all' | 'progress' | 'program' | 'tools' | 'profile' | 'settings' | 'about' | 'debug'
 
 /** Which page is open, for which day, and the way back. */
 export function useNavigation(today: string) {
-  const view = ref<View>('day')
+  const view = ref<View>('home')
   const date = ref(today)
   /** Pages left behind, for the Back button. */
   let visited: { view: View; date: string; scroll: number }[] = []
@@ -31,15 +31,21 @@ export function useNavigation(today: string) {
     return true
   }
 
+  /** Before the open page is drawn afresh, such as when new workouts came in. */
+  function keepScroll() {
+    // While it is still being drawn from the last time, the page is too short to tell.
+    scrollBack ||= window.scrollY
+  }
+
   function onPageReady() {
     if (scrollBack > 0) window.scrollTo(0, scrollBack)
     scrollBack = 0
   }
 
-  /** Opens a day as if the app was just started on it. */
-  function startAt(day: string) {
-    go('day', day)
-    visited = []
+  /** Opens a page as if the app was just started on it. Home is behind every other one. */
+  function startAt(target: View, day: string) {
+    go(target, day)
+    visited = target === 'home' ? [] : [{ view: 'home', date: day, scroll: 0 }]
   }
-  return { view, date, go, back, onPageReady, startAt }
+  return { view, date, go, back, keepScroll, onPageReady, startAt }
 }

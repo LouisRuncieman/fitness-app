@@ -47,6 +47,8 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 37. The day page starts with the plan, then what was done, then the minimum, the program and the RPE side by side.
 38. A finished day on the widget keeps the colour of its workout, with the minutes done.
 39. A celebration for days in a row, and for getting back on track after missed days.
+40. One Health Connect section in Settings for workouts, sleep and heart rate.
+41. A Home page with today's workout, the day streak, last night, the training status and this week.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.

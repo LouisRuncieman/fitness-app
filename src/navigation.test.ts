@@ -11,7 +11,7 @@ beforeEach(() => {
 })
 
 it('goes back page by page, to where each was scrolled', async () => {
-  const { view, date, go, back, onPageReady } = useNavigation('2026-12-30')
+  const { view, date, go, back, keepScroll, onPageReady } = useNavigation('2026-12-30')
   go('all', '2026-12-30')
   scrollY = 400
   go('day', '2026-12-28')
@@ -23,14 +23,23 @@ it('goes back page by page, to where each was scrolled', async () => {
   scrollY = 0
   onPageReady()
   expect(scrollY).toBe(400)
-  expect([back(), view.value, back()]).toEqual([true, 'day', false])
+  keepScroll()
+  scrollY = 0
+  keepScroll()
+  onPageReady()
+  expect(scrollY).toBe(400)
+  expect([back(), view.value, back()]).toEqual([true, 'home', false])
 })
 
 it('does not count the page that is already open, and forgets the way back at a fresh start', () => {
-  const { date, go, back, startAt } = useNavigation('2026-12-30')
-  go('day', '2026-12-30')
+  const { view, date, go, back, startAt } = useNavigation('2026-12-30')
+  go('home', '2026-12-30')
   expect(back()).toBe(false)
   go('settings', '2026-12-30')
-  startAt('2026-12-31')
-  expect([date.value, back()]).toEqual(['2026-12-31', false])
+  startAt('day', '2026-12-31')
+  // Home is behind it, not the settings.
+  expect([date.value, back(), view.value, back()]).toEqual(['2026-12-31', true, 'home', false])
+  go('settings', '2026-12-31')
+  startAt('home', '2026-12-31')
+  expect(back()).toBe(false)
 })
