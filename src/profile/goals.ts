@@ -17,14 +17,16 @@ export interface Goal {
   term?: Term
   /** Ticked off by the user, if it has no target. What the log shows is worked out each time (`check`), so correcting the log corrects the goal. */
   isDone?: true
-  /** The first day that counts: the day its target was chosen. */
+  /** When the user ticked it off. */
+  doneOn?: string
+  /** The day it was set, and the first day that counts. Unknown for some from before version 0.0.87. */
   since?: string
 }
 
 export function isGoal(value: unknown): value is Goal {
-  const { id, title, date, notes, term, since } = (value ?? {}) as Record<string, unknown>
+  const { id, title, date, notes, term, since, doneOn } = (value ?? {}) as Record<string, unknown>
   const isText = (field: unknown) => typeof field === 'string'
-  return isText(id) && isText(title) && [date, notes, term, since].every((field) => field === undefined || isText(field))
+  return isText(id) && isText(title) && [date, notes, term, since, doneOn].every((field) => field === undefined || isText(field))
 }
 
 const byDate = (a: Goal, b: Goal) => (a.date ?? '9999').localeCompare(b.date ?? '9999')
@@ -41,6 +43,8 @@ export interface CheckedGoal {
   target?: Target
   progress: Progress
   isReached: boolean
+  /** By the log, or else by the user. */
+  reachedOn?: string
 }
 
 const order = (term: Term | undefined) => [...Object.keys(TERMS), undefined].indexOf(term)
@@ -55,8 +59,18 @@ export function check(goals: Goal[], data: CheckData): CheckedGoal[] {
       // One from a newer version may be of a kind that this one does not know.
       const target = isTarget(goal.target) ? goal.target : undefined
       const progress = target ? read(target, goal.since) : {}
-      return { goal, ...(target && { target }), progress, isReached: !!goal.isDone || progress.reachedOn !== undefined }
+      const reachedOn = progress.reachedOn ?? (goal.isDone ? goal.doneOn : undefined)
+      return { goal, ...(target && { target }), progress, isReached: !!goal.isDone || progress.reachedOn !== undefined, ...(reachedOn && { reachedOn }) }
     })
+}
+
+/** By the year they were set in, the latest first. Without a year come those of which that is not known. */
+export function goalsByYear(goals: CheckedGoal[]): { year?: string; list: CheckedGoal[] }[] {
+  const years = [...new Set(goals.map(({ goal }) => goal.since?.slice(0, 4)))].sort((a, b) => (b ?? '').localeCompare(a ?? ''))
+  return years.map((year) => ({
+    ...(year && { year }),
+    list: goals.filter(({ goal }) => goal.since?.slice(0, 4) === year).sort((a, b) => (b.goal.since ?? '').localeCompare(a.goal.since ?? '')),
+  }))
 }
 
 /** Adds or replaces one. */

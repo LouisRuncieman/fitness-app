@@ -11,6 +11,7 @@ import { typed, useGoalForm } from './useGoalForm'
 
 /** Goals, chosen from lists, on the Profile page. They tick themselves off when the log shows them. */
 const props = defineProps<{ today: string; log?: LogContents }>()
+const emit = defineEmits<{ history: [] }>()
 
 const { goals, form, isNew, box, open: openForm, submit, remove, newId } = useGoalForm<GoalForm>('goalForm', isGoalForm)
 const data = computed(() => ({ entries: props.log?.entries ?? [], schedule: schedule.value, today: props.today }))
@@ -41,30 +42,36 @@ const chooseSubject = (subject: Subject) => set({ ...fieldsOf(undefined), subjec
 const target = computed(() => targetOf(fields.value))
 /** From before goals were chosen from lists. It has only words, so the user ticks it off. */
 const isInWords = computed(() => !isNew.value && !isTarget(form.value?.target) && !fields.value.subject)
-/** The first day that counts. Another target starts again, but other changes do not. */
-const since = computed(() => (!isNew.value && JSON.stringify(form.value?.target) === JSON.stringify(target.value) ? form.value?.since : props.today))
+/** Another target for a goal that was reached is a new goal, so the one reached is not lost. */
+const isNext = computed(() => reached.value.some(({ goal }) => goal.id === form.value?.id) && !!target.value && JSON.stringify(form.value?.target) !== JSON.stringify(target.value))
+/** The first day that counts. */
+const since = computed(() => (isNext.value || (target.value && !form.value?.since) ? props.today : form.value?.since))
 const preview = computed(() => target.value && check([{ id: '', title: '', target: target.value, ...(since.value && { since: since.value }) }], data.value)[0]!.progress)
 
 function save() {
-  const { term, isDone } = form.value!
-  if (target.value) submit({ title: titleOf(target.value), target: target.value, ...(term && { term }), ...(since.value && { since: since.value }) })
-  else if (isInWords.value) submit({ ...(term && { term }), ...(isDone && { isDone }) })
+  const { term, isDone, doneOn } = form.value!
+  if (target.value) submit({ ...(isNext.value && { id: newId() }), title: titleOf(target.value), target: target.value, ...(term && { term }), ...(since.value && { since: since.value }) })
+  else if (isInWords.value) submit({ ...(term && { term }), ...(since.value && { since: since.value }), ...(isDone && { isDone }), ...(isDone && doneOn && { doneOn }) })
 }
 
+function setSince(since: string) {
+  const { since: _, ...rest } = form.value!
+  form.value = { ...rest, ...(since && { since }) }
+}
 function setTerm(value: string) {
   const { term: _, ...rest } = form.value!
   form.value = { ...rest, ...(value && { term: value as Term }) }
 }
 function setDone(isOn: boolean) {
-  const { isDone: _, ...rest } = form.value!
-  form.value = { ...rest, ...(isOn && { isDone: true }) }
+  const { isDone: _, doneOn: __, ...rest } = form.value!
+  form.value = { ...rest, ...(isOn && { isDone: true, doneOn: props.today }) }
 }
 
 function due(date: string): string {
   const days = daysUntil(date, props.today)
   return `By ${formatDate(date)}${days === 0 ? ', today' : days > 0 ? `, ${days} ${days === 1 ? 'day' : 'days'} left` : ', which has passed'}`
 }
-const reachedText = ({ progress }: CheckedGoal) => (progress.reachedOn ? `${formatDate(progress.reachedOn)}, from your log` : 'Ticked off by you')
+const reachedText = ({ progress, reachedOn }: CheckedGoal) => (progress.reachedOn ? `${formatDate(progress.reachedOn)}, from your log` : `Ticked off by you${reachedOn ? `, ${formatDate(reachedOn)}` : ''}`)
 </script>
 
 <template>
@@ -138,7 +145,9 @@ const reachedText = ({ progress }: CheckedGoal) => (progress.reachedOn ? `${form
       </div>
       <div v-if="target && preview" class="text-sm" aria-live="polite">
         <p>Ticks itself off when your log shows {{ describeTarget(target) }}.</p>
-        <p v-if="preview.before" class="text-muted">You did this before: {{ preview.before }}. It counts again from today.</p>
+        <p v-if="isNext">You reached the last one, so this is saved as a new goal and that one stays.</p>
+        <p v-if="preview.reachedOn" class="text-muted">Your log already shows it, on {{ formatDate(preview.reachedOn) }}, so it is ticked off at once.</p>
+        <p v-else-if="preview.before" class="text-muted">You did this before: {{ preview.before }}. It counts again from the day you set it.</p>
         <p v-else-if="preview.text" class="text-muted">{{ preview.text }}</p>
       </div>
 
@@ -148,6 +157,10 @@ const reachedText = ({ progress }: CheckedGoal) => (progress.reachedOn ? `${form
           <option value="">Any time</option>
           <option v-for="(label, term) in TERMS" :key="term" :value="term">{{ label }}</option>
         </select>
+      </label>
+      <label v-if="!isNext" class="field-label">
+        Set on
+        <input class="field" type="date" :max="today" :value="form.since ?? ''" @input="setSince(typed($event))" />
       </label>
       <label class="field-label">
         By when, if it matters
@@ -164,7 +177,7 @@ const reachedText = ({ progress }: CheckedGoal) => (progress.reachedOn ? `${form
         <button v-if="!isNew" type="button" class="button-quiet" @click="remove">Delete</button>
       </div>
     </form>
-    <button v-else class="button-quiet w-full" @click="open({ id: newId(), title: '' })">Add a goal</button>
+    <button v-else class="button-quiet w-full" @click="open({ id: newId(), title: '', since: today })">Add a goal</button>
 
     <details v-if="reached.length > 0">
       <summary class="min-h-12 py-3 font-semibold">Goals reached ({{ reached.length }})</summary>
@@ -177,5 +190,6 @@ const reachedText = ({ progress }: CheckedGoal) => (progress.reachedOn ? `${form
         </li>
       </ul>
     </details>
+    <button v-if="!form && checked.length > 0" class="button-quiet w-full" @click="emit('history')">Look back at all goals</button>
   </div>
 </template>

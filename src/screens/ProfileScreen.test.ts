@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { LogContents } from '../log/log'
+import type { Goal } from '../profile/goals'
 
 const FILE = 'profile.json'
 const files = new Map<string, string>()
@@ -229,6 +231,35 @@ describe('goals and competitions', () => {
     expect(stored().targets).toEqual([{ id: goal.id, title: '5 km in 25:00', target: { kind: 'run', km: 5, seconds: 1500 }, since: '2026-12-31' }])
   })
 
+  it('keeps a goal that was reached when the next one is set from it', async () => {
+    const log = { entries: [{ id: 'x', date: '2026-12-31', logged_at: '', raw_text: 'Deadlift 1×1 200kg' }] } as unknown as LogContents
+    const { wrapper, press, submit } = await start()
+    await wrapper.setProps({ log })
+    const add = async (kg: string, since?: string) => {
+      await field(wrapper, 'Type').setValue('strength')
+      await field(wrapper, 'Exercise').setValue('Deadlift')
+      await field(wrapper, 'Max weight').setValue(kg)
+      if (since) await field(wrapper, 'Set on').setValue(since)
+    }
+    await press('Add a goal')
+    await add('200', '2026-03-01')
+    expect(wrapper.find('form').text()).toContain('ticked off at once')
+    await submit()
+    await press('Change Deadlift 200 kg')
+    await add('220')
+    expect(wrapper.find('form').text()).toContain('saved as a new goal')
+    await submit()
+    expect((stored().targets as Goal[]).map(({ title, since }) => [title, since])).toEqual([['Deadlift 200 kg', '2026-03-01'], ['Deadlift 220 kg', '2026-12-31']])
+    await press('Look back at all goals')
+    expect(wrapper.emitted('history')).toHaveLength(1)
+
+    const { default: GoalHistory } = await import('./GoalHistory.vue')
+    const page = mount(GoalHistory, { props: { today: '2026-12-31', log } }).text()
+    expect(page).toContain('2026')
+    expect(page).toContain('1 of 2 reached. Well done!')
+    expect(page).toContain('Set on 1 March 2026Reached on 31 December 2026')
+  })
+
   it('gives what an older version left half typed to the right form, and ignores what makes no sense', async () => {
     const { wrapper } = await start()
     wrapper.unmount()
@@ -249,7 +280,7 @@ describe('goals and competitions', () => {
     await press('Change Touch my toes')
     await wrapper.find('form input[type=checkbox]').setValue()
     await submit()
-    expect(stored().targets).toEqual([{ id: 'a', title: 'Touch my toes', notes: 'Slowly', isDone: true }])
+    expect(stored().targets).toEqual([{ id: 'a', title: 'Touch my toes', notes: 'Slowly', isDone: true, doneOn: '2026-12-31' }])
     expect(wrapper.text()).toContain('Goals reached (1)')
   })
 })
