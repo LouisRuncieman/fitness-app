@@ -63,9 +63,9 @@ const vo2Max = computed(() => {
   const known = [...(props.log?.body ?? [])].flatMap(([date, { vo2Max }]) => (vo2Max !== undefined && date <= props.today ? { date, value: vo2Max } : [])).sort((a, b) => a.date.localeCompare(b.date))
   const latest = known.at(-1)
   if (!latest || latest.date < addDays(props.today, -60)) return undefined
-  const before = known.filter(({ date }) => date <= addDays(latest.date, -28)).at(-1)
+  const before = known.filter(({ date }) => date <= addDays(latest.date, -28) && date >= addDays(latest.date, -42)).at(-1)
   const change = before && Math.round((latest.value - before.value) * 10) / 10
-  return { value: Math.round(latest.value * 10) / 10, text: change === undefined ? formatDate(latest.date) : change === 0 ? 'the same as 4 weeks before' : `${change > 0 ? 'up' : 'down'} ${Math.abs(change)} from 4 weeks before` }
+  return { value: Math.round(latest.value * 10) / 10, text: change === undefined ? formatDate(latest.date) : change === 0 ? 'the same as a month before' : `${change > 0 ? 'up' : 'down'} ${Math.abs(change)} from a month before` }
 })
 const STATUS = {
   more: { value: 'Pushing', text: 'More than you are used to. Keep the next days easier.' },

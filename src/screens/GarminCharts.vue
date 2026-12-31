@@ -2,8 +2,8 @@
 import { computed } from 'vue'
 import type { BodyDay } from '../log/log'
 import { addDays, formatDate, formatShortDate } from '../program/program'
-import { mean } from '../progress/days'
-import TrendChart, { type Point } from './TrendChart.vue'
+import { mean, weeksFrom } from '../progress/days'
+import TrendChart, { weekLabel, type Point } from './TrendChart.vue'
 
 /** What only Garmin knows, for the days there is something. `about` says which of it belongs on this page. */
 const props = defineProps<{ body: ReadonlyMap<string, BodyDay>; about: 'recovery' | 'fitness' | 'load'; from: string; today: string }>()
@@ -27,8 +27,17 @@ const line = (measure: Measure) =>
 /** Measured now and then, so the line goes from one to the next. */
 const vo2Max = computed(() => line('vo2Max').flatMap((point, index, all): Point[] => (point.value === undefined ? [] : [{ ...point, at: all.length > 1 ? index / (all.length - 1) : 0.5 }])))
 const charts = computed(() => ({ battery: line('battery'), stress: line('stress'), sleepScore: line('sleepScore') }))
-// A day without a workout has no load, which is 0 and not unknown.
-const load = computed(() => dates.value.map((date): Point => ({ label: formatDate(date), value: props.body.get(date)?.load ?? 0, text: whole(props.body.get(date)?.load ?? 0) })))
+const isDaily = computed(() => dates.value.length <= 28)
+const load = computed((): Point[] => {
+  // A day Garmin knows but gives no load had no workout, which is 0. Any other day is unknown.
+  const loadOf = (date: string) => (props.body.has(date) ? (props.body.get(date)!.load ?? 0) : undefined)
+  const point = (label: string, value: number | undefined): Point => ({ label, value, text: value === undefined ? '' : String(Math.round(value)) })
+  if (isDaily.value) return dates.value.map((date) => point(formatDate(date), loadOf(date)))
+  return weeksFrom(from.value, props.today).map((week) => {
+    const known = dates.value.filter((date) => date >= week.from && date <= week.to).flatMap((date) => loadOf(date) ?? [])
+    return point(weekLabel(week, props.today), known.length > 0 ? known.reduce((sum, value) => sum + value, 0) : undefined)
+  })
+})
 
 const has = (points: Point[]) => points.some(({ value }) => value !== undefined)
 const averageOf = (points: Point[]) => Math.round(mean(points.flatMap(({ value }) => value ?? [])) ?? 0)
@@ -46,7 +55,7 @@ const hrvStatus = computed(() => {
 })
 const isShown = computed(() => {
   if (props.about === 'fitness') return has(vo2Max.value)
-  if (props.about === 'load') return load.value.some(({ value }) => value! > 0)
+  if (props.about === 'load') return load.value.some(({ value = 0 }) => value > 0)
   return !!hrvStatus.value || Object.values(charts.value).some(has)
 })
 </script>
@@ -57,7 +66,7 @@ const isShown = computed(() => {
     <TrendChart v-if="about === 'fitness'" title="VO2 max" kind="line" :points="vo2Max" :ends="ends" :format="whole">
       <p class="mt-2 text-sm text-muted">Garmin’s estimate of how much oxygen you can use, mostly from runs. Higher is fitter. It moves slowly, so look at months.</p>
     </TrendChart>
-    <TrendChart v-else-if="about === 'load'" title="Garmin’s load each day" kind="bars" :points="load" :ends="ends" :format="whole">
+    <TrendChart v-else-if="about === 'load'" :title="isDaily ? 'Garmin’s load each day' : 'Garmin’s load each week'" kind="bars" :points="load" :ends="ends" :format="whole">
       <p class="mt-2 text-sm text-muted">What a workout cost your body, going by heart rate alone. It includes activities that do not count here, such as walks. The training load above uses your RPE, so the two differ.</p>
     </TrendChart>
     <template v-else>
