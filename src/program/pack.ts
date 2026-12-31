@@ -2,6 +2,7 @@ import { formatCsv } from '../csv'
 import { formatExercise, formatFeel } from '../log/exercise'
 import type { DayRecord, LogEntry } from '../log/log'
 import type { Profile, ProfileField } from '../profile/profile'
+import { upcoming } from '../profile/goals'
 import { counts } from '../watch/activity'
 import settings from '../settings.json'
 import { addDays, EFFORT_LABELS, formatShortDate, TRAINING_TYPES, type ProgramDay } from './program'
@@ -28,7 +29,7 @@ export interface PackData {
 const HISTORY_DAYS = 56
 
 const PROFILE_LABELS: [ProfileField, string, string?][] = [
-  ['goals', 'Goals'],
+  ['goals', 'What I want from training'],
   ['squatKg', 'Best squat', ' kg'],
   ['benchPressKg', 'Best bench press', ' kg'],
   ['deadliftKg', 'Best deadlift', ' kg'],
@@ -94,10 +95,17 @@ export const programCsv = (days: ProgramDay[]) => formatCsv([HEADER, ...days.map
 /** Without the mark that only spreadsheets need. */
 const csv = (rows: string[][]) => formatCsv(rows).replace('\uFEFF', '').replace(/\r\n/g, '\n').trim()
 
+function goals({ profile, today }: PackData): string[] {
+  return upcoming(profile.targets ?? [], today).map(({ title, isCompetition, date, notes, isMain }) => {
+    const details = [isCompetition && 'competition', date ? `on ${day(date)}` : 'no date', isMain && 'my main goal'].filter(Boolean).join(', ')
+    return `- Goal: ${flat(title)} (${details})${notes ? `. ${flat(notes)}` : ''}`
+  })
+}
+
 /** The whole message for a chat. The answer goes back in through Import a program. */
 export function createPack(data: PackData, { kind, from, to, wishes }: Request): string {
   const { profile, program } = data
-  const about = PROFILE_LABELS.flatMap(([field, label, unit = '']) => (profile[field].trim() ? `- ${label}: ${flat(profile[field])}${unit}` : []))
+  const about = [...goals(data), ...PROFILE_LABELS.flatMap(([field, label, unit = '']) => (profile[field].trim() ? `- ${label}: ${flat(profile[field])}${unit}` : []))]
   const kinds = [...new Set(Object.values(counts).map(({ label }) => (label === 'HIIT' ? label : label.toLowerCase())))].join(', ')
   const left = program.filter(({ date }) => date > data.today)
   const minimum = settings.minimumMinutes
@@ -123,6 +131,7 @@ You are my strength and running coach. Everything you need is below. If somethin
 - Start from what I really did, not from what was planned. Where I lifted less than planned, or it felt harder than the planned RPE, start lower. Where it was easier, go up a little.
 - "${minimum}-minute minimum done" means that I did the day's minimum, not that I failed the goal session. "Whole program done" means that I did all of it as planned.
 - "Nothing logged" may mean that I forgot to log it. Do not treat it as a failed lift.
+- Peak for my competitions: the hardest work a few weeks before, then a taper, with rest or a short primer the day before.
 - Build up gradually, with easier days after hard ones and an easier week when I need one. Respect my injuries.
 
 # About me

@@ -205,7 +205,7 @@ onUnmounted(() => {
     </template>
     <ProgramScreen v-else-if="view === 'program'" class="enter" :today="today" />
     <ToolsScreen v-else-if="view === 'tools'" @leave="show('day')" />
-    <ProfileScreen v-else-if="view === 'profile'" class="enter" />
+    <ProfileScreen v-else-if="view === 'profile'" class="enter" :today="today" />
     <AboutScreen v-else-if="view === 'about'" class="enter px-2" />
 
     <DebugScreen v-else-if="view === 'debug'" class="enter" />

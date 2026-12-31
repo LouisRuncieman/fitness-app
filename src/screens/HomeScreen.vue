@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import type { LogContents } from '../log/log'
 import type { View } from '../navigation'
+import { daysUntil, goalsAhead, suggested } from '../profile/goals'
+import { loaded as profileLoaded, loadProfile, profile } from '../profile/profile'
 import { programError, schedule } from '../program/current'
 import { addDays, formatDate, formatShortDate } from '../program/program'
 import { LEAST_KNOWN_DAYS, loads, loadStatus, minutesIn, minutesText, settled, streaks, trainedDays, weekOf } from '../progress/days'
@@ -67,6 +69,15 @@ const vo2Max = computed(() => {
   const change = before && Math.round((latest.value - before.value) * 10) / 10
   return { value: Math.round(latest.value * 10) / 10, text: change === undefined ? formatDate(latest.date) : change === 0 ? 'the same as a month before' : `${change > 0 ? 'up' : 'down'} ${Math.abs(change)} from a month before` }
 })
+onMounted(loadProfile)
+const goals = computed(() => goalsAhead(profile.value.targets ?? [], props.today).map(({ id, title, isCompetition, isMain, date }) => ({
+  id,
+  title,
+  label: isMain ? `Main goal${isCompetition ? ', competition' : ''}` : isCompetition ? 'Next competition' : 'Next goal',
+  date,
+  days: date === undefined ? undefined : daysUntil(date, props.today),
+})))
+const suggestion = computed(() => suggested(profile.value.targets ?? [], schedule.value, props.today)[0])
 const STATUS = {
   more: { value: 'Pushing', text: 'More than you are used to. Keep the next days easier.' },
   less: { value: 'Easing off', text: 'Less than you are used to. Good for a rest week.' },
@@ -95,6 +106,27 @@ const training = computed(() => {
       <span class="relative mt-10 block font-display leading-none" :style="{ fontSize: titleSize(activity?.label ?? 'No plan') }">{{ activity?.label ?? (programError ? 'No program' : 'No plan') }}</span>
       <span class="relative mt-2 block min-h-6 font-medium">{{ status }}</span>
     </button>
+
+    <template v-if="profileLoaded">
+      <button v-for="goal in goals" :key="goal.id" class="home-card min-h-0 w-full" @click="emit('show', 'profile')">
+        <span class="flex w-full items-center justify-between gap-4">
+          <span class="min-w-0">
+            <span class="home-label block">{{ goal.label }}</span>
+            <span class="block font-display text-2xl leading-tight">{{ goal.title }}</span>
+            <span v-if="goal.date" class="block text-sm">{{ formatDate(goal.date) }}</span>
+          </span>
+          <span v-if="goal.days !== undefined" class="shrink-0 text-center">
+            <span class="block font-display leading-none" :class="goal.days === 0 ? 'text-2xl' : 'text-5xl'">{{ goal.days === 0 ? 'Today' : goal.days }}</span>
+            <span v-if="goal.days > 0" class="text-sm">{{ goal.days === 1 ? 'day' : 'days' }} to go</span>
+          </span>
+        </span>
+      </button>
+      <button v-if="goals.length === 0" class="home-card min-h-0 w-full" @click="emit('show', 'profile')">
+        <span class="home-label">Next goal</span>
+        <span class="font-display text-2xl leading-tight">Set a goal</span>
+        <span class="text-sm">{{ suggestion ? `${suggestion.session} is in your program. Add it?` : 'A competition, or anything else to train for.' }}</span>
+      </button>
+    </template>
 
     <div class="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-3">
       <button class="home-card inverse text-ink" @click="emit('show', 'all')">

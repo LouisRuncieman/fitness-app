@@ -32,7 +32,7 @@ async function open() {
   vi.resetModules()
   const { default: ProfileScreen } = await import('./ProfileScreen.vue')
   const show = () => {
-    const wrapper = mount(ProfileScreen)
+    const wrapper = mount(ProfileScreen, { props: { today: '2026-12-31' } })
     const box = (id: string) => wrapper.find<HTMLInputElement>(`#profile-${id}`)
     return {
       wrapper,
@@ -167,4 +167,31 @@ describe('ProfileScreen', () => {
     await back.type('other', 'x')
     expect([back.alerts(), stored().goals]).toEqual(['', 'Row'])
   })
+})
+
+it('adds, changes and deletes a goal', async () => {
+  vi.stubGlobal('confirm', () => true)
+  const { wrapper } = await open()
+  const press = async (text: string) => {
+    await wrapper.findAll('button').find((button) => button.text() === text || button.attributes('aria-label') === text)!.trigger('click')
+    await flushPromises()
+  }
+  await press('Add a goal')
+  await wrapper.find('form input[autocapitalize]').setValue(' 10 km race ')
+  await wrapper.find('form input[type=date]').setValue('2027-02-01')
+  await wrapper.find('form').trigger('submit')
+  await flushPromises()
+  expect(stored().targets).toMatchObject([{ title: '10 km race', date: '2027-02-01', isCompetition: true }])
+  expect(wrapper.text()).toContain('in 32 days')
+
+  await press('Change 10 km race')
+  await wrapper.findAll('form input[type=checkbox]')[0]!.setValue()
+  await wrapper.find('form input[type=date]').setValue('')
+  await wrapper.find('form').trigger('submit')
+  await flushPromises()
+  expect(stored().targets).toEqual([{ id: expect.any(String), title: '10 km race', isCompetition: true, isMain: true }])
+
+  await press('Change 10 km race')
+  await press('Delete')
+  expect(stored().targets).toEqual([])
 })

@@ -55,6 +55,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 45. A round widget for the minutes of today.
 46. Updating from within the app.
 47. Widgets for the week, the analytics, one subject, the streak, sleep and Body Battery.
+48. Goals and competitions, with the next one on Home.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.
