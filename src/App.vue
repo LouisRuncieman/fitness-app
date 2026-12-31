@@ -90,7 +90,7 @@ function back() {
 }
 
 /** A new day, a tapped notification or widget starts afresh, as if the app was just opened. */
-function restart(target: 'home' | 'day', day = today.value) {
+function restart(target: View, day = today.value) {
   menuOpen.value = false
   startAt(target, day)
 }
@@ -130,6 +130,8 @@ onMounted(() => {
       // A card on the home screen widget opens its own day, also when it starts the app.
       NativeApp.addListener('appUrlOpen', ({ url }) => {
         refresh()
+        const page = /^quarter:\/\/show\/(\w+)$/.exec(url)?.[1]
+        if (page === 'analytics' || page === 'all' || (page && Object.hasOwn(CATEGORIES, page))) return restart(page as View)
         const day = /^quarter:\/\/day\/(\d{4}-\d{2}-\d{2})$/.exec(url)?.[1]
         // The widget only has these three. The program may still be loading, so it cannot tell which days there are.
         const isNear = day && day >= addDays(today.value, -1) && day <= addDays(today.value, 1)

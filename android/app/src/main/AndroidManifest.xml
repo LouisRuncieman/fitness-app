@@ -50,6 +50,102 @@
                 android:resource="@xml/time_widget" />
         </receiver>
 
+        <receiver
+            android:name=".StatWidgets$Week"
+            android:label="@string/stat_week_name"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/stat_week" />
+        </receiver>
+
+        <receiver
+            android:name=".StatWidgets$Analytics"
+            android:label="@string/stat_analytics_name"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/stat_analytics" />
+        </receiver>
+
+        <receiver
+            android:name=".StatWidgets$Running"
+            android:label="@string/stat_running_name"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/stat_running" />
+        </receiver>
+
+        <receiver
+            android:name=".StatWidgets$Strength"
+            android:label="@string/stat_strength_name"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/stat_strength" />
+        </receiver>
+
+        <receiver
+            android:name=".StatWidgets$Sleep"
+            android:label="@string/stat_sleep_name"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/stat_sleep" />
+        </receiver>
+
+        <receiver
+            android:name=".StatWidgets$StreakCircle"
+            android:label="@string/stat_streak_circle_name"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/stat_streak_circle" />
+        </receiver>
+
+        <receiver
+            android:name=".StatWidgets$SleepCircle"
+            android:label="@string/stat_sleep_circle_name"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/stat_sleep_circle" />
+        </receiver>
+
+        <receiver
+            android:name=".StatWidgets$BatteryCircle"
+            android:label="@string/stat_battery_circle_name"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/stat_battery_circle" />
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

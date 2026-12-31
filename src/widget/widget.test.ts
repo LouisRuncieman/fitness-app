@@ -1,9 +1,10 @@
 import { expect, it } from 'vitest'
-import type { LogEntry } from '../log/log'
+import { decodeLog, encodeBody, encodeEntries, encodeNights, type LogEntry } from '../log/log'
 import { program } from '../program/bundled'
-import { widgetData } from './widget'
+import { widgetData as dataOf } from './widget'
 
 const TODAY = '2026-12-30'
+const widgetData = (plan: typeof program, entries: LogEntry[], today: string) => dataOf(plan, decodeLog(encodeEntries(entries)), today)
 const entry = (id: string, more: Partial<LogEntry> = {}): LogEntry => ({ id, date: TODAY, logged_at: '', raw_text: id, ...more })
 
 it('knows the plan from today on, and that nothing is done yet', () => {
@@ -47,4 +48,16 @@ it('lists what was typed when there is no whole workout', () => {
 
 it('has nothing left to plan after the program', () => {
   expect(widgetData(program, [], '2027-02-01').days).toEqual([])
+})
+
+it('gives the numbers of the other widgets', () => {
+  const run = entry('b', { watch: { kind: 'running', seconds: 1651, metres: 5018, heartRate: 152 } })
+  const text = encodeEntries([entry('Squat 3×5', { date: '2026-12-29' }), run]) + encodeNights([[TODAY, { asleep: 425, from: 'a', to: 'b' }]]) + encodeBody([[TODAY, { batteryNow: 64, batteryAt: new Date(`${TODAY}T18:05:00`).toISOString() }]])
+  const { numbers } = dataOf(program, decodeLog(text), TODAY)
+  expect(numbers).toMatchObject({ date: TODAY, streak: 2, isDone: true, sleep: '7:05', battery: { value: 64, at: '18:05' } })
+  expect(numbers.week.slice(-2)).toMatchObject([{ date: '2026-12-29', done: true, type: 'powerlifting' }, { date: TODAY, done: true, minutes: 27, type: 'running' }])
+  expect(numbers.cards.map(({ page }) => page)).toEqual(['training', 'running', 'strength', 'recovery', 'records'])
+  expect(numbers.cards[1]).toMatchObject({ value: '5.0 km', line: 'last 4 weeks' })
+  // Yesterday's sleep is not last night's.
+  expect(dataOf(program, decodeLog(text), '2026-12-31').numbers).not.toHaveProperty('sleep')
 })

@@ -54,6 +54,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 44. Garmin's numbers on Analytics and Home.
 45. A round widget for the minutes of today.
 46. Updating from within the app.
+47. Widgets for the week, the analytics, one subject, the streak, sleep and Body Battery.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.

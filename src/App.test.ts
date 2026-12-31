@@ -274,6 +274,12 @@ describe('moving between days', () => {
     expect(await tap('2026-12-30')).toBe('Easy run')
     // An old tap that Android repeats days later.
     expect(await tap('2026-12-20')).toBe('Easy run')
+    native.openUrl({ url: 'quarter://show/running' })
+    await flushPromises()
+    expect(heading()).toBe('Running')
+    native.openUrl({ url: 'quarter://show/other' })
+    await flushPromises()
+    expect(heading()).toBe('Easy run')
   })
 
   it('says how far each day is from today', async () => {
