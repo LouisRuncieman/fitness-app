@@ -28,8 +28,8 @@ const isApart = (type: TrainingType) => type === 'running' || type === 'yoga'
 export function rpeSoFar(entries: LogEntry[]): { whole?: number; exercises?: number } {
   const isWhole = ({ watch, summary }: LogEntry) => !!(watch || summary)
   const watched = entries.filter(({ watch }) => watch)
-  // Lifts say nothing about a run or yoga.
-  const isGym = watched.length === 0 || watched.some(({ watch }) => !isApart(typeOf(watch!.kind)))
+  // Lifts say nothing about a run or yoga, so with one of those they are not enough for the day.
+  const isGym = watched.every(({ watch }) => !isApart(typeOf(watch!.kind)))
   return { whole: average(entries.filter(isWhole)), exercises: isGym ? average(entries.filter((entry) => !isWhole(entry))) : undefined }
 }
 
