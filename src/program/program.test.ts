@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { parseCsv } from '../csv'
 import { program } from './bundled'
-import { localDate, lookUp, parseProgram } from './program'
+import { localDate, lookUp, parseProgram, fromToday, addDays } from './program'
 
 const HEADER = 'Date,Day,Session,Goal session,15-minute minimum,Type,Effort'
 
@@ -53,7 +53,7 @@ describe('lookUp', () => {
   it('finds the first, a middle and the last day', () => {
     for (const [date, session] of [
       ['2026-12-29', 'Squat'],
-      ['2027-01-01', 'Upper + core'],
+      ['2027-01-01', 'S2OH technique + upper'],
       ['2027-01-23', 'ATHX competition'],
     ] as const) {
       expect(lookUp(program, date)).toMatchObject({ kind: 'session', day: { date, session } })
@@ -80,4 +80,10 @@ describe('localDate', () => {
     expect(localDate(new Date(2027, 0, 5, 0, 1))).toBe('2027-01-05')
     expect(localDate(new Date(2027, 0, 5, 23, 59))).toBe('2027-01-05')
   })
+})
+
+it('says how far a day is from today', () => {
+  const from = (days: number) => fromToday(addDays('2026-12-30', days), '2026-12-30')
+  expect([0, 1, 2, 7, 8, 10, 14].map(from)).toEqual(['Today', 'Tomorrow', '+2 days', '+1 week', '+1 week, 1 day', '+1 week, 3 days', '+2 weeks'])
+  expect([-1, -2, -7, -10].map(from)).toEqual(['Yesterday', '2 days ago', '1 week ago', '1 week, 3 days ago'])
 })

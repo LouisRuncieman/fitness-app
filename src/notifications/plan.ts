@@ -1,5 +1,6 @@
 import { addDays, EFFORT_LABELS, localDate, type ProgramDay } from '../program/program'
 import settings from '../settings.json'
+import { lineAt, type LineKind } from './lines'
 import { isTime, type NotificationChoices } from './choices'
 
 export interface PlannedNotification {
@@ -15,24 +16,35 @@ const DAYS_AHEAD = 28
 /** The date as a number, e.g. 20270101, so rescheduling a day replaces it. */
 const dayId = (date: string) => Number(date.replace(/-/g, ''))
 
+/** Big days and rest days count their own kind, or a regular pattern could give each the same line. */
+function linePosition(program: ProgramDay[], date: string, kind: LineKind): number {
+  const dayNumber = (day: string) => Math.round(Date.parse(`${day}T00:00:00Z`) / 86_400_000)
+  const before = program.filter((day) => day.date < date)
+  if (kind === 'big') return before.filter(({ effort }) => effort === 3).length
+  if (kind === 'rest' && before.length > 0) return dayNumber(date) - dayNumber(before[0]!.date) - before.length
+  return dayNumber(date)
+}
+
 /**
  * One notification for each chosen day whose time has not passed yet, in phone local time. On a day
  * without a session it asks for the daily minimum, because there is something to do every day.
  */
-export function planNotifications(program: ProgramDay[], { time, mode, restDays, days }: NotificationChoices, now: Date): PlannedNotification[] {
+export function planNotifications(program: ProgramDay[], { time, mode, restDays, lines, days }: NotificationChoices, now: Date): PlannedNotification[] {
   if (!isTime(time)) throw new Error(`Invalid notification time: "${time}"`)
   const today = localDate(now)
   const lastDay = program.at(-1)?.date ?? ''
   return Array.from({ length: DAYS_AHEAD }, (_, index) => addDays(today, index))
     .map((date) => {
       const day = program.find((candidate) => candidate.date === date)
-      const restTitle = date < lastDay ? 'Rest day' : 'Time to train'
+      const isRestDay = !day && date < lastDay
+      const what = day
+        ? `Minimum: ${day.minimum}\nGoal: ${day.goal}`
+        : `At least ${settings.minimumMinutes} minutes, and make it hard.`
+      const kind = isRestDay ? 'rest' : day?.effort === 3 ? 'big' : 'any'
       return {
         id: dayId(date),
-        title: day ? `${day.session} · ${EFFORT_LABELS[day.effort]}` : restTitle,
-        body: day
-          ? `Minimum: ${day.minimum}\nGoal: ${day.goal}`
-          : `At least ${settings.minimumMinutes} minutes, and make it hard.`,
+        title: day ? `${day.session} · ${EFFORT_LABELS[day.effort]}` : isRestDay ? 'Rest day' : 'Time to train',
+        body: lines ? `${what}\n\n${lineAt(kind, linePosition(program, date, kind))}` : what,
         // No time zone, so this is read as local time.
         at: new Date(`${date}T${time}:00`),
         hasSession: day !== undefined,

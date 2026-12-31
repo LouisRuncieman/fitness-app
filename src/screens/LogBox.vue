@@ -2,13 +2,15 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { successBuzz } from '../haptics'
 import { createDraft, draftEntry, dropSaved, editDraft, isBlank, type Draft, type Editor } from '../log/draft'
-import { formatExercise, isExact, minutesOf, startFromPlan, type Exercise } from '../log/exercise'
+import { formatExercise, isExact, startFromPlan, type Exercise } from '../log/exercise'
 import { exerciseOf, lastTime, notDone } from '../log/history'
 import { createEntry, editEntry, type LogEntry } from '../log/log'
 import { addEntries, deleteEntry, readDraft, readEditor, readLog, updateEntry, writeDraft, writeEditor } from '../log/storage'
 import { program } from '../program/bundled'
-import { formatDate } from '../program/program'
+import { formatDate, localDate } from '../program/program'
 import settings from '../settings.json'
+import { updateWidget, widgetData } from '../widget/widget'
+import EntryEditor from './EntryEditor.vue'
 import ExerciseForm from './ExerciseForm.vue'
 import WorkoutSummary from './WorkoutSummary.vue'
 
@@ -19,7 +21,7 @@ const emit = defineEmits<{ shown: [entries: LogEntry[]]; earliest: [date: string
 const draft = ref(createDraft(props.date))
 /** While this is open, it is the only form on screen, whichever day is shown. */
 const editor = ref<Editor>()
-const editorPanel = ref<HTMLElement>()
+const section = ref<HTMLElement>()
 const entries = ref<LogEntry[]>([])
 const logLoaded = ref(false)
 const unreadable = ref(0)
@@ -46,6 +48,35 @@ const names = computed(() => {
 })
 
 const last = (name: string, before = props.date) => lastTime(entries.value, name, before)
+
+/**
+ * The box the editor opens in: an entry's id, "new" for a workout, or a planned exercise. It is
+ * "apart" if that box is not on screen, on another day for instance, so it can always be closed.
+ */
+const editorPlace = computed(() => {
+  const open = editor.value
+  if (!open) return undefined
+  if (open.date !== props.date) return 'apart'
+  const { plan } = open
+  if (plan) return planned.value.find((item) => formatExercise(item) === formatExercise(plan)) ?? 'apart'
+  if (open.isNew) return logLoaded.value && summaries.value.length === 0 ? 'new' : 'apart'
+  return shown.value.some(({ id }) => id === open.id) ? open.id : 'apart'
+})
+const editorProps = computed(
+  () =>
+    editor.value && {
+      editor: editor.value,
+      disabled: busy.value,
+      names: names.value,
+      last: last(editor.value.exercise.name, editor.value.date),
+      error: draftError.value,
+    },
+)
+const editorEvents = {
+  change: (exercise: Exercise) => void setEditor({ ...editor.value!, exercise }),
+  save: () => void saveEditor(editor.value!),
+  cancel: () => void setEditor(undefined),
+}
 
 const describe = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause))
 
@@ -75,7 +106,7 @@ async function openEditor(next: Editor) {
   actionError.value = ''
   void setEditor(next)
   await nextTick()
-  editorPanel.value?.scrollIntoView({ block: 'start' })
+  section.value?.querySelector('.editor')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
 }
 
 const onDraftChange = (exercise: Exercise) => {
@@ -101,6 +132,8 @@ async function loadLog() {
 }
 
 watch(shown, (list) => emit('shown', list))
+// Also on every start, which keeps the widget's plan up to date.
+watch(entries, (list) => void updateWidget(widgetData(program, list, localDate(new Date()))))
 watch(() => props.version, loadLog)
 watch(
   () => props.date,
@@ -172,10 +205,6 @@ const edit = (entry: LogEntry) =>
     ...(entry.watch && { watchText: entry.raw_text }),
   })
 
-// The time is the point of a whole workout, so it must be one that can be counted.
-const canSave = ({ exercise, summary, watchText }: Editor) =>
-  summary ? minutesOf(exercise.time?.trim()) !== undefined : watchText !== undefined || exercise.name.trim() !== ''
-
 const saveEditor = ({ id, date, exercise, plan, summary, isNew }: Editor) =>
   run(async () => {
     if (isNew) {
@@ -213,35 +242,31 @@ onMounted(load)
 </script>
 
 <template>
-  <section class="mt-3 space-y-3">
+  <section ref="section" class="mt-3 space-y-3">
     <p v-if="actionError" class="panel" role="alert">{{ actionError }}</p>
 
-    <WorkoutSummary v-if="logLoaded" :entries="summaries" :disabled="busy" :editing="!!editor" @add="addSummary" @edit="edit" @remove="remove" />
-
-    <div v-if="editor" ref="editorPanel" class="panel scroll-mt-20 space-y-3">
-      <div>
-        <h2 class="font-display text-xl">{{ !editor.isNew ? 'Edit' : editor.summary ? 'Add workout' : 'What did you do?' }}</h2>
-        <p class="text-muted">
-          {{ formatDate(editor.date) }}<template v-if="editor.plan"> · Planned: {{ formatExercise(editor.plan) }}</template>
-        </p>
-        <p v-if="editor.watchText" class="log-text">{{ editor.watchText }}</p>
-      </div>
-      <ExerciseForm
-        :exercise="editor.exercise"
-        :disabled="busy"
-        :plan="editor.plan"
-        :names="names"
-        :last="last(editor.exercise.name, editor.date)"
-        :only="editor.watchText ? ['rpe'] : editor.summary ? ['time', 'distance', 'rpe'] : undefined"
-        @change="setEditor({ ...editor, exercise: $event })"
-      />
-      <p v-if="editor.summary && !canSave(editor)" class="text-sm text-muted">Enter the time in minutes, or like 45:30.</p>
-      <div class="flex flex-wrap gap-3">
-        <button class="button flex-[1_1_6rem]" :disabled="busy || !canSave(editor)" @click="saveEditor(editor)">Save</button>
-        <button class="button-quiet" :disabled="busy" @click="setEditor(undefined)">Cancel</button>
-      </div>
-      <p v-if="draftError" role="alert">{{ draftError }}</p>
+    <!-- An unfinished edit whose own box is not on screen. -->
+    <div v-if="editor && editorProps && editorPlace === 'apart'" class="panel">
+      <h2 class="font-display text-xl">Not finished</h2>
+      <p class="text-muted">
+        {{ formatDate(editor.date) }}<template v-if="editor.plan"> · Planned: {{ formatExercise(editor.plan) }}</template>
+      </p>
+      <p v-if="editor.watchText" class="log-text">{{ editor.watchText }}</p>
+      <EntryEditor v-bind="editorProps" v-on="editorEvents" />
     </div>
+
+    <WorkoutSummary
+      v-if="logLoaded"
+      :entries="summaries"
+      :disabled="busy"
+      :editing="!!editor"
+      :editor-for="typeof editorPlace === 'string' ? editorPlace : undefined"
+      @add="addSummary"
+      @edit="edit"
+      @remove="remove"
+    >
+      <template #editor><EntryEditor v-if="editorProps" v-bind="editorProps" v-on="editorEvents" /></template>
+    </WorkoutSummary>
 
     <div v-if="planned.length > 0" class="panel">
       <h2 class="font-display text-xl">Not done yet</h2>
@@ -254,6 +279,7 @@ onMounted(load)
             </p>
           </div>
           <button v-if="!editor" class="button-quiet shrink-0" :disabled="busy" :aria-label="`Did it: ${plan.name}`" @click="didPlanned(plan)">Did it</button>
+          <EntryEditor v-if="editorProps && editorPlace === plan" class="w-full" v-bind="editorProps" v-on="editorEvents" />
         </li>
       </ul>
     </div>
@@ -263,6 +289,7 @@ onMounted(load)
       <ul aria-label="Logged" class="divide-y divide-line">
         <li v-for="entry in exercises" :key="entry.id" class="py-3 last:pb-0">
           <span class="log-text">{{ entry.raw_text }}</span>
+          <EntryEditor v-if="editorProps && editorPlace === entry.id" v-bind="editorProps" v-on="editorEvents" />
           <div class="flex flex-wrap items-center gap-x-4 text-sm text-muted">
             <template v-if="!editor">
               <button v-if="!entry.minimum" class="press min-h-12 pr-2 font-semibold" :disabled="busy" :aria-label="`Edit ${entry.raw_text}`" @click="edit(entry)">Edit</button>

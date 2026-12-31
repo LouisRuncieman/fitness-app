@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { program } from '../program/bundled'
+import type { LineKind } from './lines'
+import lines from './lines.json'
 import { findLeftovers, planNotifications } from './plan'
 
-const daily = { time: '07:30', mode: 'program' as const, restDays: true, days: [0, 1, 2, 3, 4, 5, 6] }
+const daily = { time: '07:30', mode: 'program' as const, restDays: true, lines: false, days: [0, 1, 2, 3, 4, 5, 6] }
 
 describe('planNotifications', () => {
   afterEach(() => vi.unstubAllEnvs())
@@ -12,10 +14,10 @@ describe('planNotifications', () => {
     expect(planned).toHaveLength(27)
     expect(planned[0]).toEqual({
       id: 20261231,
-      title: 'S2OH technique + upper · solid day',
+      title: 'Upper + core · easy day',
       body:
-        'Minimum: 15 min technique and light S2OH sets.\n' +
-        'Goal: 5 min split jerk drills, S2OH 5×3 at RPE 6–7, DB bench 2×8 easy.',
+        'Minimum: 15 min: rounds of 15 push-ups, 20 dumbbell rows, 30 sec plank.\n' +
+        'Goal: 15–20 min upper body and core circuit.',
       at: new Date(2026, 11, 31, 7, 30),
     })
     expect(new Set(planned.map(({ id }) => id)).size).toBe(27)
@@ -45,6 +47,27 @@ describe('planNotifications', () => {
     const titles = (restDays: boolean) => planNotifications(withGap, { ...daily, restDays }, now).map(({ title }) => title)
     expect(titles(false)).toEqual(['Upper + core · easy day', 'ATHX competition · big day'])
     expect(titles(true).slice(0, 4)).toEqual(['Rest day', 'Upper + core · easy day', 'ATHX competition · big day', 'Time to train'])
+  })
+
+  it('adds a line that suits the day', () => {
+    const withGap = program.filter(({ date }) => date !== '2027-01-21')
+    const bodies = planNotifications(withGap, { ...daily, lines: true }, new Date(2027, 0, 20, 8, 0)).map(({ body }) => body)
+    const suits = (body: string | undefined, kind: LineKind) => lines[kind].some(({ text }) => body!.includes(text))
+    expect(bodies[0]).toMatch(/^At least 15 minutes, and make it hard\.\n\n“/)
+    expect(suits(bodies[0], 'rest')).toBe(true)
+    expect(bodies[1]).toMatch(/^Minimum: .+\nGoal: /)
+    expect(suits(bodies[2], 'big')).toBe(true)
+    expect(suits(bodies[2], 'any')).toBe(false)
+  })
+
+  it('gives big days different lines in turn, and never changes a line later', () => {
+    const plan = (now: Date) => planNotifications(program, { ...daily, lines: true }, now)
+    const first = plan(new Date(2026, 11, 29, 6, 0))
+    const bigDays = first.filter(({ id }) => program.some(({ date, effort }) => effort === 3 && Number(date.replace(/-/g, '')) === id))
+    const quotes = bigDays.map(({ body }) => body.split('\n\n')[1])
+    expect(new Set(quotes.slice(0, lines.big.length)).size).toBe(Math.min(quotes.length, lines.big.length))
+    const later = plan(new Date(2027, 0, 9, 6, 0))
+    expect(later[0]).toEqual(first.find(({ id }) => id === later[0]!.id))
   })
 
   it('uses local time in every time zone', () => {

@@ -9,6 +9,8 @@ const emit = defineEmits<{ logged: [] }>()
 const watchName = settings.watch.name
 const access = ref<WatchAccess>()
 const result = ref<SyncResult>()
+/** What the last refresh found, once asked for. */
+const checked = ref('')
 const refused = ref(false)
 const busy = ref(false)
 const error = ref('')
@@ -17,6 +19,8 @@ async function run(action: () => Promise<WatchAccess>) {
   if (busy.value) return
   busy.value = true
   error.value = ''
+  checked.value = ''
+  result.value = undefined
   try {
     access.value = await action()
     if (access.value === 'full' || access.value === 'partial') {
@@ -36,6 +40,14 @@ const connect = () =>
     refused.value = granted !== 'full'
     return granted
   })
+
+async function refreshNow() {
+  await run(getAccess)
+  if (error.value || !result.value) return
+  const { added } = result.value
+  const time = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+  checked.value = `Refreshed at ${time}: ${added === 0 ? 'nothing new' : added === 1 ? '1 workout added or updated' : `${added} workouts added or updated`}.`
+}
 
 const openSettings = () => run(async () => openHealthSettings().then(getAccess))
 
@@ -60,7 +72,7 @@ onUnmounted(() => document.removeEventListener('visibilitychange', onVisible))
         <button class="button" :disabled="busy" @click="connect">Connect</button>
       </template>
       <template v-else>
-        <p v-if="result && result.found > 0">Connected. New workouts are logged when you open the app.</p>
+        <p v-if="result && result.found > 0">Connected. New workouts are logged each time you open the app.</p>
         <p v-else-if="result">
           Connected, but Health Connect has no {{ watchName }} workouts from the last {{ settings.watch.daysToCheck }} days.
           {{ watchName }} may only send workouts recorded after you turned Health Connect on in its app.
@@ -72,7 +84,8 @@ onUnmounted(() => document.removeEventListener('visibilitychange', onVisible))
           <p>Distance or heart rate is missing because not everything was allowed.</p>
           <button class="button-quiet w-full" :disabled="busy" @click="connect">Allow the rest</button>
         </template>
-        <button class="button-quiet w-full" :disabled="busy" @click="run(getAccess)">Check now</button>
+        <button class="button-quiet w-full" :disabled="busy" @click="refreshNow">{{ busy ? 'Refreshing…' : 'Refresh' }}</button>
+        <p v-if="checked" class="text-sm text-muted" role="status">{{ checked }}</p>
       </template>
       <template v-if="refused && access !== 'full'">
         <p>If Android did not ask, allow it in Health Connect’s own settings.</p>

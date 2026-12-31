@@ -110,3 +110,14 @@ export const formatDate = (date: string) =>
 
 export const formatShortDate = (date: string) =>
   atNoon(date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+
+/** How far a day is from today, e.g. "Tomorrow", "+3 days", "+1 week, 3 days" or "2 days ago". */
+export function fromToday(date: string, today: string): string {
+  const days = Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000)
+  if (days === 0) return 'Today'
+  if (days === 1) return 'Tomorrow'
+  if (days === -1) return 'Yesterday'
+  const count = (number: number, unit: string) => (number === 0 ? [] : [`${number} ${unit}${number === 1 ? '' : 's'}`])
+  const distance = [...count(Math.floor(Math.abs(days) / 7), 'week'), ...count(Math.abs(days) % 7, 'day')].join(', ')
+  return days > 0 ? `+${distance}` : `${distance} ago`
+}
