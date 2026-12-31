@@ -215,6 +215,15 @@
     white-space: nowrap;
     font-weight: 700;
   }
+  .clock-button:disabled {
+    opacity: 0.6;
+  }
+  /* The end of the page must be able to scroll clear of it. */
+  .has-clock::after {
+    display: block;
+    height: 3.5rem;
+    content: '';
+  }
   .clock-button.is-main {
     flex: 1 1 8rem;
     border-color: #fff;

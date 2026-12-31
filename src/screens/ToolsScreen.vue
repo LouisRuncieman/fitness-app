@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { formatClock, phasesOf, type ClockSettings, type Mode } from '../tools/clock'
-import { change, countsRounds, isRunning, mark, moment, pause, reset, run, settings, splits, start, unmark } from '../tools/runner'
+import { bringBack, change, countsRounds, isRunning, last, mark, moment, pause, reset, run, settings, shown, splits, start, unmark } from '../tools/runner'
 
 const emit = defineEmits<{ leave: [] }>()
 
@@ -50,11 +50,12 @@ const total = computed(() => {
 
 const about = computed(() => modes.find(({ mode }) => mode === settings.value.mode)!)
 const timed = computed(() => settings.value.mode !== 'stopwatch')
-const shown = computed(() => {
-  const { phase, passed, left } = moment.value
-  // Up to the next second when counting down, so it starts at the full time and ends at 0:00.
-  if (phase.kind === 'ready') return String(Math.ceil(left))
-  return formatClock(timed.value ? Math.ceil(left) : passed)
+// Other buttons appear where Stop was, so a double tap must not press one of them.
+const SETTLE_MS = 700
+const settling = ref(false)
+watch(isRunning, () => {
+  settling.value = true
+  setTimeout(() => (settling.value = false), SETTLE_MS)
 })
 const state = computed(() => {
   const { phase, done } = moment.value
@@ -70,10 +71,14 @@ const roundTotal = computed(() => (settings.value.mode === 'emom' ? settings.val
   <section v-if="run" class="wall-clock fixed inset-0 z-20 flex flex-col" :class="moment.done ? 'is-done' : `is-${moment.phase.kind}`" aria-label="Clock">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <p class="font-display text-2xl" role="status">{{ state }}</p>
-      <button class="clock-button" @click="emit('leave')">See workout</button>
+      <div class="flex flex-wrap gap-2">
+        <!-- Far from Stop, and it can be undone. -->
+        <button v-if="!isRunning" class="clock-button" :disabled="settling" @click="reset">Reset</button>
+        <button class="clock-button" @click="emit('leave')">See workout</button>
+      </div>
     </div>
 
-    <component :is="countsRounds && isRunning ? 'button' : 'div'" class="flex flex-1 shrink-0 flex-col items-center justify-center gap-2" @click="mark">
+    <component :is="countsRounds && isRunning ? 'button' : 'div'" class="flex flex-1 shrink-0 flex-col items-center justify-center gap-2" @click="isRunning && mark()">
       <span class="digits" :class="{ 'is-long': shown.length > 5 }" role="timer">{{ shown }}</span>
       <span v-if="!countsRounds" class="font-display text-3xl">Round {{ moment.phase.round }} <span class="opacity-60">of {{ roundTotal }}</span></span>
       <template v-else>
@@ -87,12 +92,10 @@ const roundTotal = computed(() => (settings.value.mode === 'emom' ? settings.val
     </ol>
     <!-- Stop must always be in reach. -->
     <div class="sticky bottom-0 flex flex-wrap gap-3 bg-black pt-1">
-      <button v-if="isRunning" class="clock-button is-main" @click="pause">{{ timed ? 'Pause' : 'Stop' }}</button>
-      <template v-else>
-        <button v-if="!moment.done" class="clock-button is-main" @click="start">Carry on</button>
-        <button class="clock-button grow" @click="reset">New clock</button>
-      </template>
-      <button v-if="splits.length > 0" class="clock-button" @click="unmark">Undo round</button>
+      <button v-if="isRunning" class="clock-button is-main" :disabled="settling" @click="pause">{{ timed ? 'Pause' : 'Stop' }}</button>
+      <button v-else-if="!moment.done" class="clock-button is-main" :disabled="settling" @click="start">Carry on</button>
+      <button v-else-if="settings.mode === 'amrap'" class="clock-button is-main" :disabled="settling" @click="mark">Add a round</button>
+      <button v-if="splits.length > 0" class="clock-button" :disabled="settling" @click="unmark">Undo round</button>
     </div>
   </section>
 
@@ -125,6 +128,7 @@ const roundTotal = computed(() => (settings.value.mode === 'emom' ? settings.val
         <input class="size-6 shrink-0 accent-accent" type="checkbox" :checked="settings.sound" @change="change({ sound: ($event.target as HTMLInputElement).checked })" />
       </label>
       <button class="button min-h-16 text-xl" @click="start">Start</button>
+      <button v-if="last" class="button-quiet w-full whitespace-normal" @click="bringBack">Bring back the last clock</button>
     </div>
   </section>
 </template>
