@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { mount } from '@vue/test-utils'
 import { expect, it } from 'vitest'
-import { decodeLog, encodeEntries, encodeNights, type LogEntry } from '../log/log'
+import { decodeLog, encodeBody, encodeEntries, encodeNights, type LogEntry } from '../log/log'
 import type { Category } from '../navigation'
 import AnalyticsScreen from './AnalyticsScreen.vue'
 
@@ -43,4 +43,14 @@ it('says so when there is nothing yet, but shows sleep without a workout', () =>
   expect(open('analytics', '').text()).toContain('first workout')
   expect(open('strength', encodeEntries([run('2026-12-31', 3, 18)])).text()).toContain('No lifts')
   expect(open('recovery', encodeNights([['2026-12-31', { asleep: 420, from: '2026-12-30T22:00:00Z', to: '2026-12-31T06:00:00Z' }]])).text()).toContain('7 h of sleep')
+})
+
+it('adds what Garmin knows to the page it belongs to', () => {
+  const text = LOG + encodeBody([['2026-12-31', { battery: 88, stress: 30, vo2Max: 51.3, load: 90, hrvStatus: 'balanced' }]])
+  expect(open('running').text()).not.toContain('From Garmin')
+  expect(open('running', text).text()).toContain('VO2 max')
+  expect(open('training', text).text()).toContain('Garmin’s load each day')
+  expect(open('recovery', text).text()).toMatch(/Balanced.*Body Battery.*Stress/s)
+  expect(open('recovery', text).text()).not.toContain('Sleep score')
+  expect(open('strength', text).text()).not.toContain('From Garmin')
 })
