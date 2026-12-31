@@ -51,7 +51,16 @@ jobs:
         working-directory: android
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-        run: ./gradlew testDebugUnitTest assembleRelease --no-daemon
+        # With pipefail, or a failed build would count as a success because of tee.
+        shell: bash
+        # The library server sometimes refuses downloads for a while. What was downloaded is kept, so trying again helps.
+        run: |
+          for wait in 30 60 120 0; do
+            ./gradlew testDebugUnitTest assembleRelease --no-daemon 2>&1 | tee "$RUNNER_TEMP/build.log" && exit 0
+            [ "$wait" -gt 0 ] && grep -qE 'Could not (GET|download|resolve)|Too Many Requests' "$RUNNER_TEMP/build.log" || exit 1
+            echo "::warning::A download failed. Trying again in $wait seconds."
+            sleep "$wait"
+          done
 
       - name: Publish release
         if: steps.key.outputs.present == 'true'
