@@ -110,7 +110,7 @@ vi.mock('@capacitor/filesystem', () => ({
   },
 }))
 vi.mock('@capacitor/app', () => ({ App: { addListener: listen, minimizeApp: async () => {} } }))
-vi.mock('@capacitor/haptics', () => ({ Haptics: { notification: async () => {} }, NotificationType: {} }))
+vi.mock('@capacitor/haptics', () => ({ Haptics: { notification: async () => {}, impact: async () => {} }, ImpactStyle: {}, NotificationType: {} }))
 vi.mock('@capacitor/share', () => ({
   Share: {
     async share() {

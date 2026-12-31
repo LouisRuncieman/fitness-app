@@ -17,7 +17,7 @@ const props = defineProps<{
 const emit = defineEmits<{ edit: [entry: LogEntry]; remove: [entry: LogEntry] }>()
 
 const list = ref<HTMLElement>()
-const { start, cancel, onKey, dragged, styleOf } = useReorder(list, (from, to) => props.reorder(from, to))
+const { start, onTouchMove, cancel, onKey, dragged, styleOf } = useReorder(list, (from, to) => props.reorder(from, to))
 watch(() => props.entries.map(({ id }) => id).join(), cancel)
 </script>
 
@@ -35,10 +35,11 @@ watch(() => props.entries.map(({ id }) => id).join(), cancel)
         <button
           v-if="!editing && entries.length > 1"
           type="button"
-          class="-my-2 -mr-2 grid size-12 shrink-0 cursor-grab touch-none place-items-center text-muted"
+          class="-my-2 -mr-2 grid size-12 shrink-0 cursor-grab touch-pan-y place-items-center select-none text-muted"
           :disabled="disabled"
-          :aria-label="`Move ${entry.raw_text}: drag, or use the arrow keys`"
+          :aria-label="`Move ${entry.raw_text}: hold and drag, or use the arrow keys`"
           @pointerdown="start($event, index)"
+          @touchmove="onTouchMove"
           @keydown="onKey($event, index, entries.length)"
           @contextmenu.prevent
         >
