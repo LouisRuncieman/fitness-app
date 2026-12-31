@@ -22,7 +22,7 @@ import ToolsScreen from './screens/ToolsScreen.vue'
 import ProgressScreen from './screens/ProgressScreen.vue'
 import SideMenu, { type View } from './screens/SideMenu.vue'
 import { swipeStep } from './swipe'
-import { isRunning, moment, run as clock, shown } from './tools/runner'
+import { isRunning, isTiming, moment, run as clock, shown } from './tools/runner'
 
 const today = ref(localDate(new Date()))
 const view = ref<View>('day')
@@ -38,7 +38,7 @@ const canLog = computed(() => view.value === 'day' && date.value <= today.value)
 
 const onToday = computed(() => view.value === 'day' && date.value === today.value)
 // Not over a workout that is being timed.
-const morningLine = computed(() => (onToday.value && !clock.value && isLineDue.value ? dayLine(today.value) : undefined))
+const morningLine = computed(() => (onToday.value && !isTiming.value && isLineDue.value ? dayLine(today.value) : undefined))
 const title = computed(() => {
   if (view.value === 'day') return 'Day plan'
   return { all: 'All days', progress: 'Progress', program: 'Program', tools: 'Tools', profile: 'Profile', settings: 'Settings', about: 'About' }[view.value]

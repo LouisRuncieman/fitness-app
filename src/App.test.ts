@@ -2,6 +2,7 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App.vue'
+import { pause, reset, start } from './tools/runner'
 import { choose as setChoices } from './notifications/choices'
 import { checkTime, markSeen } from './notifications/today'
 import { encodeEntries } from './log/log'
@@ -118,6 +119,17 @@ describe('the morning line', () => {
     expect([isOpen(), native.minimizeApp.mock.calls.length]).toEqual([false, 0])
     await swipe(-150)
     expect(app.find('.day-line').exists()).toBe(false)
+  })
+
+  it('waits for a workout that is being timed, but not for a forgotten clock', async () => {
+    await at(31, 6)
+    start()
+    await flushPromises()
+    expect(isOpen()).toBe(false)
+    pause()
+    await flushPromises()
+    expect(isOpen()).toBe(true)
+    reset()
   })
 
   it('is not there when lines are off', async () => {
