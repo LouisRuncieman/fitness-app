@@ -8,6 +8,7 @@ import { titleSize } from '../titleSize'
 import { dayActivity } from '../watch/activity'
 import LineText from './LineText.vue'
 import PlanEditor, { readPlanDraft } from './PlanEditor.vue'
+import TypeArt from './TypeArt.vue'
 import TypePattern from './TypePattern.vue'
 
 const props = defineProps<{ date: string; today: string; entries: LogEntry[] }>()
@@ -38,9 +39,12 @@ const line = computed(() => (props.date <= props.today ? dayLine(props.date) : u
         </div>
 
         <template v-if="activity.main">
-          <p class="relative pt-5 text-sm font-semibold first-letter:uppercase">
-            {{ activity.main.type }}<template v-if="plan && !activity.replaced"> · {{ EFFORT_LABELS[plan.effort] }}</template>
-          </p>
+          <div class="relative mt-3 mb-2 flex items-end justify-between gap-3">
+            <p class="text-sm font-semibold first-letter:uppercase">
+              {{ activity.main.type }}<template v-if="plan && !activity.replaced"> · {{ EFFORT_LABELS[plan.effort] }}</template>
+            </p>
+            <TypeArt :type="activity.main.type" />
+          </div>
           <h1 class="relative font-display leading-[0.95]" :style="{ fontSize: titleSize(activity.main.label) }">
             {{ activity.main.label }}
           </h1>

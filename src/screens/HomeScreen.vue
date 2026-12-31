@@ -13,6 +13,7 @@ import { titleSize } from '../titleSize'
 import { dayActivity } from '../watch/activity'
 import { dayProgress } from '../watch/workout'
 import HomeIcon from './HomeIcon.vue'
+import TypeArt from './TypeArt.vue'
 import TypePattern from './TypePattern.vue'
 
 /** The main numbers at a glance. Each card opens the page with the rest. `log` is undefined until it has been read. */
@@ -104,7 +105,8 @@ const training = computed(() => {
         {{ formatDate(today) }}
         <span class="rounded-full border-2 border-current px-3">Today</span>
       </span>
-      <span class="relative mt-10 block font-display leading-none" :style="{ fontSize: titleSize(activity?.label ?? 'No plan') }">{{ activity?.label ?? (programError ? 'No program' : 'No plan') }}</span>
+      <TypeArt v-if="activity" class="relative mt-3 mb-2 ml-auto block" :type="activity.type" />
+      <span class="relative block font-display leading-none" :class="{ 'mt-10': !activity }" :style="{ fontSize: titleSize(activity?.label ?? 'No plan') }">{{ activity?.label ?? (programError ? 'No program' : 'No plan') }}</span>
       <span class="relative mt-2 block min-h-6 font-medium">{{ status }}</span>
     </button>
 
