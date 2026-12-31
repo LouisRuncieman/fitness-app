@@ -2,7 +2,7 @@
 import { ref, watch } from 'vue'
 import { describe } from '../describe'
 import { exportLog } from '../log/export'
-import type { View } from '../navigation'
+import { isCategory, type View } from '../navigation'
 import { localDate } from '../program/program'
 import AppMark from './AppMark.vue'
 
@@ -12,7 +12,7 @@ const emit = defineEmits<{ close: []; choose: [view: View] }>()
 const items: { view: View; label: string }[] = [
   { view: 'home', label: 'Home' },
   { view: 'day', label: 'Today' },
-  { view: 'progress', label: 'Progress' },
+  { view: 'analytics', label: 'Analytics' },
   { view: 'program', label: 'Program' },
   { view: 'tools', label: 'Tools' },
   { view: 'profile', label: 'Profile' },
@@ -62,7 +62,7 @@ watch(
           v-for="item in items"
           :key="item.view"
           class="press block min-h-14 w-full rounded-2xl px-4 text-left font-display text-xl aria-[current=page]:bg-accent aria-[current=page]:text-on-accent"
-          :aria-current="item.view === current ? 'page' : undefined"
+          :aria-current="item.view === (current && isCategory(current) ? 'analytics' : current) ? 'page' : undefined"
           @click="emit('choose', item.view)"
         >
           {{ item.label }}

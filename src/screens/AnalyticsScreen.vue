@@ -1,0 +1,63 @@
+<script lang="ts">
+import { ref } from 'vue'
+
+/** How far back, the same on every page and kept until the app is closed. */
+const weeks = ref(4)
+</script>
+<script setup lang="ts">
+import { computed } from 'vue'
+import type { LogContents } from '../log/log'
+import { CATEGORIES, type Category, type View } from '../navigation'
+import { schedule } from '../program/current'
+import { addDays } from '../program/program'
+import { trainedDays, weekOf } from '../progress/days'
+import settings from '../settings.json'
+import AnalyticsOverview from './AnalyticsOverview.vue'
+import RecordList from './RecordList.vue'
+import RecoveryCharts from './RecoveryCharts.vue'
+import RunCharts from './RunCharts.vue'
+import StrengthCharts from './StrengthCharts.vue'
+import TrainingCharts from './TrainingCharts.vue'
+
+const props = defineProps<{ page: 'analytics' | Category; log: LogContents; today: string }>()
+const emit = defineEmits<{ open: [date: string]; show: [view: View] }>()
+
+const RANGES = [
+  { weeks: 4, label: '4 weeks' },
+  { weeks: 12, label: '12 weeks' },
+  { weeks: 52, label: '1 year' },
+]
+
+const all = computed(() => trainedDays(props.log.entries, schedule.value, props.today, settings.minimumMinutes, props.log.efforts))
+const hasTrained = computed(() => all.value.some(({ minutes }) => minutes > 0))
+// Whole weeks, or the first bar would look like a bad week.
+const start = computed(() => addDays(weekOf(props.today), (1 - weeks.value) * 7))
+/** Not from before the first day. */
+const from = computed(() => [start.value, all.value[0]?.date ?? props.today].sort().at(-1)!)
+const charts = computed(() => ({ entries: props.log.entries, from: from.value, today: props.today }))
+</script>
+
+<template>
+  <section class="space-y-3">
+    <h1 class="sr-only">{{ page === 'analytics' ? 'Analytics' : CATEGORIES[page] }}</h1>
+    <p v-if="!hasTrained && page !== 'recovery'" class="panel">Your charts start with your first workout. Log one, or let your watch do it.</p>
+    <AnalyticsOverview v-else-if="page === 'analytics'" :log="log" :all="all" :today="today" @show="emit('show', $event)" />
+    <RecordList v-else-if="page === 'records'" :entries="log.entries" :days="all" @open="emit('open', $event)" />
+    <template v-else>
+      <div class="grid grid-cols-[repeat(auto-fit,minmax(min(6rem,100%),1fr))] gap-2" role="radiogroup" aria-label="How far back">
+        <label
+          v-for="range in RANGES"
+          :key="range.weeks"
+          class="choice range-choice press relative flex min-h-12 items-center justify-center rounded-2xl px-1 text-center font-semibold"
+        >
+          <input class="sr-only" type="radio" name="range" :value="range.weeks" :checked="weeks === range.weeks" @change="weeks = range.weeks" />
+          {{ range.label }}
+        </label>
+      </div>
+      <TrainingCharts v-if="page === 'training'" v-bind="charts" :all="all" :weeks="weeks" />
+      <RunCharts v-else-if="page === 'running'" v-bind="charts" />
+      <StrengthCharts v-else-if="page === 'strength'" v-bind="charts" />
+      <RecoveryCharts v-else :nights="log.nights" :from="start" :today="today" />
+    </template>
+  </section>
+</template>

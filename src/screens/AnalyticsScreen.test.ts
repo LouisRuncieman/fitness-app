@@ -1,0 +1,46 @@
+// @vitest-environment happy-dom
+import { mount } from '@vue/test-utils'
+import { expect, it } from 'vitest'
+import { decodeLog, encodeEntries, encodeNights, type LogEntry } from '../log/log'
+import type { Category } from '../navigation'
+import AnalyticsScreen from './AnalyticsScreen.vue'
+
+const TODAY = '2026-12-31'
+const run = (date: string, km: number, minutes: number, heartRate?: number): LogEntry => ({
+  id: date, date, logged_at: '', raw_text: 'Run', watch: { kind: 'running', seconds: minutes * 60, metres: km * 1000, ...(heartRate && { heartRate }) },
+})
+const squat: LogEntry = { id: 's', date: '2026-12-30', logged_at: '', raw_text: 'Squat', exercise: { name: 'Squat', sets: '3', reps: '5', weight: '100', rpe: '10' } }
+const LOG = encodeEntries([run('2026-12-28', 5, 25, 150), run('2026-12-31', 3, 18), squat]) + encodeNights([['2026-12-31', { asleep: 420, from: '2026-12-30T22:00:00Z', to: '2026-12-31T06:00:00Z', pulse: 50 }]])
+const open = (page: 'analytics' | Category, text = LOG) => mount(AnalyticsScreen, { props: { page, log: decodeLog(text), today: TODAY } })
+
+it('gives an overview, and each card opens its own page', async () => {
+  const wrapper = open('analytics')
+  const cards = wrapper.findAll('button')
+  const [training, running, strength, recovery, records] = cards.map((card) => card.text())
+  expect(training).toContain('this week')
+  // 8 km in 43 minutes, and only the run that has a heart rate counts for that.
+  expect(running).toContain('8.0 km')
+  expect(running).toContain('5:23/km, 150 bpm')
+  expect(strength).toContain('117 kg')
+  expect(strength).toContain('3 sets')
+  expect(recovery).toContain('7 h')
+  expect(records).toContain('Squat')
+  for (const card of cards) await card.trigger('click')
+  expect(wrapper.emitted('show')).toEqual([['training'], ['running'], ['strength'], ['recovery'], ['records']])
+})
+
+it('keeps each page to its own subject', () => {
+  const titles = (page: Category) => open(page).text()
+  expect(open('running').findAll('dd').map((value) => value.text())).toEqual(['8.0 km', '2', '5:23/km', '150 bpm'])
+  expect(titles('running')).toContain('Pace')
+  expect(titles('running')).not.toContain('Estimated max')
+  expect(titles('strength')).toContain('Estimated max')
+  expect(titles('training')).toContain('Where your time goes')
+  expect(titles('training')).not.toContain('Pace')
+})
+
+it('says so when there is nothing yet, but shows sleep without a workout', () => {
+  expect(open('analytics', '').text()).toContain('first workout')
+  expect(open('strength', encodeEntries([run('2026-12-31', 3, 18)])).text()).toContain('No lifts')
+  expect(open('recovery', encodeNights([['2026-12-31', { asleep: 420, from: '2026-12-30T22:00:00Z', to: '2026-12-31T06:00:00Z' }]])).text()).toContain('7 h of sleep')
+})

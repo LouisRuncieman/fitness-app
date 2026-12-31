@@ -14,7 +14,7 @@ import TypePattern from './TypePattern.vue'
 
 /** The main numbers at a glance. Each card opens the page with the rest. `log` is undefined until it has been read. */
 const props = defineProps<{ today: string; log?: LogContents }>()
-const emit = defineEmits<{ open: [date: string]; show: [view: View, section?: string] }>()
+const emit = defineEmits<{ open: [date: string]; show: [view: View] }>()
 
 const entriesOn = (date: string) => props.log?.entries.filter((entry) => entry.date === date) ?? []
 const planOn = (date: string) => schedule.value.find((day) => day.date === date)
@@ -87,18 +87,18 @@ const training = computed(() => {
           <span v-for="(done, index) in lately" :key="index" class="h-2.5 flex-1 rounded-full" :class="done ? 'bg-accent' : 'bg-line'" />
         </span>
       </button>
-      <button class="home-card" @click="log && log.nights.size === 0 ? emit('show', 'settings') : emit('show', 'progress', 'recovery')">
+      <button class="home-card" @click="log && log.nights.size === 0 ? emit('show', 'settings') : emit('show', 'recovery')">
         <span class="home-label">Last night</span>
         <span class="font-display text-2xl leading-tight">{{ sleep.value }}</span>
         <span class="text-sm">{{ sleep.text }}</span>
         <span v-if="sleep.more" class="mt-auto pt-2 text-sm text-muted">{{ sleep.more }}</span>
       </button>
-      <button class="home-card" @click="emit('show', 'progress', 'load')">
+      <button class="home-card" @click="emit('show', 'training')">
         <span class="home-label">Training status</span>
         <span class="font-display text-2xl leading-tight">{{ training.value }}</span>
         <span class="text-sm">{{ training.text }}</span>
       </button>
-      <button class="home-card" @click="emit('show', 'progress')">
+      <button class="home-card" @click="emit('show', 'training')">
         <span class="home-label">This week</span>
         <span class="font-display text-2xl leading-tight">{{ log ? short(minutesText(minutesIn(week))) : '–' }}</span>
         <span v-if="log" class="text-sm">{{ trained }} {{ trained === 1 ? 'day' : 'days' }} trained</span>

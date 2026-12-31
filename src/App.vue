@@ -4,13 +4,14 @@ import { Capacitor, type PluginListenerHandle } from '@capacitor/core'
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { celebrationDue } from './celebrations/celebrations'
 import { closeCelebration, forcedCelebration, seenCelebrations } from './celebrations/shown'
-import { useNavigation, type View } from './navigation'
+import { CATEGORIES, isCategory, useNavigation, type View } from './navigation'
 import { onNotificationTap } from './notifications/notifications'
 import { checkTime, dayLine, isLineDue, isLineForced, isMorning, markSeen } from './notifications/today'
 import { programError, schedule } from './program/current'
 import type { LogContents, LogEntry } from './log/log'
 import { addDays, formatShortDate, localDate } from './program/program'
 import AboutScreen from './screens/AboutScreen.vue'
+import AnalyticsScreen from './screens/AnalyticsScreen.vue'
 import AllDays from './screens/AllDays.vue'
 import BackupSettings from './screens/BackupSettings.vue'
 import CelebrationSheet from './screens/CelebrationSheet.vue'
@@ -27,7 +28,6 @@ import ThemeSettings from './screens/ThemeSettings.vue'
 import GarminSettings from './screens/GarminSettings.vue'
 import HealthSettings from './screens/HealthSettings.vue'
 import ToolsScreen from './screens/ToolsScreen.vue'
-import ProgressScreen from './screens/ProgressScreen.vue'
 import SideMenu from './screens/SideMenu.vue'
 import { isRunning, isTiming, moment, run as clock, shown } from './tools/runner'
 
@@ -43,7 +43,7 @@ const garminProblem = ref('')
 const entries = computed(() => log.value?.entries ?? [])
 const earliestLogged = computed(() => entries.value.map(({ date }) => date).sort()[0])
 const logVersion = ref(0)
-// All days and Progress start again with the new log.
+// All days starts again with the new log.
 watch(logVersion, keepScroll)
 const logBox = ref<InstanceType<typeof LogBox>>()
 // There is nothing to log on a day that has not come yet.
@@ -61,7 +61,7 @@ const celebration = computed(() => {
 })
 const title = computed(() => {
   if (view.value === 'day') return 'Day plan'
-  return { home: 'Home', all: 'All days', progress: 'Progress', program: 'Program', tools: 'Tools', profile: 'Profile', settings: 'Settings', about: 'About', debug: 'Debug' }[view.value]
+  return { home: 'Home', all: 'All days', analytics: 'Analytics', ...CATEGORIES, program: 'Program', tools: 'Tools', profile: 'Profile', settings: 'Settings', about: 'About', debug: 'Debug' }[view.value]
 })
 const planned = computed(() => schedule.value.map((day) => day.date))
 const first = computed(() => [today.value, earliestLogged.value ?? today.value, ...planned.value].sort()[0]!)
@@ -74,19 +74,10 @@ function open(day: string) {
   menuOpen.value = false
   go('day', day)
 }
-/** The part of the Progress page to scroll to once it is there. */
-let section: string | undefined
-function show(target: View, part?: string) {
+function show(target: View) {
   menuOpen.value = false
-  section = part
   // The menu's day item always means today.
   go(target, target === 'day' ? today.value : date.value)
-}
-
-function onProgressReady() {
-  if (section) document.getElementById(section)?.scrollIntoView()
-  else onPageReady()
-  section = undefined
 }
 
 function back() {
@@ -197,7 +188,10 @@ onUnmounted(() => {
       <DayGoals v-if="view === 'day' && !canLog" class="mt-3" :date="date" :today="today" :entries="[]" />
     </template>
     <AllDays v-else-if="view === 'all'" :key="logVersion" class="enter" :today="today" @open="open" @ready="onPageReady" />
-    <ProgressScreen v-else-if="view === 'progress'" :key="logVersion" class="enter" :today="today" @open="open" @ready="onProgressReady" />
+    <template v-else-if="view === 'analytics' || isCategory(view)">
+      <p v-if="logProblem" class="panel" role="alert">{{ logProblem }}</p>
+      <AnalyticsScreen v-else-if="log" :key="view" class="enter" :page="view" :log="log" :today="today" @open="open" @show="show" />
+    </template>
     <ProgramScreen v-else-if="view === 'program'" class="enter" :today="today" />
     <ToolsScreen v-else-if="view === 'tools'" @leave="show('day')" />
     <ProfileScreen v-else-if="view === 'profile'" class="enter" />

@@ -1,6 +1,11 @@
 import { nextTick, ref } from 'vue'
 
-export type View = 'home' | 'day' | 'all' | 'progress' | 'program' | 'tools' | 'profile' | 'settings' | 'about' | 'debug'
+export type View = 'home' | 'day' | 'all' | 'analytics' | Category | 'program' | 'tools' | 'profile' | 'settings' | 'about' | 'debug'
+
+/** The pages behind the Analytics overview. */
+export const CATEGORIES = { training: 'Training', running: 'Running', strength: 'Strength', recovery: 'Recovery', records: 'Personal bests' }
+export type Category = keyof typeof CATEGORIES
+export const isCategory = (view: View): view is Category => Object.hasOwn(CATEGORIES, view)
 
 /** Which page is open, for which day, and the way back. */
 export function useNavigation(today: string) {
@@ -8,7 +13,7 @@ export function useNavigation(today: string) {
   const date = ref(today)
   /** Pages left behind, for the Back button. */
   let visited: { view: View; date: string; scroll: number }[] = []
-  /** Where the page was scrolled to. All days and Progress need it again once the log has been read. */
+  /** Where the page was scrolled to. All days needs it again once the log has been read. */
   let scrollBack = 0
 
   function go(target: View, day: string) {
