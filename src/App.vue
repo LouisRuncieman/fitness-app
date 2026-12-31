@@ -183,7 +183,7 @@ onUnmounted(() => {
         <p>Your program could not be read, so it is not shown. {{ programError }}</p>
         <button class="button-quiet" @click="show('program')">Open Program</button>
       </div>
-      <DayPlan :key="date" class="enter" :date="date" :today="today" :entries="canLog ? shownEntries : []" @tick="logBox?.tick()" @untick="logBox?.untick()" />
+      <DayPlan :key="date" class="enter" :date="date" :today="today" :entries="canLog ? shownEntries : []" @tick="logBox?.tick($event)" @untick="logBox?.untick($event)" />
     </template>
     <AllDays v-else-if="view === 'all'" :key="logVersion" class="enter" :today="today" @open="open" @ready="onPageReady" />
     <ProgressScreen v-else-if="view === 'progress'" :key="logVersion" class="enter" :today="today" @open="open" @ready="onPageReady" />

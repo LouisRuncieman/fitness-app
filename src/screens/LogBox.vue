@@ -5,11 +5,12 @@ import { createDraft, draftEntry, dropSaved, editDraft, isBlank, type Draft, typ
 import { formatExercise, isExact, startFromPlan, type Exercise } from '../log/exercise'
 import { exerciseOf, lastTime, notDone } from '../log/history'
 import { createEntry, editEntry, type LogEntry } from '../log/log'
-import { addEntries, deleteEntry, keepPlans, readDraft, readEditor, readLog, saveEffort, updateEntry, writeDraft, writeEditor } from '../log/storage'
+import { addEntries, deleteEntry, keepPlans, readDraft, readEditor, readLog, saveEffort, saveOrder, updateEntry, writeDraft, writeEditor } from '../log/storage'
 import { dayPlans, loadProgram, plansLoaded, program, programError, schedule } from '../program/current'
 import { formatDate, localDate } from '../program/program'
 import { rpeSoFar } from '../progress/days'
 import settings from '../settings.json'
+import { moved, useReorder } from '../reorder'
 import { updateWidget, widgetData } from '../widget/widget'
 import EntryEditor from './EntryEditor.vue'
 import ExerciseForm from './ExerciseForm.vue'
@@ -39,7 +40,7 @@ const draftError = ref('')
 
 const shown = computed(() => entries.value.filter((entry) => entry.date === props.date))
 const summaries = computed(() => shown.value.filter(({ watch, summary }) => watch || summary))
-const exercises = computed(() => shown.value.filter(({ watch, summary }) => !watch && !summary))
+const exercises = computed(() => shown.value.filter(({ watch, summary, minimum, program }) => !watch && !summary && !minimum && !program))
 const planned = computed(() => {
   const plans = schedule.value.find((day) => day.date === props.date)?.exercises ?? []
   // Before the log is read, everything would wrongly look undone. Without the program, it would look like a rest day.
@@ -254,6 +255,19 @@ const remove = (entry: LogEntry) =>
     await loadLog()
   }, 'Not deleted.')
 
+const list = ref<HTMLElement>()
+const reorder = (from: number, to: number) => {
+  const { date } = props
+  const ids = moved(exercises.value, from, to).map(({ id }) => id)
+  return run(async () => {
+    await saveOrder(date, ids)
+    await loadLog()
+  }, 'The new order was not saved.')
+}
+const { start: startDrag, cancel: cancelDrag, onKey: onDragKey, dragged, styleOf } = useReorder(list, reorder)
+
+watch(() => [props.date, ...exercises.value.map(({ id }) => id)].join(), cancelDrag)
+
 /** Goes up to draw the choice afresh when it was not stored. */
 const ratings = ref(0)
 
@@ -275,14 +289,14 @@ const rate = (rpe: number | undefined) => {
 let lastTick = -Infinity
 const isDoubleTap = () => performance.now() - lastTick < DOUBLE_TAP_MS
 
-/** Ticks off the daily minimum without saying what was done. */
-const tick = () => {
+/** Ticks off the daily minimum, or the whole program, without saying what was done. */
+const tick = (kind: 'minimum' | 'program') => {
   if (isDoubleTap()) return
   const { date } = props
   return run(async () => {
-    const raw_text = `${settings.minimumMinutes}-minute minimum done`
+    const raw_text = kind === 'minimum' ? `${settings.minimumMinutes}-minute minimum done` : 'Whole program done'
     // One id a day, so it cannot be ticked twice.
-    await addEntries([{ id: `minimum-${date}`, date, logged_at: new Date().toISOString(), raw_text, minimum: true }])
+    await addEntries([{ id: `${kind}-${date}`, date, logged_at: new Date().toISOString(), raw_text, [kind]: true }])
     successBuzz()
     await loadLog()
     lastTick = performance.now()
@@ -290,9 +304,9 @@ const tick = () => {
 }
 
 /** Takes the tick away again. What the watch or the user logged stays. */
-const untick = () => {
+const untick = (kind: 'minimum' | 'program') => {
   if (isDoubleTap()) return
-  const ticks = shown.value.filter(({ minimum }) => minimum)
+  const ticks = shown.value.filter((entry) => entry[kind])
   return run(async () => {
     for (const { id } of ticks) await deleteEntry(id)
     await loadLog()
@@ -342,7 +356,7 @@ onMounted(load)
     />
 
     <div v-if="planned.length > 0" class="panel">
-      <h2 class="font-display text-xl">Not done yet</h2>
+      <h2 class="font-display text-xl">{{ shown.some(({ program }) => program) ? 'Not logged yet' : 'Not done yet' }}</h2>
       <ul class="divide-y divide-line" aria-label="Planned, not done yet">
         <li v-for="(plan, index) in planned" :key="index" class="flex flex-wrap items-center justify-between gap-3 py-3 last:pb-0">
           <div class="flex-[1_1_9rem] text-muted">
@@ -361,15 +375,33 @@ onMounted(load)
 
     <div v-if="exercises.length > 0 || !editor" class="panel">
       <h2 class="font-display text-xl">Log</h2>
-      <ul v-if="exercises.length > 0" aria-label="Logged" class="divide-y divide-line">
-        <li v-for="entry in exercises" :key="entry.id" class="py-3">
-          <span class="log-text">{{ entry.raw_text }}</span>
+      <ul v-if="exercises.length > 0" ref="list" aria-label="Logged" class="divide-y divide-line">
+        <li
+          v-for="(entry, index) in exercises"
+          :key="entry.id"
+          class="relative bg-card py-3"
+          :class="{ 'is-dragged': dragged === index, 'transition-transform duration-150': dragged !== undefined && dragged !== index }"
+          :style="styleOf(index)"
+        >
+          <div class="flex items-start justify-between gap-2">
+            <span class="log-text">{{ entry.raw_text }}</span>
+            <button
+              v-if="!editor && exercises.length > 1"
+              type="button"
+              class="-my-2 -mr-2 grid size-12 shrink-0 cursor-grab touch-none place-items-center text-muted"
+              :disabled="busy"
+              :aria-label="`Move ${entry.raw_text}: drag, or use the arrow keys`"
+              @pointerdown="startDrag($event, index)"
+              @keydown="onDragKey($event, index, exercises.length)"
+              @contextmenu.prevent
+            >
+              <svg class="size-6 stroke-current stroke-[2.6]" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14M5 15h14" /></svg>
+            </button>
+          </div>
           <EntryEditor v-if="editorProps && editorPlace === entry.id" v-bind="editorProps" v-on="editorEvents" />
-          <div class="flex flex-wrap items-center gap-x-4 text-sm text-muted">
-            <template v-if="!editor">
-              <button v-if="!entry.minimum" class="press min-h-12 pr-2 font-semibold" :disabled="busy" :aria-label="`Edit ${entry.raw_text}`" @click="edit(entry)">Edit</button>
-              <button class="press min-h-12 pr-2" :disabled="busy" :aria-label="`Delete ${entry.raw_text}`" @click="remove(entry)">Delete</button>
-            </template>
+          <div v-if="!editor" class="flex flex-wrap items-center gap-x-4 text-sm text-muted">
+            <button class="press min-h-12 pr-2 font-semibold" :disabled="busy" :aria-label="`Edit ${entry.raw_text}`" @click="edit(entry)">Edit</button>
+            <button class="press min-h-12 pr-2" :disabled="busy" :aria-label="`Delete ${entry.raw_text}`" @click="remove(entry)">Delete</button>
           </div>
         </li>
       </ul>

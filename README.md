@@ -77,7 +77,8 @@ The heart rate during a workout is kept in its log entry as at most 120 averages
 
 - `watch` in `src/settings.json` sets which app to read from, how many days back to check, and which kinds of workout count. Kinds that are not listed, such as walking, are ignored.
 - A workout is shown at the top of its day as a summary, not in the list of exercises. Without one, the time can be added by hand (`summary` in the log).
-- The ring and the daily minimum use the workout's minutes. Only without a workout does an untimed exercise count as the minimum. A tick finishes the day but adds no minutes to a workout, and *Undo tick* takes it away.
+- The ring and the daily minimum use the workout's minutes. Only without a workout does an untimed exercise count as the minimum. A tick finishes the day but adds no minutes to a workout, and *Undo* takes it away.
+- The program is a second goal next to the minimum. It is done once every planned exercise is logged, or with *Did it all*. On All days, one tick is the minimum and two are the whole program.
 - Each workout becomes one log entry with an id made from its start time, so it is never logged twice. A deleted one stays deleted.
 - `AndroidManifest.xml` removes the plugin's unused health permissions. Check that list when updating `@capgo/capacitor-health`.
 - Garmin may only send workouts recorded after Health Connect was turned on. Fill in earlier days by hand: open the day and log it there.

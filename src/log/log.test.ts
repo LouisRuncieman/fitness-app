@@ -1,3 +1,4 @@
+import { encodeOrder } from './log'
 import { describe, expect, it } from 'vitest'
 import type { ProgramDay } from '../program/program'
 import { createEntry, decodeLog, editEntry, encodeDeletion, encodeEntries, encodePlans, plansToKeep } from './log'
@@ -72,4 +73,14 @@ describe('the plan of each day', () => {
     expect(decodeLog('\n{"plan":"2026-12-29","day":{"date":"2026-12-29"}}')).toMatchObject({ unreadable: 1, plans: new Map() })
     expect(decodeLog(encodePlans([['2026-12-29', { day: day('2026-12-30') }]])).unreadable).toBe(1)
   })
+})
+
+it('puts a day in the order it was given, and leaves later entries at the end', () => {
+  const add = (id: string, date = '2026-12-30') => encodeEntries([{ id, date, logged_at: '', raw_text: id }])
+  const order = encodeOrder('2026-12-30', ['c', 'gone', 'a', 'b'])
+  const read = (text: string) => decodeLog(text).entries.map(({ id }) => id).join('')
+  expect(read(add('a') + add('x', '2026-12-31') + add('b') + add('c') + order + add('d'))).toBe('cxabd')
+  // An edit keeps its place, and the last order counts.
+  expect(read(add('a') + add('b') + encodeOrder('2026-12-30', ['b', 'a']) + add('a'))).toBe('ba')
+  expect(decodeLog('{"order":"2026-12-30","ids":[1]}').unreadable).toBe(1)
 })
