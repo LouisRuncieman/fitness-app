@@ -6,13 +6,13 @@ import { check, daysUntil, TERMS, type CheckedGoal, type Term } from '../profile
 import { describeTarget, exerciseChoices, isTarget, SUBJECTS, titleOf, type Subject } from '../profile/targets'
 import { schedule } from '../program/current'
 import { formatDate } from '../program/program'
-import { DISTANCES, fieldsOf, targetOf, type GoalFields, type GoalForm } from './goalFields'
+import { DISTANCES, fieldsOf, isGoalForm, targetOf, type GoalFields, type GoalForm } from './goalFields'
 import { typed, useGoalForm } from './useGoalForm'
 
 /** Goals, chosen from lists, on the Profile page. They tick themselves off when the log shows them. */
 const props = defineProps<{ today: string; log?: LogContents }>()
 
-const { goals, form, isNew, box, open: openForm, submit, remove, newId } = useGoalForm<GoalForm>('goalForm')
+const { goals, form, isNew, box, open: openForm, submit, remove, newId } = useGoalForm<GoalForm>('goalForm', isGoalForm)
 const data = computed(() => ({ entries: props.log?.entries ?? [], schedule: schedule.value, today: props.today }))
 const checked = computed(() => check(goals.value, data.value))
 const groups = computed(() =>

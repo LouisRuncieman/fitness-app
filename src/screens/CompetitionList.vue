@@ -40,7 +40,7 @@ function when({ date }: Goal): string {
       <button class="button-quiet shrink-0" :aria-label="`Add ${day.session}`" @click="save({ id: newId(), title: day.session, isCompetition: true, date: day.date })">Add</button>
     </div>
 
-    <form v-if="form" ref="box" class="space-y-3 border-t border-line pt-4" @submit.prevent="submit({ isCompetition: true })">
+    <form v-if="form" ref="box" class="space-y-3 border-t border-line pt-4" @submit.prevent="submit({ isCompetition: true, ...(form.isDone && { isDone: true }) })">
       <h3 class="font-semibold">{{ isNew ? 'New competition' : 'Change competition' }}</h3>
       <label class="field-label">
         Name

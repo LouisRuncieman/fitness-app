@@ -41,10 +41,11 @@ function tapAway() {
   if (props.celebration && performance.now() - openedAt >= DOUBLE_TAP_MS) emit('close', props.celebration)
 }
 watch(
-  () => props.celebration,
-  (celebration, before) => {
-    if (celebration && !before) {
-      dialog.value?.showModal()
+  // Another one can come right after it, but the same one can be worked out afresh.
+  () => props.celebration && `${props.celebration.kind} ${props.celebration.id} ${props.celebration.name}`,
+  (celebration) => {
+    if (celebration) {
+      if (!dialog.value?.open) dialog.value?.showModal()
       openedAt = performance.now()
       successBuzz()
     } else if (!celebration) dialog.value?.close()

@@ -13,10 +13,10 @@ const entry = (raw_text: string, date = TODAY): LogEntry => ({ id: raw_text, dat
 const read = (goals: Goal[], entries: LogEntry[] = []) => check(goals, { entries, schedule: [], today: TODAY })
 
 it('keeps competitions apart, soonest first, until their day has passed', () => {
-  const list = [goal('later', { date: '2027-05-01' }), goal('undated'), goal('today', { date: TODAY }), goal('gone', { date: '2026-12-01' })].map((item) => ({ ...item, isCompetition: true as const }))
+  const list = [goal('later', { date: '2027-05-01' }), goal('undated'), goal('today', { date: TODAY }), goal('gone', { date: '2026-12-01' }), goal('done', { isDone: true })].map((item) => ({ ...item, isCompetition: true as const }))
   const all = [...list, goal('Deadlift 200 kg')]
   expect(ids(competitionsAhead(all, TODAY))).toEqual(['today', 'later', 'undated'])
-  expect(ids(competitionsOver(all, TODAY))).toEqual(['gone'])
+  expect(ids(competitionsOver(all, TODAY))).toEqual(['done', 'gone'])
   expect(ids(read(all).map((item) => item.goal))).toEqual(['Deadlift 200 kg'])
 })
 

@@ -1,5 +1,5 @@
 import { byDate, type LogEntry } from '../log/log'
-import type { CheckedGoal } from '../profile/goals'
+import type { CheckedGoal, Goal } from '../profile/goals'
 import { LOOKS, titleOf, type Target } from '../profile/targets'
 import { addDays, type TrainingType } from '../program/program'
 import settings from '../settings.json'
@@ -51,10 +51,13 @@ export const celebrationDue = (entries: LogEntry[], today: string, seen: readonl
 /** Later than this it is old news, such as after a restore. */
 const GOAL_DAYS = 7
 
+/** With what it asks for, so raising a goal that was reached can be celebrated again. */
+const idOf = ({ id, title }: Goal) => `goal-${id}-${title}`
+
 /** A goal that the log shows was reached. One the user ticked off is no surprise. */
 export function goalDue(goals: CheckedGoal[], today: string, seen: readonly string[]): Celebration | undefined {
-  const found = goals.find(({ goal, progress: { reachedOn } }) => !goal.isDone && reachedOn !== undefined && reachedOn > addDays(today, -GOAL_DAYS) && !seen.includes(`goal-${goal.id}`))
-  return found && { id: `goal-${found.goal.id}`, kind: 'goal', days: 0, name: found.goal.title, ...(found.target && { type: LOOKS[found.target.kind] }), big: true }
+  const found = goals.find(({ goal, progress: { reachedOn } }) => !goal.isDone && reachedOn !== undefined && reachedOn > addDays(today, -GOAL_DAYS) && !seen.includes(idOf(goal)))
+  return found && { id: idOf(found.goal), kind: 'goal', days: 0, name: found.goal.title, ...(found.target && { type: LOOKS[found.target.kind] }), big: true }
 }
 
 /** One of each kind, for the Debug page. */

@@ -4,7 +4,7 @@ import type { LogEntry } from '../log/log'
 import { formatShortDate, type ProgramDay, type TrainingType } from '../program/program'
 import { trainedDays } from '../progress/days'
 import { kilos, repsIn } from '../progress/lifts'
-import { runDaysIn, runsIn, type Run } from '../progress/runs'
+import { FASTEST_PACE, runDaysIn, runsIn, type Run } from '../progress/runs'
 import settings from '../settings.json'
 import { formatDuration } from '../watch/workout'
 
@@ -25,8 +25,6 @@ export const LOOKS: Record<Target['kind'], TrainingType> = { lift: 'powerlifting
 
 export const HALF_MARATHON = 21.0975
 export const MARATHON = 42.195
-/** For each kilometre. Nobody is faster, so a time below this is a slip. */
-const FASTEST_SECONDS = 150
 
 const isCount = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value > 0
 
@@ -34,7 +32,7 @@ export function isTarget(value: unknown): value is Target {
   const { kind, name, kg, km, seconds, reps, days } = (value ?? {}) as Record<string, unknown>
   const isNamed = typeof name === 'string' && name !== ''
   if (kind === 'lift') return isNamed && isCount(kg)
-  if (kind === 'run') return isCount(km) && (seconds === undefined || (isCount(seconds) && seconds >= km * FASTEST_SECONDS))
+  if (kind === 'run') return isCount(km) && (seconds === undefined || (isCount(seconds) && seconds >= km * FASTEST_PACE))
   if (kind === 'reps') return isNamed && isCount(reps)
   if (kind === 'hold') return isNamed && isCount(seconds)
   return kind === 'streak' && isCount(days)
@@ -111,6 +109,9 @@ export interface Progress {
 /** This goes down as well as up. */
 const isNow = ({ kind }: Target) => kind === 'streak'
 
+/** "8", "8, 7, 6", "5–8" or "10/10". */
+const PLAIN_REPS = /^\s*\d+(?:\s*[,/–-]\s*\d+)*\s*(?:reps?)?\s*(?:(?:each|per|a) side|each)?\s*$/i
+
 /** What was done on a day, how that reads, and how close it is. 1 or more is there. */
 interface Try {
   date: string
@@ -122,7 +123,7 @@ interface Try {
 export function checker({ entries: all, schedule, today }: CheckData): (target: Target, since?: string) => Progress {
   // A wrong clock can leave entries from the future.
   const entries = all.filter(({ date }) => date <= today)
-  const runs = runsIn(entries, runDaysIn(schedule))
+  const runDays = runDaysIn(schedule)
   const exercises = entries.flatMap((entry) => {
     const exercise = exerciseOf(entry)
     return exercise ? [{ date: entry.date, key: exerciseKey(exercise.name), exercise }] : []
@@ -135,8 +136,8 @@ export function checker({ entries: all, schedule, today }: CheckData): (target: 
       case 'run': {
         // A watch rarely stops at exactly 5.00.
         const isFar = ({ km }: Run) => km >= target.km * 0.99
-        if (!target.seconds) return runs.map((run) => ({ date: run.date, text: `${run.km.toFixed(1)} km`, part: isFar(run) ? 1 : Math.min(run.km / target.km, 0.99) }))
-        return runs.filter(isFar).map(({ date, pace }) => {
+        if (!target.seconds) return runsIn(entries, runDays, true).map((run) => ({ date: run.date, text: `${run.km.toFixed(1)} km`, part: isFar(run) ? 1 : Math.min(run.km / target.km, 0.99) }))
+        return runsIn(entries, runDays).filter(isFar).map(({ date, pace }) => {
           const seconds = pace * target.km
           return { date, text: formatDuration(seconds), part: Math.round(seconds) <= target.seconds! ? 1 : Math.min(target.seconds! / seconds, 0.99) }
         })
@@ -149,13 +150,15 @@ export function checker({ entries: all, schedule, today }: CheckData): (target: 
         })
       case 'reps':
         return named(target.name).flatMap(({ date, exercise }) => {
-          const reps = repsIn(exercise.reps)?.reps
+          // "20 in 60 sec" has another number in it.
+          const reps = PLAIN_REPS.test(exercise.reps ?? '') ? repsIn(exercise.reps)?.reps : undefined
           return reps ? [{ date, text: `${reps} ${reps === 1 ? 'rep' : 'reps'}`, part: reps / target.reps }] : []
         })
       case 'hold':
         return named(target.name).flatMap(({ date, exercise }) => {
-          const minutes = minutesOf(exercise.time)
-          return minutes ? [{ date, text: formatDuration(minutes * 60), part: (minutes * 60) / target.seconds }] : []
+          // The log has the total time of all sets.
+          const seconds = Math.round(((minutesOf(exercise.time) ?? 0) * 60) / Math.max(1, Number(/\d+/.exec(exercise.sets ?? '')?.[0] ?? 1)))
+          return seconds ? [{ date, text: formatDuration(seconds), part: seconds / target.seconds }] : []
         })
       case 'streak': {
         days ??= trainedDays(entries, schedule, today, settings.minimumMinutes)

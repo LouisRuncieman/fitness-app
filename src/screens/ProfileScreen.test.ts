@@ -226,6 +226,20 @@ describe('goals and competitions', () => {
     expect(stored().targets).toEqual([{ id: goal.id, title: '5 km in 25:00', target: { kind: 'run', km: 5, seconds: 1500 }, since: '2026-12-31' }])
   })
 
+  it('gives what an older version left half typed to the right form, and ignores what makes no sense', async () => {
+    const { wrapper } = await start()
+    wrapper.unmount()
+    const race = { id: 'a', title: 'Hyrox', isCompetition: true, date: '2027-02-01' }
+    localStorage.setItem('goalForm', JSON.stringify(race))
+    const again = await open()
+    expect(again.wrapper.find('form h3').text()).toBe('New competition')
+    expect([localStorage.getItem('goalForm'), JSON.parse(localStorage.getItem('competitionForm')!)]).toEqual([null, race])
+    again.wrapper.unmount()
+    localStorage.clear()
+    localStorage.setItem('goalForm', JSON.stringify({ id: 'b', title: '', fields: { subject: 'strength' } }))
+    expect((await open()).wrapper.find('form').exists()).toBe(false)
+  })
+
   it('keeps a goal in words from an older version, to tick off by hand', async () => {
     files.set('profile.json', JSON.stringify({ targets: [{ id: 'a', title: 'Touch my toes', isMain: true, notes: 'Slowly' }] }))
     const { wrapper, press, submit } = await start()

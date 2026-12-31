@@ -21,6 +21,9 @@ export const DISTANCES: Record<string, string> = { 5: '5 km', 10: '10 km', [HALF
 
 const EMPTY: GoalFields = { subject: '', name: '', measure: 'reps', amount: '', distance: '5', isTimed: false, hours: '', minutes: '', seconds: '' }
 
+export const isGoalForm = ({ fields }: GoalForm): boolean =>
+  fields === undefined || (fields !== null && (Object.keys(EMPTY) as (keyof GoalFields)[]).every((key) => typeof fields[key] === typeof EMPTY[key]))
+
 const clock = (total: number) => ({ hours: total >= 3600 ? String(Math.floor(total / 3600)) : '', minutes: String(Math.floor((total % 3600) / 60)), seconds: total % 60 ? String(total % 60) : '' })
 
 export function fieldsOf(target: Target | undefined): GoalFields {

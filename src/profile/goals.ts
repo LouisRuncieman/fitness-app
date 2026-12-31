@@ -29,10 +29,12 @@ export function isGoal(value: unknown): value is Goal {
 
 const byDate = (a: Goal, b: Goal) => (a.date ?? '9999').localeCompare(b.date ?? '9999')
 
+const isOver = ({ date, isDone }: Goal, today: string) => !!isDone || (date !== undefined && date < today)
+
 /** The soonest first, then those without a date. */
-export const competitionsAhead = (goals: Goal[], today: string): Goal[] => goals.filter((goal) => goal.isCompetition && !(goal.date && goal.date < today)).sort(byDate)
+export const competitionsAhead = (goals: Goal[], today: string): Goal[] => goals.filter((goal) => goal.isCompetition && !isOver(goal, today)).sort(byDate)
 /** The latest first. */
-export const competitionsOver = (goals: Goal[], today: string): Goal[] => goals.filter((goal) => goal.isCompetition && goal.date && goal.date < today).sort((a, b) => byDate(b, a))
+export const competitionsOver = (goals: Goal[], today: string): Goal[] => goals.filter((goal) => goal.isCompetition && isOver(goal, today)).sort((a, b) => byDate(b, a))
 
 export interface CheckedGoal {
   goal: Goal

@@ -2,12 +2,28 @@ import { computed, nextTick, ref, watch, type Ref } from 'vue'
 import { isGoal, withGoal, type Goal } from '../profile/goals'
 import { editProfile, profile } from '../profile/profile'
 
-/** The form for one goal or competition. What is typed is kept under `key`, because Android may close the app meanwhile. */
-export function useGoalForm<Form extends Goal>(key: string) {
+/** Up to version 0.0.89 there was one form for both, kept under the key of the goals. */
+function separate() {
+  try {
+    const text = localStorage.getItem('goalForm') ?? 'null'
+    if (!(JSON.parse(text) as Goal | null)?.isCompetition) return
+    localStorage.setItem('competitionForm', text)
+    localStorage.removeItem('goalForm')
+  } catch {
+    // Then there is nothing to keep.
+  }
+}
+
+/**
+ * The form for one goal or competition. What is typed is kept under `key`, because Android may close the app
+ * meanwhile. `isForm` checks what else is in it.
+ */
+export function useGoalForm<Form extends Goal>(key: string, isForm: (goal: Goal) => boolean = () => true) {
+  separate()
   const stored = (): Form | undefined => {
     try {
       const goal: unknown = JSON.parse(localStorage.getItem(key) ?? 'null')
-      return isGoal(goal) ? (goal as Form) : undefined
+      return isGoal(goal) && isForm(goal) ? (goal as Form) : undefined
     } catch {
       return undefined
     }

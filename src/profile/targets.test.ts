@@ -65,6 +65,14 @@ it('counts one set, or one hold', () => {
   expect(check({ kind: 'reps', name: 'Pull-ups', reps: 10 }, log)).toEqual({ text: 'Best so far: 8 reps, Mon 28 Dec', part: 0.8 })
   expect(check({ kind: 'hold', name: 'Plank', seconds: 150 }, log)).toMatchObject({ reachedOn: '2026-12-29', text: 'Best so far: 2:30, Tue 29 Dec' })
   expect(check({ kind: 'hold', name: 'Plank', seconds: 151 }, log).reachedOn).toBeUndefined()
+  // The time is that of all sets together.
+  const sets = (time: string) => entry(TODAY, '', { exercise: { name: 'Plank', sets: '3', time } })
+  expect(check({ kind: 'hold', name: 'Plank', seconds: 180 }, [sets('3 min')])).toMatchObject({ text: 'Best so far: 1:00, Thu 31 Dec' })
+  expect(check({ kind: 'hold', name: 'Plank', seconds: 123 }, [entry(TODAY, 'Plank 2:03')]).reachedOn).toBe(TODAY)
+  for (const [reps, best] of [['20 in 60 sec', undefined], ['8 (RPE 9)', undefined], ['8, 9, 7', '9 reps'], ['10/10', '10 reps'], ['5–8', '5 reps']] as const) {
+    const { text } = check({ kind: 'reps', name: 'Lunge', reps: 50 }, [entry(TODAY, '', { exercise: { name: 'Lunges', reps } })])
+    expect(text).toBe(best && `Best so far: ${best}, Thu 31 Dec`)
+  }
 })
 
 it('takes runs from the watch, also when they stop a little short', () => {
@@ -73,6 +81,11 @@ it('takes runs from the watch, also when they stop a little short', () => {
   // Ten kilometres at a pace that is fast enough for five.
   expect(check({ kind: 'run', km: 5, seconds: 1500 }, log)).toMatchObject({ reachedOn: '2026-12-24', text: 'Best so far: 24:35, Thu 24 Dec' })
   expect(check({ kind: 'run', km: 5, seconds: 1440 }, log).reachedOn).toBeUndefined()
+  // A pace, not the time of the whole run. The distance still counts, as it does without any time.
+  for (const text of ['Run 10 km at 5:00/km', 'Run 10 km']) {
+    expect(check({ kind: 'run', km: 5, seconds: 1500 }, [entry(TODAY, text)])).toEqual({})
+    expect(check({ kind: 'run', km: 10 }, [entry(TODAY, text)]).reachedOn).toBe(TODAY)
+  }
 })
 
 it('counts days in a row', () => {
