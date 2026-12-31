@@ -12,6 +12,7 @@ import settings from '../settings.json'
 import { titleSize } from '../titleSize'
 import { dayActivity } from '../watch/activity'
 import { dayProgress } from '../watch/workout'
+import HomeIcon from './HomeIcon.vue'
 import TypePattern from './TypePattern.vue'
 
 /** The main numbers at a glance. Each card opens the page with the rest. `log` is undefined until it has been read. */
@@ -49,7 +50,7 @@ const sleep = computed(() => {
     return { value: short(hoursText(asleep.value)), text: isShort ? 'A short one' : compared(asleep, 'less', 'more') || 'asleep', more: pulse && `Resting heart rate ${Math.round(pulse.value)}` }
   }
   if (!props.log) return UNKNOWN
-  return { value: '–', text: props.log.nights.size === 0 ? 'No sleep data yet. See Health Connect in Settings.' : 'Nothing for last night yet' }
+  return props.log.nights.size === 0 ? { value: 'No data yet', text: 'Tap to check sleep in Settings.' } : { value: 'Not in yet', text: 'Your watch has not sent it.' }
 })
 /** Only once Garmin itself is connected. A reading from another day would say nothing about now. */
 const battery = computed(() => {
@@ -111,7 +112,7 @@ const training = computed(() => {
       <button v-for="goal in goals" :key="goal.id" class="home-card min-h-0 w-full" @click="emit('show', 'profile')">
         <span class="flex w-full items-center justify-between gap-4">
           <span class="min-w-0">
-            <span class="home-label block">{{ goal.label }}</span>
+            <span class="home-label"><HomeIcon name="goal" />{{ goal.label }}</span>
             <span class="block font-display text-2xl leading-tight">{{ goal.title }}</span>
             <span v-if="goal.date" class="block text-sm">{{ formatDate(goal.date) }}</span>
           </span>
@@ -122,7 +123,7 @@ const training = computed(() => {
         </span>
       </button>
       <button v-if="goals.length === 0" class="home-card min-h-0 w-full" @click="emit('show', 'profile')">
-        <span class="home-label">Next goal</span>
+        <span class="home-label"><HomeIcon name="goal" />Next goal</span>
         <span class="font-display text-2xl leading-tight">Set a goal</span>
         <span class="text-sm">{{ suggestion ? `${suggestion.session} is in your program. Add it?` : 'A competition, or anything else to train for.' }}</span>
       </button>
@@ -130,7 +131,7 @@ const training = computed(() => {
 
     <div class="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-3">
       <button class="home-card inverse text-ink" @click="emit('show', 'all')">
-        <span class="home-label">Day streak</span>
+        <span class="home-label"><HomeIcon name="streak" />Day streak</span>
         <span class="font-display text-5xl leading-none">{{ log ? streak.current : '–' }}</span>
         <span v-if="log" class="text-sm">{{ streak.current === 1 ? 'day' : 'days' }} in a row<template v-if="streak.best > streak.current">, best {{ streak.best }}</template></span>
         <span class="mt-auto flex gap-1 pt-2" aria-hidden="true">
@@ -138,28 +139,28 @@ const training = computed(() => {
         </span>
       </button>
       <button class="home-card" @click="log && log.nights.size === 0 ? emit('show', 'settings') : emit('show', 'recovery')">
-        <span class="home-label">Last night</span>
+        <span class="home-label"><HomeIcon name="sleep" />Last night</span>
         <span class="font-display text-2xl leading-tight">{{ sleep.value }}</span>
         <span class="text-sm">{{ sleep.text }}</span>
         <span v-if="sleep.more" class="mt-auto pt-2 text-sm text-muted">{{ sleep.more }}</span>
       </button>
       <button class="home-card" @click="emit('show', 'training')">
-        <span class="home-label">Training status</span>
+        <span class="home-label"><HomeIcon name="status" />Training status</span>
         <span class="font-display text-2xl leading-tight">{{ training.value }}</span>
         <span class="text-sm">{{ training.text }}</span>
       </button>
       <button class="home-card" @click="emit('show', 'training')">
-        <span class="home-label">This week</span>
+        <span class="home-label"><HomeIcon name="week" />This week</span>
         <span class="font-display text-2xl leading-tight">{{ log ? short(minutesText(minutesIn(week))) : '–' }}</span>
         <span v-if="log" class="text-sm">{{ trained }} {{ trained === 1 ? 'day' : 'days' }} trained</span>
       </button>
       <button v-if="battery" class="home-card" @click="emit('show', 'recovery')">
-        <span class="home-label">Body Battery</span>
+        <span class="home-label"><HomeIcon name="battery" />Body Battery</span>
         <span class="font-display text-2xl leading-tight">{{ battery.value }}</span>
         <span class="text-sm">{{ battery.text }}</span>
       </button>
       <button v-if="vo2Max" class="home-card" @click="emit('show', 'running')">
-        <span class="home-label">VO2 max</span>
+        <span class="home-label"><HomeIcon name="vo2" />VO2 max</span>
         <span class="font-display text-2xl leading-tight">{{ vo2Max.value }}</span>
         <span class="text-sm">{{ vo2Max.text }}</span>
       </button>
