@@ -16,7 +16,7 @@ export interface Run {
 }
 
 /** Shorter ones say little about pace. */
-const LEAST_KM = 0.5
+export const LEAST_KM = 0.5
 
 export interface RunSummary {
   runs: number

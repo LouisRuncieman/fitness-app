@@ -4,7 +4,7 @@ import type { LogEntry } from '../log/log'
 import { formatShortDate, type ProgramDay, type TrainingType } from '../program/program'
 import { trainedDays } from '../progress/days'
 import { kilos, repsIn } from '../progress/lifts'
-import { FASTEST_PACE, runDaysIn, runsIn, type Run } from '../progress/runs'
+import { FASTEST_PACE, LEAST_KM, runDaysIn, runsIn, type Run } from '../progress/runs'
 import settings from '../settings.json'
 import { formatDuration } from '../watch/workout'
 
@@ -32,7 +32,7 @@ export function isTarget(value: unknown): value is Target {
   const { kind, name, kg, km, seconds, reps, days } = (value ?? {}) as Record<string, unknown>
   const isNamed = typeof name === 'string' && name !== ''
   if (kind === 'lift') return isNamed && isCount(kg)
-  if (kind === 'run') return isCount(km) && (seconds === undefined || (isCount(seconds) && seconds >= km * FASTEST_PACE))
+  if (kind === 'run') return isCount(km) && km >= LEAST_KM && (seconds === undefined || (isCount(seconds) && seconds >= km * FASTEST_PACE))
   if (kind === 'reps') return isNamed && isCount(reps)
   if (kind === 'hold') return isNamed && isCount(seconds)
   return kind === 'streak' && isCount(days)

@@ -2,7 +2,7 @@ import { computed, nextTick, ref, watch, type Ref } from 'vue'
 import { isGoal, withGoal, type Goal } from '../profile/goals'
 import { editProfile, profile } from '../profile/profile'
 
-/** Up to version 0.0.89 there was one form for both, kept under the key of the goals. */
+/** Up to version 0.0.85 there was one form for both, kept under the key of the goals. */
 function separate() {
   try {
     const text = localStorage.getItem('goalForm') ?? 'null'

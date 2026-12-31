@@ -34,7 +34,7 @@ it('waits until everything is filled in, and refuses a slip', () => {
   expect(targetOf({ ...fieldsOf({ kind: 'reps', name: 'Dips', reps: 5 }), amount: '5.5' })).toBeUndefined()
 })
 
-it.each([undefined, null, {}, { kind: 'swim', km: 1 }, { kind: 'lift', kg: 5 }, { kind: 'lift', name: 'a', kg: '5' }, { kind: 'streak', days: -1 }])('does not know %j', (value) => expect(isTarget(value)).toBe(false))
+it.each([undefined, null, {}, { kind: 'swim', km: 1 }, { kind: 'run', km: 0.4 }, { kind: 'lift', kg: 5 }, { kind: 'lift', name: 'a', kg: '5' }, { kind: 'streak', days: -1 }])('does not know %j', (value) => expect(isTarget(value)).toBe(false))
 
 const entry = (date: string, raw_text: string, more: Partial<LogEntry> = {}): LogEntry => ({ id: `${date}${raw_text}`, date, logged_at: '', raw_text, ...more })
 const run = (date: string, metres: number, seconds: number) => entry(date, 'Run', { watch: { kind: 'running', metres, seconds } })

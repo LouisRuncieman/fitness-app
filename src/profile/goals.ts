@@ -8,7 +8,7 @@ export type Term = keyof typeof TERMS
 export interface Goal {
   id: string
   title: string
-  /** What the goal is. Those from before version 0.0.90 have only a title, so the user ticks them off. */
+  /** What the goal is. Those from before version 0.0.86 have only a title, so the user ticks them off. */
   target?: Target
   isCompetition?: true
   /** YYYY-MM-DD. For a goal, when it should be done by. */
