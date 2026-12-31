@@ -35,7 +35,7 @@ class TypePattern {
         canvas.scale(scale, scale);
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(9);
+        paint.setStrokeWidth(10);
         paint.setColor(color);
         canvas.drawPath(pathOf(type), paint);
         canvas.restore();
@@ -51,38 +51,38 @@ class TypePattern {
         Path path = new Path();
         switch (type) {
             case "running":
-                for (int x = 40; x <= 160; x += 30) {
-                    path.moveTo(x, -10);
-                    path.cubicTo(x, 60, x + 70, 50, x + 70, 130);
+                for (int x = 60; x <= 195; x += 27) {
+                    path.moveTo(x, 130);
+                    path.cubicTo(x, 60, x + 54, 60, x + 54, -10);
                 }
                 break;
             case "powerlifting":
                 for (int radius = 22; radius <= 118; radius += 24) path.addCircle(180, 10, radius, Path.Direction.CW);
                 break;
             case "calisthenics":
-                for (int x = 60; x <= 200; x += 28) {
-                    path.moveTo(x, -10);
-                    path.lineTo(x + 50, 130);
+                for (int x = 60; x <= 195; x += 27) {
+                    path.moveTo(x, 130);
+                    path.lineTo(x + 54, -10);
                 }
                 break;
             case "bodybuilding":
-                for (int y = 10; y <= 114; y += 26) {
+                for (int y = 20; y <= 150; y += 26) {
                     path.moveTo(80, y);
-                    path.lineTo(140, y - 30);
+                    path.lineTo(140, y - 47);
                     path.lineTo(200, y);
                 }
                 break;
             case "yoga":
-                for (int r = 20; r <= 86; r += 22) {
-                    path.moveTo(140, 120 - r * 1.5f);
-                    path.quadTo(140 + r * 1.3f, 120 - r * 0.3f, 140, 130);
-                    path.quadTo(140 - r * 1.3f, 120 - r * 0.3f, 140, 120 - r * 1.5f);
+                for (int h = 36; h <= 156; h += 30) {
+                    path.moveTo(140, 130);
+                    path.rCubicTo(-0.49f * h, -0.29f * h, -0.44f * h, -0.68f * h, 0, -h);
+                    path.rCubicTo(0.44f * h, 0.32f * h, 0.49f * h, 0.71f * h, 0, h);
                 }
                 break;
             default:
-                for (int y = 0; y <= 104; y += 26) {
+                for (int y = 0; y <= 130; y += 26) {
                     path.moveTo(70, y);
-                    for (int i = 0; i < 5; i++) path.rLineTo(26, i % 2 == 0 ? -22 : 22);
+                    for (int i = 0; i < 6; i++) path.rLineTo(24, i % 2 == 0 ? -24 : 24);
                 }
         }
         return path;
