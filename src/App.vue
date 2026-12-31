@@ -12,6 +12,7 @@ import AboutScreen from './screens/AboutScreen.vue'
 import AllDays from './screens/AllDays.vue'
 import BackupSettings from './screens/BackupSettings.vue'
 import DebugScreen from './screens/DebugScreen.vue'
+import DayGoals from './screens/DayGoals.vue'
 import DayPlan from './screens/DayPlan.vue'
 import LineSheet from './screens/LineSheet.vue'
 import LogBox from './screens/LogBox.vue'
@@ -157,7 +158,9 @@ onUnmounted(() => {
         <p>Your program could not be read, so it is not shown. {{ programError }}</p>
         <button class="button-quiet" @click="show('program')">Open Program</button>
       </div>
-      <DayPlan :key="date" class="enter" :date="date" :today="today" :entries="canLog ? shownEntries : []" @tick="logBox?.tick($event)" @untick="logBox?.untick($event)" />
+      <DayPlan :key="date" class="enter" :date="date" :today="today" :entries="canLog ? shownEntries : []" />
+      <!-- On other days it is part of the log. -->
+      <DayGoals v-if="!canLog" class="mt-3" :date="date" :today="today" :entries="[]" />
     </template>
     <AllDays v-else-if="view === 'all'" :key="logVersion" class="enter" :today="today" @open="open" @ready="onPageReady" />
     <ProgressScreen v-else-if="view === 'progress'" :key="logVersion" class="enter" :today="today" @open="open" @ready="onPageReady" />

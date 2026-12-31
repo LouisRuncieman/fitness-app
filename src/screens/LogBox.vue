@@ -13,12 +13,12 @@ import { rpeSoFar } from '../progress/days'
 import settings from '../settings.json'
 import { moved } from '../reorder'
 import { updateWidget, widgetData } from '../widget/widget'
+import DayGoals from './DayGoals.vue'
 import EntryEditor from './EntryEditor.vue'
 import ExerciseForm from './ExerciseForm.vue'
 import HeartRate from './HeartRate.vue'
 import LoggedList from './LoggedList.vue'
 import PlannedList from './PlannedList.vue'
-import SessionEffort from './SessionEffort.vue'
 import { useAction } from './useAction'
 import { useForms } from './useForms'
 import WorkoutSummary from './WorkoutSummary.vue'
@@ -264,7 +264,17 @@ const untick = (kind: 'minimum' | 'program') => {
     lastTick = performance.now()
   }, 'The tick was not undone.')
 }
-defineExpose({ tick, untick })
+const goalProps = computed(() => ({
+  key: `${props.date} ${ratings.value}`,
+  date: props.date,
+  today: props.today,
+  entries: shown.value,
+  ...(rpe.value !== undefined && { rpe: rpe.value }),
+  canClear: efforts.value.has(props.date),
+  ...(typedRpe.value.exercises !== undefined && { fallback: typedRpe.value.exercises }),
+  disabled: busy.value,
+}))
+const goalEvents = { tick, untick, rate }
 
 onMounted(load)
 </script>
@@ -283,6 +293,9 @@ onMounted(load)
       <EntryEditor v-bind="editorProps" v-on="editorEvents" />
     </div>
 
+    <!-- What was done comes right after the plan, but an empty box does not. -->
+    <DayGoals v-if="summaries.length === 0" v-bind="goalProps" v-on="goalEvents" />
+
     <WorkoutSummary
       v-if="logLoaded"
       :entries="summaries"
@@ -296,15 +309,7 @@ onMounted(load)
       <template #editor><EntryEditor v-if="editorProps" v-bind="editorProps" v-on="editorEvents" /></template>
     </WorkoutSummary>
 
-    <SessionEffort
-      v-if="logLoaded && shown.length > 0"
-      :key="`${date} ${ratings}`"
-      :rpe="rpe"
-      :can-clear="efforts.has(date)"
-      :fallback="typedRpe.exercises"
-      :disabled="busy"
-      @rate="rate"
-    />
+    <DayGoals v-if="summaries.length > 0" v-bind="goalProps" v-on="goalEvents" />
 
     <PlannedList
       v-if="planned.length > 0"

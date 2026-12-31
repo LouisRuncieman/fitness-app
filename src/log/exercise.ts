@@ -124,3 +124,6 @@ export function isExact(plan: Exercise): boolean {
   const hasLoad = Boolean(plan.weight || plan.time || plan.distance)
   return hasLoad && LOAD_FIELDS.every((field) => !plan[field] || !isRange(plan[field]))
 }
+
+/** An average has more decimals than anyone wants to read. */
+export const tidyRpe = (rpe: number) => String(Math.round(rpe * 10) / 10)

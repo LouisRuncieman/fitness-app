@@ -44,6 +44,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 34. Sleep, resting heart rate and heart rate variability on the Progress page, next to what is usual.
 35. A new app ID with the app's own name, moved to with a backup.
 36. Screen print colours: a second colour, a hard outline and a hard shadow for each type of training.
+37. The day page starts with the plan, then what was done, then the minimum, the program and the RPE side by side.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.
