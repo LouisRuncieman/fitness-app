@@ -12,7 +12,7 @@ beforeEach(async () => {
 })
 
 it('finds the highest version, not the first in the list or one that is not there yet', () => {
-  const list = [release(60), release(101), release(99), release(102, { state: 'new' }), { tag_name: 'v0.0.103', assets: [] }, { tag_name: 'other' }]
+  const list = [release(60), release(101), release(99), release(102, { state: 'new' }), { tag_name: 'v0.0.103', assets: [] }, { ...release(104), prerelease: true }, { tag_name: 'other' }]
   expect(api.newest(list, '0.0.57')).toEqual({ version: '0.0.101', url: 'u101', sha256: SHA })
 })
 

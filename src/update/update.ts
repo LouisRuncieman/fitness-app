@@ -6,7 +6,7 @@ import { ref } from 'vue'
  * first, and only takes a version that is signed with the same key.
  */
 
-const RELEASES = 'https://api.github.com/repos/LouisRuncieman/quarter/releases?per_page=10'
+const RELEASES = 'https://api.github.com/repos/LouisRuncieman/quarter/releases?per_page=30'
 const HOUR = 3_600_000
 
 export const version = import.meta.env.VITE_APP_VERSION ?? 'dev'
@@ -28,15 +28,15 @@ const buildOf = (name: string) => {
   return build === undefined ? undefined : Number(build)
 }
 
-/** The newest release that is later than this version. One that is still being uploaded has no file yet. */
+/** The newest release from main that is later than this version. One from a branch is a prerelease. One that is still being uploaded has no file yet. */
 export function newest(answer: unknown, current: string): Release | undefined {
   const own = buildOf(current)
   if (own === undefined || !Array.isArray(answer)) return undefined
-  const found = (answer as { tag_name?: string; draft?: boolean; assets?: { name?: string; state?: string; browser_download_url?: string; digest?: string | null }[] }[]).flatMap(({ tag_name = '', draft, assets = [] }) => {
+  const found = (answer as { tag_name?: string; draft?: boolean; prerelease?: boolean; assets?: { name?: string; state?: string; browser_download_url?: string; digest?: string | null }[] }[]).flatMap(({ tag_name = '', draft, prerelease, assets = [] }) => {
     const build = buildOf(tag_name)
     const file = assets.find(({ name, state }) => name === 'quarter.apk' && state === 'uploaded')
     const sha256 = /^sha256:([0-9a-f]{64})$/i.exec(file?.digest ?? '')?.[1]
-    if (draft || build === undefined || build <= own || !file?.browser_download_url || !sha256) return []
+    if (draft || prerelease || build === undefined || build <= own || !file?.browser_download_url || !sha256) return []
     return { build, release: { version: `0.0.${build}`, url: file.browser_download_url, sha256 } }
   })
   return found.sort((a, b) => b.build - a.build)[0]?.release

@@ -27,6 +27,18 @@ public class UpdatePlugin extends Plugin {
 
     static final String RELEASES = "https://github.com/LouisRuncieman/quarter/releases/download/";
 
+    private volatile boolean isOnScreen = true;
+
+    @Override
+    protected void handleOnResume() {
+        isOnScreen = true;
+    }
+
+    @Override
+    protected void handleOnPause() {
+        isOnScreen = false;
+    }
+
     @PluginMethod
     public void install(PluginCall call) {
         String url = call.getString("url", "");
@@ -44,6 +56,11 @@ public class UpdatePlugin extends Plugin {
                 if (!download(url, file).equalsIgnoreCase(sha256)) {
                     file.delete();
                     call.reject("The download was damaged. Try again.");
+                    return;
+                }
+                // Android would ignore it without a word.
+                if (!isOnScreen) {
+                    call.reject("The update was not opened, because you left the app. Tap Update again.");
                     return;
                 }
                 Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", file);
