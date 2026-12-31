@@ -1,0 +1,165 @@
+import type { LogEntry } from '../log/log'
+import { addDays, type ProgramDay, type TrainingType } from '../program/program'
+import { counts, dayActivity } from '../watch/activity'
+import { dayProgress } from '../watch/workout'
+
+/** One day of training, as numbers. Every day from the first to today has one, trained or not. */
+export interface TrainedDay {
+  date: string
+  /** A day that is done but has no time counts as the minimum. */
+  minutes: number
+  done: boolean
+  /** Minutes times effort (session RPE, Foster 2001). */
+  load: number
+  /** Minutes whose effort was typed in, by effort. */
+  efforts: { rpe: number; minutes: number }[]
+  types: Partial<Record<TrainingType, number>>
+  planned?: TrainingType
+  /** Done as planned, or anything of the same kind. */
+  asPlanned: boolean
+}
+
+/** For a workout without an RPE: "hard" on the 0 to 10 scale, a normal session. */
+export const USUAL_RPE = 5
+
+const sum = (values: number[]) => values.reduce((total, value) => total + value, 0)
+export const mean = (values: number[]) => (values.length > 0 ? sum(values) / values.length : undefined)
+
+/** "7", "7,5" or the middle of "6–7". Undefined if it is not from 0 to 10. */
+export function rpeOf(entry: LogEntry): number | undefined {
+  const numbers = (entry.exercise?.rpe?.match(/\d+(?:[.,]\d+)?/g) ?? []).map((text) => Number(text.replace(',', '.')))
+  const rpe = mean(numbers.slice(0, 2))
+  return rpe !== undefined && rpe <= 10 ? rpe : undefined
+}
+
+function measure(date: string, entries: LogEntry[], plan: ProgramDay | undefined, minimum: number): TrainedDay {
+  const progress = dayProgress(entries, minimum)
+  const done = progress.done === 1
+  const minutes = progress.minutes ?? (done ? minimum : 0)
+  const activity = dayActivity(plan, entries, true)
+  const watched = entries.filter(({ watch }) => watch)
+  // What was typed for each lift says how hard the gym session on the watch was.
+  const typedRpe = mean(entries.filter(({ watch }) => !watch).flatMap((entry) => rpeOf(entry) ?? []))
+  const isApart = (type: TrainingType) => type === 'running' || type === 'yoga'
+
+  const watchedMinutes = sum(watched.map(({ watch }) => watch!.seconds / 60))
+  // Without the watch, or with a longer time typed in, the day is one session.
+  const sessions =
+    watched.length > 0 && watchedMinutes >= minutes
+      ? watched.map((entry) => {
+          const type = counts[entry.watch!.kind]?.type ?? 'conditioning'
+          return { type, minutes: entry.watch!.seconds / 60, rpe: rpeOf(entry) ?? (isApart(type) ? undefined : typedRpe) }
+        })
+      : minutes > 0
+        ? [{ type: activity.main?.type ?? 'conditioning', minutes, rpe: mean(entries.flatMap((entry) => rpeOf(entry) ?? [])) }]
+        : []
+
+  const types: TrainedDay['types'] = {}
+  for (const session of sessions) types[session.type] = (types[session.type] ?? 0) + session.minutes
+  return {
+    date,
+    minutes,
+    done,
+    load: sum(sessions.map((session) => session.minutes * (session.rpe ?? USUAL_RPE))),
+    efforts: sessions.flatMap(({ rpe, minutes }) => (rpe === undefined ? [] : { rpe, minutes })),
+    types,
+    ...(plan && { planned: plan.type }),
+    asPlanned: done && !activity.replaced,
+  }
+}
+
+/** Every day from the first one planned or logged up to today, oldest first. */
+export function trainedDays(entries: LogEntry[], schedule: ProgramDay[], today: string, minimum: number): TrainedDay[] {
+  const logged = new Map<string, LogEntry[]>()
+  for (const entry of entries) logged.set(entry.date, [...(logged.get(entry.date) ?? []), entry])
+  const plans = new Map(schedule.map((plan) => [plan.date, plan]))
+  const first = [today, ...logged.keys(), ...plans.keys()].sort()[0]!
+  const days: TrainedDay[] = []
+  for (let date = first; date <= today; date = addDays(date, 1)) days.push(measure(date, logged.get(date) ?? [], plans.get(date), minimum))
+  return days
+}
+
+/** Days in a row with the minimum done. Today only counts once it is done, and does not end a streak before that. */
+export function streaks(days: TrainedDay[]): { current: number; best: number } {
+  let current = 0
+  let best = 0
+  days.forEach(({ done }, index) => {
+    if (done) current++
+    else if (index < days.length - 1) current = 0
+    best = Math.max(best, current)
+  })
+  return { current, best }
+}
+
+export interface Period {
+  from: string
+  to: string
+  days: TrainedDay[]
+}
+
+const weekday = (date: string) => (new Date(`${date}T12:00:00`).getDay() + 6) % 7
+
+/** Weeks start on Monday. The first and last can be shorter. */
+export function toWeeks(days: TrainedDay[]): Period[] {
+  const weeks: Period[] = []
+  for (const day of days) {
+    if (weeks.length === 0 || weekday(day.date) === 0) weeks.push({ from: day.date, to: day.date, days: [] })
+    const week = weeks.at(-1)!
+    week.days.push(day)
+    week.to = day.date
+  }
+  return weeks
+}
+
+export const minutesIn = (days: TrainedDay[]) => sum(days.map(({ minutes }) => minutes))
+
+export interface Load {
+  date: string
+  /** The last seven days together. */
+  load: number
+  /** What the four weeks before those say is usual. Missing until there are two weeks to go by. */
+  usual?: { low: number; high: number }
+}
+
+/**
+ * Seven days against what was usual before them, as on a Garmin watch. The seven days are left out
+ * of the usual ones, because counting them twice hides a jump (Lolli 2019).
+ */
+export function loads(days: TrainedDay[]): Load[] {
+  return days.map(({ date }, index) => {
+    const recent = days.slice(Math.max(0, index - 6), index + 1)
+    const before = days.slice(Math.max(0, index - 34), Math.max(0, index - 6))
+    const week = (mean(before.map(({ load }) => load)) ?? 0) * 7
+    return { date, load: sum(recent.map(({ load }) => load)), ...(before.length >= 14 && week > 0 && { usual: { low: week * 0.8, high: week * 1.3 } }) }
+  })
+}
+
+/** Minutes by kind, most first. */
+export function minutesByType(days: TrainedDay[]): { type: TrainingType; minutes: number }[] {
+  const totals = new Map<TrainingType, number>()
+  for (const { types } of days) for (const [type, minutes] of Object.entries(types) as [TrainingType, number][]) totals.set(type, (totals.get(type) ?? 0) + minutes)
+  return [...totals].map(([type, minutes]) => ({ type, minutes })).sort((a, b) => b.minutes - a.minutes)
+}
+
+/** Minutes in three zones by RPE, as in Seiler's work on how endurance athletes train. */
+export function minutesByEffort(days: TrainedDay[]): [easy: number, moderate: number, hard: number] {
+  const zones: [number, number, number] = [0, 0, 0]
+  for (const { rpe, minutes } of days.flatMap(({ efforts }) => efforts)) zones[rpe < 5 ? 0 : rpe < 7 ? 1 : 2] += minutes
+  return zones
+}
+
+/** How many planned days of each kind were done. Today only counts once it is. */
+export function planKept(days: TrainedDay[]): { type: TrainingType; planned: number; done: number }[] {
+  const kinds = new Map<TrainingType, { planned: number; done: number }>()
+  days.forEach(({ planned, asPlanned }, index) => {
+    if (!planned || (index === days.length - 1 && !asPlanned)) return
+    const kind = kinds.get(planned) ?? { planned: 0, done: 0 }
+    kinds.set(planned, { planned: kind.planned + 1, done: kind.done + (asPlanned ? 1 : 0) })
+  })
+  return [...kinds].map(([type, kind]) => ({ type, ...kind })).sort((a, b) => b.planned - a.planned)
+}
+
+/** Average minutes on each day of the week, Monday first. */
+export function byWeekday(days: TrainedDay[]): (number | undefined)[] {
+  return Array.from({ length: 7 }, (_, index) => mean(days.filter(({ date }) => weekday(date) === index).map(({ minutes }) => minutes)))
+}
