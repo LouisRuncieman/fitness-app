@@ -65,6 +65,8 @@ export const phases = computed(() => phasesOf(settings.value))
 export const elapsed = computed(() => countedBy(now.value))
 export const moment = computed(() => momentAt(phases.value, elapsed.value))
 export const isRunning = computed(() => run.value?.startedAt !== undefined && !moment.value.done)
+/** Not one that was forgotten. */
+export const isTiming = computed(() => isRunning.value && elapsed.value < SCREEN_ON_MS)
 /** Rounds are counted by hand where the clock cannot know them. */
 export const countsRounds = computed(() => settings.value.mode === 'stopwatch' || settings.value.mode === 'amrap')
 /** What the clock says. */
