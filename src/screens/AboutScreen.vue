@@ -25,8 +25,8 @@ const version = import.meta.env.VITE_APP_VERSION ?? 'dev'
 
     <h2 class="pt-2 font-display text-xl">Your data</h2>
     <p>
-      Your log and profile are stored in the app on this phone, and the app has no server. Uninstalling the app deletes both, so
-      export the log from the menu first.
+      Your log and profile are stored in the app on this phone, and the app has no server. Uninstalling the app deletes
+      both, so make a backup in Settings now and then.
     </p>
 
     <p class="text-muted">Version {{ version }}</p>

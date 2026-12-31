@@ -22,9 +22,13 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 12. Logging with fields, editing, last time's numbers, planned exercises to tick off, days trained, and a profile page.
 13. Notification time and days chosen in Settings, continuing after the program ends. Back goes to the previous page.
 14. Stoic and motivating lines in notifications. Entries are edited inside their own box. Each day says how far it is from today.
-15. Home screen widget.
+15. Home screen widgets.
 16. Importing a program, and each day's plan kept in the log, where it can be edited. (Brought forward from version 1.)
 17. Workout clock under Tools.
+18. Backup and restore.
+19. A message for planning the next program with Claude. An imported program that starts later keeps the days before it.
+20. Progress page: time, training load, kinds, effort and planned days done.
+21. Strength, runs and records on the Progress page.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.

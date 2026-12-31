@@ -31,15 +31,27 @@ Colours are set in `src/style.css`. Light, dark or following the phone is chosen
 
 Menu, then Program: choose a CSV file or paste the text, see what changes, then use it. The columns are the same. `Day` is optional, but if it is there it must match the date, which catches a program with its dates one off. The app starts with `program.csv`, which is bundled at build time.
 
+If it starts later, the days until then stay as they are.
+
+*Plan with Claude* on the same page writes one message with the profile, the last eight weeks as planned and as done, and the rules for the CSV (`src/program/pack.ts`). It is pasted into the Claude app by hand, so there is no AI call and no cost here. The answer can be pasted into the import whole.
+
 There are two sources:
 
 - **The program** says what is prescribed. It is imported whole and never edited in the app (`program.json`, with a backup beside it and the one before it, to go back to).
 - **The log** keeps its own copy of each day's plan, once the day has passed or something is logged on it. *Edit plan* changes that copy, not the program. So a new program only changes days that are still open.
 
 ## Log format
-One entry per exercise: `id, date, logged_at, raw_text`, plus `exercise` with what was typed: name, sets, reps, weight, time, distance, RPE and notes. `raw_text` is the same as one readable line. Entries from before version 0.0.14 have only `raw_text`. A day's plan is a line of its own: `plan` (the date), `day` as prescribed and `edited` if it was changed. In the CSV, `prescribed` and `changed_plan` are next to each entry. It is in the app's private storage. The file (`log.jsonl`) is only ever added to; an edit or deletion is an extra line. Uninstalling the app deletes it, so export first: menu, then Export log.
+One entry per exercise: `id, date, logged_at, raw_text`, plus `exercise` with what was typed: name, sets, reps, weight, time, distance, RPE and notes. `raw_text` is the same as one readable line. Entries from before version 0.0.14 have only `raw_text`. A day's plan is a line of its own: `plan` (the date), `day` as prescribed and `edited` if it was changed. In the CSV, `prescribed` and `changed_plan` are next to each entry. It is in the app's private storage. The file (`log.jsonl`) is only ever added to; an edit or deletion is an extra line. Uninstalling the app deletes it, so make a backup first: Settings, then Backup.
 
 The profile is in `profile.json`, with a backup copy beside it.
+
+## Progress
+
+Charts made from the log alone (`src/progress/`). *Training load* is minutes times RPE (session RPE), the last seven days against the four weeks before them, as Garmin does with its own measure. A workout without an RPE counts as 5, and a day that is done as at least the daily minimum. *Estimated max* is Epley's formula, with the reps left in reserve by the RPE added to those done.
+
+## Backup
+
+Settings, then Backup: one JSON file with the log, profile, program and settings, shared to wherever you keep it. Restoring adds what is missing to the log and never removes anything from it. The profile, program and settings are replaced, and *Undo the last restore* brings those back.
 
 ## Notifications
 
@@ -49,7 +61,7 @@ The stoic and motivating lines are in `src/notifications/lines.json`. Quotes are
 
 ## Widget
 
-One home screen widget, which shows more as it gets bigger: the ring, today's workout, its details or the summary once it is done, and then tomorrow too. The app hands it the plan and today's log (`src/widget/widget.ts`) each time it opens or the log changes. `TrainingWidget.java` draws it, and moves on to the next day by itself. It cannot see a new Garmin workout until the app has been opened.
+Two home screen widgets. *Today's training* shows more as it gets bigger: the ring, today's card, or the summary once it is done, then tomorrow's card below it, or yesterday's and tomorrow's on either side across the whole screen. Tapping a card opens its day (`quarter://day/<date>`). *Minutes today* is one cell with only the time trained. The patterns in `TypePattern.java` must match `TypePattern.vue`. The app hands it the plan and today's log (`src/widget/widget.ts`) each time it opens or the log changes. `TrainingWidget.java` and `TimeWidget.java` draw them, and move on to the next day by themselves. They cannot see a new Garmin workout until the app has been opened.
 
 `cd android && ./gradlew testDebugUnitTest` tests it and draws every size to `android/app/build/widget`.
 

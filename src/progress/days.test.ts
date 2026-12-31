@@ -1,0 +1,88 @@
+import { expect, it } from 'vitest'
+import type { LogEntry } from '../log/log'
+import { addDays, type ProgramDay } from '../program/program'
+import { byWeekday, loads, rpeOf, minutesByEffort, minutesByType, planKept, streaks, toWeeks, trainedDays, type TrainedDay } from './days'
+import { scaleFor } from './scale'
+
+const entry = (date: string, more: Partial<LogEntry>): LogEntry => ({ id: `${date}${JSON.stringify(more)}`, date, logged_at: '', raw_text: '', ...more })
+const plan = (date: string, type: ProgramDay['type']): ProgramDay => ({ date, session: type, goal: '', minimum: '', type, effort: 1, exercises: [] })
+const watch = (kind: string, minutes: number) => ({ kind, seconds: minutes * 60 })
+
+it('measures every day since the first', () => {
+  const entries = [
+    // The RPE of the lifts says how hard the gym session was, and nothing about the run.
+    entry('2026-12-28', { watch: watch('strengthTraining', 30) }),
+    entry('2026-12-28', { exercise: { name: 'Squat', sets: '3', reps: '5', weight: '90', rpe: '7' } }),
+    entry('2026-12-28', { exercise: { name: 'Bench', sets: '3', reps: '5', weight: '60', rpe: '8' } }),
+    entry('2026-12-28', { watch: watch('running', 10) }),
+    entry('2026-12-30', { minimum: true }),
+    entry('2026-12-31', { watch: watch('running', 5), exercise: { name: '', rpe: '3' } }),
+  ]
+  const schedule = [plan('2026-12-28', 'powerlifting'), plan('2026-12-29', 'running'), plan('2026-12-30', 'yoga'), plan('2026-12-31', 'running')]
+  const days = trainedDays(entries, schedule, '2026-12-31', 15)
+  expect(days.map(({ minutes, load, done }) => [minutes, load, done])).toEqual([
+    [40, 30 * 7.5 + 10 * 5, true],
+    [0, 0, false],
+    [15, 75, true],
+    [5, 15, false],
+  ])
+  expect(minutesByType(days)).toEqual([{ type: 'powerlifting', minutes: 30 }, { type: 'running', minutes: 15 }, { type: 'yoga', minutes: 15 }])
+  expect(minutesByEffort(days)).toEqual([5, 0, 30])
+  // Today's run can still be done.
+  expect(planKept(days)).toEqual([{ type: 'powerlifting', planned: 1, done: 1 }, { type: 'running', planned: 1, done: 0 }, { type: 'yoga', planned: 1, done: 1 }])
+  expect(byWeekday(days)).toEqual([40, 0, 15, 5, undefined, undefined, undefined])
+})
+
+it('reads the effort as it is typed', () => {
+  const read = (rpe: string) => rpeOf(entry('2026-12-28', { exercise: { name: 'x', rpe } }))
+  expect(['7', '7,5', '6–7', '8/10', '75', 'hard'].map(read)).toEqual([7, 7.5, 6.5, 8, undefined, undefined])
+  expect(rpeOf(entry('2026-12-28', { raw_text: 'Squat 3×5 95kg RPE 8' }))).toBe(8)
+})
+
+it('does not take one timed exercise for the whole session', () => {
+  const squat = entry('2026-12-28', { exercise: { name: 'Squat', sets: '5', reps: '5' } })
+  const plank = entry('2026-12-28', { exercise: { name: 'Plank', time: '1:00' } })
+  const measure = (...entries: LogEntry[]) => {
+    const [day] = trainedDays(entries, [plan('2026-12-28', 'powerlifting')], '2026-12-28', 15)
+    return [day!.minutes, day!.load, day!.types]
+  }
+  expect(measure(squat, plank)).toEqual([15, 75, { powerlifting: 15 }])
+  expect(measure(plank)).toEqual([1, 5, { powerlifting: 1 }])
+  // The watch only saw a part of it.
+  expect(measure(entry('2026-12-28', { minimum: true }), entry('2026-12-28', { watch: watch('running', 5) }))).toEqual([15, 75, { running: 5, powerlifting: 10 }])
+})
+
+const day = (index: number, more: Partial<TrainedDay> = {}): TrainedDay => ({ date: addDays('2026-12-30', index), minutes: 20, done: true, load: 100, efforts: [], types: {}, asPlanned: false, ...more })
+
+it('counts days in a row', () => {
+  const list = [1, 1, 1, 0, 1, 1, 0].map((done, index) => day(index, { done: done === 1 }))
+  expect(streaks(list)).toEqual({ current: 2, best: 3 })
+  expect(streaks([...list, day(7, { done: false })])).toEqual({ current: 0, best: 3 })
+  expect(streaks([])).toEqual({ current: 0, best: 0 })
+})
+
+it('starts weeks on Monday', () => {
+  expect(toWeeks(Array.from({ length: 8 }, (_, index) => day(index))).map(({ from, to }) => [from, to])).toEqual([
+    ['2026-12-30', '2027-01-03'],
+    ['2027-01-04', '2027-01-06'],
+  ])
+})
+
+it('compares the last seven days with those before them', () => {
+  const all = loads(Array.from({ length: 21 }, (_, index) => day(index, { load: index < 14 ? 100 : 200 })))
+  expect(all[0]).toEqual({ date: '2027-01-05', load: 700 })
+  expect(all[13]!.usual).toBeUndefined()
+  expect(all[14]!.load).toBe(1400)
+  expect(all[14]!.usual!.low).toBeCloseTo(560)
+  expect(all[14]!.usual!.high).toBeCloseTo(910)
+})
+
+it('puts round numbers around the values', () => {
+  expect(scaleFor([5, 31], true).ticks).toEqual([0, 20, 40])
+  expect(scaleFor([105, 80], true).ticks).toEqual([0, 100, 200])
+  expect(scaleFor([101, 119], false).ticks).toEqual([100, 110, 120])
+  expect(scaleFor([330, 342], false, [5, 10, 15, 30, 60, 120]).ticks).toEqual([330, 340, 350])
+  expect(scaleFor([330], false, [5, 10, 15, 30, 60]).ticks).toEqual([330, 335, 340])
+  expect(scaleFor([0, 0], true).ticks).toEqual([0, 1, 2])
+  for (const values of [[0], [0.001], [99999]]) expect(scaleFor(values, true).high).toBeGreaterThan(0)
+})

@@ -1,10 +1,10 @@
-import { Capacitor } from '@capacitor/core'
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
 import { computed, ref, shallowRef } from 'vue'
+import { readText } from '../files'
 import type { DayRecord } from '../log/log'
 import { keepPlans, readLog } from '../log/storage'
 import { bundledCsv, program as bundled } from './bundled'
-import { localDate, parseProgram, type ProgramDay } from './program'
+import { isProgramDay, localDate, parseProgram, type ProgramDay } from './program'
 
 /*
  * There are two sources. The program says what is prescribed: it is imported whole, and never edited
@@ -15,12 +15,16 @@ import { localDate, parseProgram, type ProgramDay } from './program'
 export interface Source {
   name: string
   csv: string
+  /** Days of the program before it, up to the first day of this one. */
+  kept?: ProgramDay[]
 }
 interface Stored {
   current: Source
   previous?: Source
   /** The day it was imported. Its earlier rows are not used: those days belong to the log. */
   from: string
+  /** It came from a backup, so nobody chose it on this phone. */
+  restored?: true
 }
 
 const BUNDLED: Source = { name: 'Built-in program', csv: bundledCsv }
@@ -48,11 +52,16 @@ const FILE = { directory: Directory.Data, encoding: Encoding.UTF8, path: 'progra
 // Always whole before the file itself is written, so a write cut short can only damage one of them.
 const BACKUP = { ...FILE, path: 'program-backup.json' }
 
-const rowsFrom = ({ csv }: Source, from: string) => parseProgram(csv).filter(({ date }) => date >= from)
+const rowsFrom = ({ csv, kept = [] }: Source, from: string) => {
+  if (!kept.every(isProgramDay)) throw new Error('The days before this program are damaged')
+  return [...kept, ...parseProgram(csv)].filter(({ date }) => date >= from)
+}
 
 function decode(text: string | undefined): { stored: Stored; days: ProgramDay[] } | undefined {
   try {
     const stored = JSON.parse(text ?? '') as Stored
+    // It comes with the app, so a newer version of the app may have a better one.
+    if (stored.current.name === BUNDLED.name) stored.current.csv = bundledCsv
     return { stored, days: rowsFrom(stored.current, stored.from) }
   } catch {
     return undefined
@@ -129,16 +138,24 @@ export async function changeProgram(next: Source): Promise<void> {
   )
 }
 
-/** Undefined only if the file does not exist yet. Any other problem must be shown, not hidden. */
-async function readText(file: typeof FILE): Promise<string | undefined> {
-  try {
-    const { data } = await Filesystem.readFile(file)
-    return typeof data === 'string' ? data : await data.text()
-  } catch (error) {
-    const { code, message } = error as { code?: string; message?: string }
-    // The browser version has no error codes.
-    const missing = Capacitor.isNativePlatform() ? code === 'OS-PLUG-FILE-0008' : message === 'File does not exist.'
-    if (missing) return undefined
-    throw error
-  }
+/** The program for a backup, as it is stored. */
+export async function programFile(): Promise<string> {
+  await loadProgram()
+  return storedText!
 }
+
+/** Undefined if it cannot be used. `earliest` is the first day it may count for, because earlier days belong to the log. */
+export function programToRestore(text: string, earliest: string): string | undefined {
+  const found = decode(text)
+  return found && JSON.stringify({ ...found.stored, from: found.stored.from > earliest ? found.stored.from : earliest, restored: true })
+}
+
+/** Whether no program was chosen on this phone, so the one here may not be what was planned. */
+export const isUntouched = () => {
+  if (programError.value !== '' || storedText === undefined) return false
+  const stored = JSON.parse(storedText) as Stored
+  return stored.restored === true || (!stored.previous && stored.current.csv === bundledCsv)
+}
+
+/** As if there were no file, but only from a day on. */
+export const bundledFrom = (from: string) => JSON.stringify({ current: BUNDLED, from } satisfies Stored)

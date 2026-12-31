@@ -47,6 +47,8 @@ export interface LogContents {
   unreadable: number
   /** Every id ever saved, including deleted entries. */
   seenIds: Set<string>
+  /** Whether a backup was ever restored into it. */
+  restored: boolean
 }
 
 export function createEntry(id: string, date: string, now: Date, typed: Exercise): LogEntry {
@@ -69,6 +71,7 @@ export function editEntry(entry: LogEntry, typed: Exercise): LogEntry {
  * The file has one JSON object per line: an entry, { "deleted": id }, or a day's plan as
  * { "plan": date, day, edited }. It is only ever added to: a later entry with the same id, or plan
  * with the same date, replaces the earlier one. { "droppedPlan": date } takes a plan away.
+ * { "restored": time } marks where a backup was put in.
  * Each addition starts with a line break, so a line cut short by a crash cannot damage the next one.
  */
 export const encodeEntries = (entries: LogEntry[]) => entries.map((entry) => `\n${JSON.stringify(entry)}`).join('')
@@ -76,6 +79,9 @@ export const encodeDeletion = (id: string) => `\n${JSON.stringify({ deleted: id 
 
 export const encodePlans = (plans: Iterable<[date: string, record: DayRecord]>) =>
   [...plans].map(([plan, record]) => `\n${JSON.stringify({ plan, ...record })}`).join('')
+
+/** Marks where a backup was restored. What comes after it was logged on this phone. */
+export const encodeRestored = (now: Date) => `\n${JSON.stringify({ restored: now.toISOString() })}`
 
 /** Forgets the log's copy of a day. */
 export const encodePlanDrop = (date: string) => `\n${JSON.stringify({ droppedPlan: date })}`
@@ -99,6 +105,7 @@ export function decodeLog(text: string): LogContents {
   const plans = new Map<string, DayRecord>()
   const seenIds = new Set<string>()
   let unreadable = 0
+  let restored = false
   for (const line of text.split('\n')) {
     if (line.trim() === '') continue
     const value = parseLine(line)
@@ -108,9 +115,10 @@ export function decodeLog(text: string): LogContents {
     } else if (typeof value?.deleted === 'string') entries.delete(value.deleted)
     else if (typeof value?.droppedPlan === 'string') plans.delete(value.droppedPlan)
     else if (isPlan(value)) plans.set(value.plan, { day: value.day, ...(value.edited && { edited: value.edited }) })
+    else if (typeof value?.restored === 'string') restored = true
     else unreadable++
   }
-  return { entries: [...entries.values()], plans, unreadable, seenIds }
+  return { entries: [...entries.values()], plans, unreadable, seenIds, restored }
 }
 
 function parseLine(line: string): Record<string, unknown> | undefined {

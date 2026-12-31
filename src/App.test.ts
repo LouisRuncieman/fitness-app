@@ -5,7 +5,7 @@ import App from './App.vue'
 import { encodeEntries } from './log/log'
 import NotificationSettings from './screens/NotificationSettings.vue'
 
-const native = vi.hoisted(() => ({ back: () => {}, tap: () => {}, minimizeApp: vi.fn() }))
+const native = vi.hoisted(() => ({ back: () => {}, openUrl: (_data: { url: string }) => {}, tap: () => {}, minimizeApp: vi.fn() }))
 const bars = vi.hoisted(() => ({ setStyle: vi.fn(async () => {}) }))
 vi.mock('@capacitor/core', () => ({
   Capacitor: { isNativePlatform: () => true },
@@ -16,8 +16,9 @@ vi.mock('@capacitor/core', () => ({
 vi.mock('@capacitor/haptics', () => ({ Haptics: {}, NotificationType: {} }))
 vi.mock('@capacitor/app', () => ({
   App: {
-    addListener: async (_event: string, listener: () => void) => {
-      native.back = listener
+    addListener: async (event: string, listener: () => void) => {
+      if (event === 'backButton') native.back = listener
+      else native.openUrl = listener
       return { remove() {} }
     },
     minimizeApp: native.minimizeApp,
@@ -94,6 +95,19 @@ describe('moving between days', () => {
     expect(app.text()).toContain('Minimum done')
     await swipe(150)
     expect(heading()).toBe('Squat')
+  })
+
+  it('opens the day of the widget card that was tapped', async () => {
+    const tap = async (day: string) => {
+      native.openUrl({ url: `quarter://day/${day}` })
+      await flushPromises()
+      return heading()
+    }
+    expect(await tap('2026-12-31')).toBe('Upper + core')
+    expect(await tap('2026-12-29')).toBe('Squat')
+    expect(await tap('2026-12-30')).toBe('Easy run')
+    // An old tap that Android repeats days later.
+    expect(await tap('2026-12-20')).toBe('Easy run')
   })
 
   it('says how far each day is from today', async () => {
