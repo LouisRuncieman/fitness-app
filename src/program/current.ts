@@ -129,6 +129,29 @@ export async function changeProgram(next: Source): Promise<void> {
   )
 }
 
+/** The program for a backup, as it is stored. */
+export async function programFile(): Promise<string> {
+  await loadProgram()
+  return storedText!
+}
+
+/** Whether a program from a backup can be used. */
+export const readsAsProgram = (text: string) => decode(text) !== undefined
+
+/** Puts the program from a backup in the place of this one. */
+export async function replaceProgram(text: string): Promise<void> {
+  const found = decode(text)
+  if (!found) throw new Error('The program in the backup is damaged')
+  await loadProgram().catch(() => undefined)
+  if (storedText !== undefined) await Filesystem.writeFile({ ...BACKUP, data: storedText })
+  await Filesystem.writeFile({ ...FILE, data: text })
+  storedText = text
+  programError.value = ''
+  loading = Promise.resolve()
+  use(found.stored, found.days)
+  await Filesystem.writeFile({ ...BACKUP, data: text }).catch(() => undefined)
+}
+
 /** Undefined only if the file does not exist yet. Any other problem must be shown, not hidden. */
 async function readText(file: typeof FILE): Promise<string | undefined> {
   try {

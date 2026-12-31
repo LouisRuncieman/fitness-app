@@ -54,6 +54,16 @@ export const keepPlans = (program: ProgramDay[], today: string): Promise<LogCont
     return contents
   })
 
+/** The whole log as it is, damaged lines included. */
+export const logFile = (): Promise<string> => inTurn(async () => (await readText(LOG)) ?? '')
+
+/** Adds what `choose` makes of the log as it is now. */
+export const addToLog = (choose: (text: string) => string): Promise<void> =>
+  inTurn(async () => {
+    const data = choose((await readText(LOG)) ?? '')
+    if (data !== '') await Filesystem.appendFile({ ...LOG, data })
+  })
+
 /** Changes the log's copy of a day's plan. Without `edited`, it goes back to what was prescribed. */
 export const savePlan = (date: string, prescribed: ProgramDay | undefined, edited?: ProgramDay): Promise<LogContents['plans']> =>
   inTurn(async () => {

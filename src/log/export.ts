@@ -36,12 +36,12 @@ export async function exportLog(today: string): Promise<ExportResult> {
   const { entries, plans, unreadable } = await readLog()
   if (entries.length === 0) return { exported: 0, unreadable }
 
-  await shareCsv(`workout-log-${today}.csv`, logToCsv(entries, plans), 'Export workout log')
+  await shareFile(`workout-log-${today}.csv`, logToCsv(entries, plans), 'Export workout log')
   return { exported: entries.length, unreadable }
 }
 
 /** Opens the share sheet with a copy, so what is stored stays untouched. */
-export async function shareCsv(path: string, data: string, dialogTitle: string): Promise<void> {
+export async function shareFile(path: string, data: string, dialogTitle: string): Promise<void> {
   const { uri } = await Filesystem.writeFile({ path, directory: Directory.Cache, encoding: Encoding.UTF8, data })
   try {
     await Share.share({ files: [uri], dialogTitle })

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { shareCsv } from '../log/export'
+import { shareFile } from '../log/export'
 import { changeProgram, dayPlans, previous, program, programError, schedule, source, type Source } from '../program/current'
 import { previewProgram, type Preview } from '../program/import'
 import { formatDate, formatShortDate } from '../program/program'
@@ -75,7 +75,7 @@ const undo = () => check(previous.value!.name, previous.value!.csv)
 async function share() {
   error.value = ''
   try {
-    await shareCsv(`program-${props.today}.csv`, source.value.csv, 'Export program')
+    await shareFile(`program-${props.today}.csv`, source.value.csv, 'Export program')
   } catch (cause) {
     error.value = `The program could not be exported. ${describe(cause)}`
   }

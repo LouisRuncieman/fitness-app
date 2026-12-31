@@ -37,9 +37,13 @@ There are two sources:
 - **The log** keeps its own copy of each day's plan, once the day has passed or something is logged on it. *Edit plan* changes that copy, not the program. So a new program only changes days that are still open.
 
 ## Log format
-One entry per exercise: `id, date, logged_at, raw_text`, plus `exercise` with what was typed: name, sets, reps, weight, time, distance, RPE and notes. `raw_text` is the same as one readable line. Entries from before version 0.0.14 have only `raw_text`. A day's plan is a line of its own: `plan` (the date), `day` as prescribed and `edited` if it was changed. In the CSV, `prescribed` and `changed_plan` are next to each entry. It is in the app's private storage. The file (`log.jsonl`) is only ever added to; an edit or deletion is an extra line. Uninstalling the app deletes it, so export first: menu, then Export log.
+One entry per exercise: `id, date, logged_at, raw_text`, plus `exercise` with what was typed: name, sets, reps, weight, time, distance, RPE and notes. `raw_text` is the same as one readable line. Entries from before version 0.0.14 have only `raw_text`. A day's plan is a line of its own: `plan` (the date), `day` as prescribed and `edited` if it was changed. In the CSV, `prescribed` and `changed_plan` are next to each entry. It is in the app's private storage. The file (`log.jsonl`) is only ever added to; an edit or deletion is an extra line. Uninstalling the app deletes it, so make a backup first: Settings, then Backup.
 
 The profile is in `profile.json`, with a backup copy beside it.
+
+## Backup
+
+Settings, then Backup: one JSON file with the log, profile, program and settings, shared to wherever you keep it. Restoring adds what is missing to the log and never removes anything from it. The profile, program and settings are replaced, and *Undo the last restore* brings those back.
 
 ## Notifications
 

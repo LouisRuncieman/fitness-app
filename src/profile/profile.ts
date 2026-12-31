@@ -93,7 +93,25 @@ export async function editProfile(field: ProfileField, text: string): Promise<vo
   profile.value = { ...profile.value, [field]: text }
   saved.value = false
   const edit = ++latest
-  const data = JSON.stringify(profile.value)
+  try {
+    await write(JSON.stringify(profile.value))
+    if (edit !== latest) return
+    saved.value = true
+    saveError.value = ''
+  } catch (cause) {
+    if (edit === latest) saveError.value = `Not saved. It will be tried again when you next type. ${describe(cause)}`
+  }
+}
+
+/** Puts a profile from a backup in the place of this one. */
+export async function replaceProfile(next: Profile): Promise<void> {
+  await loadProfile()
+  if (!loaded.value) throw new Error(loadError.value)
+  await write(JSON.stringify(next))
+  profile.value = next
+}
+
+function write(data: string): Promise<void> {
   const write = writes.then(async () => {
     if (mustCopy) {
       await Filesystem.copy({
@@ -109,14 +127,7 @@ export async function editProfile(field: ProfileField, text: string): Promise<vo
     await Filesystem.writeFile({ ...BACKUP, data })
   })
   writes = write.catch(() => undefined)
-  try {
-    await write
-    if (edit !== latest) return
-    saved.value = true
-    saveError.value = ''
-  } catch (cause) {
-    if (edit === latest) saveError.value = `Not saved. It will be tried again when you next type. ${describe(cause)}`
-  }
+  return write
 }
 
 /** Undefined only if the file does not exist yet. Any other problem must be shown, not hidden. */

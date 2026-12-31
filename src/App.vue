@@ -8,6 +8,7 @@ import type { LogEntry } from './log/log'
 import { addDays, formatShortDate, localDate } from './program/program'
 import AboutScreen from './screens/AboutScreen.vue'
 import AllDays from './screens/AllDays.vue'
+import BackupSettings from './screens/BackupSettings.vue'
 import DayPlan from './screens/DayPlan.vue'
 import LogBox from './screens/LogBox.vue'
 import NotificationSettings from './screens/NotificationSettings.vue'
@@ -207,6 +208,7 @@ onUnmounted(() => {
       <ThemeSettings />
       <WatchSettings @logged="logVersion++" />
       <NotificationSettings @problem="notificationProblem = $event" />
+      <BackupSettings />
     </section>
   </main>
 
