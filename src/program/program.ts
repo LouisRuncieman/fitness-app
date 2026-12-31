@@ -39,9 +39,10 @@ const COLUMNS = {
 } as const
 
 export function parseProgram(csv: string): ProgramDay[] {
-  const [header = [], ...rows] = parseCsv(csv)
+  const [first = [], ...rows] = parseCsv(csv)
+  const header = first.map((name) => name.trim().toLowerCase())
   const index = (name: string) => {
-    const found = header.indexOf(name)
+    const found = header.indexOf(name.toLowerCase())
     if (found === -1) throw new Error(`The program is missing the "${name}" column`)
     return found
   }
@@ -54,18 +55,28 @@ export function parseProgram(csv: string): ProgramDay[] {
     effort: index(COLUMNS.effort),
   }
   // Optional: a loose program only has goals.
-  const exercises = header.indexOf('Exercises')
+  const exercises = header.indexOf('exercises')
+  const weekday = header.indexOf('day')
+  const seen = new Set<string>()
   return rows
     .map((row) => {
-      const date = row[at.date] ?? ''
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error(`The program has an invalid date: "${date}"`)
-      const type = TRAINING_TYPES.find((known) => known === row[at.type])
+      const date = (row[at.date] ?? '').trim()
+      if (!isDate(date)) throw new Error(`The program has an invalid date: "${date}". Dates look like 2027-01-31.`)
+      if (seen.has(date)) throw new Error(`The program has ${date} twice`)
+      seen.add(date)
+      // Without quotes, the text would end up in the wrong columns.
+      if (row.length > header.length) throw new Error(`The program has too many commas on ${date}. Put text with commas in quotes.`)
+      const named = (row[weekday] ?? '').trim().slice(0, 3).toLowerCase()
+      const actual = formatShortDate(date).slice(0, 3)
+      if (named && named !== actual.toLowerCase()) throw new Error(`The program says ${date} is ${row[weekday]}, but it is ${actual}`)
+      if (!row[at.session]?.trim()) throw new Error(`The program has no session name on ${date}`)
+      const type = TRAINING_TYPES.find((known) => known === row[at.type]?.trim().toLowerCase())
       if (!type) throw new Error(`The program has an unknown type on ${date}: "${row[at.type] ?? ''}"`)
-      const effort = ([1, 2, 3] as const).find((known) => String(known) === row[at.effort])
+      const effort = ([1, 2, 3] as const).find((known) => String(known) === row[at.effort]?.trim())
       if (!effort) throw new Error(`The program needs an effort of 1, 2 or 3 on ${date}`)
       return {
         date,
-        session: row[at.session] ?? '',
+        session: row[at.session]!.trim(),
         // The screen has its own labels, so drop the ones written in the file.
         goal: (row[at.goal] ?? '').replace(/^Goal:\s*/, ''),
         minimum: (row[at.minimum] ?? '').replace(/^Minimum:\s*/, ''),
@@ -78,6 +89,25 @@ export function parseProgram(csv: string): ProgramDay[] {
       }
     })
     .sort((a, b) => a.date.localeCompare(b.date))
+}
+
+function isDate(date: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false
+  // 31 February would quietly become a day in March.
+  const parsed = new Date(`${date}T00:00:00Z`)
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(date)
+}
+
+/** Whether something read from the log can be shown as a day's plan. */
+export function isProgramDay(value: unknown): value is ProgramDay {
+  const day = value as Partial<ProgramDay> | null | undefined
+  return (
+    [day?.date, day?.session, day?.goal, day?.minimum].every((field) => typeof field === 'string') &&
+    TRAINING_TYPES.includes(day!.type!) &&
+    [1, 2, 3].includes(day!.effort!) &&
+    Array.isArray(day!.exercises) &&
+    day!.exercises.every((exercise) => typeof exercise?.name === 'string')
+  )
 }
 
 /** The calendar date on the phone, not in UTC. */

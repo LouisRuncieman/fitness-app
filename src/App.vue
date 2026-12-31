@@ -3,7 +3,7 @@ import { App as NativeApp } from '@capacitor/app'
 import { Capacitor, type PluginListenerHandle } from '@capacitor/core'
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { onNotificationTap } from './notifications/notifications'
-import { program } from './program/bundled'
+import { schedule } from './program/current'
 import type { LogEntry } from './log/log'
 import { addDays, formatShortDate, localDate } from './program/program'
 import AboutScreen from './screens/AboutScreen.vue'
@@ -11,6 +11,7 @@ import AllDays from './screens/AllDays.vue'
 import DayPlan from './screens/DayPlan.vue'
 import LogBox from './screens/LogBox.vue'
 import NotificationSettings from './screens/NotificationSettings.vue'
+import ProgramScreen from './screens/ProgramScreen.vue'
 import ProfileScreen from './screens/ProfileScreen.vue'
 import ThemeSettings from './screens/ThemeSettings.vue'
 import WatchSettings from './screens/WatchSettings.vue'
@@ -32,11 +33,11 @@ const canLog = computed(() => view.value === 'day' && date.value <= today.value)
 const onToday = computed(() => view.value === 'day' && date.value === today.value)
 const title = computed(() => {
   if (view.value === 'day') return 'Day plan'
-  return { all: 'All days', profile: 'Profile', settings: 'Settings', about: 'About' }[view.value]
+  return { all: 'All days', program: 'Program', profile: 'Profile', settings: 'Settings', about: 'About' }[view.value]
 })
-const planned = program.map((day) => day.date)
-const first = computed(() => [today.value, earliestLogged.value ?? today.value, ...planned].sort()[0]!)
-const last = computed(() => [today.value, ...planned].sort().at(-1)!)
+const planned = computed(() => schedule.value.map((day) => day.date))
+const first = computed(() => [today.value, earliestLogged.value ?? today.value, ...planned.value].sort()[0]!)
+const last = computed(() => [today.value, ...planned.value].sort().at(-1)!)
 
 const previous = computed(() => (date.value > first.value ? formatShortDate(addDays(date.value, -1)) : ''))
 const next = computed(() => (date.value < last.value ? formatShortDate(addDays(date.value, 1)) : ''))
@@ -174,9 +175,10 @@ onUnmounted(() => {
         <p>Your morning notifications need attention.</p>
         <button class="button-quiet" @click="show('settings')">Open Settings</button>
       </div>
-      <DayPlan :key="date" class="enter" :date="date" :today="today" :entries="canLog ? shownEntries : []" @tick="logBox?.tick()" />
+      <DayPlan :key="date" class="enter" :date="date" :today="today" :entries="canLog ? shownEntries : []" @tick="logBox?.tick()" @edited="logVersion++" />
     </template>
     <AllDays v-else-if="view === 'all'" :key="logVersion" class="enter" :today="today" @open="open" @ready="onAllDaysReady" />
+    <ProgramScreen v-else-if="view === 'program'" class="enter" :today="today" />
     <ProfileScreen v-else-if="view === 'profile'" class="enter" />
     <AboutScreen v-else-if="view === 'about'" class="enter px-2" />
 

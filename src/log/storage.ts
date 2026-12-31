@@ -1,7 +1,8 @@
 import { Capacitor } from '@capacitor/core'
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
 import { decodeDraft, decodeEditor, encodeDraft, type Draft, type Editor } from './draft'
-import { decodeLog, encodeDeletion, encodeEntries, type LogContents, type LogEntry } from './log'
+import type { ProgramDay } from '../program/program'
+import { decodeLog, encodeDeletion, encodeEntries, encodePlans, plansToKeep, type DayRecord, type LogContents, type LogEntry } from './log'
 
 // Private app storage: kept across updates, deleted if the app is uninstalled.
 const LOCATION = { directory: Directory.Data, encoding: Encoding.UTF8 }
@@ -38,6 +39,24 @@ export const addChosen = (choose: (contents: LogContents) => LogEntry[]) =>
 /** Changes an entry as it is now, because the watch may have updated it since it was shown. */
 export const updateEntry = (id: string, change: (entry: LogEntry) => LogEntry) =>
   addChosen(({ entries }) => entries.filter((entry) => entry.id === id).map(change))
+
+/** Reads the log, after giving it its own copy of the plans it needs by now. */
+export const keepPlans = (program: ProgramDay[], today: string): Promise<LogContents> =>
+  inTurn(async () => {
+    const contents = await readLog()
+    const missing = plansToKeep(program, contents, today)
+    if (missing.length > 0) await Filesystem.appendFile({ ...LOG, data: encodePlans(missing) })
+    for (const [date, record] of missing) contents.plans.set(date, record)
+    return contents
+  })
+
+/** Changes the log's copy of a day's plan. Without `edited`, it goes back to what was prescribed. */
+export const savePlan = (date: string, prescribed: ProgramDay | undefined, edited?: ProgramDay): Promise<void> =>
+  inTurn(async () => {
+    const kept = (await readLog()).plans.get(date)
+    const record: DayRecord = { day: kept ? kept.day : (prescribed ?? null), ...(edited && { edited }) }
+    await Filesystem.appendFile({ ...LOG, data: encodePlans([[date, record]]) })
+  })
 
 let draftVersion = 0
 

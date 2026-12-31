@@ -5,8 +5,8 @@ import { createDraft, draftEntry, dropSaved, editDraft, isBlank, type Draft, typ
 import { formatExercise, isExact, startFromPlan, type Exercise } from '../log/exercise'
 import { exerciseOf, lastTime, notDone } from '../log/history'
 import { createEntry, editEntry, type LogEntry } from '../log/log'
-import { addEntries, deleteEntry, readDraft, readEditor, readLog, updateEntry, writeDraft, writeEditor } from '../log/storage'
-import { program } from '../program/bundled'
+import { addEntries, deleteEntry, keepPlans, readDraft, readEditor, readLog, updateEntry, writeDraft, writeEditor } from '../log/storage'
+import { dayPlans, loadProgram, program, schedule } from '../program/current'
 import { formatDate, localDate } from '../program/program'
 import settings from '../settings.json'
 import { updateWidget, widgetData } from '../widget/widget'
@@ -37,13 +37,13 @@ const shown = computed(() => entries.value.filter((entry) => entry.date === prop
 const summaries = computed(() => shown.value.filter(({ watch, summary }) => watch || summary))
 const exercises = computed(() => shown.value.filter(({ watch, summary }) => !watch && !summary))
 const planned = computed(() => {
-  const plans = program.find((day) => day.date === props.date)?.exercises ?? []
+  const plans = schedule.value.find((day) => day.date === props.date)?.exercises ?? []
   // Before the log is read, everything would wrongly look undone.
   return logLoaded.value ? notDone(plans, shown.value) : []
 })
 const isOtherDay = computed(() => !isBlank(draft.value) && draft.value.date !== props.date)
 const names = computed(() => {
-  const known = [...program.flatMap((day) => day.exercises), ...entries.value.flatMap((entry) => entry.exercise ?? [])]
+  const known = [...schedule.value.flatMap((day) => day.exercises), ...entries.value.flatMap((entry) => entry.exercise ?? [])]
   return [...new Set(known.map(({ name }) => name).filter(Boolean))].sort()
 })
 
@@ -114,9 +114,20 @@ const onDraftChange = (exercise: Exercise) => {
   void setDraft(editDraft(draft.value, exercise, props.date))
 }
 
+async function readWithPlans() {
+  try {
+    await loadProgram()
+    return await keepPlans(program.value, localDate(new Date()))
+  } catch {
+    // The copies can wait for the next time, but the log itself should show.
+    return readLog()
+  }
+}
+
 async function loadLog() {
   try {
-    const contents = await readLog()
+    const contents = await readWithPlans()
+    dayPlans.value = contents.plans
     entries.value = contents.entries
     unreadable.value = contents.unreadable
     logLoaded.value = true
@@ -133,7 +144,10 @@ async function loadLog() {
 
 watch(shown, (list) => emit('shown', list))
 // Also on every start, which keeps the widget's plan up to date.
-watch(entries, (list) => void updateWidget(widgetData(program, list, localDate(new Date()))))
+watch([entries, schedule], () => {
+  // Before the log is read, a finished day would look undone.
+  if (logLoaded.value) void updateWidget(widgetData(schedule.value, entries.value, localDate(new Date())))
+})
 watch(() => props.version, loadLog)
 watch(
   () => props.date,

@@ -8,7 +8,7 @@ import {
   scheduleNotifications,
   type NotificationStatus,
 } from '../notifications/notifications'
-import { program } from '../program/bundled'
+import { loadProgram, schedule } from '../program/current'
 import { formatDate } from '../program/program'
 
 // This also schedules the notifications, so keep it mounted even while its screen is hidden.
@@ -28,7 +28,9 @@ watch(hasProblem, (present) => emit('problem', present))
 async function refresh(changed = false) {
   const current = await getStatus()
   try {
-    next.value = await scheduleNotifications(program, choices.value, changed)
+    // Never from the built-in program while there is an imported one.
+    await loadProgram()
+    next.value = await scheduleNotifications(schedule.value, choices.value, changed)
   } finally {
     // Shown only once scheduling has finished, so the screen never says "none left" too early.
     status.value = current
@@ -85,8 +87,14 @@ const onVisible = () => {
   if (document.visibilityState === 'visible') void run(async () => {})
 }
 
+// An imported program, or an edited day. By content, because reading the log makes equal copies.
+watch(
+  () => JSON.stringify(schedule.value),
+  () => void run(async () => {}, true),
+)
+
 /** The last program day, if there will be nothing after it. */
-const stopsAfter = computed(() => (choices.value.mode === 'program' && !choices.value.restDays ? program.at(-1)?.date : undefined))
+const stopsAfter = computed(() => (choices.value.mode === 'program' && !choices.value.restDays ? schedule.value.at(-1)?.date : undefined))
 
 const formatNext = (at: Date) =>
   at.toLocaleString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })

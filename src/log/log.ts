@@ -1,3 +1,4 @@
+import { isProgramDay, type ProgramDay } from '../program/program'
 import { formatExercise, parseExercise, tidy, type Exercise } from './exercise'
 
 /** What the watch recorded, kept as numbers for later use. */
@@ -30,8 +31,18 @@ export interface LogEntry {
   minimum?: true
 }
 
+/** The log's own copy of a day's plan, which a new program does not change. */
+export interface DayRecord {
+  /** As prescribed. Null if the program had nothing for this day. */
+  day: ProgramDay | null
+  /** What it was changed to in the app. */
+  edited?: ProgramDay
+}
+
 export interface LogContents {
   entries: LogEntry[]
+  /** By date. */
+  plans: Map<string, DayRecord>
   /** Lines that could not be read. They stay in the file. */
   unreadable: number
   /** Every id ever saved, including deleted entries. */
@@ -55,15 +66,28 @@ export function editEntry(entry: LogEntry, typed: Exercise): LogEntry {
 }
 
 /*
- * The file has one JSON object per line: an entry, or { "deleted": id }. It is only ever
- * added to: a later entry with the same id replaces the earlier one.
+ * The file has one JSON object per line: an entry, { "deleted": id }, or a day's plan as
+ * { "plan": date, day, edited }. It is only ever added to: a later entry with the same id, or plan
+ * with the same date, replaces the earlier one.
  * Each addition starts with a line break, so a line cut short by a crash cannot damage the next one.
  */
 export const encodeEntries = (entries: LogEntry[]) => entries.map((entry) => `\n${JSON.stringify(entry)}`).join('')
 export const encodeDeletion = (id: string) => `\n${JSON.stringify({ deleted: id })}`
 
+export const encodePlans = (plans: Iterable<[date: string, record: DayRecord]>) =>
+  [...plans].map(([plan, record]) => `\n${JSON.stringify({ plan, ...record })}`).join('')
+
+/** Days that need their own copy by now: those that have passed, and today once something is logged. */
+export function plansToKeep(program: ProgramDay[], { entries, plans }: LogContents, today: string): [string, DayRecord][] {
+  const isLogged = entries.some(({ date }) => date === today)
+  return program
+    .filter(({ date }) => !plans.has(date) && (date < today || (date === today && isLogged)))
+    .map((day) => [day.date, { day }])
+}
+
 export function decodeLog(text: string): LogContents {
   const entries = new Map<string, LogEntry>()
+  const plans = new Map<string, DayRecord>()
   const seenIds = new Set<string>()
   let unreadable = 0
   for (const line of text.split('\n')) {
@@ -73,9 +97,10 @@ export function decodeLog(text: string): LogContents {
       entries.set(value.id, value)
       seenIds.add(value.id)
     } else if (typeof value?.deleted === 'string') entries.delete(value.deleted)
+    else if (isPlan(value)) plans.set(value.plan, { day: value.day, ...(value.edited && { edited: value.edited }) })
     else unreadable++
   }
-  return { entries: [...entries.values()], unreadable, seenIds }
+  return { entries: [...entries.values()], plans, unreadable, seenIds }
 }
 
 function parseLine(line: string): Record<string, unknown> | undefined {
@@ -85,6 +110,12 @@ function parseLine(line: string): Record<string, unknown> | undefined {
   } catch {
     return undefined
   }
+}
+
+function isPlan(value: unknown): value is DayRecord & { plan: string } {
+  const { plan, day, edited } = (value ?? {}) as Record<string, unknown>
+  const fits = (candidate: unknown) => isProgramDay(candidate) && candidate.date === plan
+  return typeof plan === 'string' && (day === null || fits(day)) && (edited === undefined || fits(edited))
 }
 
 function isEntry(value: unknown): value is LogEntry {

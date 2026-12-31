@@ -2,7 +2,7 @@
 import { computed, nextTick, onMounted, ref } from 'vue'
 import type { LogEntry } from '../log/log'
 import { readLog } from '../log/storage'
-import { program } from '../program/bundled'
+import { schedule } from '../program/current'
 import { listDays } from '../program/days'
 import { EFFORT_LABELS, formatDate, formatShortDate } from '../program/program'
 import settings from '../settings.json'
@@ -19,7 +19,7 @@ const loaded = ref(false)
 const loadError = ref('')
 
 const days = computed(() =>
-  listDays(program, entries.value, props.today).map((day) => ({
+  listDays(schedule.value, entries.value, props.today).map((day) => ({
     ...day,
     ...dayActivity(day.plan, day.entries, day.date < props.today),
   })),
@@ -60,7 +60,7 @@ function describeDay(day: Tile) {
     <h1 class="sr-only">All days</h1>
     <p v-if="loadError" class="mb-3" role="alert">{{ loadError }}</p>
 
-    <DaysTrained v-if="loaded" :entries="entries" :first="program[0]?.date ?? today" :today="today" @open="emit('open', $event)" />
+    <DaysTrained v-if="loaded" :entries="entries" :first="schedule[0]?.date ?? today" :today="today" @open="emit('open', $event)" />
 
     <!-- Tiles share each row in proportion to their effort, so the order never changes and no gaps appear. -->
     <ol class="flex flex-wrap gap-2">
