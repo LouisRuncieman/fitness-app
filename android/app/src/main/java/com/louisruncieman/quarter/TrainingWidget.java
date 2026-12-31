@@ -187,7 +187,7 @@ public class TrainingWidget extends AppWidgetProvider {
 
         if (isToday) {
             int fill = isBox ? context.getColor(R.color.accent) : text;
-            int mark = isBox ? context.getColor(R.color.on_running) : look.card;
+            int mark = isBox ? context.getColor(R.color.on_type) : look.card;
             int size = layout == R.layout.widget_tiny ? Math.min(width, height) : 44;
             float density = context.getResources().getDisplayMetrics().density;
             views.setImageViewBitmap(R.id.ring, ring(Math.max(1, Math.round(size * density)), done, done >= 1 ? "" : String.valueOf(minimum), "", fill, mark));
@@ -282,7 +282,7 @@ public class TrainingWidget extends AppWidgetProvider {
         Look look = new Look();
         look.background = hasType ? backgroundOf(type) : isNight ? R.drawable.widget_box_light : R.drawable.widget_box_dark;
         look.card = context.getColor(hasType ? colorOf(type) : isNight ? R.color.box_light : R.color.box_dark);
-        look.text = context.getColor(hasType ? textOf(type) : isNight ? R.color.box_dark : R.color.box_light);
+        look.text = context.getColor(hasType ? R.color.on_type : isNight ? R.color.box_dark : R.color.box_light);
         return look;
     }
 
@@ -293,7 +293,7 @@ public class TrainingWidget extends AppWidgetProvider {
             return;
         }
         views.setViewVisibility(R.id.pattern, View.VISIBLE);
-        views.setImageViewBitmap(R.id.pattern, TypePattern.draw(type, look.text, width, height, context.getResources().getDisplayMetrics().density));
+        views.setImageViewBitmap(R.id.pattern, TypePattern.draw(type, context.getColor(patternOf(type)), width, height, context.getResources().getDisplayMetrics().density));
     }
 
     /** The biggest that fits without breaking a word, in dp, so a large text setting cannot push it out. */
@@ -423,14 +423,14 @@ public class TrainingWidget extends AppWidgetProvider {
         }
     }
 
-    private static int textOf(String type) {
+    private static int patternOf(String type) {
         switch (type) {
-            case "running": return R.color.on_running;
-            case "powerlifting": return R.color.on_powerlifting;
-            case "calisthenics": return R.color.on_calisthenics;
-            case "bodybuilding": return R.color.on_bodybuilding;
-            case "yoga": return R.color.on_yoga;
-            default: return R.color.on_conditioning;
+            case "running": return R.color.running_pattern;
+            case "powerlifting": return R.color.powerlifting_pattern;
+            case "calisthenics": return R.color.calisthenics_pattern;
+            case "bodybuilding": return R.color.bodybuilding_pattern;
+            case "yoga": return R.color.yoga_pattern;
+            default: return R.color.conditioning_pattern;
         }
     }
 }

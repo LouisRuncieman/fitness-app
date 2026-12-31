@@ -17,18 +17,20 @@
  * The training colours stay the same in light and dark, so a day is always recognisable.
  */
 :root {
-  --running: #ff4b36;
-  --on-running: #17100d;
-  --powerlifting: #f5b82e;
-  --on-powerlifting: #17100d;
-  --calisthenics: #2450d6;
-  --on-calisthenics: #fff;
-  --bodybuilding: #f6a5c4;
-  --on-bodybuilding: #17100d;
-  --yoga: #1c7a50;
-  --on-yoga: #fff;
-  --conditioning: #7a2e9e;
-  --on-conditioning: #fff;
+  /* Every one with black text. The second colour is for its pattern. */
+  --on-type: #17100d;
+  --running: #fb6656;
+  --running-pattern: #fcdc62;
+  --powerlifting: #fcdc62;
+  --powerlifting-pattern: #fb88bd;
+  --calisthenics: #5abef8;
+  --calisthenics-pattern: #ffffff;
+  --bodybuilding: #fb88bd;
+  --bodybuilding-pattern: #fcdc62;
+  --yoga: #5ece83;
+  --yoga-pattern: #dcfe85;
+  --conditioning: #9a82f8;
+  --conditioning-pattern: #5abef8;
 }
 /* The workout summary uses the opposite colours, so it stands out in both. */
 :root,
@@ -38,7 +40,7 @@
   --card: #fffaf2;
   --ink: #17100d;
   --muted: #655850;
-  --accent: #d92b20;
+  --accent: #cd4134;
   --on-accent: #fff;
 }
 :root[data-mode='dark'],
@@ -48,32 +50,38 @@
   --card: #231b18;
   --ink: #f8efe3;
   --muted: #b8a99e;
-  --accent: #ff4b36;
+  --accent: #fb6656;
   --on-accent: #17100d;
 }
 .type-running {
   background: var(--running);
-  color: var(--on-running);
+  --pattern: var(--running-pattern);
+  color: var(--on-type);
 }
 .type-powerlifting {
   background: var(--powerlifting);
-  color: var(--on-powerlifting);
+  --pattern: var(--powerlifting-pattern);
+  color: var(--on-type);
 }
 .type-calisthenics {
   background: var(--calisthenics);
-  color: var(--on-calisthenics);
+  --pattern: var(--calisthenics-pattern);
+  color: var(--on-type);
 }
 .type-bodybuilding {
   background: var(--bodybuilding);
-  color: var(--on-bodybuilding);
+  --pattern: var(--bodybuilding-pattern);
+  color: var(--on-type);
 }
 .type-yoga {
   background: var(--yoga);
-  color: var(--on-yoga);
+  --pattern: var(--yoga-pattern);
+  color: var(--on-type);
 }
 .type-conditioning {
   background: var(--conditioning);
-  color: var(--on-conditioning);
+  --pattern: var(--conditioning-pattern);
+  color: var(--on-type);
 }
 
 @layer base {
@@ -112,6 +120,18 @@
     letter-spacing: -0.03em;
     /* Android's large text setting can make a word wider than its card, which would cut it off. */
     overflow-wrap: anywhere;
+  }
+  /* Like a screen print: a hard outline and a hard shadow. */
+  .poster {
+    border: 3px solid var(--ink);
+    /* Or the page shines through between the outline and what is in it. */
+    background: var(--ink);
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+  .pattern {
+    stroke: var(--pattern);
+    /* Fades out towards the text, which starts at the left and ends at the bottom. */
+    mask-image: linear-gradient(to top right, transparent 36%, #000 66%);
   }
   .panel {
     border-radius: 1.75rem;
@@ -365,7 +385,7 @@
   .extra {
     border-radius: 99px;
     padding: 0.125rem 0.5rem;
-    outline: 2px solid var(--card);
+    border: 2px solid var(--on-type);
     font-size: 0.8125rem;
     font-weight: 700;
   }
@@ -385,6 +405,13 @@
     font-stretch: 118%;
     hyphens: manual;
   }
+  /* Every tile has an outline, so today's needs something else. */
+  .tile .is-today {
+    border-radius: 99px;
+    background: var(--on-type);
+    padding: 0.125rem 0.625rem;
+    color: #fff;
+  }
   .is-dragged {
     z-index: 1;
     border-radius: 1rem;
@@ -395,12 +422,8 @@
   .faded {
     filter: saturate(0.25);
   }
-  /* Keeps the small date readable on the greyed colour. */
-  .pattern {
-    opacity: 0.17;
-  }
   .faded > .pattern {
-    opacity: 0.06;
+    opacity: 0.3;
   }
 
   :is(.menu, .sheet)::backdrop {
