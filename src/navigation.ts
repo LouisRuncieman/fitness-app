@@ -36,7 +36,7 @@ export function useNavigation(today: string) {
     return true
   }
 
-  /** Before the open page is drawn afresh, such as when new workouts came in. */
+  /** Once the page is as long as it was, it can go back to where it was scrolled. */
   function onPageReady() {
     if (scrollBack > 0) window.scrollTo(0, scrollBack)
     scrollBack = 0

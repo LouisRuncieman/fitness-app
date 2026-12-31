@@ -350,7 +350,7 @@ it('refuses anything else', async () => {
   const { parseBackup } = await open()
   expect(() => parseBackup('Date,Session')).toThrow('not a Quarter backup')
   expect(() => parseBackup('null')).toThrow('not a Quarter backup')
-  expect(() => parseBackup('{"app":"quarter","version":2}')).toThrow('newer version')
+  expect(() => parseBackup('{"app":"quarter","version":3}')).toThrow('newer version')
 })
 
 describe('one damaged part', () => {
@@ -376,7 +376,7 @@ describe('one damaged part', () => {
     // It is not a whole one, so it does not count as the last.
     expect(app.lastBackup()).toBeNull()
     const text = files.get('quarter-backup-2026-12-31.json')!
-    expect(JSON.parse(text)).toMatchObject({ log: expect.stringContaining('mine'), ...missing })
+    expect(JSON.parse(text)).toMatchObject({ version: 2, log: expect.stringContaining('mine'), ...missing })
 
     files.clear()
     files.set('profile.json', '{"goals":"Here"}').set('program.json', PROGRAM.replace('Mine', 'Here'))
@@ -385,6 +385,11 @@ describe('one damaged part', () => {
     expect(await app.finishRestore()).toBe(true)
     expect(files.get('log.jsonl')).toContain('mine')
     expect(files.get(`${name}.json`)).toContain('Here')
+    // Nothing was changed since, so restoring again still goes back to how it was at first.
+    app = await open()
+    await app.startRestore(app.parseBackup(text))
+    await app.finishRestore()
+    expect((await app.readBefore())!.files[`${name === 'profile' ? 'program' : 'profile'}.json`]).toContain('Here')
     expect(files.get(`${name === 'profile' ? 'program' : 'profile'}.json`)).not.toContain('Here')
   })
 })

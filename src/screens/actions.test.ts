@@ -8,6 +8,7 @@ const TODAY = '2026-12-30'
 const HEADER = 'Date,Day,Session,Goal session,15-minute minimum,Type,Effort'
 const stored = (path: string) => phone.files.get(path) ?? ''
 const main = () => document.querySelector('main')!.textContent!
+const widget = () => JSON.parse((callsOf('TrainingWidget', 'update').at(-1) as { data: string }).data)
 async function open(page: string) {
   await press('Menu')
   await press(page)
@@ -57,6 +58,12 @@ it('changes the plan of one day, and keeps what was prescribed', async () => {
   const first = plans().at(-1)
   expect(first).toMatchObject({ day: { session: 'Easy run' }, edited: { session: 'Hill run', goal: 'Ten hills', minimum: 'Three hills' } })
 
+  // It is still there after a restart, and the widget knows.
+  await startApp()
+  await open('Program')
+  expect(main()).toContain('Hill run')
+  expect(widget().days.find(({ date }: { date: string }) => date === TODAY).title).toBe('Hill run')
+
   // A new program does not change what was prescribed on a day that has its own copy.
   await open('New program')
   await chooseFile('main', 'Mine.csv', `${HEADER}\n${TODAY},Wed,Swim,g,m,conditioning,2\n2027-01-10,Sun,Swim,g,m,conditioning,2`)
@@ -103,4 +110,53 @@ it('asks Health Connect for nights as well as workouts', async () => {
   const { requestHealthAccess } = await import('../watch/access')
   await requestHealthAccess()
   expect(callsOf('Health', 'requestAuthorization')).toEqual([{ read: expect.arrayContaining(['workouts', 'heartRate', 'sleep']) }])
+})
+
+const SQUAT = `${JSON.stringify({ id: 'a', date: TODAY, logged_at: '', raw_text: 'Zercher squat 3×5' })}\n`
+
+it('still shows and backs up the log when the program is damaged, and leaves the widget alone', async () => {
+  phone.files.set('log.jsonl', SQUAT).set('program.json', '{"cut').set('program-backup.json', '{"cut')
+  await startApp()
+  expect(document.querySelector('[aria-label=Logged]')?.textContent).toContain('Zercher squat')
+  expect(main()).toContain('Your program could not be read')
+  // Without a program, it would say that today is a rest day.
+  expect(callsOf('TrainingWidget', 'update')).toEqual([])
+  await press('Back up now')
+  expect(main()).toContain('Your program could not be read, so only the rest is in this backup.')
+  const backup = [...phone.files].find(([path]) => path.startsWith('quarter-backup'))![1]
+  expect(backup).toContain('Zercher squat')
+  await chooseFile('section', 'backup.json', backup)
+  expect(main()).toContain('Your profile and settings are replaced.')
+})
+
+it('shows on the day itself what was logged, and tells the widget when the day changes', async () => {
+  phone.files.set('log.jsonl', `${JSON.stringify({ id: 'a', date: TODAY, logged_at: '', raw_text: 'Yoga', watch: { kind: 'yoga', seconds: 1800 } })}\n`)
+  await startApp()
+  await open('Program')
+  // Beside the run that was planned.
+  expect(document.querySelector('main .poster .extra')?.textContent).toBe('+ Yoga')
+  vi.setSystemTime(new Date(2026, 11, 31, 0, 5))
+  document.dispatchEvent(new Event('visibilitychange'))
+  await settle()
+  expect(widget().numbers.date).toBe('2026-12-31')
+})
+
+it('goes back to the same place on All days', async () => {
+  await startApp()
+  await press('All days')
+  Object.defineProperty(window, 'scrollY', { value: 400, configurable: true })
+  await press([...document.querySelectorAll('main li button')].at(-1)!.getAttribute('aria-label')!)
+  const scrollTo = vi.spyOn(window, 'scrollTo')
+  phone.events.get('backButton')!(undefined as never)
+  await settle()
+  Object.defineProperty(window, 'scrollY', { value: 0, configurable: true })
+  // Once at once, and once more when all of it is drawn.
+  expect(scrollTo.mock.calls.filter(([, top]) => (top as unknown as number) === 400)).toHaveLength(2)
+})
+
+it('never reads the log halfway through a write', async () => {
+  const { addEntries, readLog } = await import('../log/storage')
+  const writing = addEntries([{ id: 'a', date: TODAY, logged_at: '', raw_text: 'Squat' }])
+  expect((await readLog()).entries).toHaveLength(1)
+  await writing
 })
