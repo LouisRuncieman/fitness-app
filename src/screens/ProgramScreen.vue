@@ -104,8 +104,8 @@ onMounted(async () => {
       </p>
       <p v-else>No sessions left. Import the next program below.</p>
       <div class="flex flex-wrap gap-3">
-        <button class="button-quiet" @click="share">Export program</button>
-        <button v-if="previous" class="button-quiet" :disabled="busy" @click="undo">Go back to the last one</button>
+        <button class="button-quiet whitespace-normal" @click="share">Export program</button>
+        <button v-if="previous" class="button-quiet whitespace-normal" :disabled="busy" @click="undo">Go back to the last one</button>
       </div>
     </div>
 
@@ -129,15 +129,15 @@ onMounted(async () => {
         <p v-if="preview.changes.length > SHOWN" class="text-muted">And {{ preview.changes.length - SHOWN }} more.</p>
       </template>
       <div class="flex flex-wrap gap-3">
-        <button v-if="preview.changes.length > 0" class="button flex-[1_1_10rem]" :disabled="busy" @click="use(preview.source, 'Done. Your days and notifications now follow this program.')">Use this program</button>
-        <button class="button-quiet" :disabled="busy" @click="preview = undefined">Cancel</button>
+        <button v-if="preview.changes.length > 0" class="button flex-[1_1_10rem] whitespace-normal" :disabled="busy" @click="use(preview.source, 'Done. Your days and notifications now follow this program.')">Use this program</button>
+        <button class="button-quiet whitespace-normal" :disabled="busy" @click="preview = undefined">Cancel</button>
       </div>
     </div>
 
     <div v-else class="panel space-y-3">
       <h2 class="font-display text-xl">Import a program</h2>
       <p>You see what changes before anything is replaced. Days in your log are never changed.</p>
-      <label class="button-quiet press flex w-full cursor-pointer items-center justify-center text-center">
+      <label class="button-quiet press whitespace-normal flex w-full cursor-pointer items-center justify-center text-center">
         Choose a CSV file
         <!-- Any type, because Android does not always know a CSV file as one. -->
         <input class="sr-only" type="file" @change="onFile" />

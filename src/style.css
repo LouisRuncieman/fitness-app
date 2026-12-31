@@ -147,6 +147,24 @@
   :is(.button, .button-quiet):disabled {
     opacity: 0.45;
   }
+  /* On a day's own colour, so they take the colour of its text. */
+  .plan-button,
+  .plan-button-quiet {
+    min-height: 3.25rem;
+    border-radius: 99px;
+    padding: 0.5rem 1.25rem;
+    font-weight: 700;
+  }
+  .plan-button {
+    background: var(--ink);
+    color: var(--page);
+  }
+  .plan-button-quiet {
+    border: 2px solid currentcolor;
+  }
+  :is(.plan-button, .plan-button-quiet):disabled {
+    opacity: 0.6;
+  }
   .day-choice {
     background: var(--page);
   }

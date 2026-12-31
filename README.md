@@ -27,8 +27,17 @@ Vue + Capacitor (Android first, iOS possible later). One app, data stored on the
 
 Colours are set in `src/style.css`. Light, dark or following the phone is chosen in Settings.
 
+### Importing another one
+
+Menu, then Program: choose a CSV file or paste the text, see what changes, then use it. The columns are the same. `Day` is optional, but if it is there it must match the date, which catches a program with its dates one off. The app starts with `program.csv`, which is bundled at build time.
+
+There are two sources:
+
+- **The program** says what is prescribed. It is imported whole and never edited in the app (`program.json`, with a backup beside it and the one before it, to go back to).
+- **The log** keeps its own copy of each day's plan, once the day has passed or something is logged on it. *Edit plan* changes that copy, not the program. So a new program only changes days that are still open.
+
 ## Log format
-One entry per exercise: `id, date, logged_at, raw_text`, plus `exercise` with what was typed: name, sets, reps, weight, time, distance, RPE and notes. `raw_text` is the same as one readable line. Entries from before version 0.0.14 have only `raw_text`. It is in the app's private storage. The file (`log.jsonl`) is only ever added to; an edit or deletion is an extra line. Uninstalling the app deletes it, so export first: menu, then Export log.
+One entry per exercise: `id, date, logged_at, raw_text`, plus `exercise` with what was typed: name, sets, reps, weight, time, distance, RPE and notes. `raw_text` is the same as one readable line. Entries from before version 0.0.14 have only `raw_text`. A day's plan is a line of its own: `plan` (the date), `day` as prescribed and `edited` if it was changed. In the CSV, `prescribed` is next to each entry. It is in the app's private storage. The file (`log.jsonl`) is only ever added to; an edit or deletion is an extra line. Uninstalling the app deletes it, so export first: menu, then Export log.
 
 The profile is in `profile.json`, with a backup copy beside it.
 
@@ -63,7 +72,7 @@ Garmin Connect writes workouts to Health Connect on the phone, and the app reads
 ## Setup and build
 Needs Node 24. `npm ci`, then `npm run dev` for the browser or `npm run sync` to copy the app into `android/`. `npm test` runs the unit tests.
 
-The program is bundled from `program.csv` at build time. Personal settings are in `src/settings.json`.
+Personal settings are in `src/settings.json`.
 
 `.github/workflows/build.yml` builds the APK on every push to `main` or a `claude/` branch and attaches it to a GitHub release. The version number is the workflow run number.
 
