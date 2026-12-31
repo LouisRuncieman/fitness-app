@@ -78,7 +78,7 @@ const roundTotal = computed(() => (settings.value.mode === 'emom' ? settings.val
       </div>
     </div>
 
-    <component :is="countsRounds && isRunning ? 'button' : 'div'" class="flex flex-1 shrink-0 flex-col items-center justify-center gap-2" @click="mark">
+    <component :is="countsRounds && isRunning ? 'button' : 'div'" class="flex flex-1 shrink-0 flex-col items-center justify-center gap-2" @click="isRunning && mark()">
       <span class="digits" :class="{ 'is-long': shown.length > 5 }" role="timer">{{ shown }}</span>
       <span v-if="!countsRounds" class="font-display text-3xl">Round {{ moment.phase.round }} <span class="opacity-60">of {{ roundTotal }}</span></span>
       <template v-else>
@@ -92,7 +92,7 @@ const roundTotal = computed(() => (settings.value.mode === 'emom' ? settings.val
     </ol>
     <!-- Stop must always be in reach. -->
     <div class="sticky bottom-0 flex flex-wrap gap-3 bg-black pt-1">
-      <button v-if="isRunning" class="clock-button is-main" @click="pause">{{ timed ? 'Pause' : 'Stop' }}</button>
+      <button v-if="isRunning" class="clock-button is-main" :disabled="settling" @click="pause">{{ timed ? 'Pause' : 'Stop' }}</button>
       <button v-else-if="!moment.done" class="clock-button is-main" :disabled="settling" @click="start">Carry on</button>
       <button v-else-if="settings.mode === 'amrap'" class="clock-button is-main" :disabled="settling" @click="mark">Add a round</button>
       <button v-if="splits.length > 0" class="clock-button" :disabled="settling" @click="unmark">Undo round</button>

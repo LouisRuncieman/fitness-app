@@ -63,7 +63,8 @@ it('ends by itself, and lets the screen go dark', async () => {
   expect([clock.isRunning.value, clock.moment.value.done]).toEqual([false, true])
   expect(native.play).toHaveBeenLastCalledWith('end')
   expect(native.keepOn).toHaveBeenLastCalledWith({ on: false })
-  // A last round right on time is added afterwards.
+  // A last round right on time is added afterwards, once.
+  clock.mark()
   clock.mark()
   expect(clock.splits.value).toEqual([60])
 })
@@ -92,6 +93,9 @@ it('can bring back a clock that was cleared, even after closing the app', async 
   clock.pause()
   clock.reset()
   expect(clock.run.value).toBeUndefined()
+  clock.start()
+  vi.advanceTimersByTime(12_000)
+  clock.reset()
   clock = await open()
   clock.bringBack()
   expect([clock.shown.value, clock.splits.value, clock.isRunning.value]).toEqual(['0:30', [30], false])

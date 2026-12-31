@@ -20,6 +20,7 @@ const KEY = 'clock'
 const TICK_MS = 100
 /** A double tap is not two rounds. */
 const SHORTEST_ROUND_MS = 1000
+const SHORTEST_KEPT_MS = 10_000
 /** A clock that was forgotten must not empty the battery. */
 const SCREEN_ON_MS = 3 * 60 * 60 * 1000
 
@@ -116,7 +117,7 @@ export function mark() {
   const isLate = moment.value.done && settings.value.mode === 'amrap'
   if (!run.value || !countsRounds.value || moment.value.phase.kind !== 'work' || !(isRunning.value || isLate)) return
   const at = isLate ? leadIn.value + settings.value.amrap * 1000 : elapsed.value
-  if (!isLate && at - (run.value.marks.at(-1) ?? leadIn.value) < SHORTEST_ROUND_MS) return
+  if (at - (run.value.marks.at(-1) ?? leadIn.value) < SHORTEST_ROUND_MS) return
   run.value = { ...run.value, marks: [...run.value.marks, at] }
   store()
 }
@@ -128,7 +129,8 @@ export function unmark() {
 }
 
 export function reset() {
-  if (run.value) last.value = { settings: settings.value, run: { counted: elapsed.value, marks: run.value.marks } }
+  // One started by accident must not take the place of a real one.
+  if (run.value && elapsed.value - leadIn.value > SHORTEST_KEPT_MS) last.value = { settings: settings.value, run: { counted: elapsed.value, marks: run.value.marks } }
   run.value = undefined
   store()
 }

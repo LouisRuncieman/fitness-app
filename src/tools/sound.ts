@@ -28,6 +28,8 @@ const TONES: Record<Cue, [number, number, number][]> = {
 
 export function play(cue: Cue) {
   if (Capacitor.isNativePlatform()) void Haptics.vibrate({ duration: cue === 'tick' ? 80 : 400 }).catch(() => undefined)
+  // A phone call can silence it. This beep is lost, but the next one is not.
+  if (context && context.state !== 'running') void context.resume().catch(() => undefined)
   if (context?.state !== 'running') return
   for (const [frequency, seconds, delay] of TONES[cue]) {
     const start = context.currentTime + delay
