@@ -14,10 +14,15 @@ export interface Preview {
   changes: Change[]
 }
 
-/** Text copied from a chat may have its code block marks, or words around them. */
+/** Text copied from a chat may have its code block marks, and words around it. */
 export function cleanCsv(text: string): string {
   const block = /```[^\n]*\n([\s\S]*?)```/.exec(text)
-  return (block?.[1] ?? text).trim() + '\n'
+  if (block) return block[1]!.trim() + '\n'
+  // Without its marks, it starts at the header. What is after an empty line is only left out if it has no days.
+  const start = text.search(/^\uFEFF?"?Date"?[,;\t]/m)
+  const table = start === -1 ? text : text.slice(start)
+  const end = /\n\s*\n(?![\s\S]*^"?\d{4}-\d{2}-\d{2})/m.exec(table)
+  return table.slice(0, end?.index).trim() + '\n'
 }
 
 /**

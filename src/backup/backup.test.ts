@@ -122,6 +122,26 @@ it('never takes anything away from a log in use', async () => {
   expect(decodeLog(mergeLog(here, there, true)).plans.get('2026-12-29')?.day?.session).toBe('Old')
 })
 
+it('takes the newer of two backups, whatever the order', async () => {
+  const { mergeLog } = await open()
+  const old = encodeEntries([entry('a', { raw_text: 'v1' }), entry('b')]) + encodePlans([['2026-12-29', { day: day('2026-12-29', 'x') }]])
+  const newer = old + encodeEntries([entry('a', { raw_text: 'v2' })]) + encodeDeletion('b') + encodePlans([['2026-12-29', { day: day('2026-12-29', 'x'), edited: day('2026-12-29', 'y') }]])
+  for (const [first, second] of [[old, newer], [newer, old], [newer, newer]] as const) {
+    const { entries, plans } = decodeLog(mergeLog(mergeLog('', first, false), second, false))
+    expect([entries.map(({ raw_text }) => raw_text), plans.get('2026-12-29')?.edited?.session]).toEqual([['v2'], 'y'])
+  }
+})
+
+it('brings back a changed plan where the app has made its own copy', async () => {
+  const { mergeLog } = await open()
+  const plain = encodePlans([['2026-12-29', { day: day('2026-12-29', 'x') }]])
+  const changed = encodePlans([['2026-12-29', { day: day('2026-12-29', 'x'), edited: day('2026-12-29', 'y') }]])
+  const editedIn = (text: string) => decodeLog(text).plans.get('2026-12-29')?.edited?.session
+  expect(editedIn(mergeLog(plain, changed, false))).toBe('y')
+  // Unless it was put back by hand here.
+  expect(editedIn(mergeLog(changed + plain, changed, false))).toBeUndefined()
+})
+
 it('gives past rest days no sessions from an old program', async () => {
   let app = await open()
   await app.current.changeProgram({ name: 'Old', csv: `${HEADER}\n2027-01-01,Fri,Old,g,m,yoga,1\n2027-01-05,Tue,Old,g,m,yoga,1` })

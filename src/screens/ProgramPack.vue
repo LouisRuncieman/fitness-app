@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Share } from '@capacitor/share'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { shareFile } from '../log/export'
 import { keepPlans } from '../log/storage'
 import { loaded, loadError, loadProfile, profile } from '../profile/profile'
@@ -24,6 +24,9 @@ const pack = ref('')
 
 const from = computed(() => (kind.value === 'next' && hasDaysLeft.value ? addDays(lastDay.value, 1) : tomorrow.value))
 const to = computed(() => (kind.value === 'rest' ? lastDay.value : addDays(from.value, weeks.value * 7 - 1)))
+
+// It would no longer be what is copied.
+watch([kind, weeks, wishes], () => (pack.value = ''))
 
 const describe = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause))
 

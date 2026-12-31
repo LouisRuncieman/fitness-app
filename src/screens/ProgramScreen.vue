@@ -3,7 +3,8 @@ import { computed, ref } from 'vue'
 import { shareFile } from '../log/export'
 import { changeProgram, dayPlans, previous, program, programError, schedule, source, type Source } from '../program/current'
 import { previewProgram, type Preview } from '../program/import'
-import { formatDate, formatShortDate } from '../program/program'
+import { programCsv } from '../program/pack'
+import { formatDate, formatShortDate, parseProgram } from '../program/program'
 import ProgramPack from './ProgramPack.vue'
 
 const props = defineProps<{ today: string }>()
@@ -76,7 +77,9 @@ const undo = () => check(previous.value!.name, previous.value!.csv, previous.val
 async function share() {
   error.value = ''
   try {
-    await shareFile(`program-${props.today}.csv`, source.value.csv, 'Export program')
+    const { kept, csv: own } = source.value
+    const csv = kept ? programCsv([...kept, ...parseProgram(own)]) : own
+    await shareFile(`program-${props.today}.csv`, csv, 'Export program')
   } catch (cause) {
     error.value = `The program could not be exported. ${describe(cause)}`
   }
@@ -109,7 +112,7 @@ async function share() {
       <p v-if="preview.changes.length === 0">This is the same as what you have now. Nothing would change.</p>
       <template v-else>
         <p>{{ counts }}. Your log stays as it is.</p>
-        <p v-if="preview.source.kept" class="text-sm text-muted">The {{ preview.source.kept.length === 1 ? 'day' : `${preview.source.kept.length} days` }} before it starts stay as they are.</p>
+        <p v-if="preview.source.kept && preview.source.csv !== previous?.csv" class="text-sm text-muted">The {{ preview.source.kept.length === 1 ? 'day' : `${preview.source.kept.length} days` }} before it starts stay as they are.</p>
         <p v-if="todayIsKept" class="text-sm text-muted">Today keeps its plan, because it is already in your log.</p>
         <ul class="divide-y divide-line" aria-label="Changes">
           <li v-for="{ date, before, after } in preview.changes.slice(0, SHOWN)" :key="date" class="py-2">

@@ -6,6 +6,7 @@ import { formatDate, localDate } from '../program/program'
 
 const busy = ref(false)
 const error = ref('')
+const message = ref('')
 const made = ref(lastBackup())
 const chosen = ref<Backup>()
 const before = ref<Awaited<ReturnType<typeof readBefore>>>()
@@ -19,6 +20,7 @@ async function run(action: () => Promise<void>, failure: string) {
   if (busy.value) return
   busy.value = true
   error.value = ''
+  message.value = ''
   try {
     await action()
   } catch (cause) {
@@ -30,7 +32,7 @@ async function run(action: () => Promise<void>, failure: string) {
 
 const save = () =>
   run(async () => {
-    await shareBackup()
+    message.value = (await shareBackup()) ? '' : 'Android did not say whether the file was saved. Check that it is there.'
     made.value = lastBackup()
   }, 'No backup was made.')
 
@@ -89,6 +91,7 @@ onMounted(async () => {
       </label>
       <button v-if="before" class="button-quiet w-full whitespace-normal" :disabled="busy" @click="isUndoing = true">Undo the last restore</button>
     </template>
+    <p v-if="message" role="status">{{ message }}</p>
     <p v-if="error" role="alert">{{ error }}</p>
   </section>
 </template>

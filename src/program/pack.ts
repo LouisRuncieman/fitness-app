@@ -39,7 +39,7 @@ const PROFILE_LABELS: [ProfileField, string, string?][] = [
   ['other', 'Anything else'],
 ]
 
-const HEADER = ['Date', 'Day', 'Session', 'Goal session', '15-minute minimum', 'Type', 'Effort', 'Exercises']
+export const HEADER = ['Date', 'Day', 'Session', 'Goal session', '15-minute minimum', 'Type', 'Effort', 'Exercises']
 
 const day = (date: string) => `${date} ${formatShortDate(date).slice(0, 3)}`
 /** On one line, or it could be read as part of the list around it. */
@@ -47,7 +47,11 @@ const flat = (text: string) => text.replace(/\s*\n\s*/g, ' / ').trim()
 
 function describePlan(plan: ProgramDay): string {
   const exercises = plan.exercises.map(formatExercise).join('; ')
-  return flat([`${plan.session} (${plan.type}, ${EFFORT_LABELS[plan.effort]})`, plan.goal, exercises && `Exercises: ${exercises}`].filter(Boolean).join('. '))
+  return flat([`${plan.session} (${plan.type}, ${EFFORT_LABELS[plan.effort]})`, plan.goal, exercises && `Exercises: ${exercises}`, `Minimum: ${plan.minimum}`]
+    .filter(Boolean)
+    // The program's own full stops.
+    .map((part) => String(part).replace(/\.$/, ''))
+    .join('. '))
 }
 
 /** A workout from the watch keeps its own line, so how it felt comes after it. */
@@ -80,6 +84,9 @@ const toRow = (plan: ProgramDay) => [
   plan.exercises.map(formatExercise).join('; '),
 ]
 
+/** A program as the CSV that can be imported. */
+export const programCsv = (days: ProgramDay[]) => formatCsv([HEADER, ...days.map(toRow)])
+
 /** Without the mark that only spreadsheets need. */
 const csv = (rows: string[][]) => formatCsv(rows).replace('\uFEFF', '').replace(/\r\n/g, '\n').trim()
 
@@ -110,6 +117,7 @@ You are my strength and running coach. Everything you need is below. If somethin
 # How to choose the numbers
 - Prescribe everything exactly: sets, reps, weight in kg, distance, time, rest and RPE. Give one weight, not a range.
 - Start from what I really did, not from what was planned. Where I lifted less than planned, or it felt harder than the planned RPE, start lower. Where it was easier, go up a little.
+- "${minimum}-minute minimum done" means that I did the day's minimum, not that I failed the goal session.
 - "Nothing logged" may mean that I forgot to log it. Do not treat it as a failed lift.
 - Build up gradually, with easier days after hard ones and an easier week when I need one. Respect my injuries.
 

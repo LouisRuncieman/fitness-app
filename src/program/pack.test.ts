@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest'
 import type { LogEntry } from '../log/log'
 import { program } from './bundled'
 import { cleanCsv } from './import'
-import { createPack, type PackData } from './pack'
+import { createPack, programCsv, type PackData } from './pack'
 import { parseProgram } from './program'
 
 vi.mock('@capacitor/filesystem', () => ({ Directory: {}, Encoding: {}, Filesystem: {} }))
@@ -24,7 +24,7 @@ it('puts what was done next to what was planned', () => {
   expect(text).toContain('from 2027-01-24 Sun to 2027-02-20 Sat')
   expect(text).toContain('- What I want: More / running')
   expect(text).toContain('- Goals: Total 500 kg / by June\n- Best squat: 140 kg\n- Injuries or limits: Left knee')
-  expect(text).toMatch(/2026-12-29 Tue\n- Planned: Squat \(powerlifting, big day\).*Exercises: Squat 3×5 90–100kg · RPE 6\n- I changed it to: Light squat.*\n- Done: Squat 3×5 90kg · RPE 8/)
+  expect(text).toMatch(/2026-12-29 Tue\n- Planned: Squat \(powerlifting, big day\).*Exercises: Squat 3×5 90–100kg · RPE 6\. Minimum: .*\n- I changed it to: Light squat.*\n- Done: Squat 3×5 90kg · RPE 8/)
   expect(text).toContain('- Done: Run 5.02 km · 27:31 · RPE 6 · windy')
   // Today is not over.
   expect(text).not.toContain('2026-12-31 Thu\n')
@@ -37,6 +37,10 @@ it('says what was not logged, and asks when it knows nothing', () => {
   expect(text).toContain('Nothing is logged yet.')
   expect(text).toContain('My profile is empty.')
   expect(text).not.toContain('planned from tomorrow')
+})
+
+it('exports a program as it was', () => {
+  expect(parseProgram(programCsv(program))).toEqual(program)
 })
 
 it('gives an example and the days left that the import accepts', () => {
