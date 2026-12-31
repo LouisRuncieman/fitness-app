@@ -42,6 +42,7 @@ vi.mock('./notifications/notifications', () => ({
 vi.mock('./screens/NotificationSettings.vue', () => ({
   default: { emits: ['problem'], render: () => 'notification settings' },
 }))
+vi.mock('./screens/GarminSettings.vue', () => ({ default: { emits: ['logged', 'problem'], render: () => 'garmin settings' } }))
 vi.mock('./screens/HealthSettings.vue', () => ({ default: { emits: ['logged'], render: () => 'health settings' } }))
 vi.mock('@capacitor/share', () => ({ Share: {} }))
 vi.mock('@capacitor/filesystem', () => ({

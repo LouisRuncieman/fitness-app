@@ -1,4 +1,4 @@
-import { encodeNights, encodeOrder } from './log'
+import { encodeBody, encodeNights, encodeOrder } from './log'
 import { describe, expect, it } from 'vitest'
 import type { ProgramDay } from '../program/program'
 import { createEntry, decodeLog, editEntry, encodeDeletion, encodeEntries, encodePlans, plansToKeep } from './log'
@@ -91,4 +91,9 @@ it('keeps the latest reading of each night', () => {
   expect(decodeLog(text)).toMatchObject({ unreadable: 0, entries: [] })
   expect([...decodeLog(text).nights]).toEqual([['2026-12-30', { ...night, pulse: 51.5 }]])
   expect(decodeLog('{"night":"2026-12-30"}').unreadable).toBe(1)
+})
+
+it('adds up what Garmin says about a day', () => {
+  const { body, unreadable } = decodeLog(encodeBody([['2026-12-30', { battery: 80, stress: 30 }]]) + encodeBody([['2026-12-30', { battery: 85 }]]))
+  expect([[...body], unreadable]).toEqual([[['2026-12-30', { battery: 85, stress: 30 }]], 0])
 })

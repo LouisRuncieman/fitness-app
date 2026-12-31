@@ -78,7 +78,7 @@ The app opens on Home (`src/screens/HomeScreen.vue`): today's workout, the day s
 
 ## Health Connect
 
-The app reads workouts and sleep from Health Connect, Android's store for health data on the phone, each time it is opened. It has no connection to Garmin itself: Garmin Connect puts the data there, and only what comes from Garmin is used, so nothing counts twice. There is no server and no Garmin login.
+The app reads workouts and sleep from Health Connect, Android's store for health data on the phone, each time it is opened. Garmin Connect puts the data there, and only what comes from Garmin is used, so nothing counts twice. There is no server.
 
 The heart rate during a workout is kept in its log entry as at most 120 averages (`curve`), with the highest reading. The zones start at the shares of the maximum heart rate in `src/settings.json`. The maximum comes from the Profile page, or else is the highest seen (`src/watch/heart.ts`).
 
@@ -90,6 +90,15 @@ The heart rate during a workout is kept in its log entry as at most 120 averages
 - `AndroidManifest.xml` removes the plugin's unused health permissions. Check that list when updating `@capgo/capacitor-health`.
 - Sleep, resting heart rate and heart rate variability are asked for together with the workouts. *Health Connect* in Settings shows how much of each was found. They are kept in the log, because Android only gives an app the last 30 days.
 - Garmin may only send workouts recorded after Health Connect was turned on. Fill in earlier days by hand: open the day and log it there.
+
+## Garmin
+
+With a key, the app also asks Garmin itself for what Health Connect does not have: Body Battery, stress, sleep score, HRV status, VO2 max and Garmin's training load. It uses Garmin's free [Personal API](https://developer.garmin.com/gc-developer-program/personal/personal-api/), for one's own data in personal apps, straight from the phone (`src/garmin`). Workouts and sleep keep coming from Health Connect, so nothing counts twice.
+
+- The key is made on Garmin's website, lasts a year at most, and is pasted into *Settings > Garmin*. It is encrypted with Android's Keystore and left out of the log, the export and Android's backup. **Never put it in this repository.** When Garmin no longer accepts it, Home says so.
+- The first time, the last 12 weeks are read, and after that only what is new. How often and how far back is under `garmin` in `src/settings.json`.
+- What was read is kept in the log as `{ "body": date, ... }` lines.
+- Garmin's training readiness and training status are not in the Personal API.
 
 ## Names
 The app, the package and the repository are called Quarter. The app ID is `com.louisruncieman.quarter`. Up to version 0.0.53 it was `com.louisruncieman.fitnessapp`, which Android treats as another app: the log is moved with a backup from the old one, restored in the new one. Do not change the ID again.

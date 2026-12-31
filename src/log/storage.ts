@@ -3,7 +3,7 @@ import { inStorage, readText } from '../files'
 import { createQueue } from '../queue'
 import { decodeDraft, decodeEditor, encodeDraft, type Draft, type Editor } from './draft'
 import type { ProgramDay } from '../program/program'
-import { decodeLog, encodeDeletion, encodeEffort, encodeEntries, encodeNights, encodeOrder, encodePlanDrop, encodePlans, plansToDrop, plansToKeep, type DayRecord, type LogContents, type LogEntry, type Night } from './log'
+import { decodeLog, encodeBody, encodeDeletion, encodeEffort, encodeEntries, encodeNights, encodeOrder, encodePlanDrop, encodePlans, plansToDrop, plansToKeep, type BodyDay, type DayRecord, type LogContents, type LogEntry, type Night } from './log'
 
 export const LOG = inStorage('log.jsonl')
 // Two copies, written in turn: a write cut short can only damage one of them.
@@ -43,6 +43,15 @@ export const saveNights = (found: ReadonlyMap<string, Night>) =>
       return old && Object.entries(merged).every(([key, value]) => old[key as keyof Night] === value) ? [] : [[date, merged]]
     })
     if (changed.length > 0) await Filesystem.appendFile({ ...LOG, data: encodeNights(changed) })
+    return changed.length
+  })
+
+/** Adds what is new about each day. Returns how many changed. */
+export const saveBody = (found: ReadonlyMap<string, BodyDay>) =>
+  inTurn(async () => {
+    const { body } = await readLog()
+    const changed = [...found].filter(([date, day]) => Object.entries(day).some(([key, value]) => body.get(date)?.[key as keyof BodyDay] !== value))
+    if (changed.length > 0) await Filesystem.appendFile({ ...LOG, data: encodeBody(changed) })
     return changed.length
   })
 

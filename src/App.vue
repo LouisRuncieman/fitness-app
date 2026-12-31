@@ -24,6 +24,7 @@ import NotificationSettings from './screens/NotificationSettings.vue'
 import ProgramScreen from './screens/ProgramScreen.vue'
 import ProfileScreen from './screens/ProfileScreen.vue'
 import ThemeSettings from './screens/ThemeSettings.vue'
+import GarminSettings from './screens/GarminSettings.vue'
 import HealthSettings from './screens/HealthSettings.vue'
 import ToolsScreen from './screens/ToolsScreen.vue'
 import ProgressScreen from './screens/ProgressScreen.vue'
@@ -38,6 +39,7 @@ const shownEntries = ref<LogEntry[]>([])
 /** All of it, once read. */
 const log = shallowRef<LogContents>()
 const logProblem = ref('')
+const garminProblem = ref('')
 const entries = computed(() => log.value?.entries ?? [])
 const earliestLogged = computed(() => entries.value.map(({ date }) => date).sort()[0])
 const logVersion = ref(0)
@@ -186,6 +188,7 @@ onUnmounted(() => {
         <button class="button-quiet" @click="show('program')">Open Program</button>
       </div>
       <template v-if="view === 'home'">
+        <button v-if="garminProblem" class="panel mb-3 w-full text-left" @click="show('settings')">{{ garminProblem }}</button>
         <p v-if="logProblem" class="panel mb-3" role="alert">{{ logProblem }}</p>
         <HomeScreen class="enter" :today="today" :log="log" @open="open" @show="show" />
       </template>
@@ -208,6 +211,7 @@ onUnmounted(() => {
       <h1 class="sr-only">Settings</h1>
       <ThemeSettings />
       <HealthSettings @logged="logVersion++" />
+      <GarminSettings @logged="logVersion++" @problem="garminProblem = $event" />
       <NotificationSettings @problem="notificationProblem = $event" />
       <BackupSettings />
       <button class="button-quiet w-full" @click="show('debug')">Debug</button>

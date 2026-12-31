@@ -49,6 +49,8 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 39. A celebration for days in a row, and for getting back on track after missed days.
 40. One Health Connect section in Settings for workouts, sleep and heart rate.
 41. A Home page with today's workout, the day streak, last night, the training status and this week.
+42. A direct connection to Garmin with a Personal API key, for what Health Connect does not have.
+43. Garmin's numbers on Progress and Home.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.

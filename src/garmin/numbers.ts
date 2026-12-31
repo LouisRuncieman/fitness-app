@@ -1,0 +1,77 @@
+import type { BodyDay } from '../log/log'
+
+/*
+ * What Garmin's answers say about each day. Only the numbers the app uses are kept. The names are
+ * Garmin's own, from the documentation of its Personal API. Anything that is missing or odd is left out.
+ */
+
+type Json = Record<string, unknown>
+export type Days = Map<string, BodyDay>
+
+const object = (value: unknown): Json => (typeof value === 'object' && value !== null ? (value as Json) : {})
+const list = (value: unknown): Json[] => (Array.isArray(value) ? value.map(object) : [])
+/** Garmin uses 0 and negative numbers for "not known". */
+const positive = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : undefined)
+const isDate = (value: unknown): value is string => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
+/** Garmin leaves out that its times are in UTC. */
+function time(value: unknown): string | undefined {
+  if (typeof value !== 'string' || !value) return undefined
+  const date = new Date(/(Z|[+-]\d{2}:?\d{2})$/.test(value) ? value : `${value.replace(' ', 'T')}Z`)
+  return Number.isNaN(date.getTime()) ? undefined : date.toISOString()
+}
+
+function toDays(found: [date: unknown, day: { [key in keyof BodyDay]: BodyDay[key] | undefined }][]): Days {
+  const days: Days = new Map()
+  for (const [date, day] of found) {
+    const known = Object.entries(day).filter(([, value]) => value !== undefined)
+    if (isDate(date) && known.length > 0) days.set(date, { ...days.get(date), ...Object.fromEntries(known) })
+  }
+  return days
+}
+
+export const summaryDays = (answer: unknown): Days =>
+  toDays(
+    list(object(answer).data ?? answer).map((summary) => {
+      const [battery, stress] = [object(summary.bodyBattery), object(summary.stress)]
+      const now = positive(battery.latestValue)
+      const at = time(object(summary.wellnessChronology).endTimestampGmt)
+      return [
+        summary.calendarDate,
+        {
+          battery: positive(battery.maxValue),
+          batteryLow: positive(battery.minValue),
+          ...(now !== undefined && at !== undefined && { batteryNow: now, batteryAt: at }),
+          stress: positive(stress.avgLevel),
+        },
+      ]
+    }),
+  )
+
+export const sleepDays = (answer: unknown): Days => toDays(list(answer).map((night) => [night.calendarDate, { sleepScore: positive(object(object(night.sleepScores).overall).value) }]))
+
+export const hrvDays = (answer: unknown): Days =>
+  toDays(
+    list(object(answer).hrvSummaries).map(({ calendarDate, status }) => [
+      calendarDate,
+      { hrvStatus: typeof status === 'string' && !['NONE', 'INVALID'].includes(status) ? status.toLowerCase() : undefined },
+    ]),
+  )
+
+export const fitnessDays = (answer: unknown): Days =>
+  toDays(
+    list(answer).map(({ generic }) => {
+      const { calendarDate, vo2MaxPreciseValue, vo2MaxValue } = object(generic)
+      return [calendarDate, { vo2Max: positive(vo2MaxPreciseValue) ?? positive(vo2MaxValue) }]
+    }),
+  )
+
+/** Garmin's own load of all activities of each day together, also of those the app does not count. */
+export function loadDays(answer: unknown): Days {
+  const days: Days = new Map()
+  for (const { startTimeLocal, activityTrainingLoad } of list(answer)) {
+    const date = typeof startTimeLocal === 'string' ? startTimeLocal.slice(0, 10) : undefined
+    const load = positive(activityTrainingLoad)
+    if (isDate(date) && load !== undefined) days.set(date, { load: Math.round(((days.get(date)?.load ?? 0) + load) * 10) / 10 })
+  }
+  return days
+}

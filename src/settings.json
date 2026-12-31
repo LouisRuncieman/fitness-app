@@ -27,6 +27,12 @@
     "leastNights": 7,
     "leastHours": 3
   },
+  "garmin": {
+    "historyDays": 84,
+    "chunkDays": 28,
+    "repeatDays": 3,
+    "minutesBetween": 30
+  },
   "watch": {
     "name": "Garmin",
     "app": "com.garmin.android.apps.connectmobile",

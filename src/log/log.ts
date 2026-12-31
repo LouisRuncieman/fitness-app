@@ -88,12 +88,33 @@ export interface Night {
   settled?: boolean
 }
 
+/** What only Garmin itself knows about a day. All of it may be missing. */
+export interface BodyDay {
+  /** Body Battery, from 5 to 100: the highest and lowest of the day. */
+  battery?: number
+  batteryLow?: number
+  /** The last one the watch sent, and when that was, ISO 8601. */
+  batteryNow?: number
+  batteryAt?: string
+  /** The average, from 1 to 100. */
+  stress?: number
+  /** Of the night before, from 1 to 100. */
+  sleepScore?: number
+  /** Of the week before: balanced, unbalanced, low or poor. */
+  hrvStatus?: string
+  vo2Max?: number
+  /** Garmin's own training load of the day. */
+  load?: number
+}
+
 export interface LogContents {
   entries: LogEntry[]
   /** How hard each day's whole session was, from 1 to 10, by date. */
   efforts: Map<string, number>
   /** By date. */
   nights: Map<string, Night>
+  /** By date. */
+  body: Map<string, BodyDay>
   /** By date. */
   plans: Map<string, DayRecord>
   /** Lines that could not be read. They stay in the file. */
@@ -127,6 +148,7 @@ export function editEntry(entry: LogEntry, typed: Exercise): LogEntry {
  * { "effort": date, "rpe": 7 } is the day's session RPE, or null once it is cleared.
  * { "order": date, "ids": [...] } puts that day's entries in another order.
  * { "night": date, asleep, ... } is what the watch knows about the sleep before that day.
+ * { "body": date, battery, ... } is what Garmin itself knows about that day.
  * { "restored": time } marks where a backup was put in.
  * Each addition starts with a line break, so a line cut short by a crash cannot damage the next one.
  */
@@ -143,6 +165,8 @@ export const encodeEffort = (date: string, rpe: number | undefined) => `\n${JSON
 export const encodeOrder = (date: string, ids: string[]) => `\n${JSON.stringify({ order: date, ids })}`
 
 export const encodeNights = (nights: Iterable<[date: string, night: Night]>) => [...nights].map(([night, details]) => `\n${JSON.stringify({ night, ...details })}`).join('')
+
+export const encodeBody = (days: Iterable<[date: string, day: BodyDay]>) => [...days].map(([body, details]) => `\n${JSON.stringify({ body, ...details })}`).join('')
 
 /** Marks where a backup was restored. What comes after it was logged on this phone. */
 export const encodeRestored = (now: Date) => `\n${JSON.stringify({ restored: now.toISOString() })}`
@@ -169,6 +193,7 @@ export function decodeLog(text: string): LogContents {
   const plans = new Map<string, DayRecord>()
   const efforts = new Map<string, number>()
   const nights = new Map<string, Night>()
+  const body = new Map<string, BodyDay>()
   const orders = new Map<string, string[]>()
   const seenIds = new Set<string>()
   let unreadable = 0
@@ -188,11 +213,14 @@ export function decodeLog(text: string): LogContents {
       const { night, ...details } = value
       // Added to what was known, so two backups together lose nothing.
       nights.set(night, { ...nights.get(night), ...details })
+    } else if (typeof value?.body === 'string') {
+      const { body: date, ...details } = value
+      body.set(value.body, { ...body.get(String(date)), ...details })
     } else if (isPlan(value)) plans.set(value.plan, { day: value.day, ...(value.edited && { edited: value.edited }) })
     else if (typeof value?.restored === 'string') restored = true
     else unreadable++
   }
-  return { entries: inOrder([...entries.values()], orders), efforts, nights, plans, unreadable, seenIds, restored }
+  return { entries: inOrder([...entries.values()], orders), efforts, nights, body, plans, unreadable, seenIds, restored }
 }
 
 /** The entries named in a day's order take each other's places. All others stay where they are. */
