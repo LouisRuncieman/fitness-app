@@ -3,32 +3,15 @@ import { computed, onMounted, ref } from 'vue'
 import { lastBackup, parseBackup, readBefore, shareBackup, startRestore, startUndo, type Backup } from '../backup/backup'
 import { decodeLog } from '../log/log'
 import { formatDate, localDate } from '../program/program'
+import { useAction } from './useAction'
 
-const busy = ref(false)
-const error = ref('')
-const message = ref('')
+const { busy, message, error, run } = useAction()
 const made = ref(lastBackup())
 const chosen = ref<Backup>()
 const before = ref<Awaited<ReturnType<typeof readBefore>>>()
 const isUndoing = ref(false)
 const contents = computed(() => (chosen.value ? decodeLog(chosen.value.log).entries : []))
 const savedOn = ({ savedAt }: { savedAt: string }) => formatDate(localDate(new Date(savedAt)))
-
-const describe = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause))
-
-async function run(action: () => Promise<void>, failure: string) {
-  if (busy.value) return
-  busy.value = true
-  error.value = ''
-  message.value = ''
-  try {
-    await action()
-  } catch (cause) {
-    error.value = `${failure} ${describe(cause)}`
-  } finally {
-    busy.value = false
-  }
-}
 
 const save = () =>
   run(async () => {

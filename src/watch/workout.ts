@@ -1,4 +1,4 @@
-import type { HeartCurve, LogContents, LogEntry, WatchDetails } from '../log/log'
+import { isExercise, isTick, isWhole, type HeartCurve, type LogContents, type LogEntry, type WatchDetails } from '../log/log'
 import { minutesOf } from '../log/exercise'
 import { exerciseOf } from '../log/history'
 import { localDate, type TrainingType } from '../program/program'
@@ -69,8 +69,8 @@ export function newEntries(found: LogEntry[], { entries, seenIds }: LogContents)
     const logged = entries.find(({ id }) => id === entry.id)
     if (!logged) return seenIds.has(entry.id) ? [] : entry
     if (JSON.stringify(logged.watch) === JSON.stringify(entry.watch) || !keepsDetails(logged, entry)) return []
-    // The RPE and notes were typed by the user.
-    return logged.exercise ? { ...entry, exercise: logged.exercise } : entry
+    // The RPE and notes were typed by the user. The day stays as well, also if the phone is in another time zone by now.
+    return { ...entry, date: logged.date, ...(logged.exercise && { exercise: logged.exercise }) }
   })
 }
 
@@ -87,16 +87,16 @@ export interface DayProgress {
  * telling how long it took. Times of the same workout overlap, so the longest is used, not the sum.
  */
 export function dayProgress(entries: LogEntry[], minimumMinutes: number): DayProgress {
-  const ticked = entries.some(({ minimum, program }) => minimum || program)
-  const exercises = entries.filter(({ watch, summary, minimum, program }) => !watch && !summary && !minimum && !program)
+  const ticked = entries.some(isTick)
+  const exercises = entries.filter(isExercise)
   // Next to a whole workout, a time in old free text is worth reading. Alone, such an entry is a done day.
   const typedMinutes = (list: LogEntry[]) =>
     sum(list.map((entry) => minutesOf((entry.exercise ?? (hasSummary ? exerciseOf(entry) : undefined))?.time) ?? 0))
-  const hasSummary = entries.some(({ watch, summary }) => watch || summary)
+  const hasSummary = entries.some(isWhole)
   const isTimed = ({ exercise }: LogEntry) => minutesOf(exercise?.time) !== undefined
   const hasTime = hasSummary || exercises.some(isTimed)
   const isUntimed = !hasSummary && !exercises.every(isTimed)
-  const minutes = Math.floor(
+  const minutes = wholeMinutes(
     Math.max(
       sum(entries.map(({ watch }) => (watch?.seconds ?? 0) / 60)),
       typedMinutes(entries.filter(({ summary }) => summary)),
@@ -106,6 +106,9 @@ export function dayProgress(entries: LogEntry[], minimumMinutes: number): DayPro
   const done = ticked || isUntimed ? 1 : Math.min(1, minutes / minimumMinutes)
   return hasTime ? { done, minutes } : { done }
 }
+
+/** To the second first, because thirds of a minute can add up to 14.99999 instead of 15. */
+const wholeMinutes = (minutes: number) => Math.floor(Math.round(minutes * 60) / 60)
 
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0)
 

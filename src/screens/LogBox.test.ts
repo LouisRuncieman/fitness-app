@@ -402,6 +402,22 @@ describe('LogBox', () => {
     expect((await open()).list()).toEqual(['Squat', 'Row', 'Plank'])
   })
 
+  it('keeps the focus on the handle, so the arrow keys work again and again', async () => {
+    const app = await open()
+    for (const name of ['Squat', 'Plank', 'Row']) {
+      await app.type(name)
+      await app.save()
+    }
+    document.body.append(app.wrapper.element)
+    const handle = app.wrapper.find<HTMLElement>('[aria-label^="Move Squat"]')
+    const focus = vi.spyOn(handle.element, 'focus')
+    await handle.trigger('keydown', { key: 'ArrowDown' })
+    await flushPromises()
+    expect(app.list()).toEqual(['Plank', 'Squat', 'Row'])
+    expect(focus).toHaveBeenCalledTimes(1)
+    app.wrapper.unmount()
+  })
+
   it('ticks off the minimum once', async () => {
     const app = await open()
     await app.wrapper.vm.tick('minimum')

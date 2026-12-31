@@ -1,20 +1,20 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { shareFile } from '../log/export'
+import { describe } from '../describe'
 import { changeProgram, dayPlans, previous, program, programError, schedule, source, type Source } from '../program/current'
 import { previewProgram, type Preview } from '../program/import'
 import { programCsv } from '../program/pack'
 import { formatDate, formatShortDate, parseProgram } from '../program/program'
+import { shareFile } from '../share'
 import ProgramPack from './ProgramPack.vue'
+import { useAction } from './useAction'
 
 const props = defineProps<{ today: string }>()
 
 const SHOWN = 14
 const pasted = ref('')
 const preview = ref<Preview>()
-const busy = ref(false)
-const message = ref('')
-const error = ref('')
+const { busy, message, error, run } = useAction()
 
 const upcoming = computed(() => program.value.filter(({ date }) => date >= props.today))
 /** Its plan is already in the log, so it stays as it is. */
@@ -28,8 +28,6 @@ const counts = computed(() => {
     ...count(changes.filter(({ after }) => !after).length, 'removed'),
   ].join(', ')
 })
-
-const describe = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause))
 
 function check(name: string, text: string, kept?: Source['kept']) {
   message.value = ''
@@ -55,22 +53,13 @@ async function onFile(event: Event) {
   input.value = ''
 }
 
-async function use(next: Source, done: string) {
-  if (busy.value) return
-  busy.value = true
-  message.value = ''
-  error.value = ''
-  try {
+const use = (next: Source, done: string) =>
+  run(async () => {
     await changeProgram(next)
     preview.value = undefined
     pasted.value = ''
     message.value = done
-  } catch (cause) {
-    error.value = `The program was not changed. ${describe(cause)}`
-  } finally {
-    busy.value = false
-  }
-}
+  }, 'The program was not changed.')
 
 const undo = () => check(previous.value!.name, previous.value!.csv, previous.value!.kept ?? [])
 

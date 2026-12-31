@@ -84,6 +84,9 @@ The heart rate during a workout is kept in its log entry as at most 120 averages
 - Sleep, resting heart rate and heart rate variability are asked for apart from the workouts, under *Recovery* in Settings, which also shows what Garmin really shares. Garmin is said to share sleep and heart rate, but not heart rate variability (not confirmed by Garmin's own pages). They are kept in the log, because Android only gives an app the last 30 days.
 - Garmin may only send workouts recorded after Health Connect was turned on. Fill in earlier days by hand: open the day and log it there.
 
+## Names
+The app, the package and the repository are called Quarter. The app ID `com.louisruncieman.fitnessapp` and the Java package with the same name must stay: with another app ID, Android would install a second, empty app instead of an update, and renamed widget classes would take placed widgets off the home screen.
+
 ## Known limits
 - Flying east over the date line can put two nights on the same date together.
 - If the phone is off, or restarted and not yet unlocked, at the notification time, that day's notification is not shown. Later days are.
