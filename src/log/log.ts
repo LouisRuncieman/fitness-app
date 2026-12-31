@@ -85,6 +85,7 @@ export function editEntry(entry: LogEntry, typed: Exercise): LogEntry {
  * { "plan": date, day, edited }. It is only ever added to: a later entry with the same id, or plan
  * with the same date, replaces the earlier one. { "droppedPlan": date } takes a plan away.
  * { "effort": date, "rpe": 7 } is the day's session RPE, or null once it is cleared.
+ * { "order": date, "ids": [...] } puts that day's entries in another order.
  * { "restored": time } marks where a backup was put in.
  * Each addition starts with a line break, so a line cut short by a crash cannot damage the next one.
  */
@@ -96,6 +97,9 @@ export const encodePlans = (plans: Iterable<[date: string, record: DayRecord]>) 
 
 /** Without an RPE, it is cleared. */
 export const encodeEffort = (date: string, rpe: number | undefined) => `\n${JSON.stringify({ effort: date, rpe: rpe ?? null })}`
+
+/** The entries of a day in the order they should have. */
+export const encodeOrder = (date: string, ids: string[]) => `\n${JSON.stringify({ order: date, ids })}`
 
 /** Marks where a backup was restored. What comes after it was logged on this phone. */
 export const encodeRestored = (now: Date) => `\n${JSON.stringify({ restored: now.toISOString() })}`
@@ -121,6 +125,7 @@ export function decodeLog(text: string): LogContents {
   const entries = new Map<string, LogEntry>()
   const plans = new Map<string, DayRecord>()
   const efforts = new Map<string, number>()
+  const orders = new Map<string, string[]>()
   const seenIds = new Set<string>()
   let unreadable = 0
   let restored = false
@@ -134,11 +139,28 @@ export function decodeLog(text: string): LogContents {
     else if (typeof value?.droppedPlan === 'string') plans.delete(value.droppedPlan)
     else if (typeof value?.effort === 'string' && value.rpe === null) efforts.delete(value.effort)
     else if (typeof value?.effort === 'string' && typeof value.rpe === 'number') efforts.set(value.effort, value.rpe)
+    else if (isOrder(value)) orders.set(value.order, value.ids)
     else if (isPlan(value)) plans.set(value.plan, { day: value.day, ...(value.edited && { edited: value.edited }) })
     else if (typeof value?.restored === 'string') restored = true
     else unreadable++
   }
-  return { entries: [...entries.values()], efforts, plans, unreadable, seenIds, restored }
+  return { entries: inOrder([...entries.values()], orders), efforts, plans, unreadable, seenIds, restored }
+}
+
+/** The entries named in a day's order take each other's places. All others stay where they are. */
+function inOrder(entries: LogEntry[], orders: Map<string, string[]>): LogEntry[] {
+  const result = [...entries]
+  for (const [date, ids] of orders) {
+    const places = entries.flatMap((entry, index) => (entry.date === date && ids.includes(entry.id) ? [index] : []))
+    const sorted = places.map((index) => entries[index]!).sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id))
+    places.forEach((place, index) => (result[place] = sorted[index]!))
+  }
+  return result
+}
+
+function isOrder(value: unknown): value is { order: string; ids: string[] } {
+  const { order, ids } = (value ?? {}) as Record<string, unknown>
+  return typeof order === 'string' && Array.isArray(ids) && ids.every((id) => typeof id === 'string')
 }
 
 function parseLine(line: string): Record<string, unknown> | undefined {

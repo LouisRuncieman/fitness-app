@@ -381,6 +381,24 @@ describe('LogBox', () => {
     expect((await open()).ticks()).toEqual(['15-minute minimum done'])
   })
 
+  it('keeps the order that exercises are moved to', async () => {
+    const app = await open()
+    for (const name of ['Squat', 'Plank', 'Row']) {
+      await app.type(name)
+      await app.save()
+    }
+    const handle = (name: string) => app.wrapper.find(`[aria-label^="Move ${name}"]`)
+    await handle('Row').trigger('keydown', { key: 'ArrowUp' })
+    await flushPromises()
+    expect(app.list()).toEqual(['Squat', 'Row', 'Plank'])
+    failOn('append', 'log')
+    await handle('Squat').trigger('keydown', { key: 'ArrowDown' })
+    await flushPromises()
+    expect(app.alerts()).toContain('order was not saved')
+    works()
+    expect((await open()).list()).toEqual(['Squat', 'Row', 'Plank'])
+  })
+
   it('ticks off the minimum once', async () => {
     const app = await open()
     await app.wrapper.vm.tick('minimum')
