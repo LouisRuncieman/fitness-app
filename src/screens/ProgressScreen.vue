@@ -88,6 +88,7 @@ const loadVerdict = computed(() => {
   return 'In your usual range, which is where fitness builds steadily.'
 })
 const hasLoad = computed(() => loadPoints.value.some(({ value }) => value !== undefined))
+const isStale = computed(() => hasLoad.value && loadPoints.value.at(-1)!.value === undefined)
 /** Of the last seven days. */
 const unrated = computed(() => settled(all.value).slice(-7).filter(({ load }) => load === undefined).length)
 
@@ -168,7 +169,11 @@ const weekdayPoints = computed(() =>
             Minutes times session RPE, against your four weeks before. A guide, not a rule.
           </p>
         </TrendChart>
-        <p v-if="unrated > 0" class="mt-2 text-sm font-semibold">{{ unrated }} of the last 7 days {{ unrated === 1 ? 'has' : 'have' }} no RPE, so {{ unrated === 1 ? 'it is' : 'they are' }} left out. You can still rate a past day on its own page.</p>
+        <p v-if="unrated > 0" class="mt-2 text-sm font-semibold">
+          {{ unrated }} of the last 7 days {{ unrated === 1 ? 'needs' : 'need' }} a session RPE.
+          {{ isStale ? `A new number takes ${LEAST_KNOWN_DAYS} known days, so the one above is older.` : hasLoad ? `Until then, ${unrated === 1 ? 'it is' : 'they are'} left out.` : '' }}
+          You can still rate a past day on its own page.
+        </p>
       </div>
 
       <div v-if="typeRows.length > 0" class="panel space-y-3">

@@ -51,6 +51,9 @@ it('shows the RPE that it uses', () => {
   expect([rpeSoFar([lift, whole]).whole, trainedDays([lift, whole], [], '2026-12-28', 15)[0]!.load]).toEqual([8, 240])
   const run = entry('2026-12-28', { watch: watch('running', 30) })
   expect([rpeSoFar([lift, run]).exercises, trainedDays([lift, run], [], '2026-12-28', 15)[0]!.load]).toEqual([undefined, undefined])
+  const gym = entry('2026-12-28', { watch: watch('strengthTraining', 30) })
+  expect(rpeSoFar([lift, gym]).exercises).toBe(6)
+  expect([rpeSoFar([lift, gym, run]).exercises, trainedDays([lift, gym, run], [], '2026-12-28', 15)[0]!.load]).toEqual([undefined, undefined])
 })
 
 it('does not take one timed exercise for the whole session', () => {
