@@ -32,6 +32,7 @@ import ThemeSettings from './screens/ThemeSettings.vue'
 import GarminSettings from './screens/GarminSettings.vue'
 import HealthSettings from './screens/HealthSettings.vue'
 import ToolsScreen from './screens/ToolsScreen.vue'
+import SafetyCard from './screens/SafetyCard.vue'
 import SideMenu from './screens/SideMenu.vue'
 import UpdateCard from './screens/UpdateCard.vue'
 import { checkForUpdate } from './update/update'
@@ -201,6 +202,7 @@ onUnmounted(() => {
         <button class="button-quiet" @click="show('program')">Open New program</button>
       </div>
       <template v-if="view === 'home'">
+        <SafetyCard class="mb-3" />
         <UpdateCard class="mb-3" />
         <button v-if="garminProblem" class="panel mb-3 w-full text-left" @click="show('settings')">{{ garminProblem }}</button>
         <p v-if="logProblem" class="panel mb-3" role="alert">{{ logProblem }}</p>
