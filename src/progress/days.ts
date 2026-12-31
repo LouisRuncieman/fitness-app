@@ -200,3 +200,18 @@ export function placeOf(date: string, first: string, last: string): number {
   const time = (day: string) => new Date(`${day}T12:00:00`).getTime()
   return last > first ? (time(date) - time(first)) / (time(last) - time(first)) : 0.5
 }
+
+/** How the newest known load compares with what is usual. */
+export function loadStatus(list: Load[]): 'more' | 'less' | 'usual' | undefined {
+  const { load = 0, usual } = list.filter(({ load }) => load !== undefined).at(-1) ?? {}
+  if (!usual) return undefined
+  return load > usual.high ? 'more' : load < usual.low ? 'less' : 'usual'
+}
+
+/** Today does not count against the user, as long as it can still be done. */
+export const settled = (days: TrainedDay[], today: string) => days.filter(({ date, done }) => date < today || done)
+
+export function minutesText(minutes: number): string {
+  const total = Math.round(minutes)
+  return total < 60 ? `${total} min` : `${Math.floor(total / 60)} h${total % 60 ? ` ${total % 60} min` : ''}`
+}

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { examples } from '../celebrations/celebrations'
+import { forcedCelebration } from '../celebrations/shown'
 import { describe } from '../describe'
 import { choices } from '../notifications/choices'
 import { notifyNow } from '../notifications/notifications'
@@ -35,6 +37,11 @@ async function trigger() {
       <button class="button" @click="trigger">Trigger today’s notification</button>
       <p v-if="message" role="status">{{ message }}</p>
       <p v-if="error" role="alert">{{ error }}</p>
+    </div>
+    <div class="panel space-y-3">
+      <h2 class="font-display text-xl">Celebrations</h2>
+      <p>Shows one now. The real one still comes when you have earned it.</p>
+      <button v-for="{ label, celebration } in examples" :key="label" class="button-quiet w-full" @click="forcedCelebration = celebration">{{ label }}</button>
     </div>
   </section>
 </template>

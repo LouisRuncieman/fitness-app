@@ -15,23 +15,18 @@ import { newEntries, workoutEntry, type WatchWorkout } from './workout'
  */
 
 // Without calories, which are not used, the plugin also leaves out the distance.
-const READ: HealthDataType[] = ['workouts', 'distance', 'heartRate', 'calories']
+export const WORKOUT_DATA: HealthDataType[] = ['workouts', 'distance', 'heartRate', 'calories']
 
 export type WatchAccess = 'unsupported' | 'none' | 'partial' | 'full'
 
 const accessFrom = (granted: string[]): WatchAccess => {
   if (!granted.includes('workouts')) return 'none'
-  return READ.every((type) => granted.includes(type)) ? 'full' : 'partial'
+  return WORKOUT_DATA.every((type) => granted.includes(type)) ? 'full' : 'partial'
 }
 
 export async function getAccess(): Promise<WatchAccess> {
   if (!Capacitor.isNativePlatform() || !(await Health.isAvailable()).available) return 'unsupported'
-  return accessFrom((await Health.checkAuthorization({ read: READ })).readAuthorized)
-}
-
-/** Android stops showing its question after two refusals, so the settings page is the fallback. */
-export async function requestAccess(): Promise<WatchAccess> {
-  return accessFrom((await Health.requestAuthorization({ read: READ })).readAuthorized)
+  return accessFrom((await Health.checkAuthorization({ read: WORKOUT_DATA })).readAuthorized)
 }
 
 export const openHealthSettings = () => Health.openHealthConnectSettings()

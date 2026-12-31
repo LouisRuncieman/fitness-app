@@ -59,6 +59,9 @@ The time and days are chosen in Settings and kept on the phone. `notificationTim
 
 The stoic and motivating lines are in `src/notifications/lines.json`. Quotes are word for word (one leaves out "said Epictetus") from public domain translations: Marcus Aurelius and Epictetus by George Long (Project Gutenberg 15877 and 10661), Seneca's letters by Richard M. Gummere and *Of Peace of Mind* by Aubrey Stewart (both on Wikisource). Lines without a name are the app's own. The app shows the same line under the day's card, and large the first time it is opened each day (from `morningFrom`, 4:00, so a look during the night does not use it up). *Debug*, at the end of Settings, sends today's notification and opens the sheet at once.
 
+## Celebrations
+A sheet for 7, 30, 91, 182, 273 and 365 days in a row, each once per streak. After one missed day, 3 days in a row get a small one. After a rough patch (at least 2 missed days in the 14 before the streak), 7 days in a row get the big "back on track" in place of the ordinary one. A day counts once its minimum is done, and today is not missed until it is over. Only what was reached today or yesterday is shown. The numbers are in `src/settings.json`, and *Debug* shows each one.
+
 ## Widget
 
 Two home screen widgets. *Today's training* shows more as it gets bigger: the ring, today's card, or the summary once it is done, then tomorrow's card below it, or yesterday's and tomorrow's on either side across the whole screen. Tapping a card opens its day (`quarter://day/<date>`). *Minutes today* is one cell with only the time trained. The patterns in `TypePattern.java` must match `TypePattern.vue`. The app hands it the plan and today's log (`src/widget/widget.ts`) each time it opens or the log changes. `TrainingWidget.java` and `TimeWidget.java` draw them, and move on to the next day by themselves. They cannot see a new Garmin workout until the app has been opened.
@@ -69,9 +72,13 @@ Two home screen widgets. *Today's training* shows more as it gets bigger: the ri
 
 Menu, then Tools: for time (a stopwatch with an optional cap), AMRAP, EMOM and intervals, as on a CrossFit gym's wall clock. It beeps 3, 2, 1 before every change, keeps the screen on, and carries on while another page is open or if Android closes the app. Beeps need the app to be on screen. Rounds and times are not saved to the log.
 
-## Garmin
+## Home
 
-Garmin Connect writes workouts to Health Connect on the phone, and the app reads them each time it is opened. There is no server and no Garmin login.
+The app opens on Home (`src/screens/HomeScreen.vue`): today's workout, the day streak, last night's sleep, the training status and this week. Each card opens the page with the rest. A notification or a widget opens the day itself, with Home behind it. *Training status* is the app's own training load against what is usual, not Garmin's.
+
+## Health Connect
+
+The app reads workouts and sleep from Health Connect, Android's store for health data on the phone, each time it is opened. It has no connection to Garmin itself: Garmin Connect puts the data there, and only what comes from Garmin is used, so nothing counts twice. There is no server and no Garmin login.
 
 The heart rate during a workout is kept in its log entry as at most 120 averages (`curve`), with the highest reading. The zones start at the shares of the maximum heart rate in `src/settings.json`. The maximum comes from the Profile page, or else is the highest seen (`src/watch/heart.ts`).
 
@@ -81,7 +88,7 @@ The heart rate during a workout is kept in its log entry as at most 120 averages
 - The program is a second goal next to the minimum. It is done once every planned exercise is logged, or with *Did it all*. On All days, one tick is the minimum and two are the whole program.
 - Each workout becomes one log entry with an id made from its start time, so it is never logged twice. A deleted one stays deleted.
 - `AndroidManifest.xml` removes the plugin's unused health permissions. Check that list when updating `@capgo/capacitor-health`.
-- Sleep, resting heart rate and heart rate variability are asked for apart from the workouts, under *Recovery* in Settings, which also shows what Garmin really shares. Garmin is said to share sleep and heart rate, but not heart rate variability (not confirmed by Garmin's own pages). They are kept in the log, because Android only gives an app the last 30 days.
+- Sleep, resting heart rate and heart rate variability are asked for together with the workouts. *Health Connect* in Settings shows how much of each was found. They are kept in the log, because Android only gives an app the last 30 days.
 - Garmin may only send workouts recorded after Health Connect was turned on. Fill in earlier days by hand: open the day and log it there.
 
 ## Names

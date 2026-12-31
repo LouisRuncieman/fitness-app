@@ -9,25 +9,21 @@ import settings from '../settings.json'
 import { nightFrom, type Beat, type Sleep } from './night'
 
 /*
- * Sleep and heart rate at night, from the watch's app through Health Connect. Asked for apart from the
- * workouts, so those keep working without it. Kept in the log, because Android only gives a new app the
+ * Sleep and heart rate at night, from the watch's app through Health Connect. The workouts keep
+ * working without it. Kept in the log, because Android only gives a new app the
  * last 30 days.
  */
 
-const READ: HealthDataType[] = ['sleep', 'heartRate', 'restingHeartRate', 'heartRateVariability']
+export const NIGHT_DATA: HealthDataType[] = ['sleep', 'heartRate', 'restingHeartRate', 'heartRateVariability']
 
 /** What may be read. Nothing works without sleep, because the rest belongs to a night. */
 export type RecoveryAccess = 'unsupported' | HealthDataType[]
 
-const accessFrom = (granted: string[]): RecoveryAccess => READ.filter((type) => granted.includes(type))
+const accessFrom = (granted: string[]): RecoveryAccess => NIGHT_DATA.filter((type) => granted.includes(type))
 
 export async function getRecoveryAccess(): Promise<RecoveryAccess> {
   if (!Capacitor.isNativePlatform() || !(await Health.isAvailable()).available) return 'unsupported'
-  return accessFrom((await Health.checkAuthorization({ read: READ })).readAuthorized)
-}
-
-export async function requestRecoveryAccess(): Promise<RecoveryAccess> {
-  return accessFrom((await Health.requestAuthorization({ read: READ })).readAuthorized)
+  return accessFrom((await Health.checkAuthorization({ read: NIGHT_DATA })).readAuthorized)
 }
 
 export interface RecoveryResult {

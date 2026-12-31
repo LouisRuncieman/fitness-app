@@ -4,7 +4,7 @@ import type { LogEntry, Night } from '../log/log'
 import { readLog } from '../log/storage'
 import { schedule } from '../program/current'
 import { addDays, formatDate, formatShortDate } from '../program/program'
-import { byWeekday, LEAST_KNOWN_DAYS, loads, minutesByEffort, minutesByType, minutesIn, planKept, streaks, toWeeks, trainedDays, weekOf, type TrainedDay } from '../progress/days'
+import { byWeekday, LEAST_KNOWN_DAYS, loads, loadStatus, minutesByEffort, minutesByType, minutesIn, minutesText, planKept, settled, streaks, toWeeks, trainedDays, weekOf, type TrainedDay } from '../progress/days'
 import settings from '../settings.json'
 import RecordList from './RecordList.vue'
 import HeartCharts from './HeartCharts.vue'
@@ -48,21 +48,15 @@ const all = computed(() => trainedDays(entries.value, schedule.value, props.toda
 // Whole weeks, or the first bar would look like a bad week.
 const from = computed(() => addDays(weekOf(props.today), (1 - weeks.value) * 7))
 const days = computed(() => all.value.filter(({ date }) => date >= from.value))
-/** Without today, as long as it can still be done. */
-const settled = (list: TrainedDay[]) => list.filter(({ date, done }) => date < props.today || done)
 const hasTrained = computed(() => all.value.some(({ minutes }) => minutes > 0))
 
-const minutesText = (minutes: number) => {
-  const total = Math.round(minutes)
-  return total < 60 ? `${total} min` : `${Math.floor(total / 60)} h${total % 60 ? ` ${total % 60} min` : ''}`
-}
 /** Half a step is still at its own height. */
 const whole = (value: number) => String(Math.round(value * 10) / 10)
 
 const streak = computed(() => streaks(all.value))
 const thisWeek = computed(() => minutesIn(toWeeks(all.value).at(-1)!.days))
 const perDay = computed(() => {
-  const past = settled(days.value)
+  const past = settled(days.value, props.today)
   return past.length > 0 ? minutesIn(past) / past.length : 0
 })
 
@@ -78,22 +72,21 @@ const minutePoints = computed((): Point[] =>
 )
 const ends = computed((): [string, string] => [formatShortDate(days.value[0]!.date), 'Today'])
 
-const allLoads = computed(() => loads(settled(all.value)))
+const allLoads = computed(() => loads(settled(all.value, props.today)))
 const loadPoints = computed(() =>
   allLoads.value.filter(({ date }) => date >= from.value).map(({ date, load, usual }): Point => ({ label: `7 days to ${formatShortDate(date)}`, value: load, text: load === undefined ? '' : String(Math.round(load)), ...(usual && { range: usual }) })),
 )
 const loadVerdict = computed(() => {
-  // The one shown above it.
-  const { load = 0, usual } = allLoads.value.filter(({ load }) => load !== undefined).at(-1) ?? {}
-  if (!usual) return 'Once two earlier weeks have an RPE, a grey band shows what is usual for you.'
-  if (load > usual.high) return 'More than you are used to. Fine for a big week, but keep the next days easier.'
-  if (load < usual.low) return 'Less than you are used to. Good for a rest week or a taper.'
+  const status = loadStatus(allLoads.value)
+  if (!status) return 'Once two earlier weeks have an RPE, a grey band shows what is usual for you.'
+  if (status === 'more') return 'More than you are used to. Fine for a big week, but keep the next days easier.'
+  if (status === 'less') return 'Less than you are used to. Good for a rest week or a taper.'
   return 'In your usual range, which is where fitness builds steadily.'
 })
 const hasLoad = computed(() => loadPoints.value.some(({ value }) => value !== undefined))
 const isStale = computed(() => hasLoad.value && loadPoints.value.at(-1)!.value === undefined)
 /** Of the last seven days. */
-const unrated = computed(() => settled(all.value).slice(-7).filter(({ load }) => load === undefined).length)
+const unrated = computed(() => settled(all.value, props.today).slice(-7).filter(({ load }) => load === undefined).length)
 
 const name = (type: string) => type.charAt(0).toUpperCase() + type.slice(1)
 const typeRows = computed(() => {
@@ -115,7 +108,7 @@ const planRows = computed(() =>
 )
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 const weekdayPoints = computed(() =>
-  byWeekday(settled(days.value)).map((value, index): Point => ({ label: `${WEEKDAYS[index]}s, on average`, value, text: value === undefined ? '' : minutesText(value) })),
+  byWeekday(settled(days.value, props.today)).map((value, index): Point => ({ label: `${WEEKDAYS[index]}s, on average`, value, text: value === undefined ? '' : minutesText(value) })),
 )
 </script>
 
@@ -161,7 +154,7 @@ const weekdayPoints = computed(() =>
         </TrendChart>
       </div>
 
-      <div v-if="loadPoints.length > 0" class="panel">
+      <div v-if="loadPoints.length > 0" id="load" class="panel scroll-mt-16">
         <template v-if="!hasLoad">
           <h2 class="font-semibold">Training load, last 7 days</h2>
           <p class="mt-1">Not enough days have an RPE yet. It takes {{ LEAST_KNOWN_DAYS }} out of 7, and rest days count.</p>
@@ -179,7 +172,7 @@ const weekdayPoints = computed(() =>
         </p>
       </div>
 
-      <RecoveryCharts :nights="nights" :from="days[0]!.date" :today="today" />
+      <RecoveryCharts id="recovery" class="scroll-mt-16" :nights="nights" :from="days[0]!.date" :today="today" />
 
       <div v-if="typeRows.length > 0" class="panel space-y-3">
         <h2 class="font-semibold">Where your time goes</h2>

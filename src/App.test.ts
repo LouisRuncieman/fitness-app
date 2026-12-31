@@ -2,6 +2,7 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App.vue'
+import { seenCelebrations } from './celebrations/shown'
 import { pause, reset, start } from './tools/runner'
 import { choose as setChoices } from './notifications/choices'
 import { checkTime, markSeen } from './notifications/today'
@@ -9,6 +10,8 @@ import { encodeEntries } from './log/log'
 import NotificationSettings from './screens/NotificationSettings.vue'
 
 const native = vi.hoisted(() => ({ back: () => {}, openUrl: (_data: { url: string }) => {}, tap: () => {}, minimizeApp: vi.fn() }))
+/** The entries of the log on the phone. */
+const log = vi.hoisted(() => ({ dates: ['2026-12-29'] }))
 const bars = vi.hoisted(() => ({ setStyle: vi.fn(async () => {}) }))
 vi.mock('@capacitor/core', () => ({
   Capacitor: { isNativePlatform: () => true },
@@ -16,7 +19,7 @@ vi.mock('@capacitor/core', () => ({
   SystemBarsStyle: { Dark: 'DARK', Light: 'LIGHT' },
   registerPlugin: () => ({ update: async () => {}, keepOn: async () => {} }),
 }))
-vi.mock('@capacitor/haptics', () => ({ Haptics: {}, NotificationType: {} }))
+vi.mock('@capacitor/haptics', () => ({ Haptics: { notification: async () => {} }, NotificationType: {} }))
 vi.mock('@capacitor/app', () => ({
   App: {
     addListener: async (event: string, listener: () => void) => {
@@ -39,8 +42,7 @@ vi.mock('./notifications/notifications', () => ({
 vi.mock('./screens/NotificationSettings.vue', () => ({
   default: { emits: ['problem'], render: () => 'notification settings' },
 }))
-vi.mock('./screens/RecoverySettings.vue', () => ({ default: { emits: ['logged'], render: () => 'recovery settings' } }))
-vi.mock('./screens/WatchSettings.vue', () => ({ default: { emits: ['logged'], render: () => 'watch settings' } }))
+vi.mock('./screens/HealthSettings.vue', () => ({ default: { emits: ['logged'], render: () => 'health settings' } }))
 vi.mock('@capacitor/share', () => ({ Share: {} }))
 vi.mock('@capacitor/filesystem', () => ({
   Directory: {},
@@ -48,7 +50,7 @@ vi.mock('@capacitor/filesystem', () => ({
   Filesystem: {
     readFile: async ({ path }: { path: string }) => {
       if (path !== 'log.jsonl') throw Object.assign(new Error('missing'), { code: 'OS-PLUG-FILE-0008' })
-      return { data: encodeEntries([{ id: 'a', date: '2026-12-29', logged_at: '', raw_text: 'Squat 3×5' }]) }
+      return { data: encodeEntries(log.dates.map((date) => ({ id: date, date, logged_at: '', raw_text: 'Squat 3×5' }))) }
     },
     appendFile: async () => ({}),
     writeFile: async () => ({}),
@@ -109,6 +111,7 @@ describe('the morning line', () => {
     const words = sheet().find('blockquote, p').text()
     await sheet().find('button').trigger('click')
     await flushPromises()
+    await choose('Today')
     expect([isOpen(), app.find('.day-line').text().includes(words)]).toEqual([false, true])
     await at(31, 9)
     expect(isOpen()).toBe(false)
@@ -119,6 +122,7 @@ describe('the morning line', () => {
     native.back()
     await flushPromises()
     expect([isOpen(), native.minimizeApp.mock.calls.length]).toEqual([false, 0])
+    await choose('Today')
     await step(1)
     expect(app.find('.day-line').exists()).toBe(false)
   })
@@ -156,7 +160,94 @@ describe('the morning line', () => {
   })
 })
 
+describe('celebrations', () => {
+  const sheet = () => app.find('[aria-labelledby="celebration-title"]')
+  const isOpen = () => (sheet().element as HTMLDialogElement).open
+  const week = Array.from({ length: 7 }, (_, i) => `2026-12-${24 + i}`)
+  const reopen = async () => {
+    app.unmount()
+    app = mount(App)
+    await flushPromises()
+  }
+  beforeEach(async () => {
+    log.dates = week
+    await reopen()
+  })
+  afterEach(() => {
+    log.dates = ['2026-12-29']
+    seenCelebrations.value = []
+    localStorage.removeItem('celebrationsSeen')
+  })
+
+  it('comes up once, and closes with Back', async () => {
+    expect([isOpen(), sheet().text()]).toEqual([true, expect.stringContaining('A week in a row')])
+    native.back()
+    await flushPromises()
+    expect([isOpen(), native.minimizeApp.mock.calls.length]).toEqual([false, 0])
+    expect(JSON.parse(localStorage.getItem('celebrationsSeen')!)).toEqual(['7-2026-12-24'])
+    await reopen()
+    expect(isOpen()).toBe(false)
+  })
+
+  it('waits for the morning line and for a workout that is being timed', async () => {
+    vi.setSystemTime(new Date(2026, 11, 31, 6))
+    document.dispatchEvent(new Event('visibilitychange'))
+    await flushPromises()
+    expect(isOpen()).toBe(false)
+    start()
+    markSeen()
+    await flushPromises()
+    expect(isOpen()).toBe(false)
+    reset()
+    await flushPromises()
+    // Yesterday's still counts, and waiting has not used it up.
+    expect(isOpen()).toBe(true)
+    // The second half of a double tap.
+    await sheet().find('button').trigger('click')
+    expect(isOpen()).toBe(true)
+    const later = vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 1000)
+    await sheet().find('button').trigger('click')
+    later.mockRestore()
+    await flushPromises()
+    expect(isOpen()).toBe(false)
+  })
+
+  it('can be tried on the Debug page without using it up', async () => {
+    await choose('Settings')
+    expect(isOpen()).toBe(false)
+    await press('Debug')
+    await press('Back after a rough patch')
+    expect([isOpen(), sheet().text()]).toEqual([true, expect.stringContaining('back on track')])
+    native.back()
+    await flushPromises()
+    expect([isOpen(), seenCelebrations.value]).toEqual([false, []])
+  })
+})
+
+describe('Home', () => {
+  it('has the main numbers, and each opens the page with the rest', async () => {
+    const card = (label: string) => app.findAll('main button').find((button) => button.text().includes(label))!
+    const tap = async (label: string) => {
+      await card(label).trigger('click')
+      await flushPromises()
+      const page = heading()
+      await choose('Home')
+      return page
+    }
+    expect(heading()).toBe('Home')
+    expect(card('Easy run').text()).toContain('15 min to do')
+    expect(card('Day streak').text()).toContain('1day in a row')
+    expect(card('This week').text()).toContain('1 day trained')
+    expect(card('Last night').text()).toContain('No sleep data yet')
+    expect([await tap('Easy run'), await tap('Tomorrow'), await tap('Day streak'), await tap('Training status'), await tap('Last night')]).toEqual([
+      'Easy run', 'Upper + core', 'All days', 'Progress', 'Settings',
+    ])
+  })
+})
+
 describe('moving between days', () => {
+  beforeEach(() => choose('Today'))
+
   it('goes to a future plan and to a past day with its log', async () => {
     expect([heading(), logBoxShown()]).toEqual(['Easy run', true])
     await step(1)
@@ -231,6 +322,7 @@ describe('moving between days', () => {
     await choose('About')
     await choose('About')
     expect([await back(), await back(), await back()]).toEqual(['ATHX competition', 'All days', 'Easy run'])
+    expect(await back()).toBe('Home')
     expect(native.minimizeApp).not.toHaveBeenCalled()
     await back()
     expect(native.minimizeApp).toHaveBeenCalledOnce()
@@ -241,7 +333,9 @@ describe('moving between days', () => {
     native.tap()
     await flushPromises()
     expect(heading()).toBe('Easy run')
-    native.minimizeApp.mockClear()
+    native.back()
+    await flushPromises()
+    expect(heading()).toBe('Home')
     native.back()
     expect(native.minimizeApp).toHaveBeenCalledOnce()
   })
@@ -255,12 +349,12 @@ describe('moving between days', () => {
     expect([menuOpen(), heading()]).toEqual([false, 'About'])
   })
 
-  it('returns to the new day when opened the next morning', async () => {
+  it('returns to Home when opened the next morning', async () => {
     await choose('All days')
     vi.setSystemTime(new Date(2026, 11, 31, 7, 30))
     document.dispatchEvent(new Event('visibilitychange'))
     await flushPromises()
-    expect(heading()).toBe('Upper + core')
+    expect([heading(), app.text().includes('Upper + core')]).toEqual(['Home', true])
   })
 })
 
