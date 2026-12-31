@@ -58,7 +58,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 48. Goals and competitions, with the next one on Home.
 49. Faster logging: everything as planned in one tap, steps for the numbers, and often logged exercises.
 50. Logging by voice.
-51. An object drawn for each type of training.
+51. A small line icon for each type of training.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.
