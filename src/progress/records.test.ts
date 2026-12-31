@@ -23,6 +23,7 @@ it('reads sets as they are typed', () => {
     return lift && [lift.weight, lift.reps, lift.sets, lift.volume]
   }
   expect(read({ sets: '3', reps: '5', weight: '92,5' })).toEqual([92.5, 5, 3, 1387.5])
+  expect(read({ reps: '5,5,5', weight: '100' })).toEqual([100, 5, 3, 1500])
   expect(read({ reps: '5, 5, 4', weight: '90 kg' })).toEqual([90, 5, 3, 1260])
   expect(read({ sets: '3', reps: '6–8', weight: '20' })).toEqual([20, 6, 3, 360])
   expect(read({ sets: '3', reps: '5', weight: '90–100kg' })).toEqual([90, 5, 3, 1350])
@@ -50,8 +51,14 @@ it('reads runs from the watch, and typed ones where there is none', () => {
     typed('2026-12-28', { name: 'Run', sets: '5', reps: '1', time: '2', distance: '400 m' }),
     typed('2026-12-28', { name: 'Row', time: '8', distance: '2 km' }),
     ran('2026-12-27', 0.2, 2),
-  ])
+    typed('2026-12-27', { name: 'Treadmill', time: '30', distance: '5 km' }),
+    // Without a name, only the plan says that it was a run.
+    typed('2026-12-26', { name: 'Workout', time: '30', distance: '5 km' }, { summary: true }),
+    typed('2026-12-25', { name: 'Workout', time: '30', distance: '5 km' }, { summary: true }),
+  ], new Set(['2026-12-26']))
   expect(runs).toEqual([
+    { date: '2026-12-26', km: 5, seconds: 1800, pace: 360 },
+    { date: '2026-12-27', km: 5, seconds: 1800, pace: 360 },
     { date: '2026-12-29', km: 5, seconds: 1800, pace: 360 },
     { date: '2026-12-30', km: 5, seconds: 1500, pace: 300, heartRate: 150, metresPerBeat: 5000 / 3750 },
   ])
@@ -64,8 +71,9 @@ it('finds the records, dated when they were first set', () => {
     typed('2026-12-31', { name: 'Squat', sets: '1', reps: '8', weight: '90' }),
     ran('2026-12-30', 5, 25),
     ran('2027-01-01', 2, 8),
+    ran('2027-01-09', 50, 100),
   ]
-  expect(recordsIn(entries, trainedDays(entries, [], '2027-01-01', 15))).toEqual({
+  expect(recordsIn(entries, trainedDays(entries, [], '2027-01-01', 15), new Set())).toEqual({
     lifts: [{ label: 'Squat', text: '100 kg × 5', date: '2026-12-29' }],
     runs: [
       { label: 'Longest run', text: '5.00 km', date: '2026-12-30' },
@@ -74,7 +82,7 @@ it('finds the records, dated when they were first set', () => {
     ],
     time: [{ label: 'Longest day', text: '25 min', date: '2026-12-30' }, { label: 'Biggest week', text: '63 min', date: '2026-12-29' }, { label: 'Longest streak', text: '3 days' }],
   })
-  expect(recordsIn([], [])).toEqual({ lifts: [], runs: [], time: [] })
+  expect(recordsIn([], [], new Set())).toEqual({ lifts: [], runs: [], time: [] })
 })
 
 it('has the same weeks everywhere', () => {

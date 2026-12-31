@@ -41,7 +41,8 @@ export function liftsIn(entries: LogEntry[]): Lift[] {
   return entries.flatMap((entry) => {
     const exercise = exerciseOf(entry)
     const weight = kilos(exercise?.weight)
-    const listed = numbersIn(exercise?.reps)
+    // Always whole, so the commas in "5,5,5" stand between sets.
+    const listed = (exercise?.reps?.match(/\d+/g) ?? []).map(Number)
     if (!exercise || !weight || listed.length === 0) return []
     const isRange = /\d\s*[–-]\s*\d/.test(exercise.reps!)
     // "5–8" is at least 5. "5, 5, 4" is three sets.

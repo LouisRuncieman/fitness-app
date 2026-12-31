@@ -18,15 +18,17 @@ function best<T>(list: T[], score: (item: T) => number): T | undefined {
 
 const number = (value: number) => String(Math.round(value * 10) / 10)
 
-export function recordsIn(entries: LogEntry[], days: TrainedDay[]): { lifts: Record[]; runs: Record[]; time: Record[] } {
-  const all = liftsIn(entries).sort((a, b) => a.date.localeCompare(b.date))
+export function recordsIn(entries: LogEntry[], days: TrainedDay[], runDays: ReadonlySet<string>): { lifts: Record[]; runs: Record[]; time: Record[] } {
+  // A wrong clock can leave entries from the future.
+  const past = entries.filter(({ date }) => date <= (days.at(-1)?.date ?? ''))
+  const all = liftsIn(past).sort((a, b) => a.date.localeCompare(b.date))
   const lifts = liftNames(all).map(({ key, name }): Record => {
     const top = best(all.filter((lift) => lift.key === key), ({ weight, reps }) => weight + reps / 1000)!
     return { label: name, text: `${number(top.weight)} kg × ${top.reps}`, date: top.date }
   })
 
   const runs: Record[] = []
-  const list = runsIn(entries)
+  const list = runsIn(past, runDays)
   const longest = best(list, ({ km }) => km)
   if (longest) runs.push({ label: 'Longest run', text: `${longest.km.toFixed(2)} km`, date: longest.date })
   for (const [label, km] of [

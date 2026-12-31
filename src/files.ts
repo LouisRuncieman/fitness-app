@@ -16,7 +16,7 @@ export async function readText(file: StoredFile): Promise<string | undefined> {
   }
 }
 
-export function isMissingFile(error: unknown): boolean {
+function isMissingFile(error: unknown): boolean {
   const { code, message } = error as { code?: string; message?: string }
   // The browser version has no error codes.
   return Capacitor.isNativePlatform() ? code === 'OS-PLUG-FILE-0008' : message === 'File does not exist.'

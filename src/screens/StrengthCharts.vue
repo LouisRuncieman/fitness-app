@@ -5,7 +5,7 @@ import { loadProfile, parseKg, profile, type ProfileField } from '../profile/pro
 import { formatDate, formatShortDate } from '../program/program'
 import { placeOf, weeksFrom } from '../progress/days'
 import { liftNames, liftsIn, maxByDay } from '../progress/lifts'
-import TrendChart, { type Point } from './TrendChart.vue'
+import TrendChart, { weekLabel, type Point } from './TrendChart.vue'
 
 const props = defineProps<{ entries: LogEntry[]; from: string; today: string }>()
 
@@ -39,9 +39,9 @@ const best = computed(() => {
 })
 
 const weekly = (amount: (lift: (typeof lifts.value)[number]) => number, unit: string) =>
-  weeksFrom(props.from, props.today).map(({ from, to }): Point => {
-    const total = lifts.value.filter(({ date }) => date >= from && date <= to).reduce((sum, lift) => sum + amount(lift), 0)
-    return { label: `${formatShortDate(from)} to ${formatShortDate(to)}`, value: total, text: `${Math.round(total).toLocaleString('en-GB')} ${unit}` }
+  weeksFrom(props.from, props.today).map((week): Point => {
+    const total = lifts.value.filter(({ date }) => date >= week.from && date <= week.to).reduce((sum, lift) => sum + amount(lift), 0)
+    return { label: weekLabel(week, props.today), value: total, text: `${Math.round(total).toLocaleString('en-GB')} ${unit}` }
   })
 const sets = computed(() => weekly((lift) => lift.sets, 'sets'))
 const volume = computed(() => weekly((lift) => lift.volume, 'kg'))

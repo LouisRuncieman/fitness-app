@@ -3,14 +3,14 @@ import { computed, nextTick, onMounted, ref } from 'vue'
 import type { LogEntry } from '../log/log'
 import { readLog } from '../log/storage'
 import { schedule } from '../program/current'
-import { formatDate, formatShortDate } from '../program/program'
-import { byWeekday, loads, minutesByEffort, minutesByType, minutesIn, planKept, streaks, toWeeks, trainedDays, USUAL_RPE } from '../progress/days'
+import { addDays, formatDate, formatShortDate } from '../program/program'
+import { byWeekday, loads, minutesByEffort, minutesByType, minutesIn, planKept, streaks, toWeeks, trainedDays, USUAL_RPE, weekOf, type TrainedDay } from '../progress/days'
 import settings from '../settings.json'
 import RecordList from './RecordList.vue'
 import RankBars from './RankBars.vue'
 import RunCharts from './RunCharts.vue'
 import StrengthCharts from './StrengthCharts.vue'
-import TrendChart, { type Point } from './TrendChart.vue'
+import TrendChart, { weekLabel, type Point } from './TrendChart.vue'
 
 const props = defineProps<{ today: string }>()
 const emit = defineEmits<{ ready: []; open: [date: string] }>()
@@ -38,7 +38,11 @@ const weeks = ref(4)
 
 const minimum = settings.minimumMinutes
 const all = computed(() => trainedDays(entries.value, schedule.value, props.today, minimum))
-const days = computed(() => all.value.slice(-weeks.value * 7))
+// Whole weeks, or the first bar would look like a bad week.
+const from = computed(() => addDays(weekOf(props.today), (1 - weeks.value) * 7))
+const days = computed(() => all.value.filter(({ date }) => date >= from.value))
+/** Without today, as long as it can still be done. */
+const settled = (list: TrainedDay[]) => list.filter(({ date, done }) => date < props.today || done)
 const hasTrained = computed(() => all.value.some(({ minutes }) => minutes > 0))
 
 const minutesText = (minutes: number) => {
@@ -50,8 +54,7 @@ const whole = (value: number) => String(Math.round(value))
 const streak = computed(() => streaks(all.value))
 const thisWeek = computed(() => minutesIn(toWeeks(all.value).at(-1)!.days))
 const perDay = computed(() => {
-  // Today is not over.
-  const past = days.value.filter(({ date, done }) => date < props.today || done)
+  const past = settled(days.value)
   return past.length > 0 ? minutesIn(past) / past.length : 0
 })
 
@@ -60,7 +63,7 @@ const minutePoints = computed((): Point[] =>
   isDaily.value
     ? days.value.map(({ date, minutes }) => ({ label: formatDate(date), value: minutes, text: minutesText(minutes) }))
     : toWeeks(days.value).map((week) => ({
-        label: `${formatShortDate(week.from)} to ${formatShortDate(week.to)}`,
+        label: weekLabel(week, props.today),
         value: minutesIn(week.days),
         text: minutesText(minutesIn(week.days)),
       })),
@@ -69,10 +72,10 @@ const ends = computed((): [string, string] => [formatShortDate(days.value[0]!.da
 
 const allLoads = computed(() => loads(all.value))
 const loadPoints = computed(() =>
-  allLoads.value.slice(-weeks.value * 7).map(({ date, load, usual }): Point => ({ label: `7 days to ${formatShortDate(date)}`, value: load, text: whole(load), ...(usual && { range: usual }) })),
+  allLoads.value.filter(({ date }) => date >= from.value).map(({ date, load, usual }): Point => ({ label: `7 days to ${formatShortDate(date)}`, value: load, text: whole(load), ...(usual && { range: usual }) })),
 )
 const loadVerdict = computed(() => {
-  const { load, usual } = allLoads.value.at(-1)!
+  const { load, usual } = loads(settled(all.value)).at(-1) ?? { load: 0 }
   if (!usual) return 'After three weeks, a grey band shows what is usual for you.'
   if (load > usual.high) return 'More than you are used to. Fine for a big week, but keep the next days easier.'
   if (load < usual.low) return 'Less than you are used to. Good for a rest week or a taper.'
@@ -100,7 +103,7 @@ const planRows = computed(() =>
 )
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 const weekdayPoints = computed(() =>
-  byWeekday(days.value).map((value, index): Point => ({ label: `${WEEKDAYS[index]}s, on average`, value, text: value === undefined ? '' : minutesText(value) })),
+  byWeekday(settled(days.value)).map((value, index): Point => ({ label: `${WEEKDAYS[index]}s, on average`, value, text: value === undefined ? '' : minutesText(value) })),
 )
 </script>
 
@@ -142,12 +145,12 @@ const weekdayPoints = computed(() =>
           :goal="isDaily ? { value: minimum, label: `Minimum ${minimum}` } : { value: minimum * 7, label: `Minimum ${minimum * 7}` }"
           :format="whole"
         >
-          <p class="mt-2 text-sm text-muted">{{ minutesText(perDay) }} a day on average. A ticked day without a time counts as {{ minimum }}.</p>
+          <p class="mt-2 text-sm text-muted">{{ minutesText(perDay) }} a day on average. A day that is done counts as at least {{ minimum }}.</p>
         </TrendChart>
       </div>
 
-      <div class="panel">
-        <TrendChart title="Training load, last 7 days" kind="line" :points="loadPoints" :ends="ends" :format="whole">
+      <div v-if="loadPoints.length > 0" class="panel">
+        <TrendChart title="Training load, last 7 days" kind="line" :points="loadPoints" :ends="[loadPoints[0]!.label.slice(10), 'Today']" :format="whole">
           <p class="mt-2">{{ loadVerdict }}</p>
           <p class="mt-2 text-sm text-muted">
             Minutes times RPE, against your four weeks before. A guide, not a rule.<template v-if="hasUsualRpe"> Workouts without an RPE count as {{ USUAL_RPE }}.</template>

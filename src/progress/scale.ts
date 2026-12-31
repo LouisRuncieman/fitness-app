@@ -11,7 +11,7 @@ const ROUND = [1, 2, 2.5, 5, 10]
 export function scaleFor(values: number[], fromZero: boolean, steps?: number[]): Scale {
   const least = fromZero ? 0 : Math.min(...values)
   const most = Math.max(...values)
-  const needed = Math.max((most - least) / 2, most * 0.01, 1e-6)
+  const needed = Math.max((most - least) / 2, most * 0.01) || 1
   const size = 10 ** Math.floor(Math.log10(needed))
   const choices = steps ? [...steps, ...ROUND.map((step) => step * size)] : [...ROUND, 20, 50].map((step) => step * size)
   for (const step of choices.sort((a, b) => a - b)) {

@@ -6,7 +6,7 @@ import { dayProgress } from '../watch/workout'
 /** One day of training, as numbers. Every day from the first to today has one, trained or not. */
 export interface TrainedDay {
   date: string
-  /** A day that is done but has no time counts as the minimum. */
+  /** A day that is done counts as the minimum or more. */
   minutes: number
   done: boolean
   /** Minutes times effort (session RPE, Foster 2001). */
@@ -35,24 +35,21 @@ export function rpeOf(entry: LogEntry): number | undefined {
 function measure(date: string, entries: LogEntry[], plan: ProgramDay | undefined, minimum: number): TrainedDay {
   const progress = dayProgress(entries, minimum)
   const done = progress.done === 1
-  const minutes = progress.minutes ?? (done ? minimum : 0)
+  // One timed plank says nothing about how long the lifts around it took.
+  const minutes = Math.max(progress.minutes ?? 0, done ? minimum : 0)
   const activity = dayActivity(plan, entries, true)
   const watched = entries.filter(({ watch }) => watch)
   // What was typed for each lift says how hard the gym session on the watch was.
   const typedRpe = mean(entries.filter(({ watch }) => !watch).flatMap((entry) => rpeOf(entry) ?? []))
   const isApart = (type: TrainingType) => type === 'running' || type === 'yoga'
 
-  const watchedMinutes = sum(watched.map(({ watch }) => watch!.seconds / 60))
-  // Without the watch, or with a longer time typed in, the day is one session.
-  const sessions =
-    watched.length > 0 && watchedMinutes >= minutes
-      ? watched.map((entry) => {
-          const type = counts[entry.watch!.kind]?.type ?? 'conditioning'
-          return { type, minutes: entry.watch!.seconds / 60, rpe: rpeOf(entry) ?? (isApart(type) ? undefined : typedRpe) }
-        })
-      : minutes > 0
-        ? [{ type: activity.main?.type ?? 'conditioning', minutes, rpe: mean(entries.flatMap((entry) => rpeOf(entry) ?? [])) }]
-        : []
+  const sessions = watched.map((entry) => {
+    const type = counts[entry.watch!.kind]?.type ?? 'conditioning'
+    return { type, minutes: entry.watch!.seconds / 60, rpe: rpeOf(entry) ?? (isApart(type) ? undefined : typedRpe) }
+  })
+  // What the watch did not see, or all of it.
+  const rest = minutes - sum(sessions.map((session) => session.minutes))
+  if (rest > 0) sessions.push({ type: activity.main?.type ?? 'conditioning', minutes: rest, rpe: typedRpe })
 
   const types: TrainedDay['types'] = {}
   for (const session of sessions) types[session.type] = (types[session.type] ?? 0) + session.minutes
@@ -99,6 +96,9 @@ export interface Period {
 
 const weekday = (date: string) => (new Date(`${date}T12:00:00`).getDay() + 6) % 7
 
+/** The Monday of its week. */
+export const weekOf = (date: string) => addDays(date, -weekday(date))
+
 /** Weeks start on Monday. The first and last can be shorter. */
 export function toWeeks(days: TrainedDay[]): Period[] {
   const weeks: Period[] = []
@@ -126,9 +126,11 @@ export interface Load {
  * of the usual ones, because counting them twice hides a jump (Lolli 2019).
  */
 export function loads(days: TrainedDay[]): Load[] {
-  return days.map(({ date }, index) => {
-    const recent = days.slice(Math.max(0, index - 6), index + 1)
-    const before = days.slice(Math.max(0, index - 34), Math.max(0, index - 6))
+  // Before there are seven days, it would only show them adding up.
+  return days.slice(6).map(({ date }, position) => {
+    const index = position + 6
+    const recent = days.slice(index - 6, index + 1)
+    const before = days.slice(Math.max(0, index - 34), index - 6)
     const week = (mean(before.map(({ load }) => load)) ?? 0) * 7
     return { date, load: sum(recent.map(({ load }) => load)), ...(before.length >= 14 && week > 0 && { usual: { low: week * 0.8, high: week * 1.3 } }) }
   })

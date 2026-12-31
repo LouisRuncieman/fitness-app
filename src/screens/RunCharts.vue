@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { LogEntry } from '../log/log'
+import { schedule } from '../program/current'
 import { formatDate, formatShortDate } from '../program/program'
 import { placeOf, weeksFrom } from '../progress/days'
-import { runsIn, type Run } from '../progress/runs'
+import { runDaysIn, runsIn, type Run } from '../progress/runs'
 import { formatDuration } from '../watch/workout'
-import TrendChart, { type Point } from './TrendChart.vue'
+import TrendChart, { weekLabel, type Point } from './TrendChart.vue'
 
 const props = defineProps<{ entries: LogEntry[]; from: string; today: string }>()
 
-const runs = computed(() => runsIn(props.entries).filter(({ date }) => date >= props.from && date <= props.today))
+const runs = computed(() => runsIn(props.entries, runDaysIn(schedule.value)).filter(({ date }) => date >= props.from && date <= props.today))
 const ends = computed((): [string, string] => [formatShortDate(props.from), 'Today'])
 const whole = (value: number) => String(Math.round(value))
 
@@ -22,9 +23,9 @@ const pace = computed(() => line((run) => run.pace, (value) => `${formatDuration
 const heartRate = computed(() => line((run) => run.heartRate, (value) => `${value} bpm`))
 const beat = computed(() => line((run) => run.metresPerBeat, (value) => `${value.toFixed(2)} m`))
 const distance = computed(() =>
-  weeksFrom(props.from, props.today).map(({ from, to }): Point => {
-    const km = runs.value.filter(({ date }) => date >= from && date <= to).reduce((sum, run) => sum + run.km, 0)
-    return { label: `${formatShortDate(from)} to ${formatShortDate(to)}`, value: km, text: `${km.toFixed(1)} km` }
+  weeksFrom(props.from, props.today).map((week): Point => {
+    const km = runs.value.filter(({ date }) => date >= week.from && date <= week.to).reduce((sum, run) => sum + run.km, 0)
+    return { label: weekLabel(week, props.today), value: km, text: `${km.toFixed(1)} km` }
   }),
 )
 const SECONDS = [5, 10, 15, 30, 60, 120, 300]

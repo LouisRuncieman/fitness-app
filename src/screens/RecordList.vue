@@ -1,16 +1,18 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import type { LogEntry } from '../log/log'
+import { schedule } from '../program/current'
 import { formatDate } from '../program/program'
 import type { TrainedDay } from '../progress/days'
 import { recordsIn } from '../progress/records'
+import { runDaysIn } from '../progress/runs'
 
 const props = defineProps<{ entries: LogEntry[]; days: TrainedDay[] }>()
 const emit = defineEmits<{ open: [date: string] }>()
 
 const FEW = 5
 const showsAll = ref(false)
-const records = computed(() => recordsIn(props.entries, props.days))
+const records = computed(() => recordsIn(props.entries, props.days, runDaysIn(schedule.value)))
 const groups = computed(() => [
   { title: 'Time', list: records.value.time },
   { title: 'Runs', list: records.value.runs },
