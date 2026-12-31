@@ -31,6 +31,8 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 21. Strength, runs and records on the Progress page.
 22. Shorter notifications: a line or the session's goal, never both.
 23. An RPE for the whole session, for the training load.
+24. Heart rate during each Garmin workout, and time in zones.
+25. Heart rate zones, intensity minutes and heart load on the Progress page.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.

@@ -6,6 +6,7 @@ import {
   loaded,
   loadError,
   loadProfile,
+  parseBpm,
   parseKg,
   profile,
   saved,
@@ -30,6 +31,12 @@ const RUNS: Box[] = [
   { field: 'run5km', label: '5 km', placeholder: 'mm:ss' },
   { field: 'run10km', label: '10 km', placeholder: 'mm:ss' },
 ]
+const HEART: Box[] = [{ field: 'maxHeartRate', label: 'Maximum heart rate', placeholder: 'bpm' }]
+const GROUPS = [
+  { title: 'Best lifts (kg)', boxes: LIFTS },
+  { title: 'Best run times', boxes: RUNS },
+  { title: 'Heart rate', boxes: HEART },
+]
 const DETAILS: Box[] = [
   { field: 'equipment', label: 'Equipment and gym access', placeholder: 'What you can train with, and when' },
   { field: 'injuries', label: 'Injuries or limits', placeholder: 'Anything to avoid or work around' },
@@ -37,7 +44,13 @@ const DETAILS: Box[] = [
   { field: 'other', label: 'Anything else', placeholder: 'Anything else that should shape your training' },
 ]
 
-const isBadWeight = (field: ProfileField) => profile.value[field].trim() !== '' && parseKg(profile.value[field]) === undefined
+/** What to type instead, if the number cannot be used. */
+function hintFor(boxes: Box[], field: ProfileField): string | undefined {
+  const text = profile.value[field].trim()
+  if (text === '' || boxes === RUNS) return undefined
+  if (boxes === HEART) return parseBpm(text) ? undefined : 'Use a whole number from 100 to 230'
+  return parseKg(text) ? undefined : 'Use a number, such as 42.5'
+}
 
 // Not v-model, which ignores the word still being typed on Android keyboards.
 const onInput = (field: ProfileField, event: Event) =>
@@ -73,7 +86,7 @@ onMounted(loadProfile)
       </div>
 
       <div v-if="box === GOALS" class="panel space-y-4">
-        <fieldset v-for="group in [{ title: 'Best lifts (kg)', boxes: LIFTS }, { title: 'Best run times', boxes: RUNS }]" :key="group.title">
+        <fieldset v-for="group in GROUPS" :key="group.title">
           <legend class="mb-2 font-display text-xl">{{ group.title }}</legend>
           <!-- Columns in rem, so large text gets one column instead of cramped boxes. -->
           <div class="grid grid-cols-[repeat(auto-fit,minmax(min(8rem,100%),1fr))] gap-3">
@@ -83,20 +96,21 @@ onMounted(loadProfile)
                 :id="`profile-${field}`"
                 class="min-h-12 w-full rounded-2xl bg-page px-4 placeholder:text-muted"
                 type="text"
-                :inputmode="group.boxes === LIFTS ? 'decimal' : undefined"
+                :inputmode="group.boxes === LIFTS ? 'decimal' : group.boxes === HEART ? 'numeric' : undefined"
                 autocomplete="off"
                 :value="profile[field]"
                 :readonly="!loaded"
                 :placeholder="placeholder"
-                :aria-invalid="group.boxes === LIFTS && isBadWeight(field) ? 'true' : undefined"
-                :aria-describedby="group.boxes === LIFTS && isBadWeight(field) ? `profile-${field}-hint` : undefined"
+                :aria-invalid="hintFor(group.boxes, field) ? 'true' : undefined"
+                :aria-describedby="hintFor(group.boxes, field) ? `profile-${field}-hint` : undefined"
                 @input="onInput(field, $event)"
               />
-              <p v-if="group.boxes === LIFTS && isBadWeight(field)" :id="`profile-${field}-hint`" class="mt-1 text-sm">
-                Use a number, such as 42.5
+              <p v-if="hintFor(group.boxes, field)" :id="`profile-${field}-hint`" class="mt-1 text-sm">
+                {{ hintFor(group.boxes, field) }}
               </p>
             </div>
           </div>
+          <p v-if="group.boxes === HEART" class="mt-2 text-sm text-muted">Sets your heart rate zones. Garmin Connect has it with your heart rate zones. If this is empty, the highest one seen is used.</p>
         </fieldset>
       </div>
     </template>

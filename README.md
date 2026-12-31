@@ -47,7 +47,7 @@ The profile is in `profile.json`, with a backup copy beside it.
 
 ## Progress
 
-Charts made from the log alone (`src/progress/`). *Training load* is minutes times RPE (session RPE), the last seven days against the four weeks before them, as Garmin does with its own measure. The session RPE is asked for on each day with something logged (*How hard was it?*). Without it, the average RPE of the exercises counts, or else 5. A day that is done counts as at least the daily minimum. *Estimated max* is Epley's formula, with the reps left in reserve by the RPE added to those done.
+Charts made from the log alone (`src/progress/`). *Training load* is minutes times RPE (session RPE), the last seven days against the four weeks before them, as Garmin does with its own measure. The session RPE is asked for on each day with something logged (*How hard was it?*). Without it, the average RPE of the exercises counts, or else 5. A day that is done counts as at least the daily minimum. *Estimated max* is Epley's formula, with the reps left in reserve by the RPE added to those done. *Intensity minutes* are those from 64% of the maximum heart rate, and count twice from 77%. *Heart load* is the minutes in each heart rate zone times its number (Edwards).
 
 ## Backup
 
@@ -72,6 +72,8 @@ Menu, then Tools: for time (a stopwatch with an optional cap), AMRAP, EMOM and i
 ## Garmin
 
 Garmin Connect writes workouts to Health Connect on the phone, and the app reads them each time it is opened. There is no server and no Garmin login.
+
+The heart rate during a workout is kept in its log entry as at most 120 averages (`curve`), with the highest reading. The zones start at the shares of the maximum heart rate in `src/settings.json`. The maximum comes from the Profile page, or else is the highest seen (`src/watch/heart.ts`).
 
 - `watch` in `src/settings.json` sets which app to read from, how many days back to check, and which kinds of workout count. Kinds that are not listed, such as walking, are ignored.
 - A workout is shown at the top of its day as a summary, not in the list of exercises. Without one, the time can be added by hand (`summary` in the log).

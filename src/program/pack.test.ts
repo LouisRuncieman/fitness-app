@@ -9,7 +9,7 @@ vi.mock('@capacitor/filesystem', () => ({ Directory: {}, Encoding: {}, Filesyste
 
 const TODAY = '2026-12-31'
 const entry = (date: string, raw_text: string, more: Partial<LogEntry> = {}): LogEntry => ({ id: raw_text, date, logged_at: '', raw_text, ...more })
-const profile = { goals: 'Total 500 kg\nby June', squatKg: '140', benchPressKg: '', deadliftKg: '', overheadPressKg: '', run5km: '', run10km: '', equipment: '', injuries: 'Left knee', coaches: '', other: '' }
+const profile = { goals: 'Total 500 kg\nby June', squatKg: '140', benchPressKg: '', deadliftKg: '', overheadPressKg: '', run5km: '', run10km: '', maxHeartRate: '', equipment: '', injuries: 'Left knee', coaches: '', other: '' }
 const data: PackData = {
   profile,
   entries: [entry('2026-12-29', 'Squat 3×5 90kg · RPE 8'), entry('2026-12-30', 'Run 5.02 km · 27:31', { watch: { kind: 'running', seconds: 1651 }, exercise: { name: '', rpe: '6', notes: 'windy' } })],

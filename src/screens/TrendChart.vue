@@ -34,6 +34,8 @@ const props = defineProps<{
   /** Low values at the top, for pace. */
   lowIsBetter?: boolean
   steps?: number[]
+  /** The point to start on, if it is not the latest. */
+  first?: number
 }>()
 
 const chosen = ref<number>()
@@ -43,7 +45,7 @@ watch(
   () => (chosen.value = undefined),
 )
 const latest = computed(() => props.points.reduce((last, { value }, position) => (value === undefined ? last : position), -1))
-const index = computed(() => chosen.value ?? latest.value)
+const index = computed(() => chosen.value ?? props.first ?? latest.value)
 const current = computed(() => props.points[index.value])
 
 const scale = computed(() => {
@@ -62,7 +64,8 @@ const at = (point: Point, position: number) =>
   (point.at === undefined ? (position + 0.5) / props.points.length : 0.02 + point.at * 0.96) * 100
 
 const marks = computed(() => props.points.map((point, position) => ({ ...point, position, x: at(point, position) })).filter((point) => point.value !== undefined))
-const line = computed(() => marks.value.map(({ x, value }, position) => `${position === 0 ? 'M' : 'L'}${x} ${100 - height(value!)}`).join(''))
+// Broken where points are missing.
+const line = computed(() => marks.value.map(({ x, value, position }, index, all) => `${position - 1 === all[index - 1]?.position ? 'L' : 'M'}${x} ${100 - height(value!)}`).join(''))
 const usual = computed(() => {
   const known = marks.value.filter(({ range }) => range)
   if (known.length < 2) return ''
