@@ -31,7 +31,7 @@ const family = ({ type }: { type: TrainingType }) => (type === 'running' || type
 const RUN_NAME = /\b(runs?|running|ran|jog(s|ged|ging)?|treadmill|parkrun|strides)\b/i
 // A line that starts with a distance, such as "5km 28 min", is a run unless it names another sport.
 const OTHER_SPORT = /\b(row(s|ed|ing|er)?|erg|bik(e|ed|ing)|cycl\w*|ski\w*|sw[iau]m\w*|walk\w*)\b/i
-const isRun = (name: string) => RUN_NAME.test(name) || (/^\d+([.,]\d+)?\s*km?\b/i.test(name) && !OTHER_SPORT.test(name))
+export const isRun = (name: string) => RUN_NAME.test(name) || (/^\d+([.,]\d+)?\s*km?\b/i.test(name) && !OTHER_SPORT.test(name))
 
 /** Undefined if there is no telling what it was, such as a tick, or typed text like "Stretching". */
 function activityOf(entry: LogEntry): Activity | undefined {

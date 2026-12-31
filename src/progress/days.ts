@@ -166,3 +166,20 @@ export function planKept(days: TrainedDay[]): { type: TrainingType; planned: num
 export function byWeekday(days: TrainedDay[]): (number | undefined)[] {
   return Array.from({ length: 7 }, (_, index) => mean(days.filter(({ date }) => weekday(date) === index).map(({ minutes }) => minutes)))
 }
+
+/** The same weeks, for charts of something else. */
+export function weeksFrom(from: string, today: string): { from: string; to: string }[] {
+  const weeks: { from: string; to: string }[] = []
+  for (let start = from; start <= today; ) {
+    const sunday = addDays(start, 6 - weekday(start))
+    weeks.push({ from: start, to: sunday < today ? sunday : today })
+    start = addDays(sunday, 1)
+  }
+  return weeks
+}
+
+/** How far a day is from the first to the last, from 0 to 1. */
+export function placeOf(date: string, first: string, last: string): number {
+  const time = (day: string) => new Date(`${day}T12:00:00`).getTime()
+  return last > first ? (time(date) - time(first)) / (time(last) - time(first)) : 0.5
+}
