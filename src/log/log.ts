@@ -38,6 +38,8 @@ export interface LogEntry {
   summary?: true
   /** A plain tick for the daily minimum. */
   minimum?: true
+  /** A plain tick for the whole planned session. */
+  program?: true
 }
 
 /** The log's own copy of a day's plan, which a new program does not change. */

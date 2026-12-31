@@ -39,7 +39,7 @@ const draftError = ref('')
 
 const shown = computed(() => entries.value.filter((entry) => entry.date === props.date))
 const summaries = computed(() => shown.value.filter(({ watch, summary }) => watch || summary))
-const exercises = computed(() => shown.value.filter(({ watch, summary }) => !watch && !summary))
+const exercises = computed(() => shown.value.filter(({ watch, summary, minimum, program }) => !watch && !summary && !minimum && !program))
 const planned = computed(() => {
   const plans = schedule.value.find((day) => day.date === props.date)?.exercises ?? []
   // Before the log is read, everything would wrongly look undone. Without the program, it would look like a rest day.
@@ -273,14 +273,14 @@ const rate = (rpe: number | undefined) => {
 let lastTick = -Infinity
 const isDoubleTap = () => performance.now() - lastTick < DOUBLE_TAP_MS
 
-/** Ticks off the daily minimum without saying what was done. */
-const tick = () => {
+/** Ticks off the daily minimum, or the whole program, without saying what was done. */
+const tick = (kind: 'minimum' | 'program') => {
   if (isDoubleTap()) return
   const { date } = props
   return run(async () => {
-    const raw_text = `${settings.minimumMinutes}-minute minimum done`
+    const raw_text = kind === 'minimum' ? `${settings.minimumMinutes}-minute minimum done` : 'Whole program done'
     // One id a day, so it cannot be ticked twice.
-    await addEntries([{ id: `minimum-${date}`, date, logged_at: new Date().toISOString(), raw_text, minimum: true }])
+    await addEntries([{ id: `${kind}-${date}`, date, logged_at: new Date().toISOString(), raw_text, [kind]: true }])
     successBuzz()
     await loadLog()
     lastTick = performance.now()
@@ -288,9 +288,9 @@ const tick = () => {
 }
 
 /** Takes the tick away again. What the watch or the user logged stays. */
-const untick = () => {
+const untick = (kind: 'minimum' | 'program') => {
   if (isDoubleTap()) return
-  const ticks = shown.value.filter(({ minimum }) => minimum)
+  const ticks = shown.value.filter((entry) => entry[kind])
   return run(async () => {
     for (const { id } of ticks) await deleteEntry(id)
     await loadLog()
@@ -340,7 +340,7 @@ onMounted(load)
     />
 
     <div v-if="planned.length > 0" class="panel">
-      <h2 class="font-display text-xl">Not done yet</h2>
+      <h2 class="font-display text-xl">{{ shown.some(({ program }) => program) ? 'Not logged yet' : 'Not done yet' }}</h2>
       <ul class="divide-y divide-line" aria-label="Planned, not done yet">
         <li v-for="(plan, index) in planned" :key="index" class="flex flex-wrap items-center justify-between gap-3 py-3 last:pb-0">
           <div class="flex-[1_1_9rem] text-muted">
@@ -363,11 +363,9 @@ onMounted(load)
         <li v-for="entry in exercises" :key="entry.id" class="py-3">
           <span class="log-text">{{ entry.raw_text }}</span>
           <EntryEditor v-if="editorProps && editorPlace === entry.id" v-bind="editorProps" v-on="editorEvents" />
-          <div class="flex flex-wrap items-center gap-x-4 text-sm text-muted">
-            <template v-if="!editor">
-              <button v-if="!entry.minimum" class="press min-h-12 pr-2 font-semibold" :disabled="busy" :aria-label="`Edit ${entry.raw_text}`" @click="edit(entry)">Edit</button>
-              <button class="press min-h-12 pr-2" :disabled="busy" :aria-label="`Delete ${entry.raw_text}`" @click="remove(entry)">Delete</button>
-            </template>
+          <div v-if="!editor" class="flex flex-wrap items-center gap-x-4 text-sm text-muted">
+            <button class="press min-h-12 pr-2 font-semibold" :disabled="busy" :aria-label="`Edit ${entry.raw_text}`" @click="edit(entry)">Edit</button>
+            <button class="press min-h-12 pr-2" :disabled="busy" :aria-label="`Delete ${entry.raw_text}`" @click="remove(entry)">Delete</button>
           </div>
         </li>
       </ul>

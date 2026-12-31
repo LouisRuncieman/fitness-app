@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { dayLine } from '../notifications/today'
 import { dayPlans, plansLoaded, programError, schedule } from '../program/current'
 import { EFFORT_LABELS, formatDate, fromToday, lookUp } from '../program/program'
+import { programProgress } from '../log/history'
 import type { LogEntry } from '../log/log'
 import settings from '../settings.json'
 import { titleSize } from '../titleSize'
@@ -14,7 +15,7 @@ import QuarterRing from './QuarterRing.vue'
 import TypePattern from './TypePattern.vue'
 
 const props = defineProps<{ date: string; today: string; entries: LogEntry[] }>()
-const emit = defineEmits<{ tick: []; untick: [] }>()
+const emit = defineEmits<{ tick: [kind: 'minimum' | 'program']; untick: [kind: 'minimum' | 'program'] }>()
 
 const result = computed(() => lookUp(schedule.value, props.date))
 const plan = computed(() => (result.value.kind === 'session' ? result.value.day : undefined))
@@ -39,6 +40,7 @@ const showMinutes = computed(() => new RegExp(`\\b${settings.minimumMinutes} min
 
 const progress = computed(() => dayProgress(props.entries, settings.minimumMinutes))
 const isTicked = computed(() => props.entries.some(({ minimum }) => minimum))
+const whole = computed(() => programProgress(plan.value?.exercises ?? [], props.entries))
 const heading = computed(() => {
   if (props.entries.length === 0) return 'At the very least'
   if (!showMinutes.value) return 'Logged'
@@ -89,13 +91,35 @@ const heading = computed(() => {
 
     <LineText v-if="line" class="day-line inverse rounded-b-[1.75rem] bg-card px-5 py-3 text-ink" quote-class="text-sm leading-snug font-semibold" :line="line" />
 
-    <div class="panel mt-3 flex flex-wrap items-center gap-4">
-      <QuarterRing v-if="showMinutes" :minutes="progress.minutes ?? settings.minimumMinutes" :done="progress.done" />
-      <div class="flex-[1_1_9rem]">
-        <h2 class="font-display text-xl">{{ heading }}</h2>
-        <p class="mt-1 first-letter:uppercase">{{ minimum }}</p>
-        <button v-if="showMinutes && date <= today && progress.done < 1" class="button-quiet mt-3 px-5" @click="emit('tick')">Tick it off</button>
-        <button v-else-if="isTicked" class="button-quiet mt-3 px-5" @click="emit('untick')">Undo tick</button>
+    <!-- Two goals: the whole program first, and the minimum for when that is all there is time for. -->
+    <div class="panel mt-3 space-y-5">
+      <div v-if="plan || whole.ticked" class="goal flex flex-wrap items-center gap-4">
+        <QuarterRing :done="whole.done ? 1 : whole.total > 0 ? whole.logged / whole.total : 0">
+          <span v-if="whole.total > 0 && !whole.done" class="font-display text-xl" aria-hidden="true">{{ whole.logged }}/{{ whole.total }}</span>
+          <svg v-else class="size-9 fill-none stroke-[3.5]" :class="whole.done ? 'stroke-current' : 'stroke-line'" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 5L20 6" /></svg>
+        </QuarterRing>
+        <div class="flex-[1_1_9rem]">
+          <h2 class="font-display text-xl">{{ whole.done ? 'Program done' : 'The program' }}</h2>
+          <p v-if="whole.total > 0 && whole.logged === whole.total" class="mt-1">Every exercise is logged.</p>
+          <p v-else-if="whole.ticked" class="mt-1">Ticked off by you.</p>
+          <p v-else-if="whole.total > 0" class="mt-1">{{ whole.logged }} of {{ whole.total }} exercises logged.</p>
+          <p v-else class="mt-1">The whole session, as planned above.</p>
+          <button v-if="!whole.done && date <= today" class="button-quiet mt-3 px-5" @click="emit('tick', 'program')">Did it all</button>
+          <button v-else-if="whole.ticked" class="press min-h-12 pr-4 text-sm font-semibold" aria-label="Undo the program’s tick" @click="emit('untick', 'program')">Undo</button>
+        </div>
+      </div>
+      <div class="goal flex flex-wrap items-center gap-4">
+        <QuarterRing v-if="showMinutes" :done="progress.done">
+          <span class="font-display leading-none" :class="(progress.minutes ?? 0) > 99 ? 'text-xl' : 'text-3xl'">{{ progress.minutes ?? settings.minimumMinutes }}</span>
+          <span class="text-xs leading-tight font-semibold">min</span>
+        </QuarterRing>
+        <div class="flex-[1_1_9rem]">
+          <h2 class="font-display text-xl">{{ heading }}</h2>
+          <!-- It has served its purpose once the whole program is done. -->
+          <p v-if="!whole.done" class="mt-1 text-sm first-letter:uppercase">{{ minimum }}</p>
+          <button v-if="showMinutes && date <= today && progress.done < 1" class="button-quiet mt-3 px-5" @click="emit('tick', 'minimum')">Tick it off</button>
+          <button v-else-if="isTicked" class="press min-h-12 pr-4 text-sm font-semibold" aria-label="Undo the minimum’s tick" @click="emit('untick', 'minimum')">Undo</button>
+        </div>
       </div>
     </div>
   </section>

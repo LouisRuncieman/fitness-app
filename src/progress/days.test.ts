@@ -29,8 +29,21 @@ it('measures every day since the first', () => {
   expect(minutesByType(days)).toEqual([{ type: 'powerlifting', minutes: 30 }, { type: 'running', minutes: 15 }, { type: 'yoga', minutes: 15 }])
   expect(minutesByEffort(days)).toEqual([5, 0, 30])
   // Today's run can still be done.
-  expect(planKept(days)).toEqual([{ type: 'powerlifting', planned: 1, done: 1 }, { type: 'running', planned: 1, done: 0 }, { type: 'yoga', planned: 1, done: 1 }])
+  expect(planKept(days)).toEqual([{ type: 'powerlifting', planned: 1, done: 1, full: 0 }, { type: 'running', planned: 1, done: 0, full: 0 }, { type: 'yoga', planned: 1, done: 1, full: 0 }])
   expect(byWeekday(days)).toEqual([40, 0, 15, 5, undefined, undefined, undefined])
+})
+
+it('tells the whole program from the minimum', () => {
+  const lifting = { ...plan('2026-12-28', 'powerlifting'), exercises: [{ name: 'Squat', reps: '5' }, { name: 'Plank' }] }
+  const squat = entry('2026-12-28', { exercise: { name: 'Squat', reps: '5' } })
+  const plank = entry('2026-12-28', { exercise: { name: 'Plank' } })
+  const day = (...entries: LogEntry[]) => trainedDays(entries, [lifting], '2026-12-28', 15)[0]!
+  expect(day(squat)).toMatchObject({ asPlanned: true, inFull: false })
+  expect(day(squat, plank)).toMatchObject({ asPlanned: true, inFull: true })
+  // The tick counts for the whole session, and says nothing about how hard it was.
+  expect(day(squat, entry('2026-12-28', { program: true }))).toMatchObject({ inFull: true, minutes: 15, load: undefined })
+  // Without exercises in the plan, only the tick can tell.
+  expect(trainedDays([squat], [plan('2026-12-28', 'powerlifting')], '2026-12-28', 15)[0]!.inFull).toBe(false)
 })
 
 it('reads the effort as it is typed', () => {
@@ -69,7 +82,7 @@ it('does not take one timed exercise for the whole session', () => {
   expect(measure(entry('2026-12-28', { minimum: true }), entry('2026-12-28', { watch: watch('running', 5) }))).toEqual([15, undefined, { running: 5, powerlifting: 10 }])
 })
 
-const day = (index: number, more: Partial<TrainedDay> = {}): TrainedDay => ({ date: addDays('2026-12-30', index), minutes: 20, done: true, load: 100, efforts: [], types: {}, asPlanned: false, ...more })
+const day = (index: number, more: Partial<TrainedDay> = {}): TrainedDay => ({ date: addDays('2026-12-30', index), minutes: 20, done: true, load: 100, efforts: [], types: {}, asPlanned: false, inFull: false, ...more })
 
 it('counts days in a row', () => {
   const list = [1, 1, 1, 0, 1, 1, 0].map((done, index) => day(index, { done: done === 1 }))
