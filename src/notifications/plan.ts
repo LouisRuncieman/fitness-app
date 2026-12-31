@@ -1,6 +1,6 @@
 import { addDays, EFFORT_LABELS, localDate, type ProgramDay } from '../program/program'
 import settings from '../settings.json'
-import { lineAt, type LineKind } from './lines'
+import { asText, lineAt, type Line, type LineKind } from './lines'
 import { isTime, type NotificationChoices } from './choices'
 
 export interface PlannedNotification {
@@ -25,6 +25,14 @@ function linePosition(program: ProgramDay[], date: string, kind: LineKind): numb
   return dayNumber(date)
 }
 
+const isRest = (program: ProgramDay[], date: string) => date < (program.at(-1)?.date ?? '') && !program.some((day) => day.date === date)
+
+/** The line that belongs to a day, in its notification and in the app. */
+export function lineFor(program: ProgramDay[], date: string): Line {
+  const kind = isRest(program, date) ? 'rest' : program.find((day) => day.date === date)?.effort === 3 ? 'big' : 'any'
+  return lineAt(kind, linePosition(program, date, kind))
+}
+
 /**
  * One short notification for each chosen day whose time has not passed yet, in phone local time. On a day
  * without a session there is one too, because there is something to do every day. The body is either a
@@ -33,17 +41,15 @@ function linePosition(program: ProgramDay[], date: string, kind: LineKind): numb
 export function planNotifications(program: ProgramDay[], { time, mode, restDays, lines, days }: NotificationChoices, now: Date): PlannedNotification[] {
   if (!isTime(time)) throw new Error(`Invalid notification time: "${time}"`)
   const today = localDate(now)
-  const lastDay = program.at(-1)?.date ?? ''
   return Array.from({ length: DAYS_AHEAD }, (_, index) => addDays(today, index))
     .map((date) => {
       const day = program.find((candidate) => candidate.date === date)
-      const isRestDay = !day && date < lastDay
+      const isRestDay = isRest(program, date)
       const what = (day?.goal.trim() || day?.minimum.trim()) || `At least ${settings.minimumMinutes} minutes, and make it hard.`
-      const kind = isRestDay ? 'rest' : day?.effort === 3 ? 'big' : 'any'
       return {
         id: dayId(date),
         title: day ? `${day.session} · ${EFFORT_LABELS[day.effort]}` : isRestDay ? 'Rest day' : 'Time to train',
-        body: lines ? lineAt(kind, linePosition(program, date, kind)) : what,
+        body: lines ? asText(lineFor(program, date)) : what,
         // No time zone, so this is read as local time.
         at: new Date(`${date}T${time}:00`),
         hasSession: day !== undefined,

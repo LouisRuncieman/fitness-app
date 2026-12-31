@@ -3,6 +3,7 @@ import { App as NativeApp } from '@capacitor/app'
 import { Capacitor, type PluginListenerHandle } from '@capacitor/core'
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { onNotificationTap } from './notifications/notifications'
+import { checkTime, dayLine, isLineDue, isMorning, markSeen } from './notifications/today'
 import { programError, schedule } from './program/current'
 import type { LogEntry } from './log/log'
 import { addDays, formatShortDate, localDate } from './program/program'
@@ -10,6 +11,7 @@ import AboutScreen from './screens/AboutScreen.vue'
 import AllDays from './screens/AllDays.vue'
 import BackupSettings from './screens/BackupSettings.vue'
 import DayPlan from './screens/DayPlan.vue'
+import LineSheet from './screens/LineSheet.vue'
 import LogBox from './screens/LogBox.vue'
 import NotificationSettings from './screens/NotificationSettings.vue'
 import ProgramScreen from './screens/ProgramScreen.vue'
@@ -35,6 +37,8 @@ const logBox = ref<InstanceType<typeof LogBox>>()
 const canLog = computed(() => view.value === 'day' && date.value <= today.value)
 
 const onToday = computed(() => view.value === 'day' && date.value === today.value)
+// Not over a workout that is being timed.
+const morningLine = computed(() => (onToday.value && !clock.value && isLineDue.value ? dayLine(today.value) : undefined))
 const title = computed(() => {
   if (view.value === 'day') return 'Day plan'
   return { all: 'All days', progress: 'Progress', program: 'Program', tools: 'Tools', profile: 'Profile', settings: 'Settings', about: 'About' }[view.value]
@@ -70,6 +74,10 @@ async function back() {
     menuOpen.value = false
     return
   }
+  if (morningLine.value) {
+    markSeen()
+    return
+  }
   const page = visited.pop()
   if (page) {
     view.value = page.view
@@ -97,6 +105,7 @@ function step(days: number) {
 
 // Android can keep the app in memory for days, so check the date on return and at midnight.
 const refresh = () => {
+  checkTime()
   const now = localDate(new Date())
   if (now === today.value) return
   today.value = now
@@ -176,6 +185,7 @@ onUnmounted(() => {
     @close="menuOpen = false"
     @choose="show"
   />
+  <LineSheet :line="morningLine" :morning="isMorning" @close="markSeen" />
 
   <!-- Fills the screen, so a swipe works below the text on short days, and leaves sideways movement to that swipe. -->
   <main

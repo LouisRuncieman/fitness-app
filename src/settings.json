@@ -1,6 +1,7 @@
 {
   "minimumMinutes": 15,
   "notificationTime": "07:30",
+  "morningFrom": 4,
   "heartRate": {
     "zones": [60, 70, 80, 90],
     "brisk": 64,

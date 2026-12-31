@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { dayLine } from '../notifications/today'
 import { dayPlans, plansLoaded, programError, schedule } from '../program/current'
 import { EFFORT_LABELS, formatDate, fromToday, lookUp } from '../program/program'
 import type { LogEntry } from '../log/log'
@@ -7,6 +8,7 @@ import settings from '../settings.json'
 import { titleSize } from '../titleSize'
 import { dayActivity } from '../watch/activity'
 import { dayProgress } from '../watch/workout'
+import LineText from './LineText.vue'
 import PlanEditor, { readPlanDraft } from './PlanEditor.vue'
 import QuarterRing from './QuarterRing.vue'
 import TypePattern from './TypePattern.vue'
@@ -23,6 +25,9 @@ const canEdit = computed(() => props.date <= props.today && plansLoaded.value &&
 /** Open again if the app closed halfway through a change to this day. */
 const editing = ref(!!readPlanDraft(props.date))
 const record = computed(() => dayPlans.value.get(props.date))
+
+// The line of a day to come is kept for that morning.
+const line = computed(() => (props.date <= props.today ? dayLine(props.date) : undefined))
 
 const minimum = computed(() =>
   result.value.kind === 'session'
@@ -46,7 +51,7 @@ const heading = computed(() => {
   <section>
     <div
       class="@container relative flex min-h-72 flex-col overflow-hidden rounded-[1.75rem] p-5"
-      :class="activity.main ? `type-${activity.main.type}` : 'bg-card'"
+      :class="[activity.main ? `type-${activity.main.type}` : 'bg-card', { 'rounded-b-none': line }]"
     >
       <TypePattern v-if="activity.main" :type="activity.main.type" />
       <div class="relative flex flex-wrap items-start justify-between gap-3 font-semibold">
@@ -81,6 +86,8 @@ const heading = computed(() => {
       <PlanEditor v-if="canEdit && editing" class="relative mt-4" :date="date" :plan="plan" @saved="editing = false" @cancel="editing = false" />
       <button v-else-if="canEdit" class="press relative mt-1 min-h-12 self-start pr-4 text-sm font-semibold" @click="editing = true">Edit plan</button>
     </div>
+
+    <LineText v-if="line" class="day-line inverse rounded-b-[1.75rem] bg-card px-5 py-4 text-ink" quote-class="leading-snug font-semibold" :line="line" />
 
     <div class="panel mt-3 flex flex-wrap items-center gap-4">
       <QuarterRing v-if="showMinutes" :minutes="progress.minutes ?? settings.minimumMinutes" :done="progress.done" />

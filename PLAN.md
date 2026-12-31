@@ -33,6 +33,9 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 23. An RPE for the whole session, for the training load.
 24. Heart rate during each Garmin workout, and time in zones.
 25. Heart rate zones, intensity minutes and heart load on the Progress page.
+26. Undo for the daily minimum's tick.
+27. Days without an RPE are left out of the training load.
+28. The morning's line in the app: a sheet at the first opening, and under the day's card.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.
