@@ -265,8 +265,13 @@ const rate = (rpe: number | undefined) => {
   }, 'Not saved.')
 }
 
+// Undo tick appears where Tick it off was, so a double tap would do both.
+let lastTick = -Infinity
+const isDoubleTap = () => performance.now() - lastTick < DOUBLE_TAP_MS
+
 /** Ticks off the daily minimum without saying what was done. */
 const tick = () => {
+  if (isDoubleTap()) return
   const { date } = props
   return run(async () => {
     const raw_text = `${settings.minimumMinutes}-minute minimum done`
@@ -274,9 +279,21 @@ const tick = () => {
     await addEntries([{ id: `minimum-${date}`, date, logged_at: new Date().toISOString(), raw_text, minimum: true }])
     successBuzz()
     await loadLog()
+    lastTick = performance.now()
   }, 'Not ticked off.')
 }
-defineExpose({ tick })
+
+/** Takes the tick away again. What the watch or the user logged stays. */
+const untick = () => {
+  if (isDoubleTap()) return
+  const ticks = shown.value.filter(({ minimum }) => minimum)
+  return run(async () => {
+    for (const { id } of ticks) await deleteEntry(id)
+    await loadLog()
+    lastTick = performance.now()
+  }, 'The tick was not undone.')
+}
+defineExpose({ tick, untick })
 
 onMounted(load)
 </script>
