@@ -60,6 +60,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 50. Logging by voice.
 51. A small icon for each type of training, made of the lines of its pattern.
 52. Card patterns with the shapes and directions of the icons, also on the widgets.
+53. Competitions and goals apart, and goals that tick themselves off.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.

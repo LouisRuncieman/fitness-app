@@ -1,4 +1,5 @@
 import { byDate, type LogEntry } from '../log/log'
+import type { CheckedGoal } from '../profile/goals'
 import { addDays } from '../program/program'
 import settings from '../settings.json'
 import { dayProgress } from '../watch/workout'
@@ -7,9 +8,9 @@ export interface Celebration {
   /** The same for the same length of the same streak, whatever is filled in before it later. */
   id: string
   /** A run of days, back after one missed day, or back after a rough patch. */
-  kind: 'streak' | 'again' | 'back'
+  kind: 'streak' | 'again' | 'back' | 'goal'
   days: number
-  /** What the days add up to, such as "a week". */
+  /** What the days add up to, such as "a week", or the title of the goal. */
   name?: string
   big: boolean
 }
@@ -44,6 +45,15 @@ export function celebrationOn(entries: LogEntry[], date: string): Celebration | 
 export const celebrationDue = (entries: LogEntry[], today: string, seen: readonly string[]): Celebration | undefined =>
   [today, addDays(today, -1)].flatMap((date) => celebrationOn(entries, date) ?? []).find(({ id }) => !seen.includes(id))
 
+/** Later than this it is old news, such as after a restore. */
+const GOAL_DAYS = 7
+
+/** A goal that the log shows was reached. One the user ticked off is no surprise. */
+export function goalDue(goals: CheckedGoal[], today: string, seen: readonly string[]): Celebration | undefined {
+  const found = goals.find(({ goal, progress: { reachedOn } }) => !goal.isDone && reachedOn !== undefined && reachedOn > addDays(today, -GOAL_DAYS) && !seen.includes(`goal-${goal.id}`))
+  return found && { id: `goal-${found.goal.id}`, kind: 'goal', days: 0, name: found.goal.title, big: true }
+}
+
 /** One of each kind, for the Debug page. */
 export const examples: { label: string; celebration: Celebration }[] = [
   ...streaks.map(({ days, name }, index) => ({
@@ -52,4 +62,5 @@ export const examples: { label: string; celebration: Celebration }[] = [
   })),
   { label: 'Back after one missed day', celebration: { id: '', kind: 'again', days: again.days, big: false } },
   { label: 'Back after a rough patch', celebration: { id: '', kind: 'back', days: back.days, big: true } },
+  { label: 'A goal reached', celebration: { id: '', kind: 'goal', days: 0, name: 'Deadlift 200 kg', big: true } },
 ]

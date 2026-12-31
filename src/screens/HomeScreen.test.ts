@@ -39,10 +39,16 @@ it('shows what Garmin adds once there is something from today', () => {
   expect(card('VO2 max', contents)).not.toContain('up')
 })
 
-it('counts down to the next goal, or offers to set one', async () => {
+it('counts down to the next competition only, and shows how goals are going', async () => {
   loaded.value = true
-  expect(card('Next goal')).toContain('Set a goal')
-  profile.value = { ...profile.value, targets: [{ id: 'a', title: 'Hyrox', isCompetition: true, date: '2027-01-10' }, { id: 'b', title: 'Muscle-up', isMain: true }] }
-  expect(card('Next competition')).toBe('Next competitionHyroxSunday 10 January10days to go')
-  expect(card('Main goal')).toBe('Main goalMuscle-up')
+  const contents = { ...log(0), entries: [{ id: 'a', date: TODAY, logged_at: '', raw_text: 'Deadlift 1×1 150kg' }] }
+  expect(card('Goals', contents)).toContain('Set a goal')
+  const comp = { isCompetition: true as const }
+  profile.value = {
+    ...profile.value,
+    targets: [{ id: 'b', title: 'Later', date: '2027-02-10', ...comp }, { id: 'a', title: 'Hyrox', date: '2027-01-10', ...comp }, { id: 'c', title: 'Deadlift 200 kg' }, { id: 'd', title: 'Deadlift 140 kg' }, { id: 'e', title: 'Touch my toes' }],
+  }
+  expect(card('Next competition', contents)).toBe('Next competitionHyroxSunday 10 January10days to go')
+  // The one that was reached is gone.
+  expect(card('Goals', contents)).toBe('GoalsDeadlift 200 kgTouch my toes')
 })

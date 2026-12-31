@@ -2,7 +2,7 @@ import { formatCsv } from '../csv'
 import { formatExercise, formatFeel } from '../log/exercise'
 import type { DayRecord, LogEntry } from '../log/log'
 import type { Profile, ProfileField } from '../profile/profile'
-import { upcoming } from '../profile/goals'
+import { check, competitionsAhead, TERMS, type Goal } from '../profile/goals'
 import { counts } from '../watch/activity'
 import settings from '../settings.json'
 import { addDays, EFFORT_LABELS, formatShortDate, TRAINING_TYPES, type ProgramDay } from './program'
@@ -95,11 +95,18 @@ export const programCsv = (days: ProgramDay[]) => formatCsv([HEADER, ...days.map
 /** Without the mark that only spreadsheets need. */
 const csv = (rows: string[][]) => formatCsv(rows).replace('\uFEFF', '').replace(/\r\n/g, '\n').trim()
 
-function goals({ profile, today }: PackData): string[] {
-  return upcoming(profile.targets ?? [], today).map(({ title, isCompetition, date, notes, isMain }) => {
-    const details = [isCompetition && 'competition', date ? `on ${day(date)}` : 'no date', isMain && 'my main goal'].filter(Boolean).join(', ')
-    return `- Goal: ${flat(title)} (${details})${notes ? `. ${flat(notes)}` : ''}`
-  })
+function goals({ profile, entries, program, today }: PackData): string[] {
+  const all = profile.targets ?? []
+  const line = (kind: string, { title, notes }: Goal, details: (string | undefined)[]) => {
+    const known = details.filter(Boolean).join(', ')
+    return `- ${kind}: ${flat(title)}${known && ` (${known})`}${notes ? `. ${flat(notes)}` : ''}`
+  }
+  return [
+    ...competitionsAhead(all, today).map((goal) => line('Competition', goal, [goal.date ? `on ${day(goal.date)}` : 'no date'])),
+    ...check(all, { entries, schedule: program, today })
+      .filter(({ isReached }) => !isReached)
+      .map(({ goal, progress }) => line('Goal', goal, [goal.term && TERMS[goal.term].toLowerCase(), goal.date && `by ${day(goal.date)}`, progress.text?.replace('Best', 'best').replace('Now', 'now')])),
+  ]
 }
 
 /** The whole message for a chat. The answer goes back in through Import a program. */

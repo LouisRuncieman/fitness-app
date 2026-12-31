@@ -86,7 +86,9 @@ Menu, then Tools: for time (a stopwatch with an optional cap), AMRAP, EMOM and i
 
 ## Goals
 
-Goals are on the Profile page (`src/profile/goals.ts`, stored in the profile as `targets`). A competition is one kind of goal. Home shows the next one with a date and the main one, and offers to set one if there is neither. Competitions in the program are suggested. They are part of the message for planning a new program.
+Goals and competitions are on the Profile page (`src/profile/goals.ts`, both stored in the profile as `targets`). Home shows only the next competition, and up to three goals. Competitions in the program are suggested. Both are part of the message for planning a new program.
+
+A goal is free text, for the short, medium or long term. `src/profile/targets.ts` reads what it asks for (a lift, reps, a hold, a run, distance in a week, a streak or a VO2 max) and the form says what it understood. Such a goal ticks itself off when the log shows it, from the day its title was written. That is worked out each time and never stored, so correcting the log corrects the goal. Anything else is ticked off by hand. It must never guess: a wrong tick is worse than none.
 
 ## Home
 

@@ -2,11 +2,13 @@
 import { App as NativeApp } from '@capacitor/app'
 import { Capacitor, type PluginListenerHandle } from '@capacitor/core'
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
-import { celebrationDue } from './celebrations/celebrations'
+import { celebrationDue, goalDue } from './celebrations/celebrations'
 import { closeCelebration, forcedCelebration, seenCelebrations } from './celebrations/shown'
 import { CATEGORIES, isCategory, useNavigation, type View } from './navigation'
 import { onNotificationTap } from './notifications/notifications'
 import { checkTime, dayLine, isLineDue, isLineForced, isMorning, markSeen } from './notifications/today'
+import { check } from './profile/goals'
+import { loadProfile, profile } from './profile/profile'
 import { programError, schedule } from './program/current'
 import { addWords } from './log/words'
 import type { LogContents, LogEntry } from './log/log'
@@ -56,11 +58,12 @@ const onToday = computed(() => view.value === 'day' && date.value === today.valu
 const onDays = computed(() => view.value === 'home' || view.value === 'day')
 // Not over a workout that is being timed.
 const morningLine = computed(() => (isLineForced.value || ((onToday.value || view.value === 'home') && !isTiming.value && isLineDue.value) ? dayLine(today.value) : undefined))
+const checkedGoals = computed(() => (log.value ? check(profile.value.targets ?? [], { ...log.value, schedule: schedule.value, today: today.value }) : []))
 // One sheet at a time, and the line comes first.
 const celebration = computed(() => {
   if (forcedCelebration.value) return forcedCelebration.value
   if (!onDays.value || menuOpen.value || isTiming.value || morningLine.value) return undefined
-  return celebrationDue(entries.value, today.value, seenCelebrations.value)
+  return goalDue(checkedGoals.value, today.value, seenCelebrations.value) ?? celebrationDue(entries.value, today.value, seenCelebrations.value)
 })
 const title = computed(() => {
   if (view.value === 'day') return 'Program'
@@ -117,6 +120,8 @@ let listeners: Promise<PluginListenerHandle>[] = []
 let stopTaps: () => void
 
 onMounted(() => {
+  // For the goals that were reached.
+  void loadProfile()
   document.addEventListener('visibilitychange', refresh)
   document.addEventListener('visibilitychange', lookForUpdate)
   lookForUpdate()
@@ -211,7 +216,7 @@ onUnmounted(() => {
     </template>
     <ProgramScreen v-else-if="view === 'program'" class="enter" :today="today" />
     <ToolsScreen v-else-if="view === 'tools'" @leave="show('day')" />
-    <ProfileScreen v-else-if="view === 'profile'" class="enter" :today="today" />
+    <ProfileScreen v-else-if="view === 'profile'" class="enter" :today="today" :log="log" />
     <AboutScreen v-else-if="view === 'about'" class="enter px-2" />
 
     <DebugScreen v-else-if="view === 'debug'" class="enter" />

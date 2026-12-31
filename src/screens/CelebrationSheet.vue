@@ -8,7 +8,7 @@ import TypePattern from './TypePattern.vue'
 const props = defineProps<{ celebration?: Celebration }>()
 const emit = defineEmits<{ close: [celebration: Celebration] }>()
 
-const LOOKS = { streak: 'powerlifting', again: 'calisthenics', back: 'bodybuilding' } as const
+const LOOKS = { streak: 'powerlifting', again: 'calisthenics', back: 'bodybuilding', goal: 'yoga' } as const
 const COLOURS = ['running', 'yoga', 'calisthenics', 'conditioning', 'powerlifting']
 /** Shapes that fly out from the thumb. */
 const pieces = Array.from({ length: 20 }, (_, i) => {
@@ -25,6 +25,7 @@ const pieces = Array.from({ length: 20 }, (_, i) => {
 
 const words = computed(() => {
   const { kind, days, name } = props.celebration!
+  if (kind === 'goal') return { title: name!, text: 'You set it, you trained for it, and your log says you did it. Well done.' }
   if (kind === 'back') return { title: 'You’re back on track', text: `After some missed days you trained ${days} in a row. That is the hard part. Well done.` }
   if (kind === 'again') return { title: 'Straight back to it', text: `One missed day, then ${days} in a row. Well done.` }
   return { title: `${name} in a row`, text: 'You trained every single day. Well done.' }
@@ -73,8 +74,11 @@ watch(
             </svg>
           </div>
           <p class="relative mt-3 flex flex-wrap items-baseline gap-x-2" aria-hidden="true">
-            <span class="font-display text-[min(5.5rem,26vw)] leading-[0.9]">{{ celebration.days }}</span>
-            <span class="font-display text-xl">days</span>
+            <span v-if="celebration.kind === 'goal'" class="font-display text-xl">Goal reached</span>
+            <template v-else>
+              <span class="font-display text-[min(5.5rem,26vw)] leading-[0.9]">{{ celebration.days }}</span>
+              <span class="font-display text-xl">days</span>
+            </template>
           </p>
           <h2 id="celebration-title" class="relative mt-3 font-display text-[min(1.75rem,8vw)] leading-[1.05]">{{ words.title }}</h2>
           <p class="relative mt-2 font-medium">{{ words.text }}</p>

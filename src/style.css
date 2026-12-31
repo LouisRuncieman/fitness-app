@@ -319,6 +319,19 @@
   .range-choice {
     background: var(--card);
   }
+  .goal-bar {
+    display: block;
+    height: 0.5rem;
+    overflow: hidden;
+    border-radius: 99px;
+    background: var(--color-line);
+  }
+  .goal-bar > span {
+    display: block;
+    height: 100%;
+    border-radius: 99px;
+    background: var(--accent);
+  }
   .day-choice {
     background: var(--page);
   }
