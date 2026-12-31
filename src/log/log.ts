@@ -30,6 +30,8 @@ export interface LogEntry {
   watch?: WatchDetails
   /** The typed fields. With `watch`, only the RPE and notes added to it, and no name. */
   exercise?: Exercise
+  /** Everything that was said, if it was logged by voice. */
+  spoken?: string
   /** The planned exercise this was logged from, as one line. */
   planned?: string
   /** The first free text of an entry from before the log had fields, once it has been edited. */

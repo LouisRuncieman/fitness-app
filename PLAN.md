@@ -57,6 +57,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 47. Widgets for the week, the analytics, one subject, the streak, sleep and Body Battery.
 48. Goals and competitions, with the next one on Home.
 49. Faster logging: everything as planned in one tap, steps for the numbers, and often logged exercises.
+50. Logging by voice.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.

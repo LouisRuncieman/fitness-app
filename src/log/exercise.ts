@@ -134,6 +134,8 @@ export function startFromPlan(plan: Exercise, last?: Exercise): Exercise {
 /** Whether "did it" says everything, so there is nothing left to fill in. Push-ups had no weight last time either. */
 export function isExact(plan: Exercise, last?: Exercise): boolean {
   const hasLoad = Boolean(plan.weight || plan.time || plan.distance || (plan.reps && last?.reps && !last.weight))
+  // The plan does not say it, so the user should.
+  if (!plan.weight && last?.weight) return false
   return hasLoad && LOAD_FIELDS.every((field) => !plan[field] || !isRange(plan[field]))
 }
 
