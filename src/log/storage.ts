@@ -2,7 +2,7 @@ import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
 import { readText } from '../files'
 import { decodeDraft, decodeEditor, encodeDraft, type Draft, type Editor } from './draft'
 import type { ProgramDay } from '../program/program'
-import { decodeLog, encodeDeletion, encodeEffort, encodeEntries, encodePlanDrop, encodePlans, plansToDrop, plansToKeep, type DayRecord, type LogContents, type LogEntry } from './log'
+import { decodeLog, encodeDeletion, encodeEffort, encodeEntries, encodeOrder, encodePlanDrop, encodePlans, plansToDrop, plansToKeep, type DayRecord, type LogContents, type LogEntry } from './log'
 
 // Private app storage: kept across updates, deleted if the app is uninstalled.
 const LOCATION = { directory: Directory.Data, encoding: Encoding.UTF8 }
@@ -29,6 +29,8 @@ export const addEntries = (entries: LogEntry[]) => append(encodeEntries(entries)
 export const deleteEntry = (id: string) => append(encodeDeletion(id))
 
 export const saveEffort = (date: string, rpe: number | undefined) => append(encodeEffort(date, rpe))
+
+export const saveOrder = (date: string, ids: string[]) => append(encodeOrder(date, ids))
 
 /** Adds entries chosen from what is in the log, with no other write in between. Returns how many. */
 export const addChosen = (choose: (contents: LogContents) => LogEntry[]) =>

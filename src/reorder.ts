@@ -1,0 +1,148 @@
+import { computed, onUnmounted, ref, type Ref } from 'vue'
+
+/** How close to the edge of the screen the page starts to scroll along. */
+const EDGE = 90
+const SCROLL_STEP = 8
+/** Less is a tap that trembled. */
+const STEADY = 6
+
+interface Drag {
+  from: number
+  to: number
+  /** On the page, not the screen, so scrolling moves the item along too. */
+  startY: number
+  y: number
+  boxes: { top: number; height: number }[]
+}
+
+/** Moves an item of a list to another place. */
+export function moved<T>(list: T[], from: number, to: number): T[] {
+  const rest = list.filter((_, index) => index !== from)
+  return [...rest.slice(0, to), list[from]!, ...rest.slice(to)]
+}
+
+/** Where an item dragged by `dy` belongs: past every other item whose middle its leading edge has crossed. */
+export function placeAt(boxes: Drag['boxes'], from: number, dy: number): number {
+  const { top, height } = boxes[from]!
+  const middle = (box: Drag['boxes'][number]) => box.top + box.height / 2
+  const passedUp = boxes.slice(0, from).filter((box) => top + dy < middle(box)).length
+  const passedDown = boxes.slice(from + 1).filter((box) => top + height + dy > middle(box)).length
+  return from - passedUp + passedDown
+}
+
+/**
+ * Dragging by a handle. Nothing moves in the page itself until `drop` is done: the items only look
+ * moved, because an element that is really moved loses the finger that holds it.
+ */
+export function useReorder(list: Ref<HTMLElement | undefined>, drop: (from: number, to: number) => Promise<unknown>) {
+  const drag = ref<Drag>()
+  const settling = ref(false)
+  let pointer: number | undefined
+  let screenY = 0
+  let frame = 0
+  let hasMoved = false
+
+  const follow = () => {
+    if (!drag.value) return
+    const { boxes, from, startY } = drag.value
+    const [first, item, last] = [boxes[0]!, boxes[from]!, boxes.at(-1)!]
+    // Not out of the list, which would also make the page longer and longer.
+    const highest = first.top - item.top
+    const lowest = last.top + last.height - item.top - item.height
+    const dy = Math.min(lowest, Math.max(highest, screenY + window.scrollY - startY))
+    drag.value.y = startY + dy
+    drag.value.to = placeAt(boxes, from, dy)
+  }
+  const scrollAlong = () => {
+    const step = !hasMoved ? 0 : screenY < EDGE ? -SCROLL_STEP : screenY > window.innerHeight - EDGE ? SCROLL_STEP : 0
+    if (step !== 0) {
+      window.scrollBy(0, step)
+      follow()
+    }
+    frame = requestAnimationFrame(scrollAlong)
+  }
+  const onMove = (event: PointerEvent) => {
+    if (event.pointerId !== pointer) return
+    if (Math.abs(event.clientY - screenY) > STEADY) hasMoved = true
+    if (!hasMoved) return
+    screenY = event.clientY
+    follow()
+  }
+  function stop() {
+    pointer = undefined
+    cancelAnimationFrame(frame)
+    window.removeEventListener('pointermove', onMove)
+    window.removeEventListener('pointerup', onUp)
+    window.removeEventListener('pointercancel', onCancel)
+  }
+  /** Also for when the list turns into another one. */
+  function cancel() {
+    stop()
+    drag.value = undefined
+  }
+  const onCancel = (event: PointerEvent) => {
+    if (event.pointerId === pointer) cancel()
+  }
+  async function onUp(event: PointerEvent) {
+    if (event.pointerId !== pointer) return
+    stop()
+    const { from, to } = drag.value!
+    settling.value = true
+    try {
+      if (from !== to) await drop(from, to)
+    } finally {
+      settling.value = false
+      drag.value = undefined
+    }
+  }
+
+  function start(event: PointerEvent, index: number) {
+    if (drag.value || !list.value || event.button !== 0) return
+    event.preventDefault()
+    pointer = event.pointerId
+    hasMoved = false
+    screenY = event.clientY
+    const y = screenY + window.scrollY
+    const boxes = [...list.value.children].map((item) => {
+      const { top, height } = item.getBoundingClientRect()
+      return { top: top + window.scrollY, height }
+    })
+    drag.value = { from: index, to: index, startY: y, y, boxes }
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointercancel', onCancel)
+    frame = requestAnimationFrame(scrollAlong)
+  }
+
+  /** The arrow keys do the same. */
+  function onKey(event: KeyboardEvent, index: number, count: number) {
+    const to = index + (event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0)
+    if (to === index) return
+    event.preventDefault()
+    if (to >= 0 && to < count) void drop(index, to)
+  }
+
+  const offset = (index: number): number => {
+    if (!drag.value) return 0
+    const { from, to, y, startY, boxes } = drag.value
+    const { height } = boxes[from]!
+    if (index === from) {
+      if (!settling.value) return y - startY
+      // In its new place, until the list has really changed.
+      const between = to > from ? boxes.slice(from + 1, to + 1) : boxes.slice(to, from)
+      return Math.sign(to - from) * between.reduce((sum, box) => sum + box.height, 0)
+    }
+    if (index > from && index <= to) return -height
+    if (index < from && index >= to) return height
+    return 0
+  }
+
+  onUnmounted(stop)
+  return {
+    start,
+    cancel,
+    onKey,
+    dragged: computed(() => drag.value?.from),
+    styleOf: (index: number) => (drag.value ? { transform: `translateY(${offset(index)}px)` } : undefined),
+  }
+}

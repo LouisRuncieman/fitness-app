@@ -39,6 +39,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 29. Debug page in Settings, to trigger today's notification.
 30. A calmer day page: smaller card, the session RPE on one line, one Log card, heart rate last with its zones folded. No swiping between days, which got in the way of the charts.
 31. Two goals each day: the whole program, and the minimum.
+32. Drag logged exercises into another order.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.

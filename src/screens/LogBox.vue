@@ -5,11 +5,12 @@ import { createDraft, draftEntry, dropSaved, editDraft, isBlank, type Draft, typ
 import { formatExercise, isExact, startFromPlan, type Exercise } from '../log/exercise'
 import { exerciseOf, lastTime, notDone } from '../log/history'
 import { createEntry, editEntry, type LogEntry } from '../log/log'
-import { addEntries, deleteEntry, keepPlans, readDraft, readEditor, readLog, saveEffort, updateEntry, writeDraft, writeEditor } from '../log/storage'
+import { addEntries, deleteEntry, keepPlans, readDraft, readEditor, readLog, saveEffort, saveOrder, updateEntry, writeDraft, writeEditor } from '../log/storage'
 import { dayPlans, loadProgram, plansLoaded, program, programError, schedule } from '../program/current'
 import { formatDate, localDate } from '../program/program'
 import { rpeSoFar } from '../progress/days'
 import settings from '../settings.json'
+import { moved, useReorder } from '../reorder'
 import { updateWidget, widgetData } from '../widget/widget'
 import EntryEditor from './EntryEditor.vue'
 import ExerciseForm from './ExerciseForm.vue'
@@ -254,6 +255,19 @@ const remove = (entry: LogEntry) =>
     await loadLog()
   }, 'Not deleted.')
 
+const list = ref<HTMLElement>()
+const reorder = (from: number, to: number) => {
+  const { date } = props
+  const ids = moved(exercises.value, from, to).map(({ id }) => id)
+  return run(async () => {
+    await saveOrder(date, ids)
+    await loadLog()
+  }, 'The new order was not saved.')
+}
+const { start: startDrag, cancel: cancelDrag, onKey: onDragKey, dragged, styleOf } = useReorder(list, reorder)
+
+watch(() => [props.date, ...exercises.value.map(({ id }) => id)].join(), cancelDrag)
+
 /** Goes up to draw the choice afresh when it was not stored. */
 const ratings = ref(0)
 
@@ -361,9 +375,29 @@ onMounted(load)
 
     <div v-if="exercises.length > 0 || !editor" class="panel">
       <h2 class="font-display text-xl">Log</h2>
-      <ul v-if="exercises.length > 0" aria-label="Logged" class="divide-y divide-line">
-        <li v-for="entry in exercises" :key="entry.id" class="py-3">
-          <span class="log-text">{{ entry.raw_text }}</span>
+      <ul v-if="exercises.length > 0" ref="list" aria-label="Logged" class="divide-y divide-line">
+        <li
+          v-for="(entry, index) in exercises"
+          :key="entry.id"
+          class="relative bg-card py-3"
+          :class="{ 'is-dragged': dragged === index, 'transition-transform duration-150': dragged !== undefined && dragged !== index }"
+          :style="styleOf(index)"
+        >
+          <div class="flex items-start justify-between gap-2">
+            <span class="log-text">{{ entry.raw_text }}</span>
+            <button
+              v-if="!editor && exercises.length > 1"
+              type="button"
+              class="-my-2 -mr-2 grid size-12 shrink-0 cursor-grab touch-none place-items-center text-muted"
+              :disabled="busy"
+              :aria-label="`Move ${entry.raw_text}: drag, or use the arrow keys`"
+              @pointerdown="startDrag($event, index)"
+              @keydown="onDragKey($event, index, exercises.length)"
+              @contextmenu.prevent
+            >
+              <svg class="size-6 stroke-current stroke-[2.6]" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14M5 15h14" /></svg>
+            </button>
+          </div>
           <EntryEditor v-if="editorProps && editorPlace === entry.id" v-bind="editorProps" v-on="editorEvents" />
           <div v-if="!editor" class="flex flex-wrap items-center gap-x-4 text-sm text-muted">
             <button class="press min-h-12 pr-2 font-semibold" :disabled="busy" :aria-label="`Edit ${entry.raw_text}`" @click="edit(entry)">Edit</button>
