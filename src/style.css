@@ -260,6 +260,9 @@
     height: 12px;
     background: var(--ink);
   }
+  .range-choice {
+    background: var(--card);
+  }
   .day-choice {
     background: var(--page);
   }

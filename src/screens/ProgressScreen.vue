@@ -119,11 +119,11 @@ const weekdayPoints = computed(() =>
         </div>
       </dl>
 
-      <div class="grid grid-cols-3 gap-2" role="radiogroup" aria-label="How far back">
+      <div class="grid grid-cols-[repeat(auto-fit,minmax(min(6rem,100%),1fr))] gap-2" role="radiogroup" aria-label="How far back">
         <label
           v-for="range in RANGES"
           :key="range.weeks"
-          class="choice press relative flex min-h-12 items-center justify-center rounded-2xl bg-card px-1 text-center font-semibold"
+          class="choice range-choice press relative flex min-h-12 items-center justify-center rounded-2xl px-1 text-center font-semibold"
         >
           <input class="sr-only" type="radio" name="range" :value="range.weeks" :checked="weeks === range.weeks" @change="weeks = range.weeks" />
           {{ range.label }}

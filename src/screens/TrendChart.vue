@@ -34,7 +34,7 @@ watch(
   () => props.points,
   () => (chosen.value = undefined),
 )
-const latest = computed(() => props.points.findLastIndex(({ value }) => value !== undefined))
+const latest = computed(() => props.points.reduce((last, { value }, position) => (value === undefined ? last : position), -1))
 const index = computed(() => chosen.value ?? latest.value)
 const current = computed(() => props.points[index.value])
 

@@ -45,6 +45,10 @@ One entry per exercise: `id, date, logged_at, raw_text`, plus `exercise` with wh
 
 The profile is in `profile.json`, with a backup copy beside it.
 
+## Progress
+
+Charts made from the log alone (`src/progress/`). *Training load* is minutes times RPE (session RPE), the last seven days against the four weeks before them, as Garmin does with its own measure. A workout without an RPE counts as 5, and a ticked day without a time as the daily minimum.
+
 ## Backup
 
 Settings, then Backup: one JSON file with the log, profile, program and settings, shared to wherever you keep it. Restoring adds what is missing to the log and never removes anything from it. The profile, program and settings are replaced, and *Undo the last restore* brings those back.
