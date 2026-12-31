@@ -12,11 +12,11 @@ import { formatDuration } from '../watch/workout'
 import RankBars from './RankBars.vue'
 import TrendChart, { weekLabel, type Point } from './TrendChart.vue'
 
-const props = defineProps<{ entries: LogEntry[]; from: string; today: string }>()
+const props = defineProps<{ entries: LogEntry[]; from: string; today: string; runsOnly?: boolean }>()
 onMounted(loadProfile)
 
 const max = computed(() => maxHeartRate(profile.value.maxHeartRate, props.entries))
-const all = computed(() => heartWorkouts(props.entries).filter(({ date }) => date <= props.today))
+const all = computed(() => heartWorkouts(props.entries).filter(({ date, kind }) => date <= props.today && (!props.runsOnly || kind.startsWith('running'))))
 // Before the first one there was no telling, and no reading must not look like no training.
 const from = computed(() => [props.from, all.value[0]?.date ?? ''].sort().at(-1)!)
 const workouts = computed(() => all.value.filter(({ date }) => date >= from.value))
@@ -45,21 +45,23 @@ const goal = settings.heartRate.weeklyMinutes
 
 <template>
   <div v-if="workouts.length > 0 && max" class="panel space-y-6">
-    <h2 class="font-display text-xl">Heart rate</h2>
+    <h2 v-if="!runsOnly" class="font-display text-xl">Heart rate</h2>
     <div class="space-y-3">
-      <h3 class="font-semibold">Time in zones</h3>
+      <h3 class="font-semibold">{{ runsOnly ? 'Time in heart rate zones' : 'Time in zones' }}</h3>
       <RankBars :rows="zones" />
       <p class="text-sm text-muted">
         <template v-if="max.isTyped">Based on your maximum of {{ max.bpm }} bpm.</template>
         <template v-else>Based on {{ max.bpm }} bpm, the highest seen so far. For better zones, add your real maximum on the Profile page.</template>
       </p>
     </div>
-    <TrendChart title="Intensity minutes each week" kind="bars" :points="intensity" :ends="ends" :goal="{ value: goal, label: `Goal ${goal}` }" :format="whole">
-      <p class="mt-2 text-sm text-muted">Only minutes that raise your heart rate, and hard ones count twice. The World Health Organization advises {{ goal }} a week.</p>
-    </TrendChart>
-    <TrendChart title="Heart load each week" kind="bars" :points="load" :ends="ends" :format="whole">
-      <p class="mt-2 text-sm text-muted">What your heart did, in the way of Whoop's strain: a minute in zone 5 counts five times one in zone 1. Lifting scores low here, so read it next to training load.</p>
-    </TrendChart>
-    <TrendChart title="Highest in each workout" kind="line" :points="highest" :ends="ends" :format="whole" />
+    <template v-if="!runsOnly">
+      <TrendChart title="Intensity minutes each week" kind="bars" :points="intensity" :ends="ends" :goal="{ value: goal, label: `Goal ${goal}` }" :format="whole">
+        <p class="mt-2 text-sm text-muted">Only minutes that raise your heart rate, and hard ones count twice. The World Health Organization advises {{ goal }} a week.</p>
+      </TrendChart>
+      <TrendChart title="Heart load each week" kind="bars" :points="load" :ends="ends" :format="whole">
+        <p class="mt-2 text-sm text-muted">What your heart did, in the way of Whoop's strain: a minute in zone 5 counts five times one in zone 1. Lifting scores low here, so read it next to training load.</p>
+      </TrendChart>
+      <TrendChart title="Highest in each workout" kind="line" :points="highest" :ends="ends" :format="whole" />
+    </template>
   </div>
 </template>

@@ -13,8 +13,8 @@ const open = (last: Night | undefined, earlier = 10) => {
   return mount(RecoveryCharts, { props: { nights, from: '2026-12-07', today } })
 }
 
-it('shows nothing without nights', () => {
-  expect(open(undefined, 0).find('.panel').exists()).toBe(false)
+it('says so without nights', () => {
+  expect(open(undefined, 0).text()).toContain('No sleep')
 })
 
 it('says how last night compares', () => {

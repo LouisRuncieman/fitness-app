@@ -4,14 +4,25 @@ import type { LogEntry } from '../log/log'
 import { schedule } from '../program/current'
 import { formatDate, formatShortDate } from '../program/program'
 import { placeOf, weeksFrom } from '../progress/days'
-import { runDaysIn, runsIn, type Run } from '../progress/runs'
+import { runDaysIn, runsIn, summaryOf, type Run } from '../progress/runs'
 import { formatDuration } from '../watch/workout'
+import HeartCharts from './HeartCharts.vue'
 import TrendChart, { weekLabel, type Point } from './TrendChart.vue'
 
 const props = defineProps<{ entries: LogEntry[]; from: string; today: string }>()
 
 const runs = computed(() => runsIn(props.entries, runDaysIn(schedule.value)).filter(({ date }) => date >= props.from && date <= props.today))
 const ends = computed((): [string, string] => [formatShortDate(props.from), 'Today'])
+const tiles = computed(() => {
+  const all = summaryOf(runs.value)
+  if (!all) return []
+  return [
+    { label: 'distance', text: `${all.km.toFixed(1)} km` },
+    { label: all.runs === 1 ? 'run' : 'runs', text: String(all.runs) },
+    { label: 'average pace', text: `${formatDuration(all.pace)}/km` },
+    ...(all.heartRate ? [{ label: 'average heart rate', text: `${Math.round(all.heartRate)} bpm` }] : []),
+  ]
+})
 const whole = (value: number) => String(Math.round(value))
 
 const line = (read: (run: Run) => number | undefined, format: (value: number) => string) =>
@@ -32,8 +43,14 @@ const SECONDS = [5, 10, 15, 30, 60, 120, 300]
 </script>
 
 <template>
+  <p v-if="runs.length === 0" class="panel">No runs in this time. They show up here from 0.5 km, with a distance and a time.</p>
+  <dl v-else class="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-3">
+    <div v-for="({ label, text }, index) in tiles" :key="label" class="panel flex flex-col-reverse justify-end" :class="{ 'type-running': index === 0 }">
+      <dt>{{ label }}</dt>
+      <dd class="font-display text-2xl leading-tight">{{ text }}</dd>
+    </div>
+  </dl>
   <div v-if="runs.length > 0" class="panel space-y-6">
-    <h2 class="font-display text-xl">Running</h2>
     <TrendChart title="Pace" kind="line" :points="pace" :ends="ends" :format="formatDuration" :steps="SECONDS" low-is-better>
       <p class="mt-2 text-sm text-muted">Faster is higher.</p>
     </TrendChart>
@@ -45,4 +62,5 @@ const SECONDS = [5, 10, 15, 30, 60, 120, 300]
     </TrendChart>
     <TrendChart title="Average heart rate on runs" kind="line" :points="heartRate" :ends="ends" :format="whole" />
   </div>
+  <HeartCharts :entries="entries" :from="from" :today="today" runs-only />
 </template>

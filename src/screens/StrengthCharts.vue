@@ -49,8 +49,8 @@ const ends = computed((): [string, string] => [formatShortDate(props.from), 'Tod
 </script>
 
 <template>
-  <div v-if="names.length > 0" class="panel space-y-4">
-    <h2 class="font-display text-xl">Strength</h2>
+  <p v-if="names.length === 0" class="panel">No lifts in this time. They show up here once you log exercises with a weight and reps.</p>
+  <div v-else class="panel space-y-4">
     <div class="flex flex-wrap gap-2" role="radiogroup" aria-label="Lift">
       <label v-for="lift in names" :key="lift.key" class="choice day-choice press relative flex min-h-11 items-center rounded-full px-4 text-sm font-semibold wrap-anywhere">
         <input class="sr-only" type="radio" name="lift" :value="lift.key" :checked="lift.key === key" @change="chosen = lift.key" />

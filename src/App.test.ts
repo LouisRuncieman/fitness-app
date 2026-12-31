@@ -42,7 +42,9 @@ vi.mock('./notifications/notifications', () => ({
 vi.mock('./screens/NotificationSettings.vue', () => ({
   default: { emits: ['problem'], render: () => 'notification settings' },
 }))
+vi.mock('./screens/GarminSettings.vue', () => ({ default: { emits: ['logged', 'problem'], render: () => 'garmin settings' } }))
 vi.mock('./screens/HealthSettings.vue', () => ({ default: { emits: ['logged'], render: () => 'health settings' } }))
+vi.mock('./update/update', () => ({ version: 'dev', available: { value: undefined }, checkForUpdate: async () => {}, install: async () => {} }))
 vi.mock('@capacitor/share', () => ({ Share: {} }))
 vi.mock('@capacitor/filesystem', () => ({
   Directory: {},
@@ -240,7 +242,7 @@ describe('Home', () => {
     expect(card('This week').text()).toContain('1 day trained')
     expect(card('Last night').text()).toContain('No sleep data yet')
     expect([await tap('Easy run'), await tap('Tomorrow'), await tap('Day streak'), await tap('Training status'), await tap('Last night')]).toEqual([
-      'Easy run', 'Upper + core', 'All days', 'Progress', 'Settings',
+      'Easy run', 'Upper + core', 'All days', 'Training', 'Settings',
     ])
   })
 })
@@ -272,6 +274,12 @@ describe('moving between days', () => {
     expect(await tap('2026-12-30')).toBe('Easy run')
     // An old tap that Android repeats days later.
     expect(await tap('2026-12-20')).toBe('Easy run')
+    native.openUrl({ url: 'quarter://show/running' })
+    await flushPromises()
+    expect(heading()).toBe('Running')
+    native.openUrl({ url: 'quarter://show/other' })
+    await flushPromises()
+    expect(heading()).toBe('Easy run')
   })
 
   it('says how far each day is from today', async () => {

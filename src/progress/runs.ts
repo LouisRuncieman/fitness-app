@@ -18,6 +18,28 @@ export interface Run {
 /** Shorter ones say little about pace. */
 const LEAST_KM = 0.5
 
+export interface RunSummary {
+  runs: number
+  km: number
+  /** Seconds for each kilometre, over all of them together. */
+  pace: number
+  /** Over the time of the runs that have one. */
+  heartRate?: number
+}
+
+export function summaryOf(runs: Run[]): RunSummary | undefined {
+  if (runs.length === 0) return undefined
+  const total = (list: Run[], read: (run: Run) => number) => list.reduce((sum, run) => sum + read(run), 0)
+  const km = total(runs, (run) => run.km)
+  const beating = runs.filter(({ heartRate }) => heartRate)
+  return {
+    runs: runs.length,
+    km,
+    pace: total(runs, ({ seconds }) => seconds) / km,
+    ...(beating.length > 0 && { heartRate: total(beating, ({ heartRate, seconds }) => heartRate! * seconds) / total(beating, ({ seconds }) => seconds) }),
+  }
+}
+
 export const runDaysIn = (schedule: ProgramDay[]) => new Set(schedule.filter(({ type }) => type === 'running').map(({ date }) => date))
 
 /** "5 km", "5k" or "800 m". */

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { encodeNights } from '../log/log'
+import { encodeBody, encodeNights } from '../log/log'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { addLater, mergeLog } from './merge'
 import { decodeLog, encodeDeletion, encodeEffort, encodeEntries, encodePlans, type LogEntry } from '../log/log'
@@ -356,4 +356,11 @@ it('brings the nights along', () => {
   const older = encodeNights([['2026-12-30', night(300)]])
   const newer = older + encodeNights([['2026-12-30', night(460)]])
   expect(decodeLog(mergeLog(older, newer, '')).nights.get('2026-12-30')!.asleep).toBe(460)
+})
+
+it('brings what Garmin said along, from both sides', () => {
+  const here = encodeBody([['2026-12-30', { battery: 80 }]])
+  const there = encodeBody([['2026-12-30', { stress: 30 }], ['2026-12-01', { battery: 70 }]])
+  expect(Object.fromEntries(decodeLog(mergeLog(here, there, '')).body)).toEqual({ '2026-12-30': { battery: 80, stress: 30 }, '2026-12-01': { battery: 70 } })
+  expect(decodeLog(addLater(here, there)).body.get('2026-12-30')).toEqual({ battery: 80, stress: 30 })
 })

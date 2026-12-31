@@ -45,9 +45,9 @@ One entry per exercise: `id, date, logged_at, raw_text`, plus `exercise` with wh
 
 The profile is in `profile.json`, with a backup copy beside it.
 
-## Progress
+## Analytics
 
-Charts made from the log alone (`src/progress/`). *Training load* is minutes times RPE (session RPE), the last seven days against the four weeks before them, as Garmin does with its own measure. The session RPE is asked for on each day with something logged (*How hard was it?*). Without it, the average RPE of the exercises counts. A training day with neither is left out, and the average of the other days stands in for it. At least 5 of the 7 days must be known; a day without training is, as 0. A day that is done counts as at least the daily minimum. *Estimated max* is Epley's formula, with the reps left in reserve by the RPE added to those done. *Intensity minutes* are those from 64% of the maximum heart rate, and count twice from 77%. *Heart load* is the minutes in each heart rate zone times its number (Edwards). *Recovery* compares each night with the 28 before it: the average, give or take one and a half standard deviations, once there are 7 nights of 3 hours or more (`src/recovery/`). *Resting heart rate* is the calmest half hour of the night, or the watch's own number if that is there more than twice as often.
+An overview with one card for each kind of numbers, which opens its own page: Training, Running, Strength, Recovery and Personal bests (`src/screens/AnalyticsScreen.vue`). The charts are made from the log alone (`src/progress/`). *Training load* is minutes times RPE (session RPE), the last seven days against the four weeks before them, as Garmin does with its own measure. The session RPE is asked for on each day with something logged (*How hard was it?*). Without it, the average RPE of the exercises counts. A training day with neither is left out, and the average of the other days stands in for it. At least 5 of the 7 days must be known; a day without training is, as 0. A day that is done counts as at least the daily minimum. *Estimated max* is Epley's formula, with the reps left in reserve by the RPE added to those done. *Intensity minutes* are those from 64% of the maximum heart rate, and count twice from 77%. *Heart load* is the minutes in each heart rate zone times its number (Edwards). *Recovery* compares each night with the 28 before it: the average, give or take one and a half standard deviations, once there are 7 nights of 3 hours or more (`src/recovery/`). *Resting heart rate* is the calmest half hour of the night, or the watch's own number if that is there more than twice as often.
 
 ## Backup
 
@@ -62,9 +62,15 @@ The stoic and motivating lines are in `src/notifications/lines.json`. Quotes are
 ## Celebrations
 A sheet for 7, 30, 91, 182, 273 and 365 days in a row, each once per streak. After one missed day, 3 days in a row get a small one. After a rough patch (at least 2 missed days in the 14 before the streak), 7 days in a row get the big "back on track" in place of the ordinary one. A day counts once its minimum is done, and today is not missed until it is over. Only what was reached today or yesterday is shown. The numbers are in `src/settings.json`, and *Debug* shows each one.
 
+## Updates
+
+The app looks for a newer release on GitHub when it is opened, at most once an hour, and offers it on Home and About (`src/update`). It downloads `quarter.apk`, compares its SHA-256 with GitHub's and hands it to Android, which asks before it installs it. The first time, Android also asks to allow installing from Quarter. It only offers versions built from `main`. A build of a branch is a prerelease on GitHub, to download there.
+
 ## Widget
 
-Two home screen widgets. *Today's training* shows more as it gets bigger: the ring, today's card, or the summary once it is done, then tomorrow's card below it, or yesterday's and tomorrow's on either side across the whole screen. Tapping a card opens its day (`quarter://day/<date>`). *Minutes today* is one cell with only the time trained. The patterns in `TypePattern.java` must match `TypePattern.vue`. The app hands it the plan and today's log (`src/widget/widget.ts`) each time it opens or the log changes. `TrainingWidget.java` and `TimeWidget.java` draw them, and move on to the next day by themselves. They cannot see a new Garmin workout until the app has been opened.
+The main home screen widgets: *Today's training* shows more as it gets bigger: the ring, today's card, or the summary once it is done, then tomorrow's card below it, or yesterday's and tomorrow's on either side across the whole screen. Tapping a card opens its day (`quarter://day/<date>`). *Minutes today* is a circle with only the time trained. The patterns in `TypePattern.java` must match `TypePattern.vue`. The app hands it the plan and today's log (`src/widget/widget.ts`) each time it opens or the log changes. `TrainingWidget.java` and `TimeWidget.java` draw them, and move on to the next day by themselves. They cannot see a new Garmin workout until the app has been opened.
+
+`StatWidgets.java` draws the ones with numbers as pictures: *Your week*, *Analytics* (four tiles), *Running*, *Strength*, *Sleep*, and the circles *Day streak*, *Last night* and *Body Battery*. The numbers come from the same code as the Analytics overview (`src/progress/overview.ts`) and are as old as the last time the app was open, so a widget shows a date or a dash once they are out of date. Tapping one opens its page (`quarter://show/<page>`).
 
 `cd android && ./gradlew testDebugUnitTest` tests it and draws every size to `android/app/build/widget`.
 
@@ -78,7 +84,7 @@ The app opens on Home (`src/screens/HomeScreen.vue`): today's workout, the day s
 
 ## Health Connect
 
-The app reads workouts and sleep from Health Connect, Android's store for health data on the phone, each time it is opened. It has no connection to Garmin itself: Garmin Connect puts the data there, and only what comes from Garmin is used, so nothing counts twice. There is no server and no Garmin login.
+The app reads workouts and sleep from Health Connect, Android's store for health data on the phone, each time it is opened. Garmin Connect puts the data there, and only what comes from Garmin is used, so nothing counts twice. There is no server.
 
 The heart rate during a workout is kept in its log entry as at most 120 averages (`curve`), with the highest reading. The zones start at the shares of the maximum heart rate in `src/settings.json`. The maximum comes from the Profile page, or else is the highest seen (`src/watch/heart.ts`).
 
@@ -90,6 +96,15 @@ The heart rate during a workout is kept in its log entry as at most 120 averages
 - `AndroidManifest.xml` removes the plugin's unused health permissions. Check that list when updating `@capgo/capacitor-health`.
 - Sleep, resting heart rate and heart rate variability are asked for together with the workouts. *Health Connect* in Settings shows how much of each was found. They are kept in the log, because Android only gives an app the last 30 days.
 - Garmin may only send workouts recorded after Health Connect was turned on. Fill in earlier days by hand: open the day and log it there.
+
+## Garmin
+
+With a key, the app also asks Garmin itself for what Health Connect does not have: Body Battery, stress, sleep score, HRV status, VO2 max and Garmin's training load. It uses Garmin's free [Personal API](https://developer.garmin.com/gc-developer-program/personal/personal-api/), for one's own data in personal apps, straight from the phone (`src/garmin`). Workouts and sleep keep coming from Health Connect, so nothing counts twice.
+
+- The key is made on Garmin's website, lasts a year at most, and is pasted into *Settings > Garmin*. It is encrypted with Android's Keystore and left out of the log, the export and Android's backup. **Never put it in this repository.** When Garmin no longer accepts it, Home says so.
+- The first time, the last 12 weeks are read, and after that only what is new. How often and how far back is under `garmin` in `src/settings.json`.
+- What was read is kept in the log as `{ "body": date, ... }` lines.
+- Garmin's training readiness and training status are not in the Personal API.
 
 ## Names
 The app, the package and the repository are called Quarter. The app ID is `com.louisruncieman.quarter`. Up to version 0.0.53 it was `com.louisruncieman.fitnessapp`, which Android treats as another app: the log is moved with a backup from the old one, restored in the new one. Do not change the ID again.
