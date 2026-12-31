@@ -120,7 +120,7 @@ function onTouchEnd(event: TouchEvent) {
 }
 
 let timer: ReturnType<typeof setInterval>
-let backButton: Promise<PluginListenerHandle> | undefined
+let listeners: Promise<PluginListenerHandle>[] = []
 let stopTaps: () => void
 
 onMounted(() => {
@@ -131,14 +131,24 @@ onMounted(() => {
     startAtToday()
   })
   if (Capacitor.isNativePlatform()) {
-    backButton = NativeApp.addListener('backButton', () => void back())
+    listeners = [
+      NativeApp.addListener('backButton', () => void back()),
+      // A card on the home screen widget opens its own day, also when it starts the app.
+      NativeApp.addListener('appUrlOpen', ({ url }) => {
+        refresh()
+        const day = /^quarter:\/\/day\/(\d{4}-\d{2}-\d{2})$/.exec(url)?.[1]
+        startAtToday()
+        // Android may repeat an old tap when it brings the app back.
+        if (day && day >= addDays(today.value, -1) && day <= last.value) open(day)
+      }),
+    ]
   }
 })
 onUnmounted(() => {
   document.removeEventListener('visibilitychange', refresh)
   clearInterval(timer)
   stopTaps()
-  void backButton?.then((handle) => handle.remove())
+  for (const listener of listeners) void listener.then((handle) => handle.remove())
 })
 </script>
 

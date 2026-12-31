@@ -6,5 +6,7 @@
     <string name="custom_url_scheme">com.louisruncieman.fitnessapp</string>
     <string name="widget_name">Today’s training</string>
     <string name="widget_description">Today’s workout and whether the minimum is done. Make it bigger to see more.</string>
+    <string name="time_widget_name">Minutes today</string>
+    <string name="time_widget_description">How long you have trained today.</string>
     <string name="widget_empty">Open Quarter to load your plan</string>
 </resources>

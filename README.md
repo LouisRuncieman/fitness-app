@@ -49,7 +49,7 @@ The stoic and motivating lines are in `src/notifications/lines.json`. Quotes are
 
 ## Widget
 
-One home screen widget, which shows more as it gets bigger: the ring, today's workout, its details or the summary once it is done, and then tomorrow too. The app hands it the plan and today's log (`src/widget/widget.ts`) each time it opens or the log changes. `TrainingWidget.java` draws it, and moves on to the next day by itself. It cannot see a new Garmin workout until the app has been opened.
+Two home screen widgets. *Today's training* shows more as it gets bigger: the ring, today's card, or the summary once it is done, then tomorrow's card below it, or yesterday's and tomorrow's on either side across the whole screen. Tapping a card opens its day (`quarter://day/<date>`). *Minutes today* is one cell with only the time trained. The patterns in `TypePattern.java` must match `TypePattern.vue`. The app hands it the plan and today's log (`src/widget/widget.ts`) each time it opens or the log changes. `TrainingWidget.java` and `TimeWidget.java` draw them, and move on to the next day by themselves. They cannot see a new Garmin workout until the app has been opened.
 
 `cd android && ./gradlew testDebugUnitTest` tests it and draws every size to `android/app/build/widget`.
 
