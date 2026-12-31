@@ -7,6 +7,7 @@ import { addDays, formatDate, formatShortDate } from '../program/program'
 import { byWeekday, loads, minutesByEffort, minutesByType, minutesIn, planKept, streaks, toWeeks, trainedDays, USUAL_RPE, weekOf, type TrainedDay } from '../progress/days'
 import settings from '../settings.json'
 import RecordList from './RecordList.vue'
+import HeartCharts from './HeartCharts.vue'
 import RankBars from './RankBars.vue'
 import RunCharts from './RunCharts.vue'
 import StrengthCharts from './StrengthCharts.vue'
@@ -178,6 +179,7 @@ const weekdayPoints = computed(() =>
         <p class="text-sm text-muted">Only workouts with an RPE. Endurance athletes tend to keep about 80% easy; short sessions can be harder.</p>
       </div>
 
+      <HeartCharts :entries="entries" :from="days[0]!.date" :today="today" />
       <StrengthCharts :entries="entries" :from="days[0]!.date" :today="today" />
       <RunCharts :entries="entries" :from="days[0]!.date" :today="today" />
 

@@ -9,7 +9,6 @@ import ExerciseForm from './ExerciseForm.vue'
 const props = defineProps<{ editor: Editor; disabled: boolean; names: string[]; last?: ReturnType<typeof lastTime>; error: string }>()
 const emit = defineEmits<{ change: [exercise: Exercise]; save: []; cancel: [] }>()
 
-// The time is the point of a whole workout, so it must be one that can be counted.
 /** The RPE of a whole workout has its own box now, but one typed here before can still be changed. */
 const rated = !!props.editor.exercise.rpe
 const only = computed(() => {
@@ -17,6 +16,7 @@ const only = computed(() => {
   return watchText || summary ? ([...(watchText ? [] : (['time', 'distance'] as const)), ...(rated ? (['rpe'] as const) : [])]) : undefined
 })
 
+// The time is the point of a whole workout, so it must be one that can be counted.
 const canSave = ({ exercise, summary, watchText }: Editor) =>
   summary ? minutesOf(exercise.time?.trim()) !== undefined : watchText !== undefined || exercise.name.trim() !== ''
 </script>
