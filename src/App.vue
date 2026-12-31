@@ -137,8 +137,8 @@ onMounted(() => {
         refresh()
         const day = /^quarter:\/\/day\/(\d{4}-\d{2}-\d{2})$/.exec(url)?.[1]
         startAtToday()
-        // Android may repeat an old tap when it brings the app back.
-        if (day && day >= addDays(today.value, -1) && day <= last.value) open(day)
+        // The widget only has these three. The program may still be loading, so it cannot tell which days there are.
+        if (day && day >= addDays(today.value, -1) && day <= addDays(today.value, 1)) open(day)
       }),
     ]
   }

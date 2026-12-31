@@ -1,5 +1,6 @@
 package com.louisruncieman.fitnessapp;
 
+import android.content.Intent;
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;
 import androidx.core.content.ContextCompat;
@@ -11,6 +12,9 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(TrainingWidgetPlugin.class);
         registerPlugin(ScreenPlugin.class);
+        // Android starts a closed app again with the tap that first opened it, perhaps days ago.
+        boolean isRestored = savedInstanceState != null || (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0;
+        if (isRestored && Intent.ACTION_VIEW.equals(getIntent().getAction())) setIntent(new Intent(Intent.ACTION_MAIN));
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         // Without this the app flashes white while the page loads. There is no bridge if WebView is unavailable.

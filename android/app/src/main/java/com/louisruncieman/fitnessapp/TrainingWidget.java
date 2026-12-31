@@ -200,6 +200,8 @@ public class TrainingWidget extends AppWidgetProvider {
         String shownTitle = isBox ? log.getString("title") : title;
         views.setTextViewText(R.id.title, shownTitle);
         views.setTextColor(R.id.title, text);
+        // Beside the ring. The plan's title has a size of its own.
+        if (isBox) views.setTextViewTextSize(R.id.title, TypedValue.COMPLEX_UNIT_DIP, titleSize(shownTitle, width - 82, 46, 21, 12));
         if (layout == R.layout.widget_summary) {
             showStats(views, log.getJSONArray("stats"), text, Math.round(width / fontScale(context)), Math.round(height / fontScale(context)));
         } else if (layout == R.layout.widget_lines) {

@@ -105,6 +105,7 @@ public class TrainingWidgetTest {
         show("done-large-360x160", GARMIN, TODAY, 360, 160);
         show("done-large-360x220", GARMIN, TODAY, 360, 220);
         show("done-large-130x456", GARMIN, TODAY, 130, 456);
+        show("long-title", GARMIN.replace("'title':'Run'", "'title':'Treadmill run'"), TODAY, 360, 220);
         assertEquals("Bench press 3×5 80kg\nPlank 3×30 sec", text(show("typed-4x2", TYPED, TODAY, 276, 220), R.id.detail));
     }
 
