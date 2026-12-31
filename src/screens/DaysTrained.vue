@@ -3,12 +3,12 @@ import { computed } from 'vue'
 import type { LogEntry } from '../log/log'
 import { formatDate } from '../program/program'
 import settings from '../settings.json'
-import { trainedDays } from '../watch/trained'
+import { trainedWeeks } from '../watch/trained'
 
 const props = defineProps<{ entries: LogEntry[]; first: string; today: string }>()
 const emit = defineEmits<{ open: [date: string] }>()
 
-const trained = computed(() => trainedDays(props.entries, props.first, props.today, settings.minimumMinutes))
+const trained = computed(() => trainedWeeks(props.entries, props.first, props.today, settings.minimumMinutes))
 const LABELS = { done: 'minimum done', part: 'started, minimum not reached', none: 'nothing logged', later: 'to come', outside: '' }
 </script>
 

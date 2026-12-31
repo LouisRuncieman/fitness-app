@@ -11,22 +11,29 @@ beforeEach(async () => {
   api = await import('./update')
 })
 
-it('finds the highest version, not the first in the list or one that is not there yet', () => {
-  const list = [release(60), release(101), release(99), release(102, { state: 'new' }), { tag_name: 'v0.0.103', assets: [] }, { ...release(104), prerelease: true }, { tag_name: 'other' }]
-  expect(api.newest(list, '0.0.57')).toEqual({ version: '0.0.101', url: 'u101', sha256: SHA })
+it('offers a later version', () => {
+  expect(api.newer(release(101), '0.0.57')).toEqual({ version: '0.0.101', url: 'u101', sha256: SHA })
 })
 
-it('offers nothing for the same or an older one, without a checksum, or while developing', () => {
-  expect(api.newest([release(57), release(56)], '0.0.57')).toBeUndefined()
-  expect(api.newest([release(60, { digest: null })], '0.0.57')).toBeUndefined()
-  expect(api.newest([release(60)], 'dev')).toBeUndefined()
-  expect(api.newest({ message: 'x' }, '0.0.57')).toBeUndefined()
-})
+it.each([
+  ['the same one', release(57)],
+  ['an older one', release(56)],
+  ['one from a branch', { ...release(60), prerelease: true }],
+  ['one that is still being uploaded', release(60, { state: 'new' })],
+  ['one without its file', { ...release(60), assets: [] }],
+  ['one without a checksum', release(60, { digest: null })],
+  ['something else', { tag_name: 'other' }],
+  ['an error', { message: 'x' }],
+])('does not offer %s', (_, answer) => expect(api.newer(answer, '0.0.57')).toBeUndefined())
+
+it('offers nothing while developing', () => expect(api.newer(release(60), 'dev')).toBeUndefined())
 
 it('asks at most once an hour, but again after being offline', async () => {
   const get = vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new Error('offline'))
-  get.mockImplementation(async () => new Response(JSON.stringify([release(60)])))
+  get.mockImplementation(async () => new Response(JSON.stringify(release(60))))
   await expect(api.checkForUpdate()).rejects.toThrow('online')
+  // The list has every build of every branch, so the newest from main could be missing from its first page.
+  expect(get.mock.calls[0]![0]).toMatch(/\/releases\/latest$/)
   await api.checkForUpdate()
   expect(api.available.value?.version).toBe('0.0.60')
   await api.checkForUpdate()

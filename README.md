@@ -5,12 +5,33 @@ A personal training app. The name is a working title.
 A personal Android training app: a morning notification with the day's session and the minimum, simple exercise logging, and CSV export. No server.
 
 ## Status
-Version 0 (proof of concept) is being built, one step at a time. See PLAN.md.
+In daily use, by one person. PLAN.md lists what was built, in order. What comes next is on the build board in Notion.
 
 ## Stack
 Vue + Capacitor (Android first, iOS possible later). One app, data stored on the phone.
 
-## Versions
+## Where things are
+
+Folders are by subject. Each has the rules, with their tests beside them. Screens only show things and call the rules.
+
+| Folder | What is there |
+|---|---|
+| `src/program` | The program: reading, importing and changing it. `program.ts` also has the date helpers |
+| `src/log` | The log: its format (`log.ts`), its file (`storage.ts`), exercises, and what was typed or said |
+| `src/watch` | Workouts from Health Connect. `workout.ts` decides whether a day is done |
+| `src/recovery` | Sleep and resting heart rate from Health Connect |
+| `src/garmin` | The same and more, directly from Garmin |
+| `src/progress` | Everything that is counted from the log: days, streaks, load, lifts, runs, records |
+| `src/profile` | The profile, goals and competitions |
+| `src/celebrations`, `src/notifications`, `src/tools`, `src/update` | As they say |
+| `src/widget` | What the widgets are told. They draw it themselves, in Java |
+| `src/backup` | Backup, restore and merging two logs |
+| `src/screens` | Every page and card. `App.vue` puts them together |
+| `android/app/src/main/java` | The widgets, and small plugins: secrets, speech, screen, update |
+
+What the app knows is in modules that load it once and are shared: `program/current.ts` and `profile/profile.ts`. Choices are in `src/settings.json`. Most phone features are called from the folder they belong to, not from a screen.
+
+## Versions, as first planned
 0. Proof of concept: 07:30 notification, Today screen, one-box log, CSV export, all days view.
 1. Program import, morning notification, Today screen, one-box log, CSV export. No AI in the app.
 2. Tap logging, timers, history, charts, competitions, local database (SQLite), connected apps (Garmin via Health Connect, Strava).
