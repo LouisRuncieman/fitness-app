@@ -18,7 +18,7 @@ export interface Source {
 }
 interface Stored {
   current: Source
-  previous: Source
+  previous?: Source
   /** The day it was imported. Its earlier rows are not used: those days belong to the log. */
   from: string
 }
@@ -33,6 +33,8 @@ export const source = ref<Source>(BUNDLED)
 export const previous = ref<Source>()
 /** The log's own copies, by date. */
 export const dayPlans = shallowRef<ReadonlyMap<string, DayRecord>>(new Map())
+/** Until the log's copies have been read, a day must not be changed: its last change may be missing here. */
+export const plansLoaded = ref(false)
 
 /** What each day's plan is: the log's copy where there is one, or else the program's. */
 export const schedule = computed(() => mergePlans(program.value, dayPlans.value))
@@ -43,7 +45,7 @@ export function mergePlans(days: ProgramDay[], records: ReadonlyMap<string, DayR
 }
 
 const FILE = { directory: Directory.Data, encoding: Encoding.UTF8, path: 'program.json' }
-// Written after the file itself, so a write cut short can only damage one of them.
+// Always whole before the file itself is written, so a write cut short can only damage one of them.
 const BACKUP = { ...FILE, path: 'program-backup.json' }
 
 const rowsFrom = ({ csv }: Source, from: string) => parseProgram(csv).filter(({ date }) => date >= from)
@@ -64,6 +66,8 @@ function use(stored: Stored, days: ProgramDay[]) {
 }
 
 let loading: Promise<void> | undefined
+/** What is in the file now, for the backup. Undefined if there is no telling. */
+let storedText: string | undefined
 
 /** Reads the imported program, once. Rejects if there is one but it cannot be read, and can then be tried again. */
 export function loadProgram(): Promise<void> {
@@ -76,6 +80,7 @@ export function loadProgram(): Promise<void> {
 }
 
 async function load() {
+  storedText = undefined
   let failure: unknown
   const texts: (string | undefined)[] = []
   for (const file of [FILE, BACKUP]) {
@@ -86,11 +91,15 @@ async function load() {
     }
   }
   const found = texts.map(decode).find(Boolean)
-  if (found) use(found.stored, found.days)
-  else if (failure) throw failure
-  // Without a backup, the first import was cut short, so the built-in program still holds.
-  else if (texts[1] !== undefined) throw new Error('The imported program is damaged. Import it again on the Program page.')
-  else program.value = bundled
+  if (found) {
+    use(found.stored, found.days)
+    storedText = JSON.stringify(found.stored)
+  } else if (failure) throw failure
+  else if (texts.some((text) => text !== undefined)) throw new Error('The imported program is damaged. Import it again on the Program page.')
+  else {
+    program.value = bundled
+    storedText = JSON.stringify({ current: BUNDLED, from: '' } satisfies Stored)
+  }
   programError.value = ''
 }
 
@@ -103,8 +112,10 @@ export async function changeProgram(next: Source): Promise<void> {
   // First, so the old plan of a past day is never lost. If this fails, nothing has changed.
   const { plans } = await (isLost ? readLog() : keepPlans(program.value, from))
   const stored: Stored = { current: next, previous: isLost ? BUNDLED : source.value, from }
+  if (storedText !== undefined) await Filesystem.writeFile({ ...BACKUP, data: storedText })
   const data = JSON.stringify(stored)
   await Filesystem.writeFile({ ...FILE, data })
+  storedText = data
   programError.value = ''
   loading = Promise.resolve()
   dayPlans.value = plans

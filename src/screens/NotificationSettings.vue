@@ -9,7 +9,7 @@ import {
   type NotificationStatus,
 } from '../notifications/notifications'
 import { loadProgram, schedule } from '../program/current'
-import { formatDate } from '../program/program'
+import { formatDate, localDate } from '../program/program'
 
 // This also schedules the notifications, so keep it mounted even while its screen is hidden.
 const emit = defineEmits<{ problem: [present: boolean] }>()
@@ -89,7 +89,7 @@ const onVisible = () => {
 
 // An imported program, or an edited day. By content, because reading the log makes equal copies.
 watch(
-  () => JSON.stringify(schedule.value),
+  () => JSON.stringify(schedule.value.filter(({ date }) => date >= localDate(new Date()))),
   () => void run(async () => {}, true),
 )
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { dayPlans, schedule } from '../program/current'
+import { dayPlans, plansLoaded, programError, schedule } from '../program/current'
 import { EFFORT_LABELS, formatDate, fromToday, lookUp } from '../program/program'
 import type { LogEntry } from '../log/log'
 import settings from '../settings.json'
@@ -19,7 +19,7 @@ const plan = computed(() => (result.value.kind === 'session' ? result.value.day 
 const activity = computed(() => dayActivity(plan.value, props.entries, props.date < props.today))
 
 // A day to come belongs to the program, which is only changed by importing one.
-const canEdit = computed(() => props.date <= props.today)
+const canEdit = computed(() => props.date <= props.today && plansLoaded.value && !programError.value)
 /** Open again if the app closed halfway through a change to this day. */
 const editing = ref(!!readPlanDraft(props.date))
 const record = computed(() => dayPlans.value.get(props.date))
