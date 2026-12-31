@@ -264,7 +264,9 @@ const reorder = (from: number, to: number) => {
     await loadLog()
   }, 'The new order was not saved.')
 }
-const { start: startDrag, onKey: onDragKey, dragged, styleOf } = useReorder(list, reorder)
+const { start: startDrag, cancel: cancelDrag, onKey: onDragKey, dragged, styleOf } = useReorder(list, reorder)
+
+watch(() => [props.date, ...exercises.value.map(({ id }) => id)].join(), cancelDrag)
 
 /** Goes up to draw the choice afresh when it was not stored. */
 const ratings = ref(0)

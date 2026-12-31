@@ -3,6 +3,8 @@ import { computed, onUnmounted, ref, type Ref } from 'vue'
 /** How close to the edge of the screen the page starts to scroll along. */
 const EDGE = 90
 const SCROLL_STEP = 8
+/** Less is a tap that trembled. */
+const STEADY = 6
 
 interface Drag {
   from: number
@@ -38,14 +40,21 @@ export function useReorder(list: Ref<HTMLElement | undefined>, drop: (from: numb
   let pointer: number | undefined
   let screenY = 0
   let frame = 0
+  let hasMoved = false
 
   const follow = () => {
     if (!drag.value) return
-    drag.value.y = screenY + window.scrollY
-    drag.value.to = placeAt(drag.value.boxes, drag.value.from, drag.value.y - drag.value.startY)
+    const { boxes, from, startY } = drag.value
+    const [first, item, last] = [boxes[0]!, boxes[from]!, boxes.at(-1)!]
+    // Not out of the list, which would also make the page longer and longer.
+    const highest = first.top - item.top
+    const lowest = last.top + last.height - item.top - item.height
+    const dy = Math.min(lowest, Math.max(highest, screenY + window.scrollY - startY))
+    drag.value.y = startY + dy
+    drag.value.to = placeAt(boxes, from, dy)
   }
   const scrollAlong = () => {
-    const step = screenY < EDGE ? -SCROLL_STEP : screenY > window.innerHeight - EDGE ? SCROLL_STEP : 0
+    const step = !hasMoved ? 0 : screenY < EDGE ? -SCROLL_STEP : screenY > window.innerHeight - EDGE ? SCROLL_STEP : 0
     if (step !== 0) {
       window.scrollBy(0, step)
       follow()
@@ -54,6 +63,8 @@ export function useReorder(list: Ref<HTMLElement | undefined>, drop: (from: numb
   }
   const onMove = (event: PointerEvent) => {
     if (event.pointerId !== pointer) return
+    if (Math.abs(event.clientY - screenY) > STEADY) hasMoved = true
+    if (!hasMoved) return
     screenY = event.clientY
     follow()
   }
@@ -64,10 +75,13 @@ export function useReorder(list: Ref<HTMLElement | undefined>, drop: (from: numb
     window.removeEventListener('pointerup', onUp)
     window.removeEventListener('pointercancel', onCancel)
   }
-  const onCancel = (event: PointerEvent) => {
-    if (event.pointerId !== pointer) return
+  /** Also for when the list turns into another one. */
+  function cancel() {
     stop()
     drag.value = undefined
+  }
+  const onCancel = (event: PointerEvent) => {
+    if (event.pointerId === pointer) cancel()
   }
   async function onUp(event: PointerEvent) {
     if (event.pointerId !== pointer) return
@@ -86,6 +100,7 @@ export function useReorder(list: Ref<HTMLElement | undefined>, drop: (from: numb
     if (drag.value || !list.value || event.button !== 0) return
     event.preventDefault()
     pointer = event.pointerId
+    hasMoved = false
     screenY = event.clientY
     const y = screenY + window.scrollY
     const boxes = [...list.value.children].map((item) => {
@@ -125,6 +140,7 @@ export function useReorder(list: Ref<HTMLElement | undefined>, drop: (from: numb
   onUnmounted(stop)
   return {
     start,
+    cancel,
     onKey,
     dragged: computed(() => drag.value?.from),
     styleOf: (index: number) => (drag.value ? { transform: `translateY(${offset(index)}px)` } : undefined),
