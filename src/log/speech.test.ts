@@ -82,3 +82,11 @@ it('reads everyday gym talk', () => {
   expect(said('50 push-ups in 5 minutes', names)).toEqual(['Push-ups 50 reps 5 min'])
   expect(said('deadlift 140 for 5', names)).toEqual(['Deadlift 5 reps 140kg'])
 })
+
+it('hears "3 by 3" however Android writes it', () => {
+  for (const text of ['3 by 3', 'three by three', '3x3', '3 X 3', '3*3', '3/3', '3 buy 3', '3 bye 3', '3-by-3', '3 by free', 'tree by tree', '3 sets by 3 reps', '3 rounds of 3']) expect(said(`squat ${text}`)).toEqual(['Squat 3×3'])
+  for (const text of ['3 by 3 by 100', '3 by 3, 100', '3 by 3 100', '3 by 3 at 100', '3 by 3 by 100 kilos']) expect(said(`squat ${text}`)).toEqual(['Squat 3×3 100kg'])
+  expect(said('3 by 3 deadlift 5 by 5 squat', ['Squat', 'Deadlift'])).toEqual(['Deadlift 3×3', 'Squat 5×5'])
+  expect(said('squat 3 by 3 felt 8/10')).toEqual(['Squat 3×3 · felt 8/10'])
+  expect(said('squat 3 by 3 20 push-ups')).toEqual(['Squat 3×3', 'Push-ups 20 reps'])
+})

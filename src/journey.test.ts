@@ -11,11 +11,12 @@ const home = () => document.querySelector('main')!.textContent!
 const widget = () => JSON.parse((callsOf('TrainingWidget', 'update').at(-1) as { data: string }).data)
 
 async function log(words: string) {
-  const input = document.querySelector<HTMLInputElement>('form input')!
+  if (!document.querySelector('[aria-label="New exercise"]')) await press('Log an exercise')
+  const input = document.querySelector<HTMLInputElement>('[aria-label="New exercise"] input')!
   input.value = words
   input.dispatchEvent(new Event('input'))
   await settle()
-  document.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }))
+  document.querySelector('[aria-label="New exercise"]')!.dispatchEvent(new Event('submit', { cancelable: true }))
   await settle()
 }
 
