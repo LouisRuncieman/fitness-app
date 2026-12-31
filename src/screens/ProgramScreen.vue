@@ -3,7 +3,9 @@ import { computed, ref } from 'vue'
 import { shareFile } from '../log/export'
 import { changeProgram, dayPlans, previous, program, programError, schedule, source, type Source } from '../program/current'
 import { previewProgram, type Preview } from '../program/import'
-import { formatDate, formatShortDate } from '../program/program'
+import { programCsv } from '../program/pack'
+import { formatDate, formatShortDate, parseProgram } from '../program/program'
+import ProgramPack from './ProgramPack.vue'
 
 const props = defineProps<{ today: string }>()
 
@@ -29,12 +31,12 @@ const counts = computed(() => {
 
 const describe = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause))
 
-function check(name: string, text: string) {
+function check(name: string, text: string, kept?: Source['kept']) {
   message.value = ''
   error.value = ''
   preview.value = undefined
   try {
-    preview.value = previewProgram(name, text, schedule.value, props.today, todayIsKept.value)
+    preview.value = previewProgram(name, text, schedule.value, props.today, todayIsKept.value, kept)
   } catch (cause) {
     error.value = `This program cannot be used. ${describe(cause)}`
   }
@@ -70,12 +72,14 @@ async function use(next: Source, done: string) {
   }
 }
 
-const undo = () => check(previous.value!.name, previous.value!.csv)
+const undo = () => check(previous.value!.name, previous.value!.csv, previous.value!.kept ?? [])
 
 async function share() {
   error.value = ''
   try {
-    await shareFile(`program-${props.today}.csv`, source.value.csv, 'Export program')
+    const { kept, csv: own } = source.value
+    const csv = kept ? programCsv([...kept, ...parseProgram(own)]) : own
+    await shareFile(`program-${props.today}.csv`, csv, 'Export program')
   } catch (cause) {
     error.value = `The program could not be exported. ${describe(cause)}`
   }
@@ -108,6 +112,7 @@ async function share() {
       <p v-if="preview.changes.length === 0">This is the same as what you have now. Nothing would change.</p>
       <template v-else>
         <p>{{ counts }}. Your log stays as it is.</p>
+        <p v-if="preview.source.kept && preview.source.csv !== previous?.csv" class="text-sm text-muted">The {{ preview.source.kept.length === 1 ? 'day' : `${preview.source.kept.length} days` }} before it starts stay as they are.</p>
         <p v-if="todayIsKept" class="text-sm text-muted">Today keeps its plan, because it is already in your log.</p>
         <ul class="divide-y divide-line" aria-label="Changes">
           <li v-for="{ date, before, after } in preview.changes.slice(0, SHOWN)" :key="date" class="py-2">
@@ -125,7 +130,9 @@ async function share() {
       </div>
     </div>
 
-    <div v-else class="panel space-y-3">
+    <template v-else>
+    <ProgramPack :today="today" />
+    <div class="panel space-y-3">
       <h2 class="font-display text-xl">Import a program</h2>
       <p>You see what changes before anything is replaced. Days in your log are never changed.</p>
       <label class="button-quiet press whitespace-normal flex w-full cursor-pointer items-center justify-center text-center">
@@ -139,5 +146,6 @@ async function share() {
       </label>
       <button class="button w-full" :disabled="pasted.trim() === ''" @click="check(`Pasted on ${formatShortDate(today)}`, pasted)">Check it</button>
     </div>
+    </template>
   </section>
 </template>

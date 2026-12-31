@@ -4,7 +4,7 @@ import { readText } from '../files'
 import type { DayRecord } from '../log/log'
 import { keepPlans, readLog } from '../log/storage'
 import { bundledCsv, program as bundled } from './bundled'
-import { localDate, parseProgram, type ProgramDay } from './program'
+import { isProgramDay, localDate, parseProgram, type ProgramDay } from './program'
 
 /*
  * There are two sources. The program says what is prescribed: it is imported whole, and never edited
@@ -15,6 +15,8 @@ import { localDate, parseProgram, type ProgramDay } from './program'
 export interface Source {
   name: string
   csv: string
+  /** Days of the program before it, up to the first day of this one. */
+  kept?: ProgramDay[]
 }
 interface Stored {
   current: Source
@@ -50,7 +52,10 @@ const FILE = { directory: Directory.Data, encoding: Encoding.UTF8, path: 'progra
 // Always whole before the file itself is written, so a write cut short can only damage one of them.
 const BACKUP = { ...FILE, path: 'program-backup.json' }
 
-const rowsFrom = ({ csv }: Source, from: string) => parseProgram(csv).filter(({ date }) => date >= from)
+const rowsFrom = ({ csv, kept = [] }: Source, from: string) => {
+  if (!kept.every(isProgramDay)) throw new Error('The days before this program are damaged')
+  return [...kept, ...parseProgram(csv)].filter(({ date }) => date >= from)
+}
 
 function decode(text: string | undefined): { stored: Stored; days: ProgramDay[] } | undefined {
   try {
