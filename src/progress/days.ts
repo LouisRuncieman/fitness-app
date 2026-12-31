@@ -60,9 +60,9 @@ function measure(date: string, entries: LogEntry[], plan: ProgramDay | undefined
     const type = typeOf(entry.watch!.kind)
     return { type, minutes: entry.watch!.seconds / 60, rpe: sessionRpe ?? rpeOf(entry) ?? (isApart(type) ? undefined : typedRpe) }
   })
-  // What the watch did not see, or all of it.
+  // What the watch did not see, or all of it. Less than a second is only rounding.
   const rest = minutes - sum(sessions.map((session) => session.minutes))
-  if (rest > 0) sessions.push({ type: activity.main?.type ?? 'conditioning', minutes: rest, rpe: typedRpe })
+  if (rest > 1 / 60) sessions.push({ type: activity.main?.type ?? 'conditioning', minutes: rest, rpe: typedRpe })
 
   const types: TrainedDay['types'] = {}
   for (const session of sessions) types[session.type] = (types[session.type] ?? 0) + session.minutes

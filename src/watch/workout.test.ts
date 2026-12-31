@@ -102,6 +102,9 @@ it('dayProgress fills with watch minutes, or at once with something typed', () =
   const old = { ...typed, raw_text: 'Kettlebells 20 min' }
   expect(dayProgress([entry({ seconds: 6 * 60 }), old], 15)).toEqual({ done: 1, minutes: 20 })
   expect(dayProgress([{ ...typed, raw_text: 'Plank 0:30' }], 15)).toEqual({ done: 1 })
+  // Thirds of a minute do not add up exactly.
+  expect(dayProgress([2, 869, 29].map((seconds) => entry({ seconds })), 15)).toEqual({ done: 1, minutes: 15 })
+  expect(dayProgress([entry({ seconds: 899 })], 15).done).toBeLessThan(1)
   const byHand = { ...typed, summary: true as const, exercise: { name: 'Workout', time: '40' } }
   expect(dayProgress([byHand, typed], 15)).toEqual({ done: 1, minutes: 40 })
 })

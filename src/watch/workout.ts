@@ -96,7 +96,7 @@ export function dayProgress(entries: LogEntry[], minimumMinutes: number): DayPro
   const isTimed = ({ exercise }: LogEntry) => minutesOf(exercise?.time) !== undefined
   const hasTime = hasSummary || exercises.some(isTimed)
   const isUntimed = !hasSummary && !exercises.every(isTimed)
-  const minutes = Math.floor(
+  const minutes = wholeMinutes(
     Math.max(
       sum(entries.map(({ watch }) => (watch?.seconds ?? 0) / 60)),
       typedMinutes(entries.filter(({ summary }) => summary)),
@@ -106,6 +106,9 @@ export function dayProgress(entries: LogEntry[], minimumMinutes: number): DayPro
   const done = ticked || isUntimed ? 1 : Math.min(1, minutes / minimumMinutes)
   return hasTime ? { done, minutes } : { done }
 }
+
+/** To the second first, because thirds of a minute can add up to 14.99999 instead of 15. */
+const wholeMinutes = (minutes: number) => Math.floor(Math.round(minutes * 60) / 60)
 
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0)
 
