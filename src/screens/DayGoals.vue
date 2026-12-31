@@ -28,6 +28,8 @@ const emit = defineEmits<{
 }>()
 
 const editing = ref(false)
+/** The rating outlives the workout it was about, but on an empty day it says nothing. */
+const rated = computed(() => (props.entries.length > 0 ? props.rpe : undefined))
 /** Open until it is filled in, because it is easily forgotten. */
 const scaleOpen = computed(() => props.entries.length > 0 && (props.rpe === undefined || editing.value))
 function rate(rpe: number | undefined) {
@@ -60,8 +62,12 @@ const heading = computed(() => {
     <div class="grid grid-cols-[repeat(auto-fit,minmax(min(5.5rem,100%),1fr))] gap-x-2 gap-y-5">
       <div class="goal flex flex-col items-center text-center">
         <QuarterRing v-if="showMinutes" :done="progress.done">
-          <span class="font-display leading-none" :class="(progress.minutes ?? 0) > 99 ? 'text-xl' : 'text-3xl'">{{ progress.minutes ?? settings.minimumMinutes }}</span>
-          <span class="text-xs leading-tight font-semibold">min</span>
+          <!-- Done, but nothing says for how long. -->
+          <svg v-if="progress.done === 1 && progress.minutes === undefined" class="size-9 fill-none stroke-current stroke-[3.5]" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 5L20 6" /></svg>
+          <template v-else>
+            <span class="font-display leading-none" :class="(progress.minutes ?? 0) > 99 ? 'text-xl' : 'text-3xl'">{{ progress.minutes ?? settings.minimumMinutes }}</span>
+            <span class="text-xs leading-tight font-semibold">min</span>
+          </template>
         </QuarterRing>
         <h2 class="my-2 font-display leading-tight">{{ heading }}</h2>
         <button v-if="showMinutes && date <= today && progress.done < 1" class="button-quiet mt-auto px-3 text-sm" :disabled="disabled" @click="emit('tick', 'minimum')">Tick it off</button>
@@ -79,11 +85,11 @@ const heading = computed(() => {
       </div>
       <!-- Not a goal but a measure, so it has no ring. -->
       <div v-if="date <= today" class="goal flex flex-col items-center text-center">
-        <p class="grid size-18 shrink-0 place-content-center rounded-full bg-page font-display text-3xl" :class="{ 'text-muted': rpe === undefined }">
-          {{ rpe === undefined ? '–' : tidyRpe(rpe) }}
+        <p class="grid size-18 shrink-0 place-content-center rounded-full bg-page font-display text-3xl" :class="{ 'text-muted': rated === undefined }">
+          {{ rated === undefined ? '–' : tidyRpe(rated) }}
         </p>
         <h2 class="my-2 font-display leading-tight"><abbr class="no-underline" title="How hard the session was, from 1 to 10">RPE</abbr></h2>
-        <button v-if="rpe !== undefined && entries.length > 0 && !editing" class="press mt-auto min-h-12 px-4 text-sm font-semibold" aria-label="Edit session RPE" :disabled="disabled" @click="editing = true">Edit</button>
+        <button v-if="rated !== undefined && !editing" class="press mt-auto min-h-12 px-4 text-sm font-semibold" aria-label="Edit session RPE" :disabled="disabled" @click="editing = true">Edit</button>
       </div>
     </div>
     <!-- It has served its purpose once either goal is reached. -->

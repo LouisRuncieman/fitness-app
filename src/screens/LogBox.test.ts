@@ -265,6 +265,23 @@ describe('LogBox', () => {
     expect(box()).toContain('How hard was it?')
   })
 
+  it('shows only times and ratings that belong to what was done', async () => {
+    const run = { id: 'watch-1', date: '2026-12-30', logged_at: '', raw_text: 'Run', watch: { kind: 'running', seconds: 720 } }
+    files.set('log.jsonl', [run, { effort: '2026-12-30', rpe: 7 }].map((line) => JSON.stringify(line)).join('\n') + '\n')
+    const app = await open()
+    app.goals().vm.$emit('tick', 'minimum')
+    await flushPromises()
+    expect(app.goals().text()).toMatch(/^12minMinimum done.*7RPE/)
+    await app.press('Delete')
+    // Only the tick is left, which has no time.
+    expect(app.goals().text()).toMatch(/^Minimum done/)
+    const later = vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 1000)
+    app.goals().vm.$emit('untick', 'minimum')
+    await flushPromises()
+    later.mockRestore()
+    expect(app.goals().text()).toMatch(/–RPE$|–RPE(?!Edit)/)
+  })
+
   it('folds the form away once the workout is in, but never with something in it', async () => {
     const run = { id: 'watch-1', date: '2026-12-30', logged_at: '', raw_text: 'Run', watch: { kind: 'running', seconds: 1200 } }
     files.set('log.jsonl', JSON.stringify(run))

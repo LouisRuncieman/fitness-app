@@ -104,8 +104,8 @@ export function dayProgress(entries: LogEntry[], minimumMinutes: number): DayPro
     ),
   )
   const done = ticked || isUntimed ? 1 : Math.min(1, minutes / minimumMinutes)
-  // A day that is done with less time than that, such as lifting with a short plank, was longer than its times say.
-  const isKnown = hasTime && !(done === 1 && minutes < minimumMinutes)
+  // Without a whole workout, a finished day such as lifting with a short plank was longer than its times say.
+  const isKnown = hasTime && (hasSummary || done < 1 || minutes >= minimumMinutes)
   return isKnown ? { done, minutes } : { done }
 }
 
