@@ -52,11 +52,12 @@ const ASKING = 'Health Connect did not open.'
 
 /** That it worked before. Android can take the permission back by itself, and then nothing new would come in. */
 const WAS_ON = 'healthConnectOn'
-function report() {
-  const isOff = access.value !== undefined && !hasWorkouts.value
-  if (!isOff && access.value) localStorage.setItem(WAS_ON, '1')
-  const isLost = isOff && localStorage.getItem(WAS_ON) !== null
-  emit('problem', isLost ? 'Health Connect no longer lets the app read your workouts. Tap to allow it again in Settings.' : errors.value.length > 0 ? 'Health Connect could not be read, so something may be missing. Tap to see why in Settings.' : '')
+const isLost = ref(false)
+async function report() {
+  if (hasWorkouts.value) localStorage.setItem(WAS_ON, '1')
+  const fromGarmin = sources.value.workouts === 'garmin' && (await isConnected().catch(() => false))
+  isLost.value = access.value === 'none' && localStorage.getItem(WAS_ON) !== null && !fromGarmin
+  emit('problem', isLost.value ? 'Health Connect no longer lets the app read your workouts. Tap to allow it again in Settings.' : errors.value.length > 0 ? 'Health Connect could not be read, so something may be missing. Tap to see why in Settings.' : '')
 }
 
 async function run(before?: () => Promise<void>): Promise<number> {
@@ -88,8 +89,13 @@ async function run(before?: () => Promise<void>): Promise<number> {
       return steps.value.added
     }),
   ])
-  report()
+  await report()
   return added[0] + added[1] + added[2]
+}
+
+function stopAsking() {
+  localStorage.removeItem(WAS_ON)
+  void report()
 }
 
 async function connect() {
@@ -137,6 +143,7 @@ const isMissing = computed(() => (hasWorkouts.value && workouts.value?.found ===
       <template v-if="!isOn">
         <p>Your workouts, sleep, heart rate and steps, read from Health Connect on this phone. {{ watchName }} puts them there. Nothing leaves the phone.</p>
         <button class="button" :disabled="busy" @click="connect">Connect</button>
+        <button v-if="isLost" class="button-quiet w-full" @click="stopAsking">Stop reminding me on Home</button>
       </template>
       <template v-else>
         <p>Read each time you open the app. Found in the last {{ settings.watch.daysToCheck }} days:</p>

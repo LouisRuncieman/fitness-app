@@ -54,9 +54,9 @@ function save() {
   else if (isInWords.value) submit({ ...(term && { term }), ...(since.value && { since: since.value }), ...(isDone && { isDone }), ...(isDone && doneOn && { doneOn }) })
 }
 
+/** Cleared keeps the old one. Without a date, a goal that was reached would start again today. */
 function setSince(since: string) {
-  const { since: _, ...rest } = form.value!
-  form.value = { ...rest, ...(since && { since }) }
+  if (since) form.value = { ...form.value!, since }
 }
 function setTerm(value: string) {
   const { term: _, ...rest } = form.value!

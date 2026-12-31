@@ -151,6 +151,13 @@ it('takes the numbers of a workout from Garmin, and keeps its heart rate curve, 
   expect(native.file).toBe(before)
 })
 
+it('keeps a workout on the day it was where it was done', async () => {
+  pages['activities/search'] = [activity('2026-12-29 22:00:00', { startTimeLocal: '2026-12-30 07:00:00' })]
+  await sync.connect('key')
+  await sync.syncBody()
+  expect((await log()).entries.map(({ id, date }) => [id, date])).toEqual([['watch-2026-12-29T22:00:00.000Z', '2026-12-30']])
+})
+
 it('fills in old days only if nothing was logged there, and leaves a deleted workout deleted', async () => {
   native.file = line({ id: 'typed', date: '2026-11-02', logged_at: '', raw_text: 'Run 5 km' }) + watch('2026-12-30', '10:00:00') + line({ deleted: 'watch-2026-12-30T10:00:00.000Z' })
   pages['activities/search'] = [activity('2026-11-01 10:00:00'), activity('2026-11-02 10:00:00'), activity('2026-12-30 10:00:03')]

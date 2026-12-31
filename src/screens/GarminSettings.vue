@@ -4,6 +4,7 @@ import { Capacitor } from '@capacitor/core'
 import { describe } from '../describe'
 import { GarminError } from '../garmin/api'
 import { connect, disconnect, isConnected, readAgain, syncBody } from '../garmin/sync'
+import { formatDate, localDate } from '../program/program'
 import settings from '../settings.json'
 import { chooseSource, SOURCES, SUBJECTS, sources, type Source, type Subject } from '../watch/sources'
 
@@ -27,6 +28,29 @@ function refuse(value: boolean) {
   emit('problem', value ? 'Garmin no longer accepts your key. Tap to add a new one in Settings.' : '')
 }
 
+/** The first day that something could not be read, until all of it can be again. */
+const FAILING = 'garminFailing'
+const isFailing = ref(false)
+/** Garmin is often back within the hour, so Home only hears of it the next day. */
+function report(problems: string[]) {
+  if (problems.length === 0) {
+    localStorage.removeItem(FAILING)
+    isFailing.value = false
+    return
+  }
+  const today = localDate(new Date())
+  const since = localStorage.getItem(FAILING) ?? today
+  localStorage.setItem(FAILING, since)
+  isFailing.value = since < today
+  if (isFailing.value) emit('problem', `Some of Garmin’s data could not be read since ${formatDate(since)}. Tap to see why in Settings.`)
+}
+/** Until it works again. */
+function stopReminding() {
+  localStorage.setItem(FAILING, '9999-12-31')
+  isFailing.value = false
+  emit('problem', '')
+}
+
 async function run(action: () => Promise<void>) {
   if (busy.value) return
   busy.value = true
@@ -37,6 +61,7 @@ async function run(action: () => Promise<void>) {
   } catch (cause) {
     errors.value = [describe(cause)]
     if (isOn.value && cause instanceof GarminError && cause.refusal === 'key') refuse(true)
+    else if (isOn.value && !(cause instanceof GarminError && cause.refusal === 'offline')) report(errors.value)
   } finally {
     busy.value = false
   }
@@ -47,6 +72,7 @@ async function read(isAsked: boolean) {
   if (!result) return
   refuse(false)
   errors.value = result.problems
+  report(result.problems)
   if (result.added > 0) emit('logged')
   if (!isAsked || result.problems.length > 0) return
   const time = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
@@ -68,6 +94,7 @@ const add = () =>
     key.value = ''
     isOn.value = true
     refuse(false)
+    report([])
     await read(true)
   })
 
@@ -85,6 +112,7 @@ const leave = () =>
     isOn.value = false
     isLeaving.value = false
     refuse(false)
+    report([])
   })
 
 const refresh = () =>
@@ -116,9 +144,10 @@ onUnmounted(() => document.removeEventListener('visibilitychange', onVisible))
             <option v-for="(name, source) in SOURCES" :key="source" :value="source">{{ name }}</option>
           </select>
         </label>
-        <p class="text-sm text-muted">The other one only fills in what is missing. What is in your log already stays.</p>
+        <p class="text-sm text-muted">For workouts and sleep, the other one fills in what is missing. What is in your log already stays.</p>
       </fieldset>
       <button class="button-quiet w-full" :disabled="busy" @click="run(() => read(true))">{{ busy ? 'Refreshing…' : 'Refresh' }}</button>
+      <button v-if="isFailing" class="button-quiet w-full" @click="stopReminding">Stop reminding me on Home</button>
       <button v-if="!isLeaving" class="button-quiet w-full" :disabled="busy" @click="isLeaving = true">Disconnect</button>
       <template v-else>
         <p>This deletes the key from this phone. The numbers stay in your log. To end the key itself, delete it on Garmin’s page.</p>

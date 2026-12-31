@@ -18,6 +18,7 @@ import ExerciseForm from './ExerciseForm.vue'
 import HeartRate from './HeartRate.vue'
 import LoggedList from './LoggedList.vue'
 import PlannedList from './PlannedList.vue'
+import { words } from '../log/words'
 import SpokenLog from './SpokenLog.vue'
 import { useAction } from './useAction'
 import { useForms } from './useForms'
@@ -46,6 +47,13 @@ const typedRpe = computed(() => rpeSoFar(shown.value))
 const isOtherDay = computed(() => !isBlank(draft.value) && draft.value.date !== props.date)
 /** Once the workout is in, there is mostly nothing left to type. */
 const adding = ref(false)
+const formTitle = ref<HTMLElement>()
+async function type() {
+  adding.value = true
+  // The button is gone, so a screen reader would lose its place.
+  await nextTick()
+  formTitle.value?.focus()
+}
 const formOpen = computed(() => adding.value || !isBlank(draft.value) || draftError.value !== '')
 const names = computed(() => {
   const known = [...schedule.value.flatMap((day) => day.exercises), ...entries.value.flatMap((entry) => entry.exercise ?? [])]
@@ -128,6 +136,7 @@ const save = () =>
     successBuzz()
     if (date !== props.date) message.value = `Saved for ${formatDate(date)}.`
     await setDraft(createDraft(props.date))
+    adding.value = false
     await loadLog()
   }, 'Not saved. It is still in the form.')
 
@@ -166,7 +175,6 @@ const didAll = () => {
   }, 'Not saved.')
 }
 
-const speaking = ref(false)
 const saveSpoken = (list: LogEntry[]) =>
   run(async () => {
     const { date } = list[0]!
@@ -353,15 +361,16 @@ onMounted(load)
         <template #editor><EntryEditor v-if="editorProps" v-bind="editorProps" v-on="editorEvents" /></template>
       </LoggedList>
 
-      <div v-if="!editor && !formOpen" class="mt-3" :class="{ 'grid grid-cols-2 gap-3': !speaking }">
-        <button v-if="!speaking" class="button-quiet flex items-center justify-center gap-2" aria-label="Log an exercise" @click="adding = true">
+      <!-- Words that were not logged yet stay in sight, also next to an unfinished form. -->
+      <div v-if="!editor && (!formOpen || words)" class="mt-3" :class="{ 'grid grid-cols-2 gap-3': !words }">
+        <button v-if="!words" class="button-quiet flex items-center justify-center gap-2" aria-label="Type it: log an exercise" @click="type">
           <svg class="size-5 fill-none stroke-current stroke-[2.4]" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19zM13.5 7l3.5 3.5" /></svg>
           Type it
         </button>
-        <SpokenLog v-if="log" :date="date" :names="names" :disabled="busy" :seen-ids="log.seenIds" @save="saveSpoken" @open="speaking = $event" />
+        <SpokenLog v-if="log" :date="date" :names="names" :disabled="busy" :seen-ids="log.seenIds" @save="saveSpoken" />
       </div>
-      <form v-else-if="!editor" aria-label="New exercise" class="mt-4 space-y-3 border-t border-line pt-4" @submit.prevent="save">
-        <h3 class="font-semibold">Log an exercise</h3>
+      <form v-if="!editor && formOpen" aria-label="New exercise" class="mt-4 space-y-3 border-t border-line pt-4" @submit.prevent="save">
+        <h3 ref="formTitle" class="font-semibold outline-none" tabindex="-1">Log an exercise</h3>
         <div v-if="quick.length > 0 && isBlank(draft)" class="flex flex-wrap gap-2" role="group" aria-label="Often logged">
           <button v-for="name in quick" :key="name" type="button" class="button-quiet min-h-11 px-4" :disabled="busy || !draftLoaded" @click="pickQuick(name)">{{ name }}</button>
         </div>

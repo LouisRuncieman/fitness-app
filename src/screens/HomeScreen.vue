@@ -79,7 +79,8 @@ const steps = computed((): typeof UNKNOWN & { isMissing?: boolean } => {
   const before = mean([1, 2, 3, 4, 5, 6, 7].flatMap((back) => on(back) ?? []))
   const text = (value: number) => Math.round(value).toLocaleString('en-GB')
   if (on(0) === undefined && before === undefined) return { value: 'No data yet', text: 'Tap to allow steps in Settings.', isMissing: true }
-  return { value: text(on(0) ?? 0), text: 'today', ...(before !== undefined && { more: `${text(before)} on an average day` }) }
+  const now = on(0)
+  return { ...(now === undefined ? { value: '–', text: 'not in yet today' } : { value: text(now), text: 'today' }), ...(before !== undefined && { more: `${text(before)} on an average day` }) }
 })
 const vo2Max = computed(() => {
   const latest = props.log && latestVo2Max(props.log.body, props.today)

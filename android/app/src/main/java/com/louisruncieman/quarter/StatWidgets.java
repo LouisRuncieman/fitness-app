@@ -356,7 +356,7 @@ public class StatWidgets {
         @Override
         String[] texts(JSONObject numbers, LocalDate today) throws JSONException {
             LocalDate monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-            if (LocalDate.parse(numbers.getString("date")).isBefore(monday)) return new String[] { "–", "this week", "Days trained this week are not known yet" };
+            if (!isCurrent(numbers, today)) return new String[] { "–", "this week", "Days trained this week are not known yet" };
             int days = 0;
             for (LocalDate date = monday; !date.isAfter(today); date = date.plusDays(1)) {
                 JSONObject day = TrainingWidget.find(numbers.getJSONArray("week"), date);
@@ -398,7 +398,7 @@ public class StatWidgets {
         String[] texts(JSONObject numbers, LocalDate today) throws JSONException {
             if (!isFrom(numbers, today) || !numbers.has("steps")) return new String[] { "–", "steps", "Today’s steps are not known yet" };
             String steps = String.format(Locale.UK, "%,d", numbers.getInt("steps"));
-            return new String[] { steps, "steps", steps + " steps today" };
+            return new String[] { steps, "steps", steps + " steps today, when the app was last open" };
         }
 
         /** Stairs. */
@@ -471,9 +471,13 @@ public class StatWidgets {
 
     /** A dash once a day has passed that the app knows nothing about. */
     private static String streakOf(JSONObject numbers, LocalDate today) throws JSONException {
+        return isCurrent(numbers, today) ? String.valueOf(numbers.getInt("streak")) : "–";
+    }
+
+    /** Nothing can have been trained since without the app knowing. */
+    private static boolean isCurrent(JSONObject numbers, LocalDate today) throws JSONException {
         LocalDate date = LocalDate.parse(numbers.getString("date"));
-        boolean isKnown = date.equals(today) || (date.plusDays(1).equals(today) && numbers.getBoolean("isDone"));
-        return isKnown ? String.valueOf(numbers.getInt("streak")) : "–";
+        return date.equals(today) || (date.plusDays(1).equals(today) && numbers.getBoolean("isDone"));
     }
 
     /** As in the app: "45 min" or "2 h 5". */

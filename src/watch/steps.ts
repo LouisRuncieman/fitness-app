@@ -6,7 +6,7 @@ import { addDays, localDate } from '../program/program'
 import { createQueue } from '../queue'
 import settings from '../settings.json'
 
-/** The watch can send the last days late. */
+/** The watch can send the last days late, and the last known day was read before it was over. */
 const REPEAT_DAYS = 3
 
 export async function canReadSteps(): Promise<boolean> {
@@ -28,8 +28,10 @@ async function sync(): Promise<StepsResult> {
   const { body } = await readLog()
   const found = new Map<string, BodyDay>()
   const days = Array.from({ length: settings.watch.daysToCheck }, (_, back) => addDays(today, -back))
-  for (const [back, date] of days.entries()) {
-    if (back >= REPEAT_DAYS && body.get(date)?.steps !== undefined) continue
+  const latest = days.find((date) => body.get(date)?.steps !== undefined) ?? today
+  const repeatFrom = addDays(latest, 1 - REPEAT_DAYS)
+  for (const date of days) {
+    if (date < repeatFrom && body.get(date)?.steps !== undefined) continue
     // Day by day, because a day is not always 24 hours.
     const end = new Date(`${addDays(date, 1)}T00:00:00`)
     const { samples } = await Health.queryAggregated({

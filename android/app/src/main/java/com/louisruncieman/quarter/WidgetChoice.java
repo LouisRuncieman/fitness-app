@@ -45,31 +45,36 @@ final class WidgetChoice {
         return context.getSharedPreferences("widget-choices", Context.MODE_PRIVATE);
     }
 
+    /** Apart, because on a new phone the circles get their new numbers before the cards do. */
+    private static String key(int id, boolean isCircle) {
+        return (isCircle ? "circle:" : "card:") + id;
+    }
+
     static String of(Context context, int id, boolean isCircle) {
-        String kind = stored(context).getString(String.valueOf(id), "");
+        String kind = stored(context).getString(key(id, isCircle), "");
         return (isCircle ? CIRCLES : CARDS).containsKey(kind) ? kind : isCircle ? CIRCLE_USUAL : CARD_USUAL;
     }
 
-    static void set(Context context, int id, String kind) {
-        stored(context).edit().putString(String.valueOf(id), kind).apply();
+    static void set(Context context, int id, boolean isCircle, String kind) {
+        stored(context).edit().putString(key(id, isCircle), kind).apply();
     }
 
-    static void forget(Context context, int[] ids) {
+    static void forget(Context context, int[] ids, boolean isCircle) {
         SharedPreferences.Editor editor = stored(context).edit();
-        for (int id : ids) editor.remove(String.valueOf(id));
+        for (int id : ids) editor.remove(key(id, isCircle));
         editor.apply();
     }
 
     /** On a new phone, Android gives the widgets other numbers. */
-    static void move(Context context, int[] from, int[] to) {
+    static void move(Context context, int[] from, int[] to, boolean isCircle) {
         SharedPreferences choices = stored(context);
         String[] kinds = new String[from.length];
-        for (int i = 0; i < from.length; i++) kinds[i] = choices.getString(String.valueOf(from[i]), null);
+        for (int i = 0; i < from.length; i++) kinds[i] = choices.getString(key(from[i], isCircle), null);
         // All read first, because a new number can be the same as another one's old number.
-        SharedPreferences.Editor editor = choices.edit().clear();
-        for (Map.Entry<String, ?> choice : choices.getAll().entrySet()) editor.putString(choice.getKey(), String.valueOf(choice.getValue()));
-        for (int id : from) editor.remove(String.valueOf(id));
-        for (int i = 0; i < to.length; i++) if (kinds[i] != null) editor.putString(String.valueOf(to[i]), kinds[i]);
+        SharedPreferences.Editor editor = choices.edit();
+        for (int id : from) editor.remove(key(id, isCircle));
+        editor.apply();
+        for (int i = 0; i < to.length; i++) if (kinds[i] != null) editor.putString(key(to[i], isCircle), kinds[i]);
         editor.apply();
     }
 

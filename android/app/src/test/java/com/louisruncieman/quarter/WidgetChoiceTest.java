@@ -46,7 +46,11 @@ public class WidgetChoiceTest {
     }
 
     private String says(String kind) {
-        View view = WidgetChoice.draw(context, true, kind, data, TODAY, 73, 90).apply(context, new FrameLayout(context));
+        return says(kind, TODAY);
+    }
+
+    private String says(String kind, LocalDate today) {
+        View view = WidgetChoice.draw(context, true, kind, data, today, 73, 90).apply(context, new FrameLayout(context));
         return view.findViewById(kind.equals("minutes") ? R.id.ring : R.id.drawing).getContentDescription().toString();
     }
 
@@ -58,8 +62,13 @@ public class WidgetChoiceTest {
         assertEquals("6:40 hours of sleep last night", says("sleep"));
         assertEquals("Sleep score 81", says("score"));
         assertEquals("Body Battery 64 at 18:05", says("battery"));
-        assertEquals("7,421 steps today", says("steps"));
+        assertEquals("7,421 steps today, when the app was last open", says("steps"));
         assertEquals("VO2 max 50", says("vo2"));
+        // Two days on, only what moves slowly is still right.
+        LocalDate later = TODAY.plusDays(2);
+        assertEquals("Days trained this week are not known yet", says("days", later));
+        assertEquals("Today’s steps are not known yet", says("steps", later));
+        assertEquals("VO2 max 50", says("vo2", later));
     }
 
     @Test
@@ -67,14 +76,16 @@ public class WidgetChoiceTest {
         // One from before there was a choice.
         assertEquals("minutes", WidgetChoice.of(context, 1, true));
         assertEquals("today", WidgetChoice.of(context, 2, false));
-        WidgetChoice.set(context, 1, "steps");
-        WidgetChoice.set(context, 2, "week");
-        WidgetChoice.set(context, 9, "vo2");
-        WidgetChoice.move(context, new int[] { 1, 2 }, new int[] { 2, 3 });
+        WidgetChoice.set(context, 1, true, "steps");
+        WidgetChoice.set(context, 2, false, "week");
+        WidgetChoice.set(context, 9, true, "vo2");
+        // One call for each kind. A new number can be another one's old number.
+        WidgetChoice.move(context, new int[] { 1 }, new int[] { 2 }, true);
+        WidgetChoice.move(context, new int[] { 2 }, new int[] { 3 }, false);
         assertEquals("steps", WidgetChoice.of(context, 2, true));
         assertEquals("week", WidgetChoice.of(context, 3, false));
         assertEquals("vo2", WidgetChoice.of(context, 9, true));
-        WidgetChoice.forget(context, new int[] { 2 });
+        WidgetChoice.forget(context, new int[] { 2 }, true);
         assertEquals("minutes", WidgetChoice.of(context, 2, true));
     }
 

@@ -41,16 +41,17 @@ function normalise(text: string): string {
     [/\b(?:calories|calorie|cals?)\b/g, 'cal'],
     [/\br\.? ?p\.? ?e\b\.?/g, 'rpe'],
     [/\bbody weight\b/g, 'bodyweight'],
-    // Android writes "3 by 3" in many ways. More than 6 before a slash is a score, such as 8/10.
+    // Android writes "3 by 3" in many ways.
     [/\b(?:tree|free)(?=[ -](?:by|buy|bye)\b)/g, '3'],
     [/(?<=\d[ -](?:by|buy|bye)[ -])(?:tree|free)\b/g, '3'],
     [/(?<=\d)(?:\s*[×x*]\s*|[ -]?(?:by|buy|bye)[ -]?)(?=\d)/g, ' by '],
-    [/(?<![\d./]|\brpe )([1-6])\s*\/\s*(?=\d{1,2}\b(?!\/))/g, '$1 by '],
+    // A slash only right after the name, and not in "felt like 5/10", "on 3/12" and "3/4 mile".
+    [/((?:^|[\n;.] ?|\bthen )(?![a-z' -]*\b(?:felt|feels?|feeling|effort|difficulty|energy|rpe|hard|was|on|is|sleep|mood|stress|pain|sore|soreness)\b)[a-z' -]*,? ?(?:\d+(?:\.\d+)? (?:kg|lb) )?)(?<!\bat )(?!1 ?\/ ?[234]\b|2 ?\/ ?3\b|3 ?\/ ?4\b)([1-6]) ?\/ ?(?=\d{1,2}(?:$|\n|[;,.]| (?:at|by|with|then|and|reps?|for|rpe|felt|each|per)\b| @| \d))/g, '$1$2 by '],
     [/(\d+) sets? by (?=\d)/g, '$1 sets of '],
     [/(\d+) rounds? of (?=\d)/g, '$1 sets of '],
     // "3 by 3 by 100" and "3 by 3, 100".
     [/(\d+ (?:by|sets of) \d+(?:–\d+)?(?: reps?)?) by (?=\d)/g, '$1 at '],
-    [/(\d+ (?:by|sets of) \d+(?:–\d+)?(?: reps?)?),? (?=(?:[2-9]\d|\d{3})(?:\.\d+)?(?:$|\n|[,;.] | then\b| and then\b))/g, '$1 at '],
+    [/(\d+ (?:by|sets of) \d+(?:–\d+)?(?: reps?)?),? (?=(?:[2-9]\d|\d{3})(?:\.\d+)?(?:$|\n|[,;.] (?!\d)| then\b| and then\b))/g, '$1 at '],
   ]
   const digits = text.replace(NUMBER_WORDS, (_, hundreds: string | undefined, hundred: string | undefined, rest: string | undefined, small: string | undefined) =>
     String(hundred ? (hundreds && hundreds.toLowerCase() !== 'a' ? below100(hundreds) : 1) * 100 + below100(rest) : below100(small)))

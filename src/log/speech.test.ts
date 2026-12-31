@@ -90,3 +90,11 @@ it('hears "3 by 3" however Android writes it', () => {
   expect(said('squat 3 by 3 felt 8/10')).toEqual(['Squat 3×3 · felt 8/10'])
   expect(said('squat 3 by 3 20 push-ups')).toEqual(['Squat 3×3', 'Push-ups 20 reps'])
 })
+
+it('takes a slash for sets only right after the name', () => {
+  for (const [text, result] of [['squat 3/5 at 80', 'Squat 3×5 80kg'], ['squat 80 kg 3/5', 'Squat 3×5 80kg'], ['squat 3/5 80 kg', 'Squat 3×5 80kg'], ['squat 3/3 RPE 8', 'Squat 3×3 · RPE 8'], ['squat 3/8 each side', 'Squat 3×8 · each side']]) expect(said(text!)).toEqual([result])
+  for (const text of ['squat 5 reps felt 5/10', 'squat 100 kg 5 reps, difficulty 6/10', 'run 5 km effort 4/10', 'yoga 20 minutes energy 3/5', 'ran 3/4 mile', '1/2 marathon', 'run on 3/12', 'squat 1/4 depth 3 by 5', 'run 5 km, felt like 4/10', 'yoga 20 minutes, stress 4/10']) {
+    expect(said(text).join()).not.toMatch(/[4-6]×10|3×5.*20|3×4|1×|3×12/)
+  }
+  expect(said('pull-ups 3 by 10, 20, 30').join()).not.toContain('kg')
+})

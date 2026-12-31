@@ -77,12 +77,12 @@ public class TrainingWidget extends AppWidgetProvider {
 
     @Override
     public void onDeleted(Context context, int[] ids) {
-        WidgetChoice.forget(context, ids);
+        WidgetChoice.forget(context, ids, false);
     }
 
     @Override
     public void onRestored(Context context, int[] from, int[] to) {
-        WidgetChoice.move(context, from, to);
+        WidgetChoice.move(context, from, to, false);
     }
 
     @Override
