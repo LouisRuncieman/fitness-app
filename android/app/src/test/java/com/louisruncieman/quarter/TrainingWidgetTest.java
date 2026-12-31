@@ -111,8 +111,10 @@ public class TrainingWidgetTest {
 
     @Test
     @Config(qualifiers = "night-xhdpi")
-    public void isWhiteWhenDoneInDarkMode() throws Exception {
-        show("night-done", GARMIN, TODAY, 276, 220);
+    public void keepsItsColourWhenDone() throws Exception {
+        View view = show("night-done", GARMIN, TODAY, 276, 220);
+        assertEquals(context.getColor(R.color.running), backgroundColor(view.findViewById(R.id.card)));
+        assertEquals("Minimum done, 27 minutes", view.findViewById(R.id.ring).getContentDescription().toString());
     }
 
     @Test
@@ -131,8 +133,8 @@ public class TrainingWidgetTest {
         RuntimeEnvironment.setQualifiers("+night");
         View view = views.apply(context, new FrameLayout(context));
         int text = ((TextView) view.findViewById(R.id.title)).getCurrentTextColor();
-        assertEquals(context.getColor(R.color.box_light), text);
-        assertEquals(context.getColor(R.color.box_dark), backgroundColor(view.findViewById(R.id.card)));
+        assertEquals(context.getColor(R.color.on_type), text);
+        assertEquals(context.getColor(R.color.running), backgroundColor(view.findViewById(R.id.card)));
     }
 
     private static int backgroundColor(View view) {
