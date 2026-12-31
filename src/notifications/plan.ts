@@ -33,28 +33,31 @@ export function lineFor(program: ProgramDay[], date: string): Line {
   return lineAt(kind, linePosition(program, date, kind))
 }
 
+/** The body is either a line or what the session is, never both. */
+export function notificationText(program: ProgramDay[], date: string, lines: boolean): { title: string; body: string } {
+  const day = program.find((candidate) => candidate.date === date)
+  const what = (day?.goal.trim() || day?.minimum.trim()) || `At least ${settings.minimumMinutes} minutes, and make it hard.`
+  return {
+    title: day ? `${day.session} · ${EFFORT_LABELS[day.effort]}` : isRest(program, date) ? 'Rest day' : 'Time to train',
+    body: lines ? asText(lineFor(program, date)) : what,
+  }
+}
+
 /**
  * One short notification for each chosen day whose time has not passed yet, in phone local time. On a day
- * without a session there is one too, because there is something to do every day. The body is either a
- * line or what the session is, never both.
+ * without a session there is one too, because there is something to do every day.
  */
 export function planNotifications(program: ProgramDay[], { time, mode, restDays, lines, days }: NotificationChoices, now: Date): PlannedNotification[] {
   if (!isTime(time)) throw new Error(`Invalid notification time: "${time}"`)
   const today = localDate(now)
   return Array.from({ length: DAYS_AHEAD }, (_, index) => addDays(today, index))
-    .map((date) => {
-      const day = program.find((candidate) => candidate.date === date)
-      const isRestDay = isRest(program, date)
-      const what = (day?.goal.trim() || day?.minimum.trim()) || `At least ${settings.minimumMinutes} minutes, and make it hard.`
-      return {
-        id: dayId(date),
-        title: day ? `${day.session} · ${EFFORT_LABELS[day.effort]}` : isRestDay ? 'Rest day' : 'Time to train',
-        body: lines ? asText(lineFor(program, date)) : what,
-        // No time zone, so this is read as local time.
-        at: new Date(`${date}T${time}:00`),
-        hasSession: day !== undefined,
-      }
-    })
+    .map((date) => ({
+      id: dayId(date),
+      ...notificationText(program, date, lines),
+      // No time zone, so this is read as local time.
+      at: new Date(`${date}T${time}:00`),
+      hasSession: program.some((day) => day.date === date),
+    }))
     .filter(({ at, hasSession }) => at > now && (mode === 'days' ? days.includes(at.getDay()) : hasSession || restDays))
     .map(({ id, title, body, at }) => ({ id, title, body, at }))
 }

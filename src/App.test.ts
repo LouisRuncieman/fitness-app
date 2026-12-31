@@ -32,6 +32,9 @@ vi.mock('./notifications/notifications', () => ({
     native.tap = callback
     return () => {}
   },
+  notifyNow: async () => {
+    throw new Error('phone says no')
+  },
 }))
 vi.mock('./screens/NotificationSettings.vue', () => ({
   default: { emits: ['problem'], render: () => 'notification settings' },
@@ -130,6 +133,16 @@ describe('the morning line', () => {
     await flushPromises()
     expect(isOpen()).toBe(true)
     reset()
+  })
+
+  it('can be brought up from the Debug page, even without a notification', async () => {
+    await choose('Settings')
+    await press('Debug')
+    await press('Trigger today')
+    expect([isOpen(), app.find('main [role=alert]').text()]).toEqual([true, 'No notification: phone says no'])
+    await sheet().find('button').trigger('click')
+    await flushPromises()
+    expect(isOpen()).toBe(false)
   })
 
   it('is not there when lines are off', async () => {

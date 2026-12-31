@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { program } from '../program/bundled'
-import { getStatus, scheduleNotifications } from './notifications'
+import { getStatus, notifyNow, scheduleNotifications } from './notifications'
 
 const plugin = vi.hoisted(() => ({
   checkPermissions: vi.fn(),
@@ -70,4 +70,13 @@ describe('scheduleNotifications', () => {
 it('notices when only the training category is turned off', async () => {
   plugin.listChannels.mockResolvedValue({ channels: [{ id: 'training', importance: 0 }] })
   expect(await getStatus()).toMatchObject({ notificationsAllowed: true, channelMuted: true })
+})
+
+it('shows today\'s notification at once, next to the scheduled ones', async () => {
+  await notifyNow(program, daily)
+  const [notification] = plugin.schedule.mock.calls[0]![0].notifications
+  expect(notification).toMatchObject({ id: 1, body: program.find(({ date }) => date === '2027-01-21')!.goal })
+  expect(notification.schedule).toBeUndefined()
+  plugin.checkPermissions.mockResolvedValue({ display: 'denied' })
+  await expect(notifyNow(program, daily)).rejects.toThrow('turned off')
 })

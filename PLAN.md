@@ -36,6 +36,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 26. Undo for the daily minimum's tick.
 27. Days without an RPE are left out of the training load.
 28. The morning's line in the app: a sheet at the first opening, and under the day's card.
+29. Debug page in Settings, to trigger today's notification.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.
