@@ -2,7 +2,7 @@ import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
 import { readText } from '../files'
 import { decodeDraft, decodeEditor, encodeDraft, type Draft, type Editor } from './draft'
 import type { ProgramDay } from '../program/program'
-import { decodeLog, encodeDeletion, encodeEffort, encodeEntries, encodeOrder, encodePlanDrop, encodePlans, plansToDrop, plansToKeep, type DayRecord, type LogContents, type LogEntry } from './log'
+import { decodeLog, encodeDeletion, encodeEffort, encodeEntries, encodeNights, encodeOrder, encodePlanDrop, encodePlans, plansToDrop, plansToKeep, type DayRecord, type LogContents, type LogEntry, type Night } from './log'
 
 // Private app storage: kept across updates, deleted if the app is uninstalled.
 const LOCATION = { directory: Directory.Data, encoding: Encoding.UTF8 }
@@ -38,6 +38,19 @@ export const addChosen = (choose: (contents: LogContents) => LogEntry[]) =>
     const entries = choose(await readLog())
     if (entries.length > 0) await Filesystem.appendFile({ ...LOG, data: encodeEntries(entries) })
     return entries.length
+  })
+
+/** Adds what is new about each night. A detail that is missing this time stays as it was. Returns how many changed. */
+export const saveNights = (found: ReadonlyMap<string, Night>) =>
+  inTurn(async () => {
+    const { nights } = await readLog()
+    const changed = [...found].flatMap(([date, night]): [string, Night][] => {
+      const old = nights.get(date)
+      const merged = { ...old, ...night }
+      return old && Object.entries(merged).every(([key, value]) => old[key as keyof Night] === value) ? [] : [[date, merged]]
+    })
+    if (changed.length > 0) await Filesystem.appendFile({ ...LOG, data: encodeNights(changed) })
+    return changed.length
   })
 
 /** Changes an entry as it is now, because the watch may have updated it since it was shown. */

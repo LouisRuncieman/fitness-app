@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { encodeNights } from '../log/log'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { addLater, mergeLog } from './merge'
 import { decodeLog, encodeDeletion, encodeEffort, encodeEntries, encodePlans, type LogEntry } from '../log/log'
@@ -341,4 +342,18 @@ it('refuses anything else', async () => {
   expect(() => parseBackup('null')).toThrow('not a Quarter backup')
   expect(() => parseBackup('{"app":"quarter","version":2}')).toThrow('newer version')
   expect(() => parseBackup('{"app":"quarter","version":1,"savedAt":"x","log":"","profile":"{}","program":"{}"}')).toThrow('damaged')
+})
+
+it('brings the nights along', () => {
+  const night = (asleep: number) => ({ asleep, from: 'a', to: 'b' })
+  const here = encodeNights([['2026-12-30', night(400)]])
+  const there = encodeNights([['2026-12-01', night(300)]])
+  const merged = decodeLog(mergeLog(here, there, ''))
+  expect([[...merged.nights.keys()].sort(), merged.unreadable]).toEqual([['2026-12-01', '2026-12-30'], 0])
+  // Known on both sides: nothing about it is lost.
+  const both = mergeLog(encodeNights([['2026-12-30', { ...night(400), hrv: 50 }]]), encodeNights([['2026-12-30', { ...night(390), pulse: 51 }]]), '')
+  expect(decodeLog(both).nights.get('2026-12-30')).toEqual({ ...night(400), hrv: 50, pulse: 51 })
+  const older = encodeNights([['2026-12-30', night(300)]])
+  const newer = older + encodeNights([['2026-12-30', night(460)]])
+  expect(decodeLog(mergeLog(older, newer, '')).nights.get('2026-12-30')!.asleep).toBe(460)
 })

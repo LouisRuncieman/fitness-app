@@ -9,17 +9,17 @@ import { decodeLog, encodeEntries, encodeRestored, type LogEntry } from '../log/
  * something was done by hand here since the last restore, and the backup otherwise.
  */
 
-type Kind = 'entry' | 'plan' | 'effort' | 'order' | 'other'
+type Kind = 'entry' | 'plan' | 'effort' | 'order' | 'night' | 'other'
 interface History {
   kind: Kind
-  /** The date of a plan, a session RPE or an order. */
+  /** The date, for anything but an entry. */
   id: string
   lines: string[]
   /** How many of the lines were here before the last restore was done. */
   inherited: number
 }
 
-/** What the app does by itself: a workout from the watch, or a copy of a day's plan. */
+/** What the app does by itself: a workout or a night from the watch, or a copy of a day's plan. */
 const AUTOMATIC = 'automatic'
 
 function read(line: string): { kind: Kind; id: string; state: string; entry?: LogEntry } {
@@ -33,8 +33,9 @@ function read(line: string): { kind: Kind; id: string; state: string; entry?: Lo
   const [plan] = plans
   if (plan) return { kind: 'plan', id: plan[0], state: plan[1].edited ? JSON.stringify(plan[1].edited) : AUTOMATIC }
   if (unreadable > 0) return { kind: 'other', id: line, state: line }
-  const { deleted, droppedPlan, effort, order } = JSON.parse(line) as { deleted?: string; droppedPlan?: string; effort?: string; order?: string }
+  const { deleted, droppedPlan, effort, order, night } = JSON.parse(line) as { deleted?: string; droppedPlan?: string; effort?: string; order?: string; night?: string }
   if (effort !== undefined) return { kind: 'effort', id: effort, state: line }
+  if (night !== undefined) return { kind: 'night', id: night, state: AUTOMATIC }
   if (order !== undefined) return { kind: 'order', id: order, state: line }
   if (deleted !== undefined) return { kind: 'entry', id: deleted, state: 'deleted' }
   return { kind: 'plan', id: droppedPlan!, state: AUTOMATIC }
@@ -114,6 +115,12 @@ export function mergeLog(current: string, backup: string, planned: string): stri
   for (const key of new Set([...there.keys(), ...here.keys()])) {
     const ours = here.get(key)
     const theirs = there.get(key)
+    if (ours?.kind === 'night' && theirs) {
+      // Readings, not choices, so both are kept. What this phone knows comes last, unless the backup knew it already.
+      const isKnown = ours.lines.every((line) => theirs.lines.includes(line))
+      for (const line of isKnown ? theirs.lines : [...theirs.lines.filter((line) => !ours.lines.includes(line)), ...ours.lines]) inherited += `\n${line}`
+      continue
+    }
     if (ours && (!theirs || isOursBetter(ours, theirs))) {
       if (!theirs && ours.kind === 'plan' && ours.id < planned && ours.inherited === 0 && changes(ours.lines).length === 0) continue
       for (const line of ours.lines.slice(0, ours.inherited)) inherited += `\n${line}`
@@ -145,7 +152,7 @@ export function addLater(log: string, later: string): string {
   const lines = later.split('\n').filter((line) => {
     if (line.trim() === '' || isMark(line)) return false
     const { kind, id, state } = read(line)
-    return state !== AUTOMATIC || !known.has(`${kind} ${id}`)
+    return state !== AUTOMATIC || kind === 'night' || !known.has(`${kind} ${id}`)
   })
   return log + lines.map((line) => `\n${line}`).join('')
 }

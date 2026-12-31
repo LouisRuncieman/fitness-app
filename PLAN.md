@@ -40,6 +40,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 30. A calmer day page: smaller card, the session RPE on one line, one Log card, heart rate last with its zones folded. No swiping between days, which got in the way of the charts.
 31. Two goals each day: the whole program, and the minimum.
 32. Drag logged exercises into another order.
+33. Sleep and resting heart rate from Garmin, kept in the log.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.

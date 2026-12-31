@@ -50,10 +50,33 @@ export interface DayRecord {
   edited?: ProgramDay
 }
 
+/** How one night went, by the day it ended on. */
+export interface Night {
+  /** Minutes. */
+  asleep: number
+  /** ISO 8601. */
+  from: string
+  to: string
+  /** Minutes, if the watch tells the stages apart. */
+  awake?: number
+  deep?: number
+  rem?: number
+  /** Heart rate in the calmest half hour of it. */
+  pulse?: number
+  /** The watch's own resting heart rate that day. */
+  resting?: number
+  /** Heart rate variability (RMSSD) in milliseconds. */
+  hrv?: number
+  /** All its heartbeats were read well after it ended, so there is no need to read them again. */
+  settled?: boolean
+}
+
 export interface LogContents {
   entries: LogEntry[]
   /** How hard each day's whole session was, from 1 to 10, by date. */
   efforts: Map<string, number>
+  /** By date. */
+  nights: Map<string, Night>
   /** By date. */
   plans: Map<string, DayRecord>
   /** Lines that could not be read. They stay in the file. */
@@ -86,6 +109,7 @@ export function editEntry(entry: LogEntry, typed: Exercise): LogEntry {
  * with the same date, replaces the earlier one. { "droppedPlan": date } takes a plan away.
  * { "effort": date, "rpe": 7 } is the day's session RPE, or null once it is cleared.
  * { "order": date, "ids": [...] } puts that day's entries in another order.
+ * { "night": date, asleep, ... } is what the watch knows about the sleep before that day.
  * { "restored": time } marks where a backup was put in.
  * Each addition starts with a line break, so a line cut short by a crash cannot damage the next one.
  */
@@ -100,6 +124,8 @@ export const encodeEffort = (date: string, rpe: number | undefined) => `\n${JSON
 
 /** The entries of a day in the order they should have. */
 export const encodeOrder = (date: string, ids: string[]) => `\n${JSON.stringify({ order: date, ids })}`
+
+export const encodeNights = (nights: Iterable<[date: string, night: Night]>) => [...nights].map(([night, details]) => `\n${JSON.stringify({ night, ...details })}`).join('')
 
 /** Marks where a backup was restored. What comes after it was logged on this phone. */
 export const encodeRestored = (now: Date) => `\n${JSON.stringify({ restored: now.toISOString() })}`
@@ -125,6 +151,7 @@ export function decodeLog(text: string): LogContents {
   const entries = new Map<string, LogEntry>()
   const plans = new Map<string, DayRecord>()
   const efforts = new Map<string, number>()
+  const nights = new Map<string, Night>()
   const orders = new Map<string, string[]>()
   const seenIds = new Set<string>()
   let unreadable = 0
@@ -140,11 +167,15 @@ export function decodeLog(text: string): LogContents {
     else if (typeof value?.effort === 'string' && value.rpe === null) efforts.delete(value.effort)
     else if (typeof value?.effort === 'string' && typeof value.rpe === 'number') efforts.set(value.effort, value.rpe)
     else if (isOrder(value)) orders.set(value.order, value.ids)
-    else if (isPlan(value)) plans.set(value.plan, { day: value.day, ...(value.edited && { edited: value.edited }) })
+    else if (isNight(value)) {
+      const { night, ...details } = value
+      // Added to what was known, so two backups together lose nothing.
+      nights.set(night, { ...nights.get(night), ...details })
+    } else if (isPlan(value)) plans.set(value.plan, { day: value.day, ...(value.edited && { edited: value.edited }) })
     else if (typeof value?.restored === 'string') restored = true
     else unreadable++
   }
-  return { entries: inOrder([...entries.values()], orders), efforts, plans, unreadable, seenIds, restored }
+  return { entries: inOrder([...entries.values()], orders), efforts, nights, plans, unreadable, seenIds, restored }
 }
 
 /** The entries named in a day's order take each other's places. All others stay where they are. */
@@ -156,6 +187,11 @@ function inOrder(entries: LogEntry[], orders: Map<string, string[]>): LogEntry[]
     places.forEach((place, index) => (result[place] = sorted[index]!))
   }
   return result
+}
+
+function isNight(value: unknown): value is Night & { night: string } {
+  const { night, asleep, from, to } = (value ?? {}) as Record<string, unknown>
+  return typeof night === 'string' && typeof asleep === 'number' && typeof from === 'string' && typeof to === 'string'
 }
 
 function isOrder(value: unknown): value is { order: string; ids: string[] } {
