@@ -1,11 +1,11 @@
 import { Filesystem } from '@capacitor/filesystem'
-import { inStorage, isMissingFile, readText } from '../files'
+import { inStorage, readText } from '../files'
 import { shareFile } from '../log/export'
 import { keepPlans, logFile } from '../log/storage'
 import { decodeProfile, profileFile } from '../profile/profile'
 import { bundledFrom, isUntouched, loadProgram, program, programError, programFile, programToRestore } from '../program/current'
 import { localDate } from '../program/program'
-import { isInUse, mergeLog } from './merge'
+import { addLater, inUseSince, mergeLog } from './merge'
 
 /** One file with everything that would be lost with the phone. */
 export interface Backup {
@@ -142,10 +142,12 @@ async function keepPast(today: string) {
 export async function startRestore(backup: Backup): Promise<void> {
   const today = localDate(new Date())
   await keepPast(today)
-  const isFresh = isUntouched() && !isInUse(await logFile(), today)
-  const next = programToRestore(backup.program, isFresh ? '' : today)
+  // On a new phone, the program that came with the app was only followed once something was logged.
+  const isGiven = isUntouched()
+  const planned = isGiven ? (inUseSince(await logFile()) ?? today) : ''
+  const next = programToRestore(backup.program, isGiven ? '' : today)
   if (!next) throw new Error('The program in the backup is damaged.')
-  await writeDown(twice(backup.profile, next), allSettings(backup.settings), (log) => mergeLog(log, backup.log, isFresh))
+  await writeDown(twice(backup.profile, next), allSettings(backup.settings), (log) => mergeLog(log, backup.log, planned))
 }
 
 export async function readBefore(): Promise<Before | undefined> {
@@ -193,7 +195,7 @@ export async function finishRestore(): Promise<boolean> {
   const isDone = current.startsWith(after)
   if (!isDone && !isCutShort && current.startsWith(log.before) && current !== log.before) {
     // Something was logged since. It goes in the plan first, so it cannot be lost either.
-    after += current.slice(log.before.length)
+    after = addLater(after, current.slice(log.before.length))
     const data = JSON.stringify({ ...restore, log: { before: current, after } })
     await Filesystem.writeFile({ ...RESTORE_NEXT, data })
     await Filesystem.writeFile({ ...RESTORE, data })
@@ -211,9 +213,7 @@ export async function finishRestore(): Promise<boolean> {
 }
 
 async function write(path: string, data: string | null) {
-  if (data !== null) await Filesystem.writeFile({ ...inStorage(path), data })
-  else
-    await Filesystem.deleteFile(inStorage(path)).catch((cause) => {
-      if (!isMissingFile(cause)) throw cause
-    })
+  const file = inStorage(path)
+  if (data !== null) await Filesystem.writeFile({ ...file, data })
+  else if ((await readText(file)) !== undefined) await Filesystem.deleteFile(file)
 }

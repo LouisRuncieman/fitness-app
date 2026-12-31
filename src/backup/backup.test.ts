@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { beforeEach, expect, it, vi } from 'vitest'
-import { mergeLog } from './merge'
+import { addLater, mergeLog } from './merge'
 import { decodeLog, encodeDeletion, encodeEntries, encodePlans, type LogEntry } from '../log/log'
 import type { ProgramDay } from '../program/program'
 
@@ -107,25 +107,25 @@ it('writes the log again if that was cut short', async () => {
 
 it('never takes anything away from a log in use', async () => {
   const watch = { kind: 'yoga', seconds: 900 }
-  const here = encodeEntries([entry('both', { raw_text: 'mine' }), entry('deleted'), entry('new'), entry('w', { watch: { ...watch, heartRate: 90 } }), entry('gone', { watch })]) + encodeDeletion('deleted') + encodePlans([['2026-12-29', { day: day('2026-12-29', 'Mine') }]])
+  const here = encodeEntries([entry('both', { raw_text: 'mine' }), entry('deleted'), entry('new'), entry('w', { raw_text: 'rich', watch: { ...watch, heartRate: 90 } }), entry('gone', { watch })]) + encodeDeletion('deleted') + encodePlans([['2026-12-29', { day: day('2026-12-29', 'Mine') }]])
   const there = encodeEntries([entry('both', { raw_text: 'old' }), entry('deleted'), entry('missing'), entry('w', { watch, exercise: { name: '', notes: 'n' } }), entry('gone', { watch })]) + encodeDeletion('gone') + encodePlans([['2026-12-29', { day: day('2026-12-29', 'Old') }], ['2026-12-28', { day: day('2026-12-28', 'Older') }]])
-  const text = mergeLog(here, there, false)
+  const text = mergeLog(here, there, '')
   const merged = decodeLog(text)
   expect(Object.fromEntries(merged.entries.map(({ id, raw_text, exercise, watch }) => [id, [raw_text, exercise?.notes, watch?.heartRate]]))).toEqual({
     both: ['mine', undefined, undefined],
     missing: ['missing', undefined, undefined],
-    w: ['w', 'n', 90],
+    w: ['rich', 'n', 90],
     new: ['new', undefined, undefined],
   })
   expect([merged.plans.get('2026-12-29')?.day?.session, merged.plans.get('2026-12-28')?.day?.session]).toEqual(['Old', 'Older'])
-  expect(decodeLog(mergeLog(text, there, false)).entries).toEqual(merged.entries)
+  expect(decodeLog(mergeLog(text, there, '')).entries).toEqual(merged.entries)
 })
 
 it('takes the newer of two backups, whatever the order', async () => {
   const old = encodeEntries([entry('a', { raw_text: 'v1' }), entry('b')]) + encodePlans([['2026-12-29', { day: day('2026-12-29', 'x') }]])
   const newer = old + encodeEntries([entry('a', { raw_text: 'v2' })]) + encodeDeletion('b') + encodePlans([['2026-12-29', { day: day('2026-12-29', 'x'), edited: day('2026-12-29', 'y') }]])
   for (const [first, second] of [[old, newer], [newer, old], [newer, newer]] as const) {
-    const { entries, plans } = decodeLog(mergeLog(mergeLog('', first, false), second, false))
+    const { entries, plans } = decodeLog(mergeLog(mergeLog('', first, ''), second, ''))
     expect([entries.map(({ raw_text }) => raw_text), plans.get('2026-12-29')?.edited?.session]).toEqual([['v2'], 'y'])
   }
 })
@@ -134,9 +134,9 @@ it('brings back a changed plan where the app has made its own copy', async () =>
   const plain = encodePlans([['2026-12-29', { day: day('2026-12-29', 'x') }]])
   const changed = encodePlans([['2026-12-29', { day: day('2026-12-29', 'x'), edited: day('2026-12-29', 'y') }]])
   const editedIn = (text: string) => decodeLog(text).plans.get('2026-12-29')?.edited?.session
-  expect(editedIn(mergeLog(plain, changed, false))).toBe('y')
+  expect(editedIn(mergeLog(plain, changed, ''))).toBe('y')
   // Unless it was put back by hand here.
-  expect(editedIn(mergeLog(changed + plain, changed, false))).toBeUndefined()
+  expect(editedIn(mergeLog(changed + plain, changed, ''))).toBeUndefined()
 })
 
 const HEAD = (date: string, session: string) => `${HEADER}\n${date},${new Date(`${date}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short' })},${session},g,m,yoga,1`
@@ -217,13 +217,51 @@ it('keeps the plans of a program that was only used for a while', async () => {
   expect(days.filter((text) => /2027-01-0[125]/.test(text))).toEqual(['2027-01-01 A', '2027-01-02 A', '2027-01-05 Upper + core'])
 })
 
+it('takes no built-in plans over, even if something was logged before the restore', async () => {
+  let app = await open()
+  vi.setSystemTime(new Date(2027, 0, 1, 12, 0))
+  await app.current.changeProgram({ name: 'Mine', csv: `${HEAD('2027-01-01', 'Mine')}\n${HEAD('2027-01-05', 'Mine').split('\n')[1]}` })
+  vi.setSystemTime(new Date(2027, 0, 3, 12, 0))
+  app = await open()
+  await app.shareBackup()
+  const text = files.get('quarter-backup-2027-01-03.json')!
+  vi.setSystemTime(new Date(2027, 0, 6, 12, 0))
+  for (const extra of [
+    [entry('w', { date: '2027-01-05', watch: { kind: 'yoga', seconds: 900 }, exercise: { name: '', rpe: '5' } })],
+    [entry('typed', { date: '2027-01-06' })],
+  ]) {
+    files.clear()
+    files.set('log.jsonl', encodeEntries(extra))
+    app = await open()
+    await app.startRestore(app.parseBackup(text))
+    await app.finishRestore()
+    app = await open()
+    await app.current.loadProgram()
+    const { keepPlans } = await import('../log/storage')
+    const { plans, entries } = await keepPlans(app.current.program.value, '2027-01-06')
+    const sessions = [...plans].map(([date, { day }]) => `${date} ${day?.session}`).filter((text) => text >= '2027' && text < '2027-01-06')
+    expect([sessions.sort(), entries.map(({ id }) => id)]).toEqual([['2027-01-01 Mine', '2027-01-05 Mine'], [extra[0]!.id]])
+  }
+})
+
+it('keeps the later numbers of the watch, and notes added before a late reading', () => {
+  const early = encodeEntries([entry('w', { logged_at: '1', raw_text: '20', watch: { kind: 'running', seconds: 1200 } })])
+  const late = encodeEntries([entry('w', { logged_at: '2', raw_text: '45', watch: { kind: 'running', seconds: 2700 } })])
+  for (const [here, there] of [[early + late, early], [early, early + late]] as const) {
+    expect(decodeLog(mergeLog(here, there, '')).entries[0]?.watch?.seconds).toBe(2700)
+  }
+  const noted = encodeEntries([entry('w', { watch: { kind: 'running', seconds: 1200 }, exercise: { name: '', notes: 'n' } }), entry('x', { watch: { kind: 'yoga', seconds: 900 } })]) + encodeDeletion('x')
+  const again = encodeEntries([entry('w', { watch: { kind: 'running', seconds: 1200 } }), entry('x', { watch: { kind: 'yoga', seconds: 900 } }), entry('typed')])
+  expect(decodeLog(addLater(noted, again)).entries.map(({ id, exercise }) => [id, exercise?.notes])).toEqual([['w', 'n'], ['typed', undefined]])
+})
+
 it('keeps the fuller numbers of the watch', () => {
   const watch = { kind: 'running', seconds: 900 }
   const poor = encodeEntries([entry('w', { watch })])
-  const rich = encodeEntries([entry('w', { watch: { ...watch, heartRate: 150 } })])
+  const rich = encodeEntries([entry('w', { raw_text: 'rich', watch: { ...watch, heartRate: 150 } })])
   const noted = encodeEntries([entry('w', { watch, exercise: { name: '', notes: 'n' } })])
   for (const [here, there, notes] of [[poor, rich, undefined], [rich, poor, undefined], [rich, noted, 'n'], [noted, rich, 'n']] as const) {
-    const [result] = decodeLog(mergeLog(here, there, false)).entries
+    const [result] = decodeLog(mergeLog(here, there, '')).entries
     expect([result?.watch?.heartRate, result?.exercise?.notes]).toEqual([150, notes])
   }
 })

@@ -55,6 +55,8 @@ const rowsFrom = ({ csv }: Source, from: string) => parseProgram(csv).filter(({ 
 function decode(text: string | undefined): { stored: Stored; days: ProgramDay[] } | undefined {
   try {
     const stored = JSON.parse(text ?? '') as Stored
+    // It comes with the app, so a newer version of the app may have a better one.
+    if (stored.current.name === BUNDLED.name) stored.current.csv = bundledCsv
     return { stored, days: rowsFrom(stored.current, stored.from) }
   } catch {
     return undefined
