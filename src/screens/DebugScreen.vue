@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { describe } from '../describe'
 import { choices } from '../notifications/choices'
 import { notifyNow } from '../notifications/notifications'
 import { showLineNow } from '../notifications/today'
@@ -17,7 +18,7 @@ async function trigger() {
     await notifyNow(schedule.value, choices.value)
     message.value = 'Sent. Pull down from the top of the screen to see it.'
   } catch (cause) {
-    error.value = `No notification: ${cause instanceof Error ? cause.message : String(cause)}`
+    error.value = `No notification: ${describe(cause)}`
   }
   // Also when the notification failed, because the sheet is meant to work without it.
   showLineNow()

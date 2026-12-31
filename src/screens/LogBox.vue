@@ -1,46 +1,44 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { describe } from '../describe'
 import { successBuzz } from '../haptics'
-import { createDraft, draftEntry, dropSaved, editDraft, isBlank, type Draft, type Editor } from '../log/draft'
+import { createDraft, draftEntry, editDraft, isBlank, type Editor } from '../log/draft'
 import { formatExercise, isExact, startFromPlan, type Exercise } from '../log/exercise'
 import { exerciseOf, lastTimes, notDone } from '../log/history'
-import { createEntry, editEntry, type LogEntry } from '../log/log'
-import { addEntries, deleteEntry, keepPlans, readDraft, readEditor, readLog, saveEffort, saveOrder, updateEntry, writeDraft, writeEditor } from '../log/storage'
+import { createEntry, editEntry, isExercise, isWhole, type LogEntry } from '../log/log'
+import { addEntries, deleteEntry, keepPlans, readLog, saveEffort, saveOrder, updateEntry } from '../log/storage'
 import { dayPlans, loadProgram, plansLoaded, program, programError, schedule } from '../program/current'
 import { formatDate, localDate } from '../program/program'
 import { rpeSoFar } from '../progress/days'
 import settings from '../settings.json'
-import { moved, useReorder } from '../reorder'
+import { moved } from '../reorder'
 import { updateWidget, widgetData } from '../widget/widget'
 import EntryEditor from './EntryEditor.vue'
 import ExerciseForm from './ExerciseForm.vue'
 import HeartRate from './HeartRate.vue'
+import LoggedList from './LoggedList.vue'
+import PlannedList from './PlannedList.vue'
 import SessionEffort from './SessionEffort.vue'
+import { useAction } from './useAction'
+import { useForms } from './useForms'
 import WorkoutSummary from './WorkoutSummary.vue'
 
 /** `date` is the day on screen. A change of `version` means that something else wrote to the log. */
 const props = defineProps<{ today: string; date: string; version: number }>()
 const emit = defineEmits<{ shown: [entries: LogEntry[]]; earliest: [date: string | undefined] }>()
 
-const draft = ref(createDraft(props.date))
-/** While this is open, it is the only form on screen, whichever day is shown. */
-const editor = ref<Editor>()
+const { draft, editor, loaded: draftLoaded, error: draftError, setDraft, setEditor, load: loadForms, clearSaved } = useForms(props.date)
 const section = ref<HTMLElement>()
 const entries = ref<LogEntry[]>([])
 const efforts = ref<ReadonlyMap<string, number>>(new Map())
 const logLoaded = ref(false)
 const unreadable = ref(0)
-const busy = ref(false)
-// Until the stored draft has been read, typing would overwrite it.
-const draftLoaded = ref(false)
-const message = ref('')
-const actionError = ref('')
+const { busy, message, error: actionError, run } = useAction()
 const loadError = ref('')
-const draftError = ref('')
 
 const shown = computed(() => entries.value.filter((entry) => entry.date === props.date))
-const summaries = computed(() => shown.value.filter(({ watch, summary }) => watch || summary))
-const exercises = computed(() => shown.value.filter(({ watch, summary, minimum, program }) => !watch && !summary && !minimum && !program))
+const summaries = computed(() => shown.value.filter(isWhole))
+const exercises = computed(() => shown.value.filter(isExercise))
 const planned = computed(() => {
   const plans = schedule.value.find((day) => day.date === props.date)?.exercises ?? []
   // Before the log is read, everything would wrongly look undone. Without the program, it would look like a rest day.
@@ -90,29 +88,6 @@ const editorEvents = {
   cancel: () => void setEditor(undefined),
 }
 
-const describe = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause))
-
-/** Android may close the app at any moment, so every edit is stored. */
-async function setDraft(next: Draft) {
-  draft.value = next
-  try {
-    await writeDraft(next)
-    draftError.value = ''
-  } catch (cause) {
-    draftError.value = `Unsaved text will be lost if the app closes. ${describe(cause)}`
-  }
-}
-
-async function setEditor(next: Editor | undefined) {
-  editor.value = next
-  try {
-    await writeEditor(next)
-    draftError.value = ''
-  } catch (cause) {
-    draftError.value = `Unsaved changes will be lost if the app closes. ${describe(cause)}`
-  }
-}
-
 async function openEditor(next: Editor) {
   message.value = ''
   actionError.value = ''
@@ -149,10 +124,7 @@ async function loadLog() {
     logLoaded.value = true
     emit('earliest', contents.entries.map(({ date }) => date).sort()[0])
     loadError.value = ''
-    const unsaved = dropSaved(draft.value, contents.seenIds)
-    if (unsaved !== draft.value) await setDraft(unsaved)
-    // It was saved just before the app closed.
-    if (editor.value?.isNew && contents.seenIds.has(editor.value.id)) await setEditor(undefined)
+    await clearSaved(contents.seenIds)
   } catch (cause) {
     loadError.value = `The saved log could not be read. ${describe(cause)}`
   }
@@ -174,28 +146,10 @@ watch(
   },
 )
 
-async function run(action: () => Promise<void>, failure: string) {
-  if (busy.value) return
-  busy.value = true
-  message.value = ''
-  actionError.value = ''
-  try {
-    await action()
-  } catch (cause) {
-    actionError.value = `${failure} ${describe(cause)}`
-  } finally {
-    busy.value = false
-  }
-}
-
 const load = () =>
   run(async () => {
     try {
-      if (!draftLoaded.value) {
-        draft.value = (await readDraft()) ?? draft.value
-        editor.value = await readEditor()
-      }
-      draftLoaded.value = true
+      await loadForms()
     } finally {
       await loadLog()
     }
@@ -256,7 +210,6 @@ const remove = (entry: LogEntry) =>
     await loadLog()
   }, 'Not deleted.')
 
-const list = ref<HTMLElement>()
 const reorder = (from: number, to: number) => {
   const { date } = props
   const ids = moved(exercises.value, from, to).map(({ id }) => id)
@@ -265,9 +218,6 @@ const reorder = (from: number, to: number) => {
     await loadLog()
   }, 'The new order was not saved.')
 }
-const { start: startDrag, cancel: cancelDrag, onKey: onDragKey, dragged, styleOf } = useReorder(list, reorder)
-
-watch(() => [props.date, ...exercises.value.map(({ id }) => id)].join(), cancelDrag)
 
 /** Goes up to draw the choice afresh when it was not stored. */
 const ratings = ref(0)
@@ -356,56 +306,35 @@ onMounted(load)
       @rate="rate"
     />
 
-    <div v-if="planned.length > 0" class="panel">
-      <h2 class="font-display text-xl">{{ shown.some(({ program }) => program) ? 'Not logged yet' : 'Not done yet' }}</h2>
-      <ul class="divide-y divide-line" aria-label="Planned, not done yet">
-        <li v-for="(plan, index) in planned" :key="index" class="flex flex-wrap items-center justify-between gap-3 py-3 last:pb-0">
-          <div class="flex-[1_1_9rem] text-muted">
-            <p class="log-text">{{ formatExercise(plan) }}</p>
-            <p v-if="last(plan.name)" class="text-sm">
-              Last time: {{ last(plan.name)!.exercises.map((done) => formatExercise({ ...done, name: '' })).filter(Boolean).join(', ') || 'no numbers' }}
-            </p>
-          </div>
-          <button v-if="!editor" class="button-quiet shrink-0" :disabled="busy" :aria-label="`Did it: ${plan.name}`" @click="didPlanned(plan)">Did it</button>
-          <EntryEditor v-if="editorProps && editorPlace === plan" class="w-full" v-bind="editorProps" v-on="editorEvents" />
-        </li>
-      </ul>
-    </div>
+    <PlannedList
+      v-if="planned.length > 0"
+      :title="shown.some(({ program }) => program) ? 'Not logged yet' : 'Not done yet'"
+      :plans="planned"
+      :last="last"
+      :disabled="busy"
+      :editing="!!editor"
+      :editor-for="typeof editorPlace === 'object' ? editorPlace : undefined"
+      @did="didPlanned"
+    >
+      <template #editor><EntryEditor v-if="editorProps" class="w-full" v-bind="editorProps" v-on="editorEvents" /></template>
+    </PlannedList>
 
     <p v-if="message" class="panel" role="status">{{ message }}</p>
 
     <div v-if="exercises.length > 0 || !editor" class="panel">
       <h2 class="font-display text-xl">Log</h2>
-      <ul v-if="exercises.length > 0" ref="list" aria-label="Logged" class="divide-y divide-line">
-        <li
-          v-for="(entry, index) in exercises"
-          :key="entry.id"
-          class="relative bg-card py-3"
-          :class="{ 'is-dragged': dragged === index, 'transition-transform duration-150': dragged !== undefined && dragged !== index }"
-          :style="styleOf(index)"
-        >
-          <div class="flex items-start justify-between gap-2">
-            <span class="log-text">{{ entry.raw_text }}</span>
-            <button
-              v-if="!editor && exercises.length > 1"
-              type="button"
-              class="-my-2 -mr-2 grid size-12 shrink-0 cursor-grab touch-none place-items-center text-muted"
-              :disabled="busy"
-              :aria-label="`Move ${entry.raw_text}: drag, or use the arrow keys`"
-              @pointerdown="startDrag($event, index)"
-              @keydown="onDragKey($event, index, exercises.length)"
-              @contextmenu.prevent
-            >
-              <svg class="size-6 stroke-current stroke-[2.6]" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14M5 15h14" /></svg>
-            </button>
-          </div>
-          <EntryEditor v-if="editorProps && editorPlace === entry.id" v-bind="editorProps" v-on="editorEvents" />
-          <div v-if="!editor" class="flex flex-wrap items-center gap-x-4 text-sm text-muted">
-            <button class="press min-h-12 pr-2 font-semibold" :disabled="busy" :aria-label="`Edit ${entry.raw_text}`" @click="edit(entry)">Edit</button>
-            <button class="press min-h-12 pr-2" :disabled="busy" :aria-label="`Delete ${entry.raw_text}`" @click="remove(entry)">Delete</button>
-          </div>
-        </li>
-      </ul>
+      <LoggedList
+        v-if="exercises.length > 0"
+        :entries="exercises"
+        :disabled="busy"
+        :editing="!!editor"
+        :editor-for="typeof editorPlace === 'string' ? editorPlace : undefined"
+        :reorder="reorder"
+        @edit="edit"
+        @remove="remove"
+      >
+        <template #editor><EntryEditor v-if="editorProps" v-bind="editorProps" v-on="editorEvents" /></template>
+      </LoggedList>
 
       <button v-if="!editor && !formOpen" class="button-quiet mt-3 w-full" @click="adding = true">Log an exercise</button>
       <form v-else-if="!editor" class="space-y-3" :class="exercises.length > 0 ? 'border-t border-line pt-4' : 'mt-1'" @submit.prevent="save">

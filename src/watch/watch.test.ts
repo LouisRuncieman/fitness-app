@@ -4,16 +4,17 @@ import type { LogContents, LogEntry } from '../log/log'
 const GARMIN = 'com.garmin.android.apps.connectmobile'
 const { health, log } = vi.hoisted(() => ({
   health: { isAvailable: vi.fn(), checkAuthorization: vi.fn(), queryWorkouts: vi.fn(), queryAggregated: vi.fn(), readSamples: vi.fn() },
-  log: { entries: [] as LogEntry[] },
+  log: { entries: [] as LogEntry[], deleted: [] as string[] },
 }))
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => true } }))
 vi.mock('@capgo/capacitor-health', () => ({ Health: health }))
 vi.mock('@capacitor/filesystem', () => ({ Directory: {}, Encoding: {}, Filesystem: {} }))
 vi.mock('../log/storage', () => ({
-  readLog: async () => ({ entries: log.entries }),
+  readLog: async () => ({ entries: log.entries, seenIds: new Set([...log.entries.map(({ id }) => id), ...log.deleted]) }),
   addChosen: async (choose: (contents: LogContents) => LogEntry[]) => {
-    const seenIds = new Set(log.entries.map(({ id }) => id))
-    return log.entries.push(...choose({ entries: log.entries, efforts: new Map(), nights: new Map(), plans: new Map(), unreadable: 0, seenIds, restored: false })) - seenIds.size
+    const seenIds = new Set([...log.entries.map(({ id }) => id), ...log.deleted])
+    const before = log.entries.length
+    return log.entries.push(...choose({ entries: log.entries, efforts: new Map(), nights: new Map(), plans: new Map(), unreadable: 0, seenIds, restored: false })) - before
   },
 }))
 const { getAccess, syncWorkouts } = await import('./watch')
@@ -30,6 +31,7 @@ const workout = (change: object = {}) => ({
 
 beforeEach(() => {
   log.entries = []
+  log.deleted = []
   health.isAvailable.mockResolvedValue({ available: true })
   health.queryAggregated.mockResolvedValue({ samples: [{ value: 150 }] })
   health.readSamples.mockReset().mockResolvedValue({ samples: [] })
@@ -99,4 +101,14 @@ it('writes nothing when a read fails, and works the next time', async () => {
   expect(log.entries).toEqual([])
   expect((await syncWorkouts('partial')).added).toBe(1)
   expect(log.entries[0]!.raw_text).toBe('Run 4.00 km · 20:00 · 5:00/km')
+})
+
+it('leaves a deleted workout alone', async () => {
+  health.queryWorkouts.mockResolvedValue({ workouts: [workout()] })
+  await syncWorkouts('full')
+  log.deleted = [log.entries[0]!.id]
+  log.entries = []
+  health.readSamples.mockClear()
+  expect((await syncWorkouts('full')).added).toBe(0)
+  expect(health.readSamples).not.toHaveBeenCalled()
 })

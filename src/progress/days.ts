@@ -1,5 +1,5 @@
 import { exerciseOf, programProgress } from '../log/history'
-import type { LogEntry } from '../log/log'
+import { byDate, isWhole, type LogEntry } from '../log/log'
 import { addDays, type ProgramDay, type TrainingType } from '../program/program'
 import { counts, dayActivity } from '../watch/activity'
 import { dayProgress } from '../watch/workout'
@@ -28,7 +28,6 @@ const isApart = (type: TrainingType) => type === 'running' || type === 'yoga'
 
 /** The session RPE of a day that was typed on its workouts, as up to version 0.0.25, and what its exercises say. */
 export function rpeSoFar(entries: LogEntry[]): { whole?: number; exercises?: number } {
-  const isWhole = ({ watch, summary }: LogEntry) => !!(watch || summary)
   const watched = entries.filter(({ watch }) => watch)
   // Lifts say nothing about a run or yoga, so with one of those they are not enough for the day.
   const isGym = watched.every(({ watch }) => !isApart(typeOf(watch!.kind)))
@@ -81,8 +80,7 @@ function measure(date: string, entries: LogEntry[], plan: ProgramDay | undefined
 
 /** Every day from the first one planned or logged up to today, oldest first. */
 export function trainedDays(entries: LogEntry[], schedule: ProgramDay[], today: string, minimum: number, efforts: ReadonlyMap<string, number> = new Map()): TrainedDay[] {
-  const logged = new Map<string, LogEntry[]>()
-  for (const entry of entries) logged.set(entry.date, [...(logged.get(entry.date) ?? []), entry])
+  const logged = byDate(entries)
   const plans = new Map(schedule.map((plan) => [plan.date, plan]))
   const first = [today, ...logged.keys(), ...plans.keys()].sort()[0]!
   const days: TrainedDay[] = []

@@ -1,6 +1,8 @@
-import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
+import { Filesystem } from '@capacitor/filesystem'
 import { ref } from 'vue'
-import { readText } from '../files'
+import { describe } from '../describe'
+import { inStorage, readText } from '../files'
+import { createQueue } from '../queue'
 
 /** Everything is kept exactly as typed, weights included. */
 const EMPTY = {
@@ -47,10 +49,9 @@ export function parseBpm(text: string): number | undefined {
   return bpm >= 100 && bpm <= 230 ? bpm : undefined
 }
 
-// Private app storage: kept across updates, deleted if the app is uninstalled.
-const FILE = { directory: Directory.Data, encoding: Encoding.UTF8, path: 'profile.json' }
+const FILE = inStorage('profile.json')
 // Written after the file itself, so a write cut short can only damage one of them.
-const BACKUP = { ...FILE, path: 'profile-backup.json' }
+const BACKUP = inStorage('profile-backup.json')
 
 // Kept here rather than in the screen, so leaving the page never loses text whose write failed.
 export const profile = ref<Profile>({ ...EMPTY })
@@ -60,8 +61,6 @@ export const loadError = ref('')
 export const saveError = ref('')
 /** Name of the copy made of a damaged file. */
 export const damagedCopy = ref('')
-
-const describe = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause))
 
 let mustCopy = false
 let loading: Promise<void> | undefined
@@ -99,7 +98,7 @@ export async function profileFile(): Promise<string> {
   return JSON.stringify(profile.value)
 }
 
-let writes: Promise<unknown> = Promise.resolve()
+const inTurn = createQueue()
 let latest = 0
 
 /** Android may close the app at any moment, so every edit is stored, in the order made. */
@@ -119,8 +118,8 @@ export async function editProfile(field: ProfileField, text: string): Promise<vo
   }
 }
 
-function write(data: string): Promise<void> {
-  const write = writes.then(async () => {
+const write = (data: string): Promise<void> =>
+  inTurn(async () => {
     if (mustCopy) {
       await Filesystem.copy({
         from: FILE.path,
@@ -134,6 +133,3 @@ function write(data: string): Promise<void> {
     await Filesystem.writeFile({ ...FILE, data })
     await Filesystem.writeFile({ ...BACKUP, data })
   })
-  writes = write.catch(() => undefined)
-  return write
-}

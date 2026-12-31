@@ -1,5 +1,5 @@
 import { Capacitor, registerPlugin } from '@capacitor/core'
-import type { LogEntry } from '../log/log'
+import { isWhole, type LogEntry } from '../log/log'
 import { addDays, EFFORT_LABELS, type ProgramDay, type TrainingType } from '../program/program'
 import settings from '../settings.json'
 import { counts, dayActivity } from '../watch/activity'
@@ -36,7 +36,7 @@ function dayLog(program: ProgramDay[], entries: LogEntry[], day: string): Widget
   const plan = program.find(({ date }) => date === day)
   // Of several workouts, the longest one is the one to show.
   const seconds = (entry: LogEntry) => entry.watch?.seconds ?? 0
-  const whole = logged.filter(({ watch, summary }) => watch || summary).sort((a, b) => seconds(b) - seconds(a))[0]
+  const whole = logged.filter(isWhole).sort((a, b) => seconds(b) - seconds(a))[0]
   const main = dayActivity(plan, logged, true).main
   const type = (whole?.watch && counts[whole.watch.kind]?.type) ?? main?.type
   return {
@@ -46,7 +46,7 @@ function dayLog(program: ProgramDay[], entries: LogEntry[], day: string): Widget
     ...(type && { type }),
     title: whole ? summaryTitle(whole, counts) : (main?.label ?? 'Workout'),
     stats: whole ? summaryStats(whole).filter(({ value }) => value) : [],
-    lines: logged.filter(({ watch, summary }) => !watch && !summary).map(({ raw_text }) => raw_text),
+    lines: logged.filter((entry) => !isWhole(entry)).map(({ raw_text }) => raw_text),
   }
 }
 
