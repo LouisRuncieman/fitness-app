@@ -88,8 +88,8 @@
     color: var(--ink);
     -webkit-tap-highlight-color: transparent;
     overscroll-behavior: none;
-    /* Keeps the text box clear of the footer when the keyboard scrolls it into view. */
-    scroll-padding-bottom: 5rem;
+    /* Keeps the text box clear of the bottom bar when the keyboard scrolls it into view. */
+    scroll-padding-bottom: 6rem;
   }
   :root[data-mode='dark'] {
     color-scheme: dark;
@@ -399,29 +399,63 @@
     outline: 2px solid var(--ink);
     outline-offset: 2px;
   }
-  .footer-button {
+  .day-step {
     display: flex;
     align-items: center;
-    gap: 0.25rem;
+    justify-content: center;
+    min-width: min(3rem, 11vw);
+    /* Beside the title, whatever the text size in Android. */
+    font-size: min(0.875rem, 3.9vw);
     min-height: 3rem;
-    padding-inline: 0.75rem;
     color: var(--muted);
-    white-space: nowrap;
   }
-  .footer-button:active:not(:disabled) {
+  .day-step:active:not(:disabled) {
     color: var(--ink);
   }
-  .footer-button:disabled {
+  .day-step:disabled {
     opacity: 0.35;
   }
-  .footer-button svg {
-    width: 1.125rem;
-    flex-shrink: 0;
+  :is(.day-step, .bottom-bar) svg {
+    width: 1.5rem;
     fill: none;
     stroke: currentColor;
     stroke-linecap: round;
     stroke-linejoin: round;
-    stroke-width: 2.5;
+    stroke-width: 2.4;
+  }
+  .bottom-bar {
+    display: flex;
+  }
+  .bottom-bar button {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.125rem;
+    color: var(--muted);
+    /* Five have to fit, whatever the text size in Android. */
+    font-size: min(0.8125rem, 3.4vw);
+    font-weight: 650;
+  }
+  .bottom-bar svg {
+    width: min(3.5rem, 17vw);
+    height: 2rem;
+    border-radius: 99px;
+    padding-block: 0.3125rem;
+  }
+  .bottom-bar [aria-current] {
+    color: var(--ink);
+  }
+  .bottom-bar [aria-current] svg {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  /* The keyboard leaves little room, and typing needs all of it. */
+  @media (max-height: 30rem) {
+    :root:has(:is(input:not([type='radio'], [type='checkbox'], [type='file']), textarea):focus) .bottom-bar {
+      display: none;
+    }
   }
   .log-text {
     overflow-wrap: anywhere;
@@ -488,7 +522,7 @@
     opacity: 0.3;
   }
 
-  :is(.menu, .sheet)::backdrop {
+  .sheet::backdrop {
     background: rgb(0 0 0 / 55%);
   }
 }
@@ -496,9 +530,6 @@
 @media (prefers-reduced-motion: no-preference) {
   .enter {
     animation: enter 200ms ease-out;
-  }
-  .menu[open] {
-    animation: slide 200ms ease-out;
   }
   .sheet[open] {
     animation: rise 250ms ease-out;
@@ -542,10 +573,5 @@
   }
   60% {
     scale: 1.15;
-  }
-}
-@keyframes slide {
-  from {
-    translate: -100%;
   }
 }
