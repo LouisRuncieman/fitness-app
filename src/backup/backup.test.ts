@@ -220,7 +220,7 @@ it('keeps the plans of a program that was only used for a while', async () => {
 it('takes no built-in plans over, even if something was logged before the restore', async () => {
   let app = await open()
   vi.setSystemTime(new Date(2027, 0, 1, 12, 0))
-  await app.current.changeProgram({ name: 'Mine', csv: `${HEAD('2027-01-01', 'Mine')}\n${HEAD('2027-01-05', 'Mine').split('\n')[1]}` })
+  await app.current.changeProgram({ name: 'Mine', csv: `${HEAD('2027-01-01', 'Mine')}\n${HEAD('2027-01-05', 'Mine').split('\n')[1]}\n${HEAD('2027-01-06', 'Mine').split('\n')[1]}` })
   vi.setSystemTime(new Date(2027, 0, 3, 12, 0))
   app = await open()
   await app.shareBackup()
@@ -229,6 +229,7 @@ it('takes no built-in plans over, even if something was logged before the restor
   for (const extra of [
     [entry('w', { date: '2027-01-05', watch: { kind: 'yoga', seconds: 900 }, exercise: { name: '', rpe: '5' } })],
     [entry('typed', { date: '2027-01-06' })],
+    [entry('w', { date: '2027-01-06', watch: { kind: 'yoga', seconds: 900 } })],
   ]) {
     files.clear()
     files.set('log.jsonl', encodeEntries(extra))
@@ -239,6 +240,7 @@ it('takes no built-in plans over, even if something was logged before the restor
     await app.current.loadProgram()
     const { keepPlans } = await import('../log/storage')
     const { plans, entries } = await keepPlans(app.current.program.value, '2027-01-06')
+    if (extra[0]!.watch) expect(app.current.mergePlans(app.current.program.value, plans).at(-1)?.session).toBe('Mine')
     const sessions = [...plans].map(([date, { day }]) => `${date} ${day?.session}`).filter((text) => text >= '2027' && text < '2027-01-06')
     expect([sessions.sort(), entries.map(({ id }) => id)]).toEqual([['2027-01-01 Mine', '2027-01-05 Mine'], [extra[0]!.id]])
   }
@@ -253,6 +255,15 @@ it('keeps the later numbers of the watch, and notes added before a late reading'
   const noted = encodeEntries([entry('w', { watch: { kind: 'running', seconds: 1200 }, exercise: { name: '', notes: 'n' } }), entry('x', { watch: { kind: 'yoga', seconds: 900 } })]) + encodeDeletion('x')
   const again = encodeEntries([entry('w', { watch: { kind: 'running', seconds: 1200 } }), entry('x', { watch: { kind: 'yoga', seconds: 900 } }), entry('typed')])
   expect(decodeLog(addLater(noted, again)).entries.map(({ id, exercise }) => [id, exercise?.notes])).toEqual([['w', 'n'], ['typed', undefined]])
+})
+
+it('keeps the notes of both sides on one workout', () => {
+  const watch = { kind: 'yoga', seconds: 900 }
+  const there = encodeEntries([entry('w', { watch, exercise: { name: '', rpe: '5', notes: 'long' } })])
+  const here = encodeEntries([entry('w', { watch, exercise: { name: '', rpe: '6' } })])
+  expect(decodeLog(mergeLog(here, there, '')).entries[0]?.exercise).toEqual({ name: '', rpe: '6', notes: 'long' })
+  // Taken out on purpose since the backup.
+  expect(decodeLog(mergeLog(there + here, there, '')).entries[0]?.exercise).toEqual({ name: '', rpe: '6' })
 })
 
 it('keeps the fuller numbers of the watch', () => {
