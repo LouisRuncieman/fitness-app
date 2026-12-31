@@ -90,8 +90,9 @@ export function parseExercise(text: string): Exercise {
 }
 
 /** "Push-ups" and "push up" are the same exercise. */
-export const sameExercise = (a: string, b: string) => simplify(a) === simplify(b)
-const simplify = (name: string) => name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '').replace(/s$/, '')
+export const sameExercise = (a: string, b: string) => exerciseKey(a) === exerciseKey(b)
+/** The same for every way to write one name. */
+export const exerciseKey = (name: string) => name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '').replace(/s$/, '')
 
 /** Minutes from "20", "7:30", "30 sec" or "1 h 10 min", or undefined if it says none of these. */
 export function minutesOf(time: string | undefined): number | undefined {
