@@ -8,7 +8,7 @@ import { createEntry, editEntry, type LogEntry } from '../log/log'
 import { addEntries, deleteEntry, keepPlans, readDraft, readEditor, readLog, saveEffort, updateEntry, writeDraft, writeEditor } from '../log/storage'
 import { dayPlans, loadProgram, plansLoaded, program, programError, schedule } from '../program/current'
 import { formatDate, localDate } from '../program/program'
-import { rpeSoFar, USUAL_RPE } from '../progress/days'
+import { rpeSoFar } from '../progress/days'
 import settings from '../settings.json'
 import { updateWidget, widgetData } from '../widget/widget'
 import EntryEditor from './EntryEditor.vue'
@@ -330,7 +330,7 @@ onMounted(load)
       :key="ratings"
       :rpe="rpe"
       :can-clear="efforts.has(date)"
-      :fallback="{ rpe: typedRpe.exercises ?? USUAL_RPE, isTyped: typedRpe.exercises !== undefined }"
+      :fallback="typedRpe.exercises"
       :disabled="busy"
       @rate="rate"
     />
