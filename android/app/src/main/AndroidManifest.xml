@@ -24,6 +24,18 @@
 
         </activity>
 
+        <!-- Android opens it to choose what a widget shows. -->
+        <activity
+            android:name=".WidgetSettings"
+            android:label="@string/widget_settings"
+            android:theme="@style/WidgetSettings"
+            android:excludeFromRecents="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
         <receiver
             android:name=".TrainingWidget"
             android:label="@string/widget_name"
