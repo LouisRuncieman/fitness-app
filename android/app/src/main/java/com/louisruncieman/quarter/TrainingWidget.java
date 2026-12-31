@@ -423,7 +423,7 @@ public class TrainingWidget extends AppWidgetProvider {
         }
     }
 
-    private static int patternOf(String type) {
+    static int patternOf(String type) {
         switch (type) {
             case "running": return R.color.running_pattern;
             case "powerlifting": return R.color.powerlifting_pattern;
