@@ -47,7 +47,7 @@ The profile is in `profile.json`, with a backup copy beside it.
 
 ## Progress
 
-Charts made from the log alone (`src/progress/`). *Training load* is minutes times RPE (session RPE), the last seven days against the four weeks before them, as Garmin does with its own measure. A workout without an RPE counts as 5, and a ticked day without a time as the daily minimum.
+Charts made from the log alone (`src/progress/`). *Training load* is minutes times RPE (session RPE), the last seven days against the four weeks before them, as Garmin does with its own measure. A workout without an RPE counts as 5, and a ticked day without a time as the daily minimum. *Estimated max* is Epley's formula, with the reps left in reserve by the RPE added to those done.
 
 ## Backup
 

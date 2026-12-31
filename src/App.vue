@@ -197,7 +197,7 @@ onUnmounted(() => {
       <DayPlan :key="date" class="enter" :date="date" :today="today" :entries="canLog ? shownEntries : []" @tick="logBox?.tick()" />
     </template>
     <AllDays v-else-if="view === 'all'" :key="logVersion" class="enter" :today="today" @open="open" @ready="onPageReady" />
-    <ProgressScreen v-else-if="view === 'progress'" :key="logVersion" class="enter" :today="today" @ready="onPageReady" />
+    <ProgressScreen v-else-if="view === 'progress'" :key="logVersion" class="enter" :today="today" @open="open" @ready="onPageReady" />
     <ProgramScreen v-else-if="view === 'program'" class="enter" :today="today" />
     <ToolsScreen v-else-if="view === 'tools'" @leave="show('day')" />
     <ProfileScreen v-else-if="view === 'profile'" class="enter" />

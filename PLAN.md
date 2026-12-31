@@ -28,6 +28,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 18. Backup and restore.
 19. A message for planning the next program with Claude. An imported program that starts later keeps the days before it.
 20. Progress page: time, training load, kinds, effort and planned days done.
+21. Strength, runs and records on the Progress page.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.

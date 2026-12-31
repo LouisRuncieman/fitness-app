@@ -6,11 +6,14 @@ import { schedule } from '../program/current'
 import { formatDate, formatShortDate } from '../program/program'
 import { byWeekday, loads, minutesByEffort, minutesByType, minutesIn, planKept, streaks, toWeeks, trainedDays, USUAL_RPE } from '../progress/days'
 import settings from '../settings.json'
+import RecordList from './RecordList.vue'
 import RankBars from './RankBars.vue'
+import RunCharts from './RunCharts.vue'
+import StrengthCharts from './StrengthCharts.vue'
 import TrendChart, { type Point } from './TrendChart.vue'
 
 const props = defineProps<{ today: string }>()
-const emit = defineEmits<{ ready: [] }>()
+const emit = defineEmits<{ ready: []; open: [date: string] }>()
 
 const entries = ref<LogEntry[]>([])
 const loaded = ref(false)
@@ -168,9 +171,14 @@ const weekdayPoints = computed(() =>
         <p class="text-sm text-muted">Only workouts with an RPE. Endurance athletes tend to keep about 80% easy; short sessions can be harder.</p>
       </div>
 
+      <StrengthCharts :entries="entries" :from="days[0]!.date" :today="today" />
+      <RunCharts :entries="entries" :from="days[0]!.date" :today="today" />
+
       <div v-if="days.length >= 14" class="panel">
         <TrendChart title="Your week" kind="bars" :points="weekdayPoints" :ends="['Monday', 'Sunday']" :format="whole" />
       </div>
+
+      <RecordList :entries="entries" :days="all" @open="emit('open', $event)" />
     </template>
   </section>
 </template>
