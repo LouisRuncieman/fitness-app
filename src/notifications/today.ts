@@ -17,11 +17,18 @@ const now = ref(new Date())
 
 /** Whether today's line is still to be shown over the app. Not at night, or a look at 1:00 would use it up. */
 export const isLineDue = computed(() => now.value.getHours() >= settings.morningFrom && seen.value !== localDate(now.value))
+/** Asked for on the Debug page, whatever the time and whether or not it was seen. */
+export const isLineForced = ref(false)
+export const showLineNow = () => void (isLineForced.value = dayLine(localDate(new Date())) !== undefined)
 export const isMorning = computed(() => now.value.getHours() < 12)
 
 export const checkTime = () => void (now.value = new Date())
 
 export function markSeen(): void {
+  const wasForced = isLineForced.value
+  isLineForced.value = false
+  // Trying it out at night must not use up the real one.
+  if (wasForced && !isLineDue.value) return
   seen.value = localDate(now.value)
   try {
     localStorage.setItem(KEY, seen.value)

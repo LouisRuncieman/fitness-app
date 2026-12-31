@@ -57,7 +57,7 @@ Settings, then Backup: one JSON file with the log, profile, program and settings
 
 The time and days are chosen in Settings and kept on the phone. `notificationTime` in `src/settings.json` is only the starting time. Each opening of the app schedules the next four weeks. So does importing a program or editing a day. A plan that changes in an app update only reaches the notifications once the app is opened, so change the plan by importing it instead. The text is a line, or the session's goal if lines are off. They follow the program, with or without rest days, or chosen weekdays. A rest day is a date with no row in `program.csv`.
 
-The stoic and motivating lines are in `src/notifications/lines.json`. Quotes are word for word (one leaves out "said Epictetus") from public domain translations: Marcus Aurelius and Epictetus by George Long (Project Gutenberg 15877 and 10661), Seneca's letters by Richard M. Gummere and *Of Peace of Mind* by Aubrey Stewart (both on Wikisource). Lines without a name are the app's own. The app shows the same line under the day's card, and large the first time it is opened each day (from `morningFrom`, 4:00, so a look during the night does not use it up).
+The stoic and motivating lines are in `src/notifications/lines.json`. Quotes are word for word (one leaves out "said Epictetus") from public domain translations: Marcus Aurelius and Epictetus by George Long (Project Gutenberg 15877 and 10661), Seneca's letters by Richard M. Gummere and *Of Peace of Mind* by Aubrey Stewart (both on Wikisource). Lines without a name are the app's own. The app shows the same line under the day's card, and large the first time it is opened each day (from `morningFrom`, 4:00, so a look during the night does not use it up). *Debug*, at the end of Settings, sends today's notification and opens the sheet at once.
 
 ## Widget
 
@@ -77,7 +77,8 @@ The heart rate during a workout is kept in its log entry as at most 120 averages
 
 - `watch` in `src/settings.json` sets which app to read from, how many days back to check, and which kinds of workout count. Kinds that are not listed, such as walking, are ignored.
 - A workout is shown at the top of its day as a summary, not in the list of exercises. Without one, the time can be added by hand (`summary` in the log).
-- The ring and the daily minimum use the workout's minutes. Only without a workout does an untimed exercise count as the minimum. A tick finishes the day but adds no minutes to a workout, and *Undo tick* takes it away.
+- The ring and the daily minimum use the workout's minutes. Only without a workout does an untimed exercise count as the minimum. A tick finishes the day but adds no minutes to a workout, and *Undo* takes it away.
+- The program is a second goal next to the minimum. It is done once every planned exercise is logged, or with *Did it all*. On All days, one tick is the minimum and two are the whole program.
 - Each workout becomes one log entry with an id made from its start time, so it is never logged twice. A deleted one stays deleted.
 - `AndroidManifest.xml` removes the plugin's unused health permissions. Check that list when updating `@capgo/capacitor-health`.
 - Garmin may only send workouts recorded after Health Connect was turned on. Fill in earlier days by hand: open the day and log it there.

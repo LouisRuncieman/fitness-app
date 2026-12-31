@@ -32,6 +32,9 @@ vi.mock('./notifications/notifications', () => ({
     native.tap = callback
     return () => {}
   },
+  notifyNow: async () => {
+    throw new Error('phone says no')
+  },
 }))
 vi.mock('./screens/NotificationSettings.vue', () => ({
   default: { emits: ['problem'], render: () => 'notification settings' },
@@ -68,10 +71,8 @@ const choose = async (item: string) => {
   await flushPromises()
 }
 const menuOpen = () => app.find('dialog').element.open
-const swipe = async (dx: number, selector = 'h1') => {
-  const at = (clientX: number) => [{ clientX, clientY: 0 }]
-  await app.find(selector).trigger('touchstart', { touches: at(200) })
-  await app.find(selector).trigger('touchend', { changedTouches: at(200 + dx) })
+const step = async (days: 1 | -1) => {
+  await app.findAll('nav[aria-label="Days"] button')[days === 1 ? 2 : 0]!.trigger('click')
   await flushPromises()
 }
 const logBoxShown = () => (app.find('textarea').element.closest('section') as HTMLElement).style.display !== 'none'
@@ -117,7 +118,7 @@ describe('the morning line', () => {
     native.back()
     await flushPromises()
     expect([isOpen(), native.minimizeApp.mock.calls.length]).toEqual([false, 0])
-    await swipe(-150)
+    await step(1)
     expect(app.find('.day-line').exists()).toBe(false)
   })
 
@@ -132,6 +133,20 @@ describe('the morning line', () => {
     reset()
   })
 
+  it('can be brought up from the Debug page, even without a notification', async () => {
+    await choose('Settings')
+    await press('Debug')
+    vi.setSystemTime(new Date(2026, 11, 31, 1))
+    await press('Trigger today')
+    expect([isOpen(), app.find('main [role=alert]').text()]).toEqual([true, 'No notification: phone says no'])
+    await sheet().find('button').trigger('click')
+    await flushPromises()
+    expect(isOpen()).toBe(false)
+    // The real one still comes.
+    await at(31, 6)
+    expect(isOpen()).toBe(true)
+  })
+
   it('is not there when lines are off', async () => {
     setChoices({ lines: false })
     await at(31, 6)
@@ -141,16 +156,16 @@ describe('the morning line', () => {
 })
 
 describe('moving between days', () => {
-  it('swipes to a future plan and to a past day with its log', async () => {
+  it('goes to a future plan and to a past day with its log', async () => {
     expect([heading(), logBoxShown()]).toEqual(['Easy run', true])
-    await swipe(-150)
+    await step(1)
     expect([heading(), logBoxShown()]).toEqual(['Upper + core', false])
-    await swipe(150)
-    await swipe(150)
+    await step(-1)
+    await step(-1)
     expect([heading(), logBoxShown()]).toEqual(['Squat', true])
     expect(app.text()).toContain('Squat 3×5')
     expect(app.text()).toContain('Minimum done')
-    await swipe(150)
+    await step(-1)
     expect(heading()).toBe('Squat')
   })
 
@@ -170,12 +185,12 @@ describe('moving between days', () => {
   it('says how far each day is from today', async () => {
     const label = () => app.find('.from-today').text()
     expect(label()).toBe('Today')
-    await swipe(-150)
+    await step(1)
     expect(label()).toBe('Tomorrow')
-    await swipe(-150)
+    await step(1)
     expect(label()).toBe('+2 days')
     await choose('Today')
-    await swipe(150)
+    await step(-1)
     expect(label()).toBe('Yesterday')
   })
 
@@ -191,17 +206,12 @@ describe('moving between days', () => {
     expect(footer()).toHaveLength(0)
   })
 
-  it('does not swipe from inside the text box', async () => {
-    await swipe(-150, 'form input')
-    expect(heading()).toBe('Easy run')
-  })
-
   it('opens any day from the tiles', async () => {
     await choose('All days')
     expect(app.findAll('.tile')).toHaveLength(26)
     expect(app.find('.tile[aria-current]').text()).toContain('Easy run')
     const label = (tile: number) => app.findAll('.tile button')[tile]!.attributes('aria-label')
-    expect(label(0)).toBe('Open Tuesday 29 December: Squat, big day, minimum done')
+    expect(label(0)).toBe('Open Tuesday 29 December: Squat, big day, program done, minimum done')
     expect(label(1)).toBe('Open Wednesday 30 December: Easy run, easy day, today')
     expect(app.findAll('.tile')[0]!.classes()).toContain('effort-3')
     await press('ATHX competition')
@@ -226,7 +236,7 @@ describe('moving between days', () => {
   })
 
   it('shows today when the notification is tapped', async () => {
-    await swipe(-150)
+    await step(1)
     native.tap()
     await flushPromises()
     expect(heading()).toBe('Easy run')

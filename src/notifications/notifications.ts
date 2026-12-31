@@ -1,10 +1,12 @@
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
-import type { ProgramDay } from '../program/program'
+import { localDate, type ProgramDay } from '../program/program'
 import type { NotificationChoices } from './choices'
-import { findLeftovers, planNotifications } from './plan'
+import { findLeftovers, notificationText, planNotifications } from './plan'
 
 const CHANNEL_ID = 'training'
+/** Not a day's number, so it never takes the place of a real one. */
+const TRIAL_ID = 1
 
 export interface NotificationStatus {
   /** False in a desktop browser, where there is nothing to check. */
@@ -93,6 +95,16 @@ export function scheduleNotifications(program: ProgramDay[], choices: Notificati
   const result = queue.then(() => sync(program, choices, changed))
   queue = result.catch(() => undefined)
   return result
+}
+
+/** Shows today's notification at once, to try it out. The scheduled ones stay as they are. */
+export async function notifyNow(program: ProgramDay[], { lines }: NotificationChoices): Promise<void> {
+  const { supported, notificationsAllowed, channelMuted } = await getStatus()
+  if (!supported) throw new Error('Notifications only work in the Android app.')
+  if (!notificationsAllowed || channelMuted) throw new Error('Notifications are turned off for Quarter.')
+  await createChannel()
+  const { title, body } = notificationText(program, localDate(new Date()), lines)
+  await LocalNotifications.schedule({ notifications: [{ id: TRIAL_ID, title, body, largeBody: body, channelId: CHANNEL_ID }] })
 }
 
 /** Calls back when a notification is tapped, including the tap that opened the app. */

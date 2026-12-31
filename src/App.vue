@@ -3,13 +3,14 @@ import { App as NativeApp } from '@capacitor/app'
 import { Capacitor, type PluginListenerHandle } from '@capacitor/core'
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { onNotificationTap } from './notifications/notifications'
-import { checkTime, dayLine, isLineDue, isMorning, markSeen } from './notifications/today'
+import { checkTime, dayLine, isLineDue, isLineForced, isMorning, markSeen } from './notifications/today'
 import { programError, schedule } from './program/current'
 import type { LogEntry } from './log/log'
 import { addDays, formatShortDate, localDate } from './program/program'
 import AboutScreen from './screens/AboutScreen.vue'
 import AllDays from './screens/AllDays.vue'
 import BackupSettings from './screens/BackupSettings.vue'
+import DebugScreen from './screens/DebugScreen.vue'
 import DayPlan from './screens/DayPlan.vue'
 import LineSheet from './screens/LineSheet.vue'
 import LogBox from './screens/LogBox.vue'
@@ -21,7 +22,6 @@ import WatchSettings from './screens/WatchSettings.vue'
 import ToolsScreen from './screens/ToolsScreen.vue'
 import ProgressScreen from './screens/ProgressScreen.vue'
 import SideMenu, { type View } from './screens/SideMenu.vue'
-import { swipeStep } from './swipe'
 import { isRunning, isTiming, moment, run as clock, shown } from './tools/runner'
 
 const today = ref(localDate(new Date()))
@@ -38,10 +38,10 @@ const canLog = computed(() => view.value === 'day' && date.value <= today.value)
 
 const onToday = computed(() => view.value === 'day' && date.value === today.value)
 // Not over a workout that is being timed.
-const morningLine = computed(() => (onToday.value && !isTiming.value && isLineDue.value ? dayLine(today.value) : undefined))
+const morningLine = computed(() => (isLineForced.value || (onToday.value && !isTiming.value && isLineDue.value) ? dayLine(today.value) : undefined))
 const title = computed(() => {
   if (view.value === 'day') return 'Day plan'
-  return { all: 'All days', progress: 'Progress', program: 'Program', tools: 'Tools', profile: 'Profile', settings: 'Settings', about: 'About' }[view.value]
+  return { all: 'All days', progress: 'Progress', program: 'Program', tools: 'Tools', profile: 'Profile', settings: 'Settings', about: 'About', debug: 'Debug' }[view.value]
 })
 const planned = computed(() => schedule.value.map((day) => day.date))
 const first = computed(() => [today.value, earliestLogged.value ?? today.value, ...planned.value].sort()[0]!)
@@ -112,23 +112,6 @@ const refresh = () => {
   startAtToday()
 }
 
-let touch: { x: number; y: number } | undefined
-
-function onTouchStart(event: TouchEvent) {
-  const [point] = event.touches
-  const inText = (event.target as Element).closest('textarea, input')
-  touch = point && event.touches.length === 1 && !inText ? { x: point.clientX, y: point.clientY } : undefined
-}
-
-function onTouchEnd(event: TouchEvent) {
-  const [point] = event.changedTouches
-  if (touch && point && view.value === 'day') {
-    const days = swipeStep(point.clientX - touch.x, point.clientY - touch.y)
-    if (days !== 0) step(days)
-  }
-  touch = undefined
-}
-
 let timer: ReturnType<typeof setInterval>
 let listeners: Promise<PluginListenerHandle>[] = []
 let stopTaps: () => void
@@ -181,19 +164,15 @@ onUnmounted(() => {
   </header>
   <SideMenu
     :open="menuOpen"
-    :current="view === 'day' && !onToday ? undefined : view"
+    :current="view === 'day' && !onToday ? undefined : view === 'debug' ? 'settings' : view"
     @close="menuOpen = false"
     @choose="show"
   />
   <LineSheet :line="morningLine" :morning="isMorning" @close="markSeen" />
 
-  <!-- Fills the screen, so a swipe works below the text on short days, and leaves sideways movement to that swipe. -->
   <main
-    class="flex-1 touch-pan-y touch-pinch-zoom pt-1 pr-[calc(0.75rem+env(safe-area-inset-right))] pb-[calc(4.5rem+env(safe-area-inset-bottom))] pl-[calc(0.75rem+env(safe-area-inset-left))]"
+    class="flex-1 pt-1 pr-[calc(0.75rem+env(safe-area-inset-right))] pb-[calc(4.5rem+env(safe-area-inset-bottom))] pl-[calc(0.75rem+env(safe-area-inset-left))]"
     :class="{ 'has-clock': clock && view !== 'tools' }"
-    @touchstart.passive="onTouchStart"
-    @touchend.passive="onTouchEnd"
-    @touchcancel.passive="touch = undefined"
   >
     <template v-if="view === 'day'">
       <div v-if="notificationProblem" class="warning panel mb-3 space-y-3 border-2 border-accent" role="alert">
@@ -204,7 +183,7 @@ onUnmounted(() => {
         <p>Your program could not be read, so it is not shown. {{ programError }}</p>
         <button class="button-quiet" @click="show('program')">Open Program</button>
       </div>
-      <DayPlan :key="date" class="enter" :date="date" :today="today" :entries="canLog ? shownEntries : []" @tick="logBox?.tick()" @untick="logBox?.untick()" />
+      <DayPlan :key="date" class="enter" :date="date" :today="today" :entries="canLog ? shownEntries : []" @tick="logBox?.tick($event)" @untick="logBox?.untick($event)" />
     </template>
     <AllDays v-else-if="view === 'all'" :key="logVersion" class="enter" :today="today" @open="open" @ready="onPageReady" />
     <ProgressScreen v-else-if="view === 'progress'" :key="logVersion" class="enter" :today="today" @open="open" @ready="onPageReady" />
@@ -212,6 +191,8 @@ onUnmounted(() => {
     <ToolsScreen v-else-if="view === 'tools'" @leave="show('day')" />
     <ProfileScreen v-else-if="view === 'profile'" class="enter" />
     <AboutScreen v-else-if="view === 'about'" class="enter px-2" />
+
+    <DebugScreen v-else-if="view === 'debug'" class="enter" />
 
     <!-- These stay alive while hidden: the log box may be saving, and the settings schedule the notifications and log watch workouts. -->
     <LogBox ref="logBox" v-show="canLog" :date="date > today ? today : date" :today="today" :version="logVersion" @shown="shownEntries = $event" @earliest="earliestLogged = $event" />
@@ -221,6 +202,7 @@ onUnmounted(() => {
       <WatchSettings @logged="logVersion++" />
       <NotificationSettings @problem="notificationProblem = $event" />
       <BackupSettings />
+      <button class="button-quiet w-full" @click="show('debug')">Debug</button>
     </section>
   </main>
 
