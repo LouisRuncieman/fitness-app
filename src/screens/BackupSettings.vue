@@ -13,6 +13,7 @@ const isUndoing = ref(false)
 const contents = computed(() => (chosen.value ? decodeLog(chosen.value.log).entries : []))
 /** What it has besides the log, such as "profile, program and settings". */
 const others = computed(() => ['profile', 'program'].filter((name) => chosen.value && !missingFrom(chosen.value).includes(name)))
+const joined = (names: string[]) => names.join(', ').replace(/, ([^,]*)$/, ' and $1')
 const savedOn = ({ savedAt }: { savedAt: string }) => formatDate(localDate(new Date(savedAt)))
 
 const save = () =>
@@ -62,9 +63,9 @@ onMounted(async () => {
         Your profile, program and settings go back to how they were before the restore on {{ savedOn(before!) }}. Your log keeps everything.
       </p>
       <p v-if="chosen">
-        Saved on {{ savedOn(chosen) }}, with {{ contents.length }} log {{ contents.length === 1 ? 'entry' : 'entries' }} and your {{ [...others, 'settings'].join(', ') }}.
+        Saved on {{ savedOn(chosen) }}, with {{ contents.length }} log {{ contents.length === 1 ? 'entry' : 'entries' }} and your {{ joined([...others, 'settings']) }}.
       </p>
-      <p v-if="chosen">What is in your log now stays, and anything missing is added. What you deleted or changed since the backup stays that way. Your {{ [...others, 'settings'].join(', ') }} are replaced.</p>
+      <p v-if="chosen">What is in your log now stays, and anything missing is added. What you deleted or changed since the backup stays that way. Your {{ joined([...others, 'settings']) }} are replaced.</p>
       <div class="flex flex-wrap gap-3">
         <button class="button flex-[1_1_8rem] whitespace-normal" :disabled="busy" @click="restore">{{ isUndoing ? 'Undo' : 'Restore' }}</button>
         <button class="button-quiet" :disabled="busy" @click="cancel">Cancel</button>

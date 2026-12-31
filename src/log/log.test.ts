@@ -97,3 +97,10 @@ it('adds up what Garmin says about a day', () => {
   const { body, unreadable } = decodeLog(encodeBody([['2026-12-30', { battery: 80, stress: 30 }]]) + encodeBody([['2026-12-30', { battery: 85 }]]))
   expect([[...body], unreadable]).toEqual([[['2026-12-30', { battery: 85, stress: 30 }]], 0])
 })
+
+it('leaves out an exercise of the wrong shape, and says so', () => {
+  const line = (exercise: unknown) => JSON.stringify({ id: 'a', date: '2026-12-30', logged_at: '', raw_text: 'x', exercise })
+  // The last one is a note on a workout of the watch.
+  for (const exercise of [undefined, { name: 'Squat', reps: '5' }, { name: '', rpe: '7' }]) expect(decodeLog(line(exercise))).toMatchObject({ entries: [{ id: 'a' }], unreadable: 0 })
+  for (const exercise of [null, 'Squat', {}, { name: 5 }, { name: 'Squat', reps: 5 }]) expect(decodeLog(line(exercise))).toMatchObject({ entries: [], unreadable: 1 })
+})
