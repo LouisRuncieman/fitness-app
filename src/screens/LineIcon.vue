@@ -1,0 +1,41 @@
+<script setup lang="ts">
+/** A small icon in the colour of the text beside it. */
+defineProps<{ name: keyof typeof ICONS }>()
+</script>
+<script lang="ts">
+import type { TrainingType } from '../program/program'
+
+/** On a grid of 24. Each training type has the lines of its own pattern (TypePattern.vue), and the rest are drawn in the same way. */
+const ICONS: Record<TrainingType | 'goal' | 'streak' | 'sleep' | 'status' | 'week' | 'battery' | 'vo2', string> = {
+  // Waves.
+  running: 'M3 21C3 12 10 12 10 3M9 21C9 12 16 12 16 3M15 21C15 12 22 12 22 3',
+  // Plates on a bar, seen from the end.
+  powerlifting: 'M2.5 12a9.5 9.5 0 1 0 19 0a9.5 9.5 0 1 0-19 0M7 12a5 5 0 1 0 10 0a5 5 0 1 0-10 0',
+  // Straight bars.
+  calisthenics: 'M2 21L9 3M9 21L16 3M16 21L23 3',
+  // Stacked chevrons.
+  bodybuilding: 'M3 10l9-7 9 7M3 16l9-7 9 7M3 22l9-7 9 7',
+  // Nested petals.
+  yoga: 'M12 22C2 16 3 8 12 1.5 21 8 22 16 12 22zM12 22C7 17 8 12 12 8.5 16 12 17 17 12 22z',
+  // Zigzags.
+  conditioning: 'M2 8l5-5 5 5 5-5 5 5M2 15l5-5 5 5 5-5 5 5M2 22l5-5 5 5 5-5 5 5',
+  // A flag in the wind.
+  goal: 'M4 22V3M4 4C9 0 14 8 21 4M4 9.5C9 5.5 14 13.5 21 9.5M4 15C9 11 14 19 21 15',
+  // A flame.
+  streak: 'M13 1.5C14 8 21 9 20 15.5 19 20 15.5 22.5 12 22.5S4 20 4 14.5C4 11 7 9 7.5 6M12 11c.5 3 3.5 3.5 3.5 6.5a3.5 3.5 0 0 1-7 0C8.5 15 11 14 12 11z',
+  // A moon.
+  sleep: 'M10 2.5A10 10 0 1 0 21.5 14.5 9 9 0 0 1 10 2.5zM6.5 11.5a7 7 0 0 0 6.5 6.5',
+  // Rising bars.
+  status: 'M3 21L6 14M9 21L14 9M15 21L22 4',
+  // Seven days.
+  week: 'M4 10L7 2.5M9.5 10l3-7.5M15 10l3-7.5M2 21.5L5 14M7.5 21.5l3-7.5M13 21.5l3-7.5M18.5 21.5l3-7.5',
+  // A battery.
+  battery: 'M2 5.5h17v13H2zM22.5 9.5v5M6 15.5l2.5-7M11 15.5l2.5-7',
+  // Breaths.
+  vo2: 'M2 6c4-5 6 5 10 0s6 5 10 0M2 12.5c4-5 6 5 10 0s6 5 10 0M2 19c4-5 6 5 10 0s6 5 10 0',
+}
+</script>
+
+<template>
+  <svg class="size-[1em] shrink-0 fill-none stroke-current stroke-[2.6]" viewBox="0 0 24 24" aria-hidden="true"><path :d="ICONS[name]" /></svg>
+</template>

@@ -25,7 +25,7 @@ Vue + Capacitor (Android first, iOS possible later). One app, data stored on the
 - Type sets the colour and pattern: `running` (red, waves), `powerlifting` (circles), `calisthenics` (straight lines), `bodybuilding` (chevrons), `yoga` (green, petals) or `conditioning` (zigzags, for metcons and competitions).
 - Effort sets the tile size on All days and the label in the notification: `1` easy (easy runs, yoga, core circuits, primers), `2` solid (lighter lifting, intervals, partial metcons) or `3` big (heavy lifting, full metcons, competitions).
 
-Colours are set in `src/style.css`, and again for the widgets in `colors.xml`. Each type has a second colour for its pattern. Light, dark or following the phone is chosen in Settings.
+Colours are set in `src/style.css`, and again for the widgets in `colors.xml`. Each type has a second colour for its pattern, and a small icon made of the same lines (`LineIcon.vue`). Light, dark or following the phone is chosen in Settings.
 
 ### Importing another one
 
@@ -68,7 +68,7 @@ The app looks for a newer release on GitHub when it is opened, at most once an h
 
 ## Widget
 
-The main home screen widgets: *Today's training* shows more as it gets bigger: the ring, today's card, or the summary once it is done, then tomorrow's card below it, or yesterday's and tomorrow's on either side across the whole screen. Tapping a card opens its day (`quarter://day/<date>`). *Minutes today* is a circle with only the time trained. The patterns in `TypePattern.java` must match `TypePattern.vue`. The app hands it the plan and today's log (`src/widget/widget.ts`) each time it opens or the log changes. `TrainingWidget.java` and `TimeWidget.java` draw them, and move on to the next day by themselves. They cannot see a new Garmin workout until the app has been opened.
+The main home screen widgets: *Today's training* shows more as it gets bigger: the ring, today's card, or the summary once it is done, then tomorrow's card below it, or yesterday's and tomorrow's on either side across the whole screen. Tapping a card opens its day (`quarter://day/<date>`). *Minutes today* is a circle with only the time trained. The patterns in `TypePattern.java` must match `TypePattern.vue`, which are the icons of `LineIcon.vue`, enlarged. The app hands it the plan and today's log (`src/widget/widget.ts`) each time it opens or the log changes. `TrainingWidget.java` and `TimeWidget.java` draw them, and move on to the next day by themselves. They cannot see a new Garmin workout until the app has been opened.
 
 `StatWidgets.java` draws the ones with numbers as pictures: *Your week*, *Analytics* (four tiles), *Running*, *Strength*, *Sleep*, and the circles *Day streak*, *Last night* and *Body Battery*. The numbers come from the same code as the Analytics overview (`src/progress/overview.ts`) and are as old as the last time the app was open, so a widget shows a date or a dash once they are out of date. Tapping one opens its page (`quarter://show/<page>`).
 
