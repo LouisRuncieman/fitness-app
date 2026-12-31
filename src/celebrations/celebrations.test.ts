@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import { addDays } from '../program/program'
+import { parseTarget } from '../profile/targets'
 import { celebrationDue, celebrationOn, goalDue } from './celebrations'
 
 const TODAY = '2026-12-30'
@@ -46,8 +47,8 @@ it('leaves out what was seen, and what was reached longer ago', () => {
 })
 
 it('celebrates a goal the log shows was reached, once, and while it is news', () => {
-  const reached = (reachedOn?: string, more = {}) => [{ goal: { id: 'a', title: 'Deadlift 200 kg', ...more }, progress: { ...(reachedOn && { reachedOn }) }, isReached: true }]
-  expect(goalDue(reached('2026-12-30'), '2026-12-31', [])).toMatchObject({ id: 'goal-a', kind: 'goal', name: 'Deadlift 200 kg' })
+  const reached = (reachedOn?: string, more = {}) => [{ goal: { id: 'a', title: 'Deadlift 200 kg', ...more }, target: parseTarget('Deadlift 200 kg')!, progress: { ...(reachedOn && { reachedOn }) }, isReached: true }]
+  expect(goalDue(reached('2026-12-30'), '2026-12-31', [])).toMatchObject({ id: 'goal-a', kind: 'goal', name: 'Deadlift 200 kg', type: 'powerlifting' })
   expect(goalDue(reached('2026-12-30'), '2026-12-31', ['goal-a'])).toBeUndefined()
   expect(goalDue(reached('2026-12-01'), '2026-12-31', [])).toBeUndefined()
   expect(goalDue(reached('2026-12-30', { isDone: true }), '2026-12-31', [])).toBeUndefined()

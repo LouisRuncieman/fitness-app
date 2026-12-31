@@ -8,7 +8,9 @@ import TypePattern from './TypePattern.vue'
 const props = defineProps<{ celebration?: Celebration }>()
 const emit = defineEmits<{ close: [celebration: Celebration] }>()
 
-const LOOKS = { streak: 'powerlifting', again: 'calisthenics', back: 'bodybuilding', goal: 'yoga' } as const
+const LOOKS = { streak: 'powerlifting', again: 'calisthenics', back: 'bodybuilding', goal: 'powerlifting' } as const
+/** A goal looks like the training it was for. */
+const look = computed(() => props.celebration && (props.celebration.type ?? LOOKS[props.celebration.kind]))
 const COLOURS = ['running', 'yoga', 'calisthenics', 'conditioning', 'powerlifting']
 /** Shapes that fly out from the thumb. */
 const pieces = Array.from({ length: 20 }, (_, i) => {
@@ -63,8 +65,8 @@ watch(
     <!-- Focus starts on the words, so they are read out first. -->
     <div v-if="celebration" tabindex="-1" autofocus class="px-5 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] outline-none">
       <div class="poster overflow-hidden rounded-[1.75rem]">
-        <div class="relative overflow-hidden p-5" :class="`type-${LOOKS[celebration.kind]}`">
-          <TypePattern :type="LOOKS[celebration.kind]" />
+        <div class="relative overflow-hidden p-5" :class="`type-${look}`">
+          <TypePattern :type="look!" />
           <div class="relative grid w-fit place-items-center">
             <template v-if="celebration.big">
               <span v-for="(piece, index) in pieces" :key="index" class="burst" :style="piece" aria-hidden="true" />

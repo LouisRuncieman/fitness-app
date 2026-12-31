@@ -2,7 +2,7 @@ import { exerciseKey, minutesOf } from '../log/exercise'
 import { exerciseOf } from '../log/history'
 import type { LogContents, LogEntry } from '../log/log'
 import { parseSpoken } from '../log/speech'
-import { formatShortDate, type ProgramDay } from '../program/program'
+import { formatShortDate, type ProgramDay, type TrainingType } from '../program/program'
 import { trainedDays, weekOf } from '../progress/days'
 import { kilos, liftsIn, repsIn } from '../progress/lifts'
 import { kmIn, runDaysIn, runsIn, type Run } from '../progress/runs'
@@ -19,6 +19,10 @@ export type Target =
   | { kind: 'distance'; name: string; km: number; minutes?: number }
   | { kind: 'streak'; days: number }
   | { kind: 'vo2'; value: number }
+
+/** The kind of training it belongs to, for its colour and pattern. */
+export const typeOfTarget = ({ kind }: Target): TrainingType =>
+  ({ run: 'running', running: 'running', vo2: 'running', lift: 'powerlifting', streak: 'powerlifting', reps: 'calisthenics', hold: 'calisthenics', distance: 'conditioning' } as const)[kind]
 
 const NAMES: Record<string, string> = { bench: 'Bench press', ohp: 'Overhead press', press: 'Overhead press', dead: 'Deadlift' }
 /** Not something in the log, whatever numbers follow. */
