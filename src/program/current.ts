@@ -1,6 +1,6 @@
-import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
+import { Filesystem } from '@capacitor/filesystem'
 import { computed, ref, shallowRef } from 'vue'
-import { readText } from '../files'
+import { inStorage, readText } from '../files'
 import type { DayRecord } from '../log/log'
 import { keepPlans, readLog } from '../log/storage'
 import { bundledCsv, program as bundled } from './bundled'
@@ -48,9 +48,9 @@ export function mergePlans(days: ProgramDay[], records: ReadonlyMap<string, DayR
   return [...days.filter(({ date }) => !records.has(date)), ...own].sort((a, b) => a.date.localeCompare(b.date))
 }
 
-const FILE = { directory: Directory.Data, encoding: Encoding.UTF8, path: 'program.json' }
+const FILE = inStorage('program.json')
 // Always whole before the file itself is written, so a write cut short can only damage one of them.
-const BACKUP = { ...FILE, path: 'program-backup.json' }
+const BACKUP = inStorage('program-backup.json')
 
 const rowsFrom = ({ csv, kept = [] }: Source, from: string) => {
   if (!kept.every(isProgramDay)) throw new Error('The days before this program are damaged')
