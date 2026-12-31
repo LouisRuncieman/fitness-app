@@ -10,7 +10,7 @@ import { addLater, inUseSince, mergeLog } from './merge'
 /** One file with everything that would be lost with the phone. */
 export interface Backup {
   app: 'quarter'
-  /** 2 if a part is missing, which versions before 0.0.90 cannot restore. They then ask for an update. */
+  /** 2 if a part is missing, which versions before 0.0.86 cannot restore. They then ask for an update. */
   version: 1 | 2
   savedAt: string
   /** The files as they are, so nothing is lost on the way. */
