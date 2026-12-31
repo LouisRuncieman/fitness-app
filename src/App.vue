@@ -202,7 +202,7 @@ onUnmounted(() => {
     <AboutScreen v-else-if="view === 'about'" class="enter px-2" />
 
     <!-- These stay alive while hidden: the log box may be saving, and the settings schedule the notifications and log watch workouts. -->
-    <LogBox ref="logBox" v-show="canLog" :date="date > today ? today : date" :version="logVersion" @shown="shownEntries = $event" @earliest="earliestLogged = $event" />
+    <LogBox ref="logBox" v-show="canLog" :date="date > today ? today : date" :today="today" :version="logVersion" @shown="shownEntries = $event" @earliest="earliestLogged = $event" />
     <section v-show="view === 'settings'" class="space-y-3">
       <h1 class="sr-only">Settings</h1>
       <ThemeSettings />
