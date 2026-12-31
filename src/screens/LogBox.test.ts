@@ -70,6 +70,7 @@ const works = () => {
 
 beforeEach(() => {
   files.clear()
+  localStorage.clear()
   works()
   window.confirm = () => true
   Element.prototype.scrollIntoView = () => {}
@@ -369,6 +370,56 @@ describe('LogBox', () => {
     expect(app.list()).toEqual(['Row 45 cal'])
     expect(app.planned()).toHaveLength(6)
     expect(app.planned().at(-1)).toBe('Row 45 cal')
+  })
+
+  it('logs everything that needs no numbers in one tap, or changes one first', async () => {
+    const app = await open('2027-01-09')
+    await app.wrapper.find('[aria-label="Change: Row"]').trigger('click')
+    await flushPromises()
+    await app.wrapper.find('[aria-label="Sets up"]').trigger('click')
+    await app.press('Save')
+    expect(app.list()).toEqual(['Row 1 sets 45 cal'])
+    const before = app.planned().length
+    const all = async () => {
+      await app.wrapper.findAll('button').find((button) => /as planned/.test(button.text()))!.trigger('click')
+      await flushPromises()
+    }
+    // A double tap on the button that was here before.
+    await all()
+    expect(app.list()).toHaveLength(1)
+    const now = vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 1000)
+    await all()
+    now.mockRestore()
+    expect(app.planned().length + app.list().length).toBe(before + 1)
+    expect(app.list().length).toBeGreaterThan(2)
+    expect((await open('2027-01-09')).list()).toEqual(app.list())
+  })
+
+  it('fills in what is logged often with one tap', async () => {
+    const lines = ['2026-12-20', '2026-12-22'].flatMap((date, i) => [{ id: `a${i}`, date, logged_at: '', raw_text: `Squat 3×5 ${90 + i * 5}kg RPE 7` }, { id: `b${i}`, date: '2026-12-20', logged_at: '', raw_text: 'Plank 1:00' }])
+    files.set('log.jsonl', lines.map((line) => JSON.stringify(line)).join('\n'))
+    const app = await open('2026-12-30')
+    expect(app.wrapper.findAll('[aria-label="Often logged"] button').map((button) => button.text())).toEqual(['Squat', 'Plank'])
+    await app.press('Squat')
+    await app.wrapper.find('[aria-label="Weight up"]').trigger('click')
+    await app.save()
+    expect(app.list()).toEqual(['Squat 3×5 97.5kg'])
+  })
+
+  it('logs what was said, once, and keeps the words until then', async () => {
+    const app = await open()
+    await app.press('Say what you did')
+    await app.wrapper.find('textarea').setValue('squat 3 sets of 5 at 95 then plank one minute')
+    const again = await open()
+    expect(again.wrapper.find('[aria-label="To be logged"]').text()).toBe('Squat 3×5 95kgPlank 1 min')
+    failOn('append', 'log')
+    await again.press('Log these 2')
+    expect([again.alerts(), again.list()]).toEqual([expect.stringContaining('Your words are still here'), []])
+    works()
+    await again.press('Log these 2')
+    expect(again.list()).toEqual(['Squat 3×5 95kg', 'Plank 1 min'])
+    expect(files.get('log.jsonl')).toContain('"spoken":"squat 3 sets of 5 at 95 then plank one minute"')
+    expect((await open()).wrapper.findAll('button').some((button) => button.text() === 'Say what you did')).toBe(true)
   })
 
   it('shows last time and copies its numbers, but not how it felt', async () => {
