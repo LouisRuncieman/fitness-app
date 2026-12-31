@@ -11,7 +11,12 @@ public class TrainingWidgetPlugin extends Plugin {
 
     @PluginMethod
     public void update(PluginCall call) {
-        TrainingWidget.save(getContext(), call.getString("data"));
-        call.resolve();
+        // An error here would close the whole app, and a widget is not worth that.
+        try {
+            TrainingWidget.save(getContext(), call.getString("data"));
+            call.resolve();
+        } catch (RuntimeException error) {
+            call.reject("The widget could not be updated.", error);
+        }
     }
 }

@@ -3,6 +3,7 @@ import '@fontsource-variable/hanken-grotesk/wght.css'
 import { createApp } from 'vue'
 import App from './App.vue'
 import { finishRestore } from './backup/backup'
+import { describe } from './describe'
 import { loadProgram } from './program/current'
 import RestoreProblem from './screens/RestoreProblem.vue'
 import './style.css'
@@ -15,5 +16,5 @@ const load = () => void Promise.race([loadProgram(), new Promise((done) => setTi
 // Before anything else, because half a restore must not be added to.
 finishRestore().then(
   (isDone) => (isDone ? location.reload() : load()),
-  (cause: unknown) => createApp(RestoreProblem, { cause: cause instanceof Error ? cause.message : String(cause) }).mount('#app'),
+  (cause: unknown) => createApp(RestoreProblem, { cause: describe(cause) }).mount('#app'),
 )

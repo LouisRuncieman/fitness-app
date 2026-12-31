@@ -1,4 +1,4 @@
-import { encodeOrder } from './log'
+import { encodeNights, encodeOrder } from './log'
 import { describe, expect, it } from 'vitest'
 import type { ProgramDay } from '../program/program'
 import { createEntry, decodeLog, editEntry, encodeDeletion, encodeEntries, encodePlans, plansToKeep } from './log'
@@ -83,4 +83,12 @@ it('puts a day in the order it was given, and leaves later entries at the end', 
   // An edit keeps its place, and the last order counts.
   expect(read(add('a') + add('b') + encodeOrder('2026-12-30', ['b', 'a']) + add('a'))).toBe('ba')
   expect(decodeLog('{"order":"2026-12-30","ids":[1]}').unreadable).toBe(1)
+})
+
+it('keeps the latest reading of each night', () => {
+  const night = { asleep: 380, from: '2026-12-29T23:00:00.000Z', to: '2026-12-30T06:00:00.000Z' }
+  const text = encodeNights([['2026-12-30', night]]) + encodeNights([['2026-12-30', { ...night, pulse: 51.5 }]])
+  expect(decodeLog(text)).toMatchObject({ unreadable: 0, entries: [] })
+  expect([...decodeLog(text).nights]).toEqual([['2026-12-30', { ...night, pulse: 51.5 }]])
+  expect(decodeLog('{"night":"2026-12-30"}').unreadable).toBe(1)
 })

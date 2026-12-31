@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue'
-import type { LogEntry } from '../log/log'
+import type { LogEntry, Night } from '../log/log'
 import { readLog } from '../log/storage'
 import { schedule } from '../program/current'
 import { addDays, formatDate, formatShortDate } from '../program/program'
@@ -8,6 +8,7 @@ import { byWeekday, LEAST_KNOWN_DAYS, loads, minutesByEffort, minutesByType, min
 import settings from '../settings.json'
 import RecordList from './RecordList.vue'
 import HeartCharts from './HeartCharts.vue'
+import RecoveryCharts from './RecoveryCharts.vue'
 import RankBars from './RankBars.vue'
 import RunCharts from './RunCharts.vue'
 import StrengthCharts from './StrengthCharts.vue'
@@ -18,6 +19,7 @@ const emit = defineEmits<{ ready: []; open: [date: string] }>()
 
 const entries = ref<LogEntry[]>([])
 const efforts = ref<ReadonlyMap<string, number>>(new Map())
+const nights = ref<ReadonlyMap<string, Night>>(new Map())
 const loaded = ref(false)
 const loadError = ref('')
 onMounted(async () => {
@@ -25,6 +27,7 @@ onMounted(async () => {
     const log = await readLog()
     entries.value = log.entries
     efforts.value = log.efforts
+    nights.value = log.nights
     loaded.value = true
   } catch (cause) {
     loadError.value = `The saved log could not be read. ${cause instanceof Error ? cause.message : String(cause)}`
@@ -175,6 +178,8 @@ const weekdayPoints = computed(() =>
           You can still rate a past day on its own page.
         </p>
       </div>
+
+      <RecoveryCharts :nights="nights" :from="days[0]!.date" :today="today" />
 
       <div v-if="typeRows.length > 0" class="panel space-y-3">
         <h2 class="font-semibold">Where your time goes</h2>

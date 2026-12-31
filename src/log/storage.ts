@@ -1,27 +1,20 @@
-import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
-import { readText } from '../files'
+import { Filesystem } from '@capacitor/filesystem'
+import { inStorage, readText } from '../files'
+import { createQueue } from '../queue'
 import { decodeDraft, decodeEditor, encodeDraft, type Draft, type Editor } from './draft'
 import type { ProgramDay } from '../program/program'
-import { decodeLog, encodeDeletion, encodeEffort, encodeEntries, encodeOrder, encodePlanDrop, encodePlans, plansToDrop, plansToKeep, type DayRecord, type LogContents, type LogEntry } from './log'
+import { decodeLog, encodeDeletion, encodeEffort, encodeEntries, encodeNights, encodeOrder, encodePlanDrop, encodePlans, plansToDrop, plansToKeep, type DayRecord, type LogContents, type LogEntry, type Night } from './log'
 
-// Private app storage: kept across updates, deleted if the app is uninstalled.
-const LOCATION = { directory: Directory.Data, encoding: Encoding.UTF8 }
-const LOG = { ...LOCATION, path: 'log.jsonl' }
+export const LOG = inStorage('log.jsonl')
 // Two copies, written in turn: a write cut short can only damage one of them.
-const DRAFTS = [0, 1].map((slot) => ({ ...LOCATION, path: `draft-${slot}.json` }))
+const DRAFTS = [0, 1].map((slot) => inStorage(`draft-${slot}.json`))
 
 export async function readLog(): Promise<LogContents> {
   return decodeLog((await readText(LOG)) ?? '')
 }
 
-let logWrites: Promise<unknown> = Promise.resolve()
-
 /** One at a time, because a workout from the watch can arrive while something typed is being saved. */
-function inTurn<T>(write: () => Promise<T>): Promise<T> {
-  const result = logWrites.then(write)
-  logWrites = result.catch(() => undefined)
-  return result
-}
+const inTurn = createQueue()
 
 const append = (data: string) => inTurn(() => Filesystem.appendFile({ ...LOG, data }))
 
@@ -38,6 +31,19 @@ export const addChosen = (choose: (contents: LogContents) => LogEntry[]) =>
     const entries = choose(await readLog())
     if (entries.length > 0) await Filesystem.appendFile({ ...LOG, data: encodeEntries(entries) })
     return entries.length
+  })
+
+/** Adds what is new about each night. A detail that is missing this time stays as it was. Returns how many changed. */
+export const saveNights = (found: ReadonlyMap<string, Night>) =>
+  inTurn(async () => {
+    const { nights } = await readLog()
+    const changed = [...found].flatMap(([date, night]): [string, Night][] => {
+      const old = nights.get(date)
+      const merged = { ...old, ...night }
+      return old && Object.entries(merged).every(([key, value]) => old[key as keyof Night] === value) ? [] : [[date, merged]]
+    })
+    if (changed.length > 0) await Filesystem.appendFile({ ...LOG, data: encodeNights(changed) })
+    return changed.length
   })
 
 /** Changes an entry as it is now, because the watch may have updated it since it was shown. */
@@ -81,31 +87,25 @@ export async function readDraft(): Promise<Draft | undefined> {
   return newest?.draft
 }
 
-let draftWrites: Promise<unknown> = Promise.resolve()
+const draftInTurn = createQueue()
 
 /** Writes in the order called, always over the older copy. Read the draft once before writing. */
-export function writeDraft(draft: Draft): Promise<void> {
-  const write = draftWrites.then(async () => {
+export const writeDraft = (draft: Draft): Promise<void> =>
+  draftInTurn(async () => {
     const version = draftVersion + 1
     await Filesystem.writeFile({ ...DRAFTS[version % 2]!, data: encodeDraft(draft, version) })
     // Only now, so that a failed write is retried over the same copy.
     draftVersion = version
   })
-  draftWrites = write.catch(() => undefined)
-  return write
-}
 
-const EDITOR = { ...LOCATION, path: 'editor.json' }
+const EDITOR = inStorage('editor.json')
 
 export const readEditor = async () => decodeEditor((await readText(EDITOR)) ?? '')
 
-let editorWrites: Promise<unknown> = Promise.resolve()
+const editorInTurn = createQueue()
 
 /** Writes in the order called. Without an editor, the stored one is cleared. */
-export function writeEditor(editor: Editor | undefined): Promise<void> {
-  const write = editorWrites.then(async () => {
+export const writeEditor = (editor: Editor | undefined): Promise<void> =>
+  editorInTurn(async () => {
     await Filesystem.writeFile({ ...EDITOR, data: JSON.stringify(editor ?? null) })
   })
-  editorWrites = write.catch(() => undefined)
-  return write
-}
