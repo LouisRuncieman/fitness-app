@@ -68,6 +68,11 @@ describe('newEntries', () => {
     expect(newEntries([entry()], decodeLog(encodeEntries([noted])))).toEqual([{ ...entry(), exercise: noted.exercise }])
   })
 
+  it('keeps the day of a workout that is read again in another time zone', () => {
+    const logged = { ...partial, date: '2026-12-29' }
+    expect(newEntries([entry()], decodeLog(encodeEntries([logged])))).toEqual([{ ...entry(), date: '2026-12-29' }])
+  })
+
   it('adds a repeated workout once', () => {
     expect(newEntries([partial, entry()], decodeLog(''))).toEqual([entry()])
   })

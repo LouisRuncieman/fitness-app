@@ -69,8 +69,8 @@ export function newEntries(found: LogEntry[], { entries, seenIds }: LogContents)
     const logged = entries.find(({ id }) => id === entry.id)
     if (!logged) return seenIds.has(entry.id) ? [] : entry
     if (JSON.stringify(logged.watch) === JSON.stringify(entry.watch) || !keepsDetails(logged, entry)) return []
-    // The RPE and notes were typed by the user.
-    return logged.exercise ? { ...entry, exercise: logged.exercise } : entry
+    // The RPE and notes were typed by the user. The day stays as well, also if the phone is in another time zone by now.
+    return { ...entry, date: logged.date, ...(logged.exercise && { exercise: logged.exercise }) }
   })
 }
 
