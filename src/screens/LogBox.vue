@@ -19,6 +19,7 @@ import ExerciseForm from './ExerciseForm.vue'
 import HeartRate from './HeartRate.vue'
 import LoggedList from './LoggedList.vue'
 import PlannedList from './PlannedList.vue'
+import SpokenLog from './SpokenLog.vue'
 import { useAction } from './useAction'
 import { useForms } from './useForms'
 import WorkoutSummary from './WorkoutSummary.vue'
@@ -201,6 +202,16 @@ const didAll = () => {
   }, 'Not saved.')
 }
 
+const speaking = ref(false)
+const saveSpoken = (list: LogEntry[]) =>
+  run(async () => {
+    const { date } = list[0]!
+    await addEntries(list)
+    successBuzz()
+    if (date !== props.date) message.value = `Saved for ${formatDate(date)}.`
+    await loadLog()
+  }, 'Not saved. Your words are still here.')
+
 /** What is done often and not logged yet today. One tap fills in the numbers of last time. */
 const quick = computed(() => {
   if (!logLoaded.value) return []
@@ -378,8 +389,9 @@ onMounted(load)
         <template #editor><EntryEditor v-if="editorProps" v-bind="editorProps" v-on="editorEvents" /></template>
       </LoggedList>
 
-      <button v-if="!editor && !formOpen" class="button-quiet mt-3 w-full" @click="adding = true">Log an exercise</button>
-      <form v-else-if="!editor" class="space-y-3" :class="exercises.length > 0 ? 'border-t border-line pt-4' : 'mt-1'" @submit.prevent="save">
+      <SpokenLog v-if="!editor && logLoaded" class="mt-3" :date="date" :names="names" :disabled="busy" :seen-ids="log?.seenIds" @save="saveSpoken" @open="speaking = $event" />
+      <button v-if="!editor && !speaking && !formOpen" class="button-quiet mt-3 w-full" @click="adding = true">Log an exercise</button>
+      <form v-else-if="!editor && !speaking" class="mt-4 space-y-3 border-t border-line pt-4" @submit.prevent="save">
         <h3 class="font-semibold">Log an exercise</h3>
         <div v-if="quick.length > 0 && isBlank(draft)" class="flex flex-wrap gap-2" role="group" aria-label="Often logged">
           <button v-for="name in quick" :key="name" type="button" class="button-quiet min-h-11 px-4" :disabled="busy || !draftLoaded" @click="pickQuick(name)">{{ name }}</button>

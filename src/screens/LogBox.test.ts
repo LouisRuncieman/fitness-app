@@ -70,6 +70,7 @@ const works = () => {
 
 beforeEach(() => {
   files.clear()
+  localStorage.clear()
   works()
   window.confirm = () => true
   Element.prototype.scrollIntoView = () => {}
@@ -395,6 +396,22 @@ describe('LogBox', () => {
     await app.wrapper.find('[aria-label="Weight up"]').trigger('click')
     await app.save()
     expect(app.list()).toEqual(['Squat 3×5 97.5kg'])
+  })
+
+  it('logs what was said, once, and keeps the words until then', async () => {
+    const app = await open()
+    await app.press('Say what you did')
+    await app.wrapper.find('textarea').setValue('squat 3 sets of 5 at 95 then plank one minute')
+    const again = await open()
+    expect(again.wrapper.find('[aria-label="To be logged"]').text()).toBe('Squat 3×5 95kgPlank 1 min')
+    failOn('append', 'log')
+    await again.press('Log these 2')
+    expect([again.alerts(), again.list()]).toEqual([expect.stringContaining('Your words are still here'), []])
+    works()
+    await again.press('Log these 2')
+    expect(again.list()).toEqual(['Squat 3×5 95kg', 'Plank 1 min'])
+    expect(files.get('log.jsonl')).toContain('"spoken":"squat 3 sets of 5 at 95 then plank one minute"')
+    expect((await open()).wrapper.findAll('button').some((button) => button.text() === 'Say what you did')).toBe(true)
   })
 
   it('shows last time and copies its numbers, but not how it felt', async () => {
