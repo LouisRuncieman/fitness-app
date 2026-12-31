@@ -39,6 +39,8 @@ export interface BodyResult {
   added: number
   /** Why some of it could not be read. */
   problems: string[]
+  /** The rest was not read because the phone is offline, which says nothing about Garmin. */
+  isOffline?: true
 }
 
 const HOUR = 3_600_000
@@ -94,6 +96,7 @@ async function sync(): Promise<BodyResult> {
   const today = localDate(new Date())
   const problems = new Set<string>()
   let added = 0
+  let isOffline = false
   for (const { name, path, read, nights, workouts, isNeeded } of REQUESTS) {
     if (isNeeded && !isNeeded()) continue
     try {
@@ -117,7 +120,10 @@ async function sync(): Promise<BodyResult> {
         // The rest would be refused as well.
         await writeConnection(connection)
         if (cause.refusal === 'key') throw cause
-        if (cause.refusal === 'offline') askedAt = -Infinity
+        if (cause.refusal === 'offline') {
+          askedAt = -Infinity
+          isOffline = true
+        }
         problems.add(cause.message)
         break
       }
@@ -125,7 +131,7 @@ async function sync(): Promise<BodyResult> {
     }
   }
   await writeConnection(connection)
-  return { added, problems: [...problems] }
+  return { added, problems: [...problems], ...(isOffline && { isOffline }) }
 }
 
 const inTurn = createQueue()

@@ -161,6 +161,15 @@ it('reads the steps of a day again that was not over yet', async () => {
   expect(home()).toContain('not in yet today')
 })
 
+it('does not blame Garmin for a phone that is offline', async () => {
+  phone.secret = JSON.stringify({ key: 'key', token: 'token', until: new Date(2027, 0, 5).getTime() })
+  await startApp()
+  vi.setSystemTime(new Date(2026, 11, 31, 7, 0))
+  await startApp()
+  expect(home()).toContain('Day streak')
+  expect(home()).not.toContain('Garmin’s data')
+})
+
 it('says on Home when Garmin has not worked since another day, until told to stop', async () => {
   phone.secret = '{"key":"key"}'
   phone.answer = () => ({ status: 500, data: '' })

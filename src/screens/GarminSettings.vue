@@ -72,7 +72,7 @@ async function read(isAsked: boolean) {
   if (!result) return
   refuse(false)
   errors.value = result.problems
-  report(result.problems)
+  if (!result.isOffline) report(result.problems)
   if (result.added > 0) emit('logged')
   if (!isAsked || result.problems.length > 0) return
   const time = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
