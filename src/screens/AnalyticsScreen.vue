@@ -5,7 +5,7 @@ import { ref } from 'vue'
 const weeks = ref(4)
 </script>
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, provide } from 'vue'
 import type { LogContents } from '../log/log'
 import { CATEGORIES, type Category, type View } from '../navigation'
 import { schedule } from '../program/current'
@@ -24,6 +24,7 @@ import TrainingCharts from './TrainingCharts.vue'
 
 const props = defineProps<{ page: 'analytics' | Category; log: LogContents; today: string }>()
 const emit = defineEmits<{ open: [date: string]; show: [view: View] }>()
+provide('openDay', (date: string) => emit('open', date))
 
 /** What Garmin itself adds to a page. */
 const GARMIN: { [page in Category]?: 'recovery' | 'fitness' | 'load' } = { training: 'load', running: 'fitness', recovery: 'recovery' }

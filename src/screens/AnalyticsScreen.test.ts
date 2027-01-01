@@ -68,3 +68,13 @@ it('adds up the load by week for a longer time, so the bars stay wide enough', a
   expect(wrapper.text()).toContain('Garmin’s load each day')
   await wrapper.findAll('input[name=range]')[1]!.setValue()
 })
+
+it('opens the day of a tapped point that is one workout', async () => {
+  const wrapper = open('running')
+  const opener = () => wrapper.findAll('button').find((button) => button.text().startsWith('Open '))
+  expect(opener()).toBeUndefined()
+  await wrapper.find('[aria-label="Pace"]').trigger('keydown.left')
+  expect(opener()!.text()).toBe('Open Mon 28th Dec')
+  await opener()!.trigger('click')
+  expect(wrapper.emitted('open')).toEqual([['2026-12-28']])
+})

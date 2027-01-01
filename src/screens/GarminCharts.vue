@@ -35,7 +35,7 @@ const load = computed((): Point[] => {
   // A day Garmin knows but gives no load had no workout, which is 0. Any other day is unknown.
   const loadOf = (date: string) => (days.value.has(date) ? (days.value.get(date)!.load ?? 0) : undefined)
   const point = (label: string, value: number | undefined, partial?: boolean): Point => ({ label, value, text: value === undefined ? '' : String(Math.round(value)), partial })
-  if (isDaily.value) return dates.value.map((date) => point(pointDate(date, props.today), loadOf(date), date === props.today))
+  if (isDaily.value) return dates.value.map((date) => ({ ...point(pointDate(date, props.today), loadOf(date), date === props.today), ...(loadOf(date) && { date }) }))
   return weeksFrom(from.value, props.today).map((week) => {
     const known = dates.value.filter((date) => date >= week.from && date <= week.to).flatMap((date) => loadOf(date) ?? [])
     return point(weekLabel(week, props.today), known.length > 0 ? known.reduce((sum, value) => sum + value, 0) : undefined, isPartWeek(week))
