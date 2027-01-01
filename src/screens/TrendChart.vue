@@ -1,9 +1,12 @@
 <script lang="ts">
-import { formatShortDate } from '../program/program'
+import { addDays, formatShortDate } from '../program/program'
 
+const THIS_WEEK = 'This week so far'
 /** The week that is not over yet must not look like a bad one. */
 export const weekLabel = ({ from, to }: { from: string; to: string }, today: string) =>
-  to === today ? 'This week so far' : `${formatShortDate(from)} to ${formatShortDate(to)}`
+  to === today ? THIS_WEEK : `${formatShortDate(from)} to ${formatShortDate(to)}`
+/** A week that is short of days adds up to less, so it is left out of an average of sums. */
+export const isPartWeek = ({ from, to }: { from: string; to: string }) => to < addDays(from, 6)
 </script>
 
 <script setup lang="ts">
@@ -21,6 +24,8 @@ export interface Point {
   at?: number
   /** What is usual for this one. */
   range?: { low: number; high: number }
+  /** Not over yet, so it is left out of the average. The week that is not over needs no telling. */
+  partial?: boolean
 }
 
 const props = defineProps<{
@@ -34,8 +39,12 @@ const props = defineProps<{
   /** Low values at the top, for pace. */
   lowIsBetter?: boolean
   steps?: number[]
-  /** The point to start on, if it is not the latest. */
-  first?: number
+  /** What the number above the chart is. */
+  summary?: 'average' | 'latest' | 'highest'
+  /** The average, where the chart's page counts it its own way. */
+  average?: number
+  /** A value in words for that number, if the axis says it too briefly. */
+  say?: (value: number) => string
 }>()
 
 const chosen = ref<number>()
@@ -45,8 +54,20 @@ watch(
   () => (chosen.value = undefined),
 )
 const latest = computed(() => props.points.reduce((last, { value }, position) => (value === undefined ? last : position), -1))
-const index = computed(() => chosen.value ?? props.first ?? latest.value)
+/** Where the keys start from, and what is read out. */
+const index = computed(() => chosen.value ?? latest.value)
 const current = computed(() => props.points[index.value])
+/** Of the whole chart, so a tap on a day never changes it. */
+const headline = computed(() => {
+  const known = props.points.filter(({ value }) => value !== undefined)
+  if (known.length === 0) return ''
+  const kind = props.summary ?? 'average'
+  if (kind === 'latest') return known.at(-1)!.text
+  if (kind === 'highest') return known.reduce((best, point) => (point.value! > best.value! ? point : best)).text
+  const over = known.filter((point) => !(point.partial ?? point.label === THIS_WEEK))
+  const values = (over.length > 0 ? over : known).map(({ value }) => value!)
+  return (props.say ?? props.format)(props.average ?? values.reduce((sum, value) => sum + value, 0) / values.length)
+})
 
 const scale = computed(() => {
   const values = props.points.flatMap(({ value, range }) => [value ?? [], range ? [range.low, range.high] : []].flat())
@@ -74,12 +95,18 @@ const usual = computed(() => {
 })
 const lines = computed(() => (props.lowIsBetter ? [...scale.value.ticks].reverse() : scale.value.ticks).map((value) => ({ value, y: height(value) })))
 
+/** The tapped point, with its value beside it. */
+const picked = computed(() => marks.value.find(({ position }) => position === chosen.value))
+
 function choose(event: PointerEvent) {
-  if (event.type === 'pointermove' && event.buttons === 0 && event.pointerType !== 'mouse') return
+  const isMove = event.type === 'pointermove'
+  // A move only follows a finger or mouse that has picked something, or a tap that closes would open again.
+  if (isMove && (chosen.value === undefined || (event.buttons === 0 && event.pointerType !== 'mouse'))) return
   const box = (event.currentTarget as HTMLElement).getBoundingClientRect()
   const x = ((event.clientX - box.left) / box.width) * 100
   const nearest = [...marks.value].sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0]
-  if (nearest) chosen.value = nearest.position
+  // A tap on the picked one puts it away.
+  if (nearest) chosen.value = !isMove && nearest.position === chosen.value ? undefined : nearest.position
 }
 
 function step(by: number) {
@@ -93,10 +120,10 @@ function step(by: number) {
     <figcaption class="font-semibold">{{ title }}</figcaption>
     <template v-if="current">
       <p class="flex flex-wrap items-baseline gap-x-2" aria-hidden="true">
-        <span class="font-display text-3xl">{{ current.text }}</span>
-        <span class="text-sm text-muted">{{ current.label }}</span>
+        <span class="headline font-display text-3xl">{{ headline }}</span>
+        <span class="text-sm text-muted">{{ summary ?? 'average' }}</span>
       </p>
-      <div class="mt-3 flex gap-2">
+      <div class="mt-14 flex gap-2">
         <div
           class="plot relative h-36 flex-1 touch-pan-y"
           role="slider"
@@ -110,6 +137,7 @@ function step(by: number) {
           @pointermove="choose"
           @keydown.left.prevent="step(-1)"
           @keydown.right.prevent="step(1)"
+          @keydown.esc="chosen = undefined"
         >
           <span v-for="{ value, y } in lines" :key="value" class="absolute inset-x-0 h-px bg-line" :style="{ bottom: `${y}%` }" />
           <svg class="absolute inset-0 size-full overflow-visible" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
@@ -121,16 +149,16 @@ function step(by: number) {
               v-for="mark in marks"
               :key="mark.position"
               class="plot-bar"
-              :class="{ 'is-chosen': mark.position === index }"
+              :class="{ 'is-chosen': mark.position === chosen }"
               :style="{ left: `${mark.x}%`, height: `${height(mark.value!)}%`, width: `min(1.5rem, calc(${100 / points.length}% - 2px))` }"
             />
           </template>
           <template v-else>
             <span
-              v-for="mark in marks.filter(({ position }) => marks.length <= 24 || position === index)"
+              v-for="mark in marks.filter(({ position }) => marks.length <= 24 || position === chosen)"
               :key="mark.position"
               class="plot-dot"
-              :class="{ 'is-chosen': mark.position === index }"
+              :class="{ 'is-chosen': mark.position === chosen }"
               :style="{ left: `${mark.x}%`, bottom: `${height(mark.value!)}%` }"
             />
           </template>
@@ -138,6 +166,16 @@ function step(by: number) {
             <span class="absolute inset-x-0 border-t-[1.5px] border-dashed border-ink" :style="{ bottom: `${height(goal.value)}%` }" />
             <span class="absolute left-0 rounded-sm bg-card px-1 text-xs font-semibold" :style="{ bottom: `calc(${height(goal.value)}% + 3px)` }">{{ goal.label }}</span>
           </template>
+          <!-- Just above what was tapped, and turned inwards near the sides. -->
+          <span
+            v-if="picked"
+            class="plot-value"
+            :style="{ left: `${picked.x}%`, bottom: `calc(${height(picked.value!)}% + 10px)`, translate: picked.x < 30 ? '-0.75rem' : picked.x > 70 ? 'calc(-100% + 0.75rem)' : '-50%' }"
+            aria-hidden="true"
+          >
+            <strong class="block text-sm">{{ picked.text }}</strong>
+            <span class="block">{{ picked.label }}</span>
+          </span>
         </div>
         <!-- The invisible copies give the column its width. -->
         <div class="relative text-xs text-muted" aria-hidden="true">

@@ -14,6 +14,10 @@ Read this before changing anything on screen. When a change settles a design que
 - A training type's card has its colour and pattern.
 - The day's line belongs inside the day's card, under a divider.
 
+## Charts
+- The number above a chart is about the whole chart (average, latest or highest, and says which). A tap never changes it.
+- A tapped bar or dot shows its value and date in a small label just above it. Tapping it again puts it away.
+
 ## Buttons and icons
 - Icons are small, calm, line-based and match the patterns (`LineIcon.vue`).
 - Actions on a row in a list are bare icons, with no circle or border: tick, cross, pencil. The space around each is still big enough for a finger, and each has a spoken label.

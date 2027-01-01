@@ -38,7 +38,8 @@ const charts = computed(() =>
         points,
         ends: [formatShortDate(first), 'Today'] as [string, string],
         format: measure.format,
-        about: `${average === undefined ? '' : `${measure.format(average)} on average. `}${measure.about}`,
+        average,
+        about: measure.about,
       },
     ]
   }),
@@ -48,7 +49,7 @@ const charts = computed(() =>
 <template>
   <p v-if="charts.length === 0" class="panel">Nothing measured in this time. Weight, blood pressure, calories and the rest show up here once Garmin or Health Connect has them.</p>
   <div v-for="chart in charts" :key="chart.key" class="panel">
-    <TrendChart :title="chart.title" :kind="chart.kind" :points="chart.points" :ends="chart.ends" :format="chart.format">
+    <TrendChart :title="chart.title" :kind="chart.kind" :points="chart.points" :ends="chart.ends" :format="chart.format" :average="chart.average">
       <p class="mt-2 text-sm text-muted">{{ chart.about }}</p>
     </TrendChart>
   </div>

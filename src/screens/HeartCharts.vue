@@ -10,7 +10,7 @@ import { counts } from '../watch/activity'
 import { maxHeartRate, ZONE_NAMES, zoneColor } from '../watch/heart'
 import { formatDuration } from '../watch/workout'
 import RankBars from './RankBars.vue'
-import TrendChart, { weekLabel, type Point } from './TrendChart.vue'
+import TrendChart, { isPartWeek, weekLabel, type Point } from './TrendChart.vue'
 
 const props = defineProps<{ entries: LogEntry[]; from: string; today: string; runsOnly?: boolean }>()
 onMounted(loadProfile)
@@ -33,8 +33,10 @@ const zones = computed(() => {
 const weekly = (measure: (list: HeartWorkout[], max: number) => number, unit = '') =>
   weeksFrom(from.value, props.today).map((week): Point => {
     const value = measure(workouts.value.filter(({ date }) => date >= week.from && date <= week.to), max.value!.bpm)
-    return { label: weekLabel(week, props.today), value, text: `${whole(value)}${unit}` }
+    return { label: weekLabel(week, props.today), value, text: `${whole(value)}${unit}`, partial: isPartWeek(week) }
   })
+const minutes = (value: number) => `${whole(value)} min`
+const bpm = (value: number) => `${whole(value)} bpm`
 const intensity = computed(() => weekly(intensityMinutes, ' min'))
 const load = computed(() => weekly(heartLoad))
 const highest = computed(() =>
@@ -55,13 +57,13 @@ const goal = settings.heartRate.weeklyMinutes
       </p>
     </div>
     <template v-if="!runsOnly">
-      <TrendChart title="Intensity minutes each week" kind="bars" :points="intensity" :ends="ends" :goal="{ value: goal, label: `Goal ${goal}` }" :format="whole">
+      <TrendChart title="Intensity minutes each week" kind="bars" :points="intensity" :ends="ends" :goal="{ value: goal, label: `Goal ${goal}` }" :format="whole" :say="minutes">
         <p class="mt-2 text-sm text-muted">Only minutes that raise your heart rate, and hard ones count twice. The World Health Organization advises {{ goal }} a week.</p>
       </TrendChart>
       <TrendChart title="Heart load each week" kind="bars" :points="load" :ends="ends" :format="whole">
         <p class="mt-2 text-sm text-muted">What your heart did, in the way of Whoop's strain: a minute in zone 5 counts five times one in zone 1. Lifting scores low here, so read it next to training load.</p>
       </TrendChart>
-      <TrendChart title="Highest in each workout" kind="line" :points="highest" :ends="ends" :format="whole" />
+      <TrendChart title="Highest in each workout" kind="line" summary="highest" :points="highest" :ends="ends" :format="whole" />
     </template>
   </div>
 </template>

@@ -77,6 +77,9 @@ const hrv = computed(() => trend('hrv', 'ms'))
 const has = (points: Point[]) => points.some(({ value }) => value !== undefined)
 const hasBand = (points: Point[]) => points.filter(({ range }) => range).length > 1
 const whole = (value: number) => String(Math.round(value * 10) / 10)
+const sayHours = (value: number) => hoursText(value * 60)
+const bpm = (value: number) => `${Math.round(value)} bpm`
+const ms = (value: number) => `${Math.round(value)} ms`
 </script>
 
 <template>
@@ -89,21 +92,21 @@ const whole = (value: number) => String(Math.round(value * 10) / 10)
       </ul>
       <p class="mt-2 font-semibold">{{ verdict }}</p>
     </div>
-    <TrendChart :title="isDaily ? 'Sleep each night' : 'Sleep, average night of each week'" kind="bars" :points="sleep" :ends="ends" :goal="{ value: goal, label: `Goal ${goal} h` }" :format="whole">
-      <p class="mt-2 text-sm text-muted"><template v-if="shown.length > 0">{{ hoursText(average) }} on average, without very short nights. </template>Adults are advised {{ goal }} hours or more, which is not always up to you.</p>
+    <TrendChart :title="isDaily ? 'Sleep each night' : 'Sleep, average night of each week'" kind="bars" :points="sleep" :ends="ends" :goal="{ value: goal, label: `Goal ${goal} h` }" :format="whole" :say="sayHours" :average="shown.length > 0 ? average / 60 : undefined">
+      <p class="mt-2 text-sm text-muted"><template v-if="shown.length > 0">The average is without very short nights. </template>Adults are advised {{ goal }} hours or more, which is not always up to you.</p>
     </TrendChart>
     <div v-if="stages.length > 0" class="space-y-3">
       <h3 class="font-semibold">An average night</h3>
       <RankBars :rows="stages" />
     </div>
-    <TrendChart v-if="has(pulse)" title="Resting heart rate" kind="line" :points="pulse" :ends="ends" :format="whole">
+    <TrendChart v-if="has(pulse)" title="Resting heart rate" kind="line" :points="pulse" :ends="ends" :format="whole" :say="bpm">
       <p class="mt-2 text-sm text-muted">
         {{ source === 'pulse' ? 'The calmest half hour of each night.' : `As ${settings.watch.name} measures it.` }}
         <template v-if="hasBand(pulse)">The grey band is usual for you.</template>
         Lower over months means fitter; a jump up can mean tired, ill, stressed or a late drink.
       </p>
     </TrendChart>
-    <TrendChart v-if="has(hrv)" title="Heart rate variability" kind="line" :points="hrv" :ends="ends" :format="whole">
+    <TrendChart v-if="has(hrv)" title="Heart rate variability" kind="line" :points="hrv" :ends="ends" :format="whole" :say="ms">
       <p class="mt-2 text-sm text-muted">Differences between heartbeats. Look at the trend, not at one night.<template v-if="hasBand(hrv)"> Below the grey band, which is usual for you, for days in a row can mean that you need rest.</template></p>
     </TrendChart>
   </div>

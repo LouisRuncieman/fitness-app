@@ -5,7 +5,7 @@ import { loadProfile, parseKg, profile, type ProfileField } from '../profile/pro
 import { formatDate, formatShortDate } from '../program/program'
 import { placeOf, weeksFrom } from '../progress/days'
 import { liftNames, liftsIn, maxByDay } from '../progress/lifts'
-import TrendChart, { weekLabel, type Point } from './TrendChart.vue'
+import TrendChart, { isPartWeek, weekLabel, type Point } from './TrendChart.vue'
 
 const props = defineProps<{ entries: LogEntry[]; from: string; today: string }>()
 
@@ -41,8 +41,10 @@ const best = computed(() => {
 const weekly = (amount: (lift: (typeof lifts.value)[number]) => number, unit: string) =>
   weeksFrom(props.from, props.today).map((week): Point => {
     const total = lifts.value.filter(({ date }) => date >= week.from && date <= week.to).reduce((sum, lift) => sum + amount(lift), 0)
-    return { label: weekLabel(week, props.today), value: total, text: `${Math.round(total).toLocaleString('en-GB')} ${unit}` }
+    return { label: weekLabel(week, props.today), value: total, text: `${Math.round(total).toLocaleString('en-GB')} ${unit}`, partial: isPartWeek(week) }
   })
+const saySets = (value: number) => `${Math.round(value)} sets`
+const sayKg = (value: number) => `${Math.round(value).toLocaleString('en-GB')} kg`
 const sets = computed(() => weekly((lift) => lift.sets, 'sets'))
 const volume = computed(() => weekly((lift) => lift.volume, 'kg'))
 const ends = computed((): [string, string] => [formatShortDate(props.from), 'Today'])
@@ -57,12 +59,12 @@ const ends = computed((): [string, string] => [formatShortDate(props.from), 'Tod
         {{ lift.name }}
       </label>
     </div>
-    <TrendChart title="Estimated max" kind="line" :points="points" :ends="ends" :goal="best" :format="whole">
+    <TrendChart title="Estimated max" kind="line" summary="highest" :points="points" :ends="ends" :goal="best" :format="whole">
       <p class="mt-2 text-sm text-muted">What you could lift once, going by your sets and their RPE. Without an RPE, the set counts as all you had.</p>
     </TrendChart>
   </div>
   <div v-if="names.length > 0 && sets.length > 1" class="panel space-y-6">
-    <TrendChart title="Weighted sets each week" kind="bars" :points="sets" :ends="ends" :format="whole" />
-    <TrendChart title="Weight moved each week" kind="bars" :points="volume" :ends="ends" :format="(value) => (value >= 1000 ? `${value / 1000}t` : whole(value))" />
+    <TrendChart title="Weighted sets each week" kind="bars" :points="sets" :ends="ends" :format="whole" :say="saySets" />
+    <TrendChart title="Weight moved each week" kind="bars" :points="volume" :ends="ends" :format="(value) => (value >= 1000 ? `${value / 1000}t` : whole(value))" :say="sayKg" />
   </div>
 </template>

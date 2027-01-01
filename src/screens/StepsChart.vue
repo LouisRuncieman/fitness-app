@@ -31,8 +31,8 @@ const ends = computed((): [string, string] => [formatShortDate(from.value), 'Tod
 
 <template>
   <div v-if="hasAny" class="panel">
-    <TrendChart :title="isDaily ? 'Steps each day' : 'Steps, average day of each week'" kind="bars" :points="points" :ends="ends" :format="text">
-      <p class="mt-2 text-sm text-muted"><template v-if="average !== undefined">{{ text(average) }} on an average day. </template>Walking does not count towards your daily minimum.</p>
+    <TrendChart :title="isDaily ? 'Steps each day' : 'Steps, average day of each week'" kind="bars" :points="points" :ends="ends" :format="text" :average="average">
+      <p class="mt-2 text-sm text-muted">Walking does not count towards your daily minimum.</p>
     </TrendChart>
   </div>
 </template>
