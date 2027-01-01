@@ -1,14 +1,25 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { examples } from '../celebrations/celebrations'
 import { forcedCelebration } from '../celebrations/shown'
 import { describe } from '../describe'
+import { exerciseKey } from '../log/exercise'
+import { libraryName, owned } from '../log/library'
+import { isExercise, type LogEntry } from '../log/log'
 import { choices } from '../notifications/choices'
 import { notifyNow } from '../notifications/notifications'
 import { showLineNow } from '../notifications/today'
 import { loadProgram, schedule } from '../program/current'
 
 /** Tools for trying things out on the phone. Nothing here changes the log or the program. */
+const props = defineProps<{ entries: LogEntry[] }>()
+
+/** Added on the phone, or logged or planned under a name the list does not have: what a release could take in. */
+const ownNames = computed(() => {
+  const used = [...props.entries.filter(isExercise).flatMap((entry) => entry.exercise?.name ?? []), ...schedule.value.flatMap((day) => day.exercises.map(({ name }) => name))]
+  const unlisted = used.filter((name) => !libraryName(name))
+  return [...new Map([...owned.value.added, ...unlisted].map((name) => [exerciseKey(name), name])).values()].sort()
+})
 const message = ref('')
 const error = ref('')
 
@@ -42,6 +53,10 @@ async function trigger() {
       <h2 class="font-display text-xl">Celebrations</h2>
       <p>Shows one now. The real one still comes when you have earned it.</p>
       <button v-for="{ label, celebration } in examples" :key="label" class="button-quiet w-full" @click="forcedCelebration = celebration">{{ label }}</button>
+    </div>
+    <div class="panel space-y-3">
+      <h2 class="font-display text-xl">Exercises not in the app’s list</h2>
+      <p class="select-text wrap-anywhere">{{ ownNames.join(', ') || 'None.' }}</p>
     </div>
   </section>
 </template>
