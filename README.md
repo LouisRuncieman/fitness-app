@@ -185,3 +185,7 @@ Open the repository's Releases page, tap the newest release, then `quarter.apk`.
 ## AI
 
 Settings has three levels (`src/ai/level.ts`). Nothing calls an AI yet. Each call will go through `src/ai/spend.ts`, which keeps within the monthly limit for the level (`aiLevels` in `src/settings.json`). Haiku is counted at its dearer long-prompt rate. The count is on the phone, so also set a monthly spend limit in the Anthropic Console (Spend limits page). The API key is pasted into the app and encrypted on the phone.
+
+## Exercise list
+
+`exercises.csv` is the list of exercises: name, group, whether the weight written is one of two dumbbells, whether the reps are for each arm or leg (`yes` or empty), and other names for it, split by `;`. The app ships a copy and fetches the latest from `main` once a day (`exerciseListUrl` in `src/settings.json`), so a change to the file alone needs no new version. If the fetched file has a mistake in it, the app keeps the list it had.

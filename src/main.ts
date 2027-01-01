@@ -5,12 +5,14 @@ import App from './App.vue'
 import { finishRestore } from './backup/backup'
 import { keepSafe } from './backup/safety'
 import { describe } from './describe'
+import { refreshList } from './log/library'
 import { loadProgram } from './program/current'
 import RestoreProblem from './screens/RestoreProblem.vue'
 import './style.css'
 import { startTheme } from './theme'
 
 startTheme()
+void refreshList()
 // So the built-in program is never shown first. The app must start whatever happens to the file.
 const start = () => createApp(App).mount('#app')
 const load = () => void Promise.race([loadProgram(), new Promise((done) => setTimeout(done, 2000))]).then(start, start)

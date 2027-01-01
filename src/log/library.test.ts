@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { exerciseKey, properName } from './exercise'
 import { addToLibrary, keyNow, libraryName, libraryNames, owned } from './library'
 import { renamed, unclear } from './rename'
@@ -56,4 +56,22 @@ it('puts right old entries of only words, and lists those it cannot be sure of',
   expect(after[0]).toMatchObject({ id: '0', date: '2026-12-10', original_text: texts[0] })
   expect(renamed(after)).toEqual([])
   expect(unclear([...before.filter(({ id }) => !after.some((entry) => entry.id === id)), ...after]).map(({ text }) => text)).toEqual([texts[7], texts[6], texts[5], texts[2], texts[1]])
+})
+
+it('takes a newer list from online, and keeps the one it has if that is broken', async () => {
+  const { readList, refreshList, libraryName, libraryNames } = await import('./library')
+  const head = 'name,group,two dumbbells,each arm or leg,other names'
+  const bundled = (await import('../../exercises.csv?raw')).default
+  expect(readList(bundled).names.length).toBeGreaterThan(200)
+  expect(() => readList(`${head}\nSquat,Squat,maybe,,`)).toThrow()
+  expect(() => readList('<html>Not found</html>')).toThrow()
+  const answer = (csv: string) => vi.stubGlobal('fetch', vi.fn(async () => new Response(csv)))
+  answer(`${head}\nSquat,Squat,,,`)
+  await refreshList()
+  expect(libraryNames()).toContain('Front Squat')
+  answer(`${bundled.trim()}\nSissy Squat,Squat,,yes,sissies\n`)
+  await refreshList()
+  expect(libraryName('sissies')).toBe('Sissy Squat')
+  expect((await import('./counting')).countingOf('Sissy Squat')).toEqual({ two: false, sides: true })
+  vi.unstubAllGlobals()
 })
