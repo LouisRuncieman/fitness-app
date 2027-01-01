@@ -216,3 +216,10 @@ export async function chooseFile(within: string, name: string, text: string) {
   input.dispatchEvent(new Event('change'))
   await settle()
 }
+
+/** Program is the list of all days, and today opens from it. */
+export async function openToday() {
+  await press('Program')
+  document.querySelector<HTMLElement>('main .tile[aria-current] button')!.click()
+  await settle()
+}

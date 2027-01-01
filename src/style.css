@@ -403,13 +403,7 @@
     align-items: center;
     justify-content: center;
     min-width: min(3rem, 11vw);
-    /* Beside the title, whatever the text size in Android. */
-    font-size: min(0.875rem, 3.9vw);
     min-height: 3rem;
-    color: var(--muted);
-  }
-  .day-step:active:not(:disabled) {
-    color: var(--ink);
   }
   .day-step:disabled {
     opacity: 0.35;

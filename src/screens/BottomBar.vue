@@ -14,13 +14,13 @@ defineExpose({ focusMore: () => bar.value?.querySelector<HTMLElement>('[aria-has
 /** In the lines of LineIcon.vue. */
 const items: { view: Item; label: string; icon: string }[] = [
   { view: 'home', label: 'Home', icon: 'M2.5 11.5L12 3l9.5 8.5M5.5 9.5V21h13V9.5' },
-  { view: 'day', label: 'Program', icon: 'M3 5h18v16H3zM3 10.5h18M8 2v5M16 2v5' },
+  { view: 'all', label: 'Program', icon: 'M3 5h18v16H3zM3 10.5h18M8 2v5M16 2v5' },
   { view: 'tools', label: 'Tools', icon: 'M3.5 13.5a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0-17 0M12 14V9.5M9 2h6' },
   { view: 'analytics', label: 'Analytics', icon: 'M4 21v-7M12 21V4M20 21V9.5' },
   { view: 'more', label: 'More', icon: 'M4 6.5h16M4 12h16M4 17.5h16' },
 ]
-/** The other pages are all behind More. */
-const placeOf = (view: View) => (isCategory(view) ? 'analytics' : items.some((item) => item.view === view) ? view : 'more')
+/** A day is part of the program. The other pages are all behind More. */
+const placeOf = (view: View) => (view === 'day' ? 'all' : isCategory(view) ? 'analytics' : items.some((item) => item.view === view) ? view : 'more')
 const marked = (item: Item) => {
   if (props.moreOpen) return item === 'more' ? 'true' : undefined
   return item === placeOf(props.current) ? 'page' : undefined

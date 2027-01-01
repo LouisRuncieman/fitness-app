@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { dayLine } from '../notifications/today'
 import { dayPlans, plansLoaded, programError, schedule } from '../program/current'
-import { EFFORT_LABELS, formatDate, fromToday, lookUp } from '../program/program'
+import { EFFORT_LABELS, formatDate, lookUp } from '../program/program'
 import type { LogEntry } from '../log/log'
 import { titleSize } from '../titleSize'
 import { dayActivity } from '../watch/activity'
@@ -32,14 +32,8 @@ const line = computed(() => (props.date <= props.today ? dayLine(props.date) : u
     <div class="poster overflow-hidden rounded-[1.75rem]">
       <div class="@container relative flex flex-col overflow-hidden px-5 py-4" :class="activity.main ? `type-${activity.main.type}` : 'bg-card'">
         <TypePattern v-if="activity.main" :type="activity.main.type" />
-        <div class="relative flex flex-wrap items-start justify-between gap-3 text-sm font-semibold">
-          <p>{{ formatDate(date) }}</p>
-          <!-- Makes it hard to mistake another day's session for today's. -->
-          <p class="from-today shrink-0 rounded-full border-2 border-current px-3">{{ fromToday(date, today) }}</p>
-        </div>
-
         <template v-if="activity.main">
-          <div class="relative flex items-center gap-1.5 pt-5 text-sm font-semibold">
+          <div class="relative flex items-center gap-1.5 text-sm font-semibold">
             <LineIcon :name="activity.main.type" />
             <p class="first-letter:uppercase">
               {{ activity.main.type }}<template v-if="plan && !activity.replaced"> · {{ EFFORT_LABELS[plan.effort] }}</template>
@@ -58,7 +52,7 @@ const line = computed(() => (props.date <= props.today ? dayLine(props.date) : u
           </template>
         </template>
         <template v-else>
-          <h1 class="mt-5 font-display text-3xl leading-none">No session planned</h1>
+          <h1 class="font-display text-3xl leading-none">No session planned</h1>
           <p v-if="result.kind === 'before'" class="mt-3">The program starts on {{ formatDate(result.firstDay.date) }}.</p>
           <p v-else-if="result.kind === 'after'" class="mt-3">The program finished on {{ formatDate(result.lastDay.date) }}.</p>
           <p v-else class="mt-3">The program has nothing for this day.</p>

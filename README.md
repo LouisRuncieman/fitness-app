@@ -45,7 +45,7 @@ What the app knows is in modules that load it once and are shared: `program/curr
 `Exercises` is optional: the exact prescription, one per exercise, separated by `;`, such as `Squat 3×5 95kg RPE 7; Row 1500 m; Plank 0:30; Dips 3×10 bodyweight`. These appear in the log as "Not done yet", each with a Did it button. If there is a weight, time or distance and no range, one tap logs it. Otherwise the form opens for the real numbers. A planned RPE is never logged as the actual one. Runs and yoga are left out, because they arrive from Garmin.
 
 - Type sets the colour and pattern: `running` (red, waves), `powerlifting` (circles), `calisthenics` (straight lines), `bodybuilding` (chevrons), `yoga` (green, petals) or `conditioning` (zigzags, for metcons and competitions).
-- Effort sets the tile size on All days and the label in the notification: `1` easy (easy runs, yoga, core circuits, primers), `2` solid (lighter lifting, intervals, partial metcons) or `3` big (heavy lifting, full metcons, competitions).
+- Effort sets the tile size on Program and the label in the notification: `1` easy (easy runs, yoga, core circuits, primers), `2` solid (lighter lifting, intervals, partial metcons) or `3` big (heavy lifting, full metcons, competitions).
 
 Colours are set in `src/style.css`, and again for the widgets in `colors.xml`. Each type has a second colour for its pattern, and a small icon made of the same lines (`LineIcon.vue`). Light, dark or following the phone is chosen in Settings.
 
@@ -118,7 +118,7 @@ A goal is chosen from lists (`src/profile/targets.ts`), so the log can always te
 
 ## Getting around
 
-The bar at the bottom (`BottomBar.vue`) has Home, Program, Tools, Analytics and More. Everything else is behind More, which opens a drawer from the right over the current page (`MoreDrawer.vue`). A tap outside it, More again or Back closes it. The arrows at the top of Program go to the day before and after. Android's Back goes through the pages in the order they were opened (`navigation.ts`).
+The bar at the bottom (`BottomBar.vue`) has Home, Program, Tools, Analytics and More. Program is the list of all days (`AllDays.vue`), scrolled to today, and a day opens from it. On a day, the arrows beside the date go to the day before and after, and *All days* at the top goes back to the list. Everything else is behind More, which opens a drawer from the right over the current page (`MoreDrawer.vue`). A tap outside it, More again or Back closes it. Android's Back goes through the pages in the order they were opened (`navigation.ts`).
 
 ## Home
 
@@ -133,7 +133,7 @@ The heart rate during a workout is kept in its log entry as at most 120 averages
 - `watch` in `src/settings.json` sets which app to read from, how many days back to check, and which kinds of workout count. Kinds that are not listed, such as walking, are ignored.
 - A workout is shown at the top of its day as a summary, not in the list of exercises. Without one, the time can be added by hand (`summary` in the log).
 - The ring and the daily minimum use the workout's minutes. Only without a workout does an untimed exercise count as the minimum. A tick finishes the day but adds no minutes to a workout, and *Undo* takes it away.
-- The program is a second goal next to the minimum. It is done once every planned exercise is logged, or with *Did it all*. On All days, one tick is the minimum and two are the whole program.
+- The program is a second goal next to the minimum. It is done once every planned exercise is logged, or with *Did it all*. On Program, one tick is the minimum and two are the whole program.
 - Each workout becomes one log entry with an id made from its start time, so it is never logged twice. A deleted one stays deleted.
 - `AndroidManifest.xml` removes the plugin's unused health permissions. Check that list when updating `@capgo/capacitor-health`.
 - Sleep, resting heart rate and heart rate variability are asked for together with the workouts. *Health Connect* in Settings shows how much of each was found. They are kept in the log, because Android only gives an app the last 30 days.

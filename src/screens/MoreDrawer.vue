@@ -12,7 +12,6 @@ const panel = ref<HTMLElement>()
 onMounted(() => panel.value?.focus({ preventScroll: true }))
 
 const items: { view: View; label: string; about: string }[] = [
-  { view: 'all', label: 'All days', about: 'The whole program, and what you did' },
   { view: 'profile', label: 'Profile', about: 'You, your goals and competitions' },
   { view: 'program', label: 'New program', about: 'Follow another one, or change this one' },
   { view: 'settings', label: 'Settings', about: 'Notifications, Garmin, Health Connect, backup' },

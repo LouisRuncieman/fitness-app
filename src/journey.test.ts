@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { beforeEach, expect, it, vi } from 'vitest'
-import { callsOf, chooseFile, isReloaded, phone, press, settle, startApp, wipe } from './testing/phone'
+import { callsOf, chooseFile, isReloaded, openToday, phone, press, settle, startApp, wipe } from './testing/phone'
 
 // The whole app, from main.ts, with only the phone replaced. Everything else about it is in the tests beside the code.
 
@@ -170,7 +170,7 @@ it('says on Home when Health Connect or Garmin no longer lets it in', async () =
 
 it('shows a changed plan on the widget at once', async () => {
   await startApp()
-  await press('Program')
+  await openToday()
   await press('Edit plan')
   const title = document.querySelector<HTMLInputElement>('main form input')!
   title.value = 'Sled day'

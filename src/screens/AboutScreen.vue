@@ -40,7 +40,7 @@ async function check() {
       <li>Read the day’s goal and minimum on Today.</li>
       <li>Tap Did it for planned exercises, or log your own. You can fill in past days too.</li>
       <li>Connect Health Connect in Settings to log the workouts of your watch automatically.</li>
-      <li>Use the buttons at the bottom to see other days, or open All days for the whole plan.</li>
+      <li>Tap Program at the bottom for the whole plan, then a day to open it.</li>
     </ul>
 
     <h2 class="pt-2 font-display text-xl">Your data</h2>
