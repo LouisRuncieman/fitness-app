@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
+import { circuitTitle } from '../log/circuit'
 import type { LogEntry } from '../log/log'
 import { useReorder } from '../reorder'
 
@@ -30,7 +31,9 @@ watch(() => props.entries.map(({ id }) => id).join(), cancel)
       :class="{ 'is-dragged': dragged === index, 'transition-transform duration-150': dragged !== undefined && dragged !== index }"
       :style="styleOf(index)"
     >
-      <div class="flex items-start justify-between gap-2">
+      <!-- Over the first of the moves that were done round and round. -->
+      <p v-if="entry.circuit && entries[index - 1]?.circuit !== entry.circuit" class="mb-1 text-sm font-semibold text-muted">{{ circuitTitle(entries.filter(({ circuit }) => circuit === entry.circuit)) }}</p>
+      <div class="flex items-start justify-between gap-2" :class="{ 'border-l-4 border-accent pl-3': entry.circuit }">
         <span class="log-text">{{ entry.raw_text }}</span>
         <button
           v-if="!editing && entries.length > 1"

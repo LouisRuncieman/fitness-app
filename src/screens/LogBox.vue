@@ -12,6 +12,8 @@ import { addDays, formatDate } from '../program/program'
 import { rpeSoFar } from '../progress/days'
 import settings from '../settings.json'
 import { moved } from '../reorder'
+import { circuitEntries, emptyCircuit, readCircuit, writeCircuit, type Circuit } from '../log/circuit'
+import CircuitForm from './CircuitForm.vue'
 import DayGoals from './DayGoals.vue'
 import EntryEditor from './EntryEditor.vue'
 import ExerciseForm from './ExerciseForm.vue'
@@ -99,6 +101,21 @@ async function openEditor(next: Editor) {
   await nextTick()
   section.value?.querySelector('.editor')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
 }
+
+const circuit = ref(readCircuit())
+function setCircuit(next: Circuit | undefined) {
+  circuit.value = next
+  writeCircuit(next)
+}
+const saveCircuit = () =>
+  run(async () => {
+    const next = circuit.value!
+    await addEntries(circuitEntries(newId(), next, new Date()))
+    successBuzz()
+    if (next.date !== props.date) message.value = `Saved for ${formatDate(next.date)}.`
+    setCircuit(undefined)
+    await loadLog()
+  }, 'Not saved. It is still in the form.')
 
 /** Puts the form away, and what was in it. */
 function cancelNew() {
@@ -401,6 +418,8 @@ onMounted(load)
         </button>
         <SpokenLog v-if="settings.ai && log" :date="date" :names="names" :disabled="busy" :seen-ids="log.seenIds" @save="saveSpoken" />
       </div>
+      <button v-if="!editor && !formOpen && !circuit" type="button" class="press mt-1 min-h-12 w-full text-sm font-semibold underline" @click="setCircuit(emptyCircuit(date))">Circuit or superset</button>
+      <CircuitForm v-if="!editor && circuit" :circuit="circuit" :date="date" :names="names" :disabled="busy" @change="setCircuit" @save="saveCircuit" @cancel="setCircuit(undefined)" />
       <form v-if="!editor && formOpen" aria-label="New exercise" class="mt-4 space-y-3 border-t border-line pt-4" @submit.prevent="save">
         <h3 ref="formTitle" class="font-semibold outline-none" tabindex="-1">Log an exercise</h3>
         <div v-if="quick.length > 0 && isBlank(draft)" class="flex flex-wrap gap-2" role="group" aria-label="Often logged">

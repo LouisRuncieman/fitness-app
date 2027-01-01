@@ -111,6 +111,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 101. A second connected app takes over every kind it has.
 102. One exercise library; old entries take its names, and unsure ones are asked about.
 103. All-time bests from the log, typed overrides, and a celebration for a new one.
+104. Circuits and supersets in the log.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.
