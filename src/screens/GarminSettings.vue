@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
+import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { Capacitor } from '@capacitor/core'
 import { describe } from '../describe'
 import { GarminError } from '../garmin/api'
 import { connect, disconnect, isConnected, readAgain, syncBody } from '../garmin/sync'
 import { formatDate, localDate } from '../program/program'
 import settings from '../settings.json'
-import { chooseSource, SOURCES, SUBJECTS, sources, type Source, type Subject } from '../watch/sources'
+import { chooseSource, settleSources, type Source } from '../watch/sources'
 
 // This also does the reading, so keep it mounted even while its screen is hidden.
-const emit = defineEmits<{ logged: []; problem: [text: string] }>()
+const emit = defineEmits<{ logged: []; problem: [text: string]; connected: [isOn: boolean] }>()
 
 const KEY_PAGE = 'https://connect.garmin.com/app/settings/personalApiToken'
 
@@ -21,6 +21,7 @@ const key = ref('')
 const busy = ref(false)
 const checked = ref('')
 const errors = ref<string[]>([])
+watch([isOn, isRefused], () => emit('connected', isOn.value === true && !isRefused.value))
 
 /** Garmin no longer accepts the key. The app says so on Home too, because nothing new would come in. */
 function refuse(value: boolean) {
@@ -98,9 +99,9 @@ const add = () =>
     await read(true)
   })
 
-const choose = (subject: Subject, source: Source) =>
+const choose = (source: Source) =>
   run(async () => {
-    chooseSource(subject, source)
+    chooseSource(source)
     if (source !== 'garmin') return
     await readAgain()
     await read(true)
@@ -118,8 +119,12 @@ const leave = () =>
 const refresh = () =>
   run(async () => {
     isOn.value ??= await isConnected()
-    if (isOn.value) await read(false)
+    if (!isOn.value) return
+    // Choices from before there was only one may have left something of Garmin's unread.
+    if (settleSources()) await readAgain()
+    await read(false)
   })
+defineExpose({ choose, busy })
 const onVisible = () => {
   if (document.visibilityState === 'visible') void refresh()
 }
@@ -132,20 +137,10 @@ onUnmounted(() => document.removeEventListener('visibilitychange', onVisible))
 </script>
 
 <template>
-  <section class="panel space-y-3">
-    <h2 class="font-display text-xl">Garmin</h2>
+  <div class="space-y-3">
+    <h3 class="font-display text-lg">Garmin</h3>
     <template v-if="isOn && !isRefused">
-      <p>Connected, and read when you open the app, at most every {{ settings.garmin.minutesBetween }} minutes. Body Battery, stress, sleep score, VO2 max and Garmin’s training load only come from here. Blood pressure only comes from Health Connect.</p>
-      <fieldset class="space-y-2" :disabled="busy">
-        <legend class="font-semibold">Where the rest comes from</legend>
-        <label v-for="(label, subject) in SUBJECTS" :key="subject" class="flex items-center justify-between gap-3">
-          {{ label }}
-          <select class="field mt-0 w-auto" :value="sources[subject]" @change="choose(subject, ($event.target as HTMLSelectElement).value as Source)">
-            <option v-for="(name, source) in SOURCES" :key="source" :value="source">{{ name }}</option>
-          </select>
-        </label>
-        <p class="text-sm text-muted">For workouts and sleep, the other one fills in what is missing. What is in your log already stays.</p>
-      </fieldset>
+      <p>Connected, and read when you open the app, at most every {{ settings.garmin.minutesBetween }} minutes. Body Battery, stress, sleep score, VO2 max and Garmin’s training load only come from here.</p>
       <button class="button-quiet w-full" :disabled="busy" @click="run(() => read(true))">{{ busy ? 'Refreshing…' : 'Refresh' }}</button>
       <button v-if="isFailing" class="button-quiet w-full" @click="stopReminding">Stop reminding me on Home</button>
       <button v-if="!isLeaving" class="button-quiet w-full" :disabled="busy" @click="isLeaving = true">Disconnect</button>
@@ -175,5 +170,5 @@ onUnmounted(() => document.removeEventListener('visibilitychange', onVisible))
       <p class="text-sm text-muted">The key can read your Garmin data, so treat it like a password. It is stored encrypted on this phone, sent only to Garmin, and left out of backups.</p>
     </template>
     <p v-for="error in errors" :key="error" role="alert">{{ error }}</p>
-  </section>
+  </div>
 </template>

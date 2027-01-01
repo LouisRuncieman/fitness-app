@@ -19,6 +19,7 @@ import AllDays from './screens/AllDays.vue'
 import BottomBar from './screens/BottomBar.vue'
 import BackupSettings from './screens/BackupSettings.vue'
 import CelebrationSheet from './screens/CelebrationSheet.vue'
+import ConnectedApps from './screens/ConnectedApps.vue'
 import DebugScreen from './screens/DebugScreen.vue'
 import DayGoals from './screens/DayGoals.vue'
 import DayPlan from './screens/DayPlan.vue'
@@ -31,8 +32,6 @@ import NotificationSettings from './screens/NotificationSettings.vue'
 import ProgramScreen from './screens/ProgramScreen.vue'
 import ProfileScreen from './screens/ProfileScreen.vue'
 import ThemeSettings from './screens/ThemeSettings.vue'
-import GarminSettings from './screens/GarminSettings.vue'
-import HealthSettings from './screens/HealthSettings.vue'
 import ToolsScreen from './screens/ToolsScreen.vue'
 import SafetyCard from './screens/SafetyCard.vue'
 import UpdateCard from './screens/UpdateCard.vue'
@@ -274,8 +273,7 @@ onUnmounted(() => {
     <section v-show="view === 'settings'" class="space-y-3">
       <h1 class="sr-only">Settings</h1>
       <ThemeSettings />
-      <HealthSettings @logged="refreshLog" @problem="healthProblem = $event" />
-      <GarminSettings @logged="refreshLog" @problem="garminProblem = $event" />
+      <ConnectedApps @logged="refreshLog" @health-problem="healthProblem = $event" @garmin-problem="garminProblem = $event" />
       <NotificationSettings @problem="notificationProblem = $event" />
       <BackupSettings />
       <button class="button-quiet w-full" @click="show('debug')">Debug</button>

@@ -4,7 +4,7 @@ import { addDays, localDate } from '../program/program'
 import { createQueue } from '../queue'
 import settings from '../settings.json'
 import { counts } from '../watch/activity'
-import { sources } from '../watch/sources'
+import { fromGarmin, stepsFromGarmin } from '../watch/sources'
 import { newEntries, withKnownIds, workoutEntry, type WatchWorkout } from '../watch/workout'
 import { cleanKey, fetchJson, fetchToken, GarminError } from './api'
 import { fitnessDays, hrvDays, loadDays, measureDays, sleepDays, stepDays, summaryDays, weightDays, type Days } from './numbers'
@@ -34,11 +34,11 @@ const REQUESTS: Request[] = [
   { name: 'variability', path: (from, to) => `/hrv-service/hrv/daily/${from}/${to}`, read: hrvDays, nights: nightHrvFrom },
   { name: 'fitness', path: (from, to) => `/metrics-service/metrics/maxmet/daily/${from}/${to}`, read: fitnessDays },
   { name: 'activities', path: (from, to) => `/activitylist-service/activities/search/activities?startDate=${from}&endDate=${to}&start=0&limit=200`, read: loadDays, workouts: workoutsFrom },
-  { name: 'steps', path: (from, to) => `/usersummary-service/stats/steps/daily/${from}/${to}`, read: stepDays, isNeeded: () => sources.value.steps === 'garmin' },
+  { name: 'steps', path: (from, to) => `/usersummary-service/stats/steps/daily/${from}/${to}`, read: stepDays, isNeeded: stepsFromGarmin },
   // The same answer as above, but under its own name, so it starts from the beginning once it is chosen.
-  { name: 'measures', path: (from, to) => `/usersummary-service/v2/dailysummaries?startDate=${from}&endDate=${to}`, read: measureDays, isNeeded: () => sources.value.body === 'garmin' },
+  { name: 'measures', path: (from, to) => `/usersummary-service/v2/dailysummaries?startDate=${from}&endDate=${to}`, read: measureDays, isNeeded: fromGarmin },
   // Few numbers that change slowly, so a whole year at once.
-  { name: 'weight', path: (from, to) => `/weight-service/weight/all/${from}/${to}`, read: weightDays, isNeeded: () => sources.value.body === 'garmin', history: 364, chunk: 364 },
+  { name: 'weight', path: (from, to) => `/weight-service/weight/all/${from}/${to}`, read: weightDays, isNeeded: fromGarmin, history: 364, chunk: 364 },
 ]
 
 export interface BodyResult {
@@ -119,8 +119,8 @@ async function sync(): Promise<BodyResult> {
       for (const [from, to] of spans(connection.read?.[name], today, history, chunk)) {
         const answer = await get(path(from, to))
         found.push(...read(answer))
-        if (nights && sources.value.sleep === 'garmin') foundNights.push(...nights(answer))
-        if (workouts && sources.value.workouts === 'garmin') foundWorkouts.push(...workouts(answer))
+        if (nights && fromGarmin()) foundNights.push(...nights(answer))
+        if (workouts && fromGarmin()) foundWorkouts.push(...workouts(answer))
       }
       added += await saveBody(new Map(found))
       if (foundNights.length > 0) added += await saveGarminNights(new Map(foundNights))

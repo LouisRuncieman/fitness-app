@@ -193,28 +193,39 @@ it('reads a year of weight, unless that comes from Health Connect', async () => 
   expect(asked('weight/all').map(({ url }) => url.split('/all/')[1])).toEqual(['2026-01-02/2026-12-31'])
   expect((await log()).body.get('2026-02-01')).toEqual({ weight: 84 })
   native.request.mockClear()
-  chooseSource('body', 'health')
+  chooseSource('health')
   await sync.syncBody(true)
   expect(asked('weight/all')).toEqual([])
-  chooseSource('body', 'garmin')
+  chooseSource('garmin')
 })
 
 it('leaves to Health Connect what was chosen to come from there, and reads it all once that changes', async () => {
   const { chooseSource } = await import('../watch/sources')
-  chooseSource('workouts', 'health')
-  chooseSource('sleep', 'health')
-  chooseSource('steps', 'garmin')
+  chooseSource('health')
   pages['activities/search'] = [activity('2026-12-30 10:00:00')]
   pages.dailySleep = [NIGHT]
   pages['steps/daily'] = [{ calendarDate: '2026-12-30', totalSteps: 9000 }]
   await sync.connect('key')
   await sync.syncBody()
   const first = await log()
-  expect([first.entries, first.nights.size, first.body.get('2026-12-30')]).toEqual([[], 0, { load: 40, steps: 9000 }])
-  chooseSource('workouts', 'garmin')
-  chooseSource('sleep', 'garmin')
+  expect([first.entries, first.nights.size, first.body.get('2026-12-30')]).toEqual([[], 0, { load: 40 }])
+  expect(asked('steps/daily')).toEqual([])
+  chooseSource('garmin')
   await sync.readAgain()
   await sync.syncBody()
   const second = await log()
-  expect([second.entries.length, second.nights.size]).toEqual([1, 1])
+  // Steps are not part of the choice.
+  expect([second.entries.length, second.nights.size, second.body.get('2026-12-30')?.steps]).toEqual([1, 1, undefined])
+})
+
+it('takes everything from Garmin without Health Connect, whatever was preferred', async () => {
+  const { chooseSource, setHealthConnected } = await import('../watch/sources')
+  chooseSource('health')
+  setHealthConnected(false)
+  pages['steps/daily'] = [{ calendarDate: '2026-12-30', totalSteps: 9000 }]
+  await sync.connect('key')
+  await sync.syncBody()
+  expect((await log()).body.get('2026-12-30')?.steps).toBe(9000)
+  setHealthConnected(true)
+  chooseSource('garmin')
 })
