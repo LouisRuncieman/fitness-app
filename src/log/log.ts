@@ -1,5 +1,6 @@
+import { asStored } from './units'
 import { isProgramDay, type ProgramDay } from '../program/program'
-import { formatExercise, parseExercise, tidy, type Exercise, properName } from './exercise'
+import { formatExercise, parseExercise, tidy, type Exercise } from './exercise'
 
 /** Heart rate during a workout: the average of each `every` seconds, or null where there was no reading. */
 export interface HeartCurve {
@@ -152,14 +153,17 @@ export interface LogContents {
   restored: boolean
 }
 
+/** As it is written to the log. */
+const written = (typed: Exercise): Exercise => tidy(asStored(typed))
+
 export function createEntry(id: string, date: string, now: Date, typed: Exercise): LogEntry {
-  const exercise = tidy({ ...typed, name: properName(typed.name) })
+  const exercise = written(typed)
   return { id, date, logged_at: now.toISOString(), raw_text: formatExercise(exercise), exercise }
 }
 
 /** An edited entry keeps its id, day and first save time. The watch's own summary cannot be changed. */
 export function editEntry(entry: LogEntry, typed: Exercise): LogEntry {
-  const exercise = tidy({ ...typed, name: properName(typed.name) })
+  const exercise = written(typed)
   if (entry.watch) return { ...entry, exercise }
   const edited = { ...entry, exercise, raw_text: formatExercise(exercise) }
   // Turned into another exercise, it is no longer more sets of the line above.

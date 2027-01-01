@@ -31,6 +31,7 @@ const GOALS: Box = { field: 'goals', label: 'What I want from training', placeho
 const HEART: Box[] = [{ field: 'maxHeartRate', label: 'Maximum heart rate', placeholder: 'bpm' }]
 const GROUPS = [{ title: 'Heart rate', boxes: HEART }]
 const DETAILS: Box[] = [
+  { field: 'bodyweightKg', label: 'Bodyweight', placeholder: 'kg, used for pull-ups and dips if your scales give none' },
   { field: 'equipment', label: 'Equipment and gym access', placeholder: 'What you can train with, and when' },
   { field: 'injuries', label: 'Injuries or limits', placeholder: 'Anything to avoid or work around' },
   { field: 'coaches', label: 'Coaches and programs I like', placeholder: 'Whose style of training suits you' },

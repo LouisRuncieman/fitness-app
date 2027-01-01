@@ -3,6 +3,7 @@ import { computed, useId } from 'vue'
 import { formatLoad, LOAD_FIELDS, stepped, type Exercise } from '../log/exercise'
 import type { LastTime } from '../log/history'
 import { formatDate } from '../program/program'
+import { onMachine } from '../log/units'
 import settings from '../settings.json'
 import NameSearch from './NameSearch.vue'
 
@@ -76,7 +77,7 @@ function copyLast(from: Exercise) {
     <div class="grid grid-cols-[repeat(auto-fit,minmax(min(5.5rem,100%),1fr))] gap-3">
       <label v-for="{ key, label, hint, mode } in visible" :key="key" class="field-label">
         {{ label }}
-        <input class="field" :value="exercise[key] ?? ''" :readonly="disabled" :inputmode="mode" autocomplete="off" :placeholder="plan?.[key] ?? hint" @input="set(key, $event)" />
+        <input class="field" :value="exercise[key] ?? ''" :readonly="disabled" :inputmode="mode" autocomplete="off" :placeholder="plan?.[key] ?? (key === 'distance' && onMachine(exercise.name) ? '2000 m' : hint)" @input="set(key, $event)" />
       </label>
     </div>
     <label class="field-label">

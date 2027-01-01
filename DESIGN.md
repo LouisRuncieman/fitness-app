@@ -101,3 +101,7 @@ Read this before changing anything on screen. When a change settles a design que
 - Data from Garmin is marked with Garmin's logo on a white pill; Health Connect has its own icon beside its name.
 - Both are small and subtle: they say where data came from, not more.
 - Use the maker's real logo from their download page or Simple Icons, never a redrawn one.
+
+## Units
+- Cardio machines are kept in metres and running in km, however they are typed. Calories stay calories.
+- The volume of pull-ups and dips counts your bodyweight (the latest from your scales, or else About you) plus what was added. Bests and estimates go by the added weight alone.

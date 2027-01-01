@@ -40,7 +40,7 @@ const hasTrained = computed(() => all.value.some(({ minutes }) => minutes > 0))
 const start = computed(() => addDays(weekOf(props.today), (1 - weeks.value) * 7))
 /** Not from before the first day. */
 const from = computed(() => [start.value, all.value[0]?.date ?? props.today].sort().at(-1)!)
-const charts = computed(() => ({ entries: props.log.entries, from: from.value, today: props.today }))
+const charts = computed(() => ({ entries: props.log.entries, body: props.log.body, from: from.value, today: props.today }))
 </script>
 
 <template>

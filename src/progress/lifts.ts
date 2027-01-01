@@ -47,17 +47,26 @@ export function repsIn(text?: string): { reps: number; listed: number[] } | unde
   return /\d\s*[–-]\s*\d/.test(text!) ? { reps: Math.min(...listed), listed: [] } : { reps: Math.max(...listed), listed: listed.length > 1 ? listed : [] }
 }
 
-export function liftsIn(entries: LogEntry[]): Lift[] {
+/** Moves that lift the body itself, so a weight with them is what was added to it. */
+export const isOwnWeight = (name: string) => /\b(pull-?ups?|chin-?ups?|dips?)\b/i.test(name) && !/\b(assisted|machine|band)/i.test(name)
+
+/**
+ * With a `bodyweight`, it counts towards the volume of pull-ups and dips, also of those without added
+ * weight. Without one they are as typed, which is what bests and estimates go by.
+ */
+export function liftsIn(entries: LogEntry[], bodyweight = 0): Lift[] {
   return entries.flatMap((entry) => {
     const exercise = exerciseOf(entry)
-    const weight = kilos(exercise?.weight)
+    const own = exercise && bodyweight > 0 && isOwnWeight(exercise.name) ? bodyweight : 0
+    // "+10", "bw + 10kg" and "bodyweight" all say what was added.
+    const weight = own ? (kilos(exercise!.weight?.replace(/^(?:bodyweight|bw)?\s*\+?\s*/i, '')) ?? (/^(bodyweight|bw)?$/i.test(exercise!.weight?.trim() ?? '') ? 0 : undefined)) : kilos(exercise?.weight)
     const found = repsIn(exercise?.reps)
-    if (!exercise || !weight || !found) return []
+    if (!exercise || weight === undefined || (!weight && !own) || !found) return []
     const { reps, listed } = found
     const isList = listed.length > 0
     const sets = isList ? listed.length : (numbersIn(exercise.sets)[0] ?? 1)
-    const volume = weight * timesMoved(exercise.name) * (isList ? listed.reduce((total, count) => total + count, 0) : sets * reps)
-    const max = estimateMax(weight, reps, rpeOf(entry))
+    const volume = (weight + own) * timesMoved(exercise.name) * (isList ? listed.reduce((total, count) => total + count, 0) : sets * reps)
+    const max = weight ? estimateMax(weight, reps, rpeOf(entry)) : undefined
     return [{ date: entry.date, key: exerciseKey(exercise.name), name: exercise.name, weight, reps, sets, volume, ...(max && { max }) }]
   })
 }
