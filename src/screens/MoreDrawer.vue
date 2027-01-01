@@ -32,7 +32,7 @@ function end() {
 
 const items: { view: View; label: string; about: string }[] = [
   { view: 'program', label: 'Program setup', about: 'About you, your basics, a new program' },
-  { view: 'settings', label: 'Settings', about: 'Notifications, connected apps, backup' },
+  { view: 'settings', label: 'Settings', about: 'Notifications, connected apps, weights, backup' },
   { view: 'about', label: 'About', about: 'Version and updates' },
 ]
 

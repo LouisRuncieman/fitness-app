@@ -24,6 +24,7 @@ import BottomBar from './screens/BottomBar.vue'
 import BackupSettings from './screens/BackupSettings.vue'
 import CelebrationSheet from './screens/CelebrationSheet.vue'
 import ConnectedApps from './screens/ConnectedApps.vue'
+import CountingSettings from './screens/CountingSettings.vue'
 import DebugScreen from './screens/DebugScreen.vue'
 import DayGoals from './screens/DayGoals.vue'
 import DayPlan from './screens/DayPlan.vue'
@@ -292,6 +293,7 @@ onUnmounted(() => {
       <h1 class="sr-only">Settings</h1>
       <ThemeSettings />
       <ConnectedApps @logged="refreshLog" @health-problem="healthProblem = $event" @garmin-problem="garminProblem = $event" />
+      <CountingSettings :entries="entries" />
       <NotificationSettings @problem="notificationProblem = $event" />
       <BackupSettings />
       <button class="button-quiet w-full" @click="show('debug')">Debug</button>
