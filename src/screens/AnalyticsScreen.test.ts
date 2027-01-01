@@ -59,10 +59,12 @@ it('adds what Garmin knows to the page it belongs to', () => {
 it('adds up the load by week for a longer time, so the bars stay wide enough', async () => {
   const days = Array.from({ length: 60 }, (_, back): [string, { load: number }] => [addDays(TODAY, -back), { load: 10 }])
   const wrapper = open('training', LOG + encodeEntries([run('2026-10-01', 3, 18)]) + encodeBody(days))
-  await wrapper.findAll('input[name=range]')[1]!.setValue()
+  await wrapper.findAll('input[name=range]')[2]!.setValue()
   expect(wrapper.text()).toContain('Garmin’s load each week')
   // The headline is a whole week's. This one is Thursday, so four days so far.
   expect(wrapper.text()).toMatch(/Garmin’s load each week\s*70\s*average/)
   expect(wrapper.text()).toMatch(/This week so far\s*40/)
   await wrapper.findAll('input[name=range]')[0]!.setValue()
+  expect(wrapper.text()).toContain('Garmin’s load each day')
+  await wrapper.findAll('input[name=range]')[1]!.setValue()
 })

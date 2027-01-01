@@ -28,6 +28,7 @@ const emit = defineEmits<{ open: [date: string]; show: [view: View] }>()
 /** What Garmin itself adds to a page. */
 const GARMIN: { [page in Category]?: 'recovery' | 'fitness' | 'load' } = { training: 'load', running: 'fitness', recovery: 'recovery' }
 const RANGES = [
+  { weeks: 1, label: '1 week' },
   { weeks: 4, label: '4 weeks' },
   { weeks: 12, label: '12 weeks' },
   { weeks: 52, label: '1 year' },
@@ -49,7 +50,7 @@ const charts = computed(() => ({ entries: props.log.entries, from: from.value, t
     <AnalyticsOverview v-else-if="page === 'analytics'" :log="log" :all="all" :today="today" @show="emit('show', $event)" />
     <RecordList v-else-if="page === 'records'" :entries="log.entries" :days="all" @open="emit('open', $event)" />
     <template v-else>
-      <div class="grid grid-cols-[repeat(auto-fit,minmax(min(6rem,100%),1fr))] gap-2" role="radiogroup" aria-label="How far back">
+      <div class="grid grid-cols-[repeat(auto-fit,minmax(min(4.5rem,100%),1fr))] gap-2" role="radiogroup" aria-label="How far back">
         <label
           v-for="range in RANGES"
           :key="range.weeks"
