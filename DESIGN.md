@@ -108,11 +108,12 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 - Away from today, a day has a *Today* button at the top.
 
 ## Cards
-- A day with more than one type of training runs their colours into each other, on its card and its tile, always in the order running, powerlifting, calisthenics, bodybuilding, yoga, conditioning. The card names each. The pattern stays that of the card's title.
+- A day with more than one type of training has a leaning column for each, on its card and its tile, always in the order running, powerlifting, calisthenics, bodybuilding, yoga, conditioning. The card names each. Each column has its type's colour and its lines, quiet and over its whole height, and both run into the next over most of the column. The columns lean as much as the running and calisthenics lines do. A day with one type keeps its pattern at the top right, in full colour.
 - A session's written plan stays behind "About this session", and opens inside the day's card. Opened, each part has its own heading, one sentence to a line. The card's pattern keeps its size then: there is only more of it below.
 - A day with another session than the program had says so. Other numbers or wording do not.
 - Anything that opens a page looks like a link. In a group of such cards (Analytics), all of them have the outline, with or without a training colour.
 - A training type's card has its colour and pattern.
+- Yoga is a five-petalled flower with few lines far apart, a little quieter than the lines of other types. Its middle stands near the top right corner and is empty, with no ring in it. It is the same size alone and beside another type.
 - The day's line belongs inside the day's card, under a divider.
 
 ## Competitions

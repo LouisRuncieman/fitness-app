@@ -19,11 +19,12 @@ import { tileSizes } from '../program/tiles'
 import { listDays, withCompetitions } from '../program/days'
 import { formatDate } from '../program/program'
 import settings from '../settings.json'
-import { blendOf, dayActivity, typesOf } from '../watch/activity'
+import { dayActivity, typesOf } from '../watch/activity'
 import { dayProgress } from '../watch/workout'
 import BestMark from './BestMark.vue'
 import DoneTick from './DoneTick.vue'
 import GoldStars from './GoldStars.vue'
+import MixPattern from './MixPattern.vue'
 import TypePattern from './TypePattern.vue'
 
 const props = defineProps<{ today: string }>()
@@ -166,11 +167,11 @@ function describeDay(day: Tile) {
             day.main ? `poster type-${day.main.type}` : 'bg-card',
             { 'is-gold': 'competition' in day, 'is-missed': isMissed(day), 'outline-4 outline-offset-[-4px] outline-ink': day.date === today && !day.main },
           ]"
-          :style="{ background: blendOf(day.types) }"
           :aria-label="describeDay(day)"
           @click="choose(day)"
         >
-          <TypePattern v-if="day.main" :type="day.main.type" />
+          <MixPattern v-if="day.types.length > 1" :types="day.types" />
+          <TypePattern v-else-if="day.main" :type="day.main.type" />
           <GoldStars v-if="'competition' in day" />
           <span class="relative flex w-full justify-between gap-1 text-[0.8125rem] leading-tight font-semibold">
             <span :class="{ 'is-today': day.date === today && day.main }">{{ day.date === today ? 'Today' : dateOf(day.date) }}</span>

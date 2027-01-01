@@ -16,6 +16,8 @@ class TypePattern {
     private static final int CORNER = 24;
     /** The outline of the card, which stays free. As in the drawables. */
     private static final int OUTLINE = 3;
+    /** A card up to this wide has a smaller flower. In dp, as in the app. */
+    private static final int SMALL = 160;
 
     /** Sizes are in dp. */
     static Bitmap draw(String type, int color, int width, int height, float density) {
@@ -30,13 +32,22 @@ class TypePattern {
         canvas.save();
         canvas.clipPath(card);
         // The app draws in a box of 200 by 120 that covers the card, from the top right corner.
-        float scale = Math.max(w / 200f, h / 120f);
-        canvas.translate(w - 200 * scale, 0);
-        canvas.scale(scale, scale);
+        if (type.equals("yoga")) {
+            // The flower has the same size on every card, and is smaller on a small one. Its middle is near the corner.
+            float size = (width <= SMALL ? 0.6f : 1) * density;
+            canvas.translate(w - 29 * size, 23 * size);
+            canvas.scale(size, size);
+        } else {
+            float scale = Math.max(w / 200f, h / 120f);
+            canvas.translate(w - 200 * scale, 0);
+            canvas.scale(scale, scale);
+        }
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(10);
         paint.setColor(color);
+        // A little quieter, as in the app.
+        if (type.equals("yoga")) paint.setAlpha(204);
         canvas.drawPath(pathOf(type), paint);
         canvas.restore();
         // Fades out towards the text, which starts at the left and ends at the bottom.
@@ -45,6 +56,28 @@ class TypePattern {
         fade.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
         canvas.drawRect(0, 0, w, h, fade);
         return bitmap;
+    }
+
+    /** Five round petals with their tips at the radius, and dips between them. As in flower.ts. */
+    private static void addPetals(Path path, float radius, float depth) {
+        double turn = 2 * Math.PI / 5;
+        double start = Math.PI * 0.18;
+        float dip = radius - depth;
+        float bulge = dip + depth * 4 / 3;
+        path.moveTo(xAt(dip, start - turn / 2), yAt(dip, start - turn / 2));
+        for (int petal = 0; petal < 5; petal++) {
+            double from = start + (petal - 0.5) * turn;
+            path.cubicTo(xAt(bulge, from + turn * 0.1), yAt(bulge, from + turn * 0.1), xAt(bulge, from + turn * 0.9), yAt(bulge, from + turn * 0.9), xAt(dip, from + turn), yAt(dip, from + turn));
+        }
+        path.close();
+    }
+
+    private static float xAt(float radius, double angle) {
+        return (float) (radius * Math.sin(angle));
+    }
+
+    private static float yAt(float radius, double angle) {
+        return (float) (-radius * Math.cos(angle));
     }
 
     private static Path pathOf(String type) {
@@ -67,11 +100,7 @@ class TypePattern {
                 }
                 break;
             case "yoga":
-                for (int h = 36; h <= 156; h += 30) {
-                    path.moveTo(140, 130);
-                    path.rCubicTo(-0.49f * h, -0.29f * h, -0.44f * h, -0.68f * h, 0, -h);
-                    path.rCubicTo(0.44f * h, 0.32f * h, 0.49f * h, 0.71f * h, 0, h);
-                }
+                for (int ring = 0; ring < 12; ring++) addPetals(path, 58 + ring * 52, Math.min(60, 20 + ring * 12));
                 break;
             default:
                 for (int y = 0; y <= 130; y += 26) {

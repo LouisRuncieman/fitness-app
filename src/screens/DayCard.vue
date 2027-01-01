@@ -10,7 +10,7 @@ import { programError, schedule } from '../program/current'
 import { formatDate, fromToday, typeName } from '../program/program'
 import settings from '../settings.json'
 import { titleSize } from '../titleSize'
-import { blendOf, dayActivity, typesOf } from '../watch/activity'
+import { dayActivity, typesOf } from '../watch/activity'
 import { readMinimumMode } from '../log/minimumMode'
 import { dayProgress } from '../watch/workout'
 import BestMark from './BestMark.vue'
@@ -19,6 +19,7 @@ import GarminMark from './GarminMark.vue'
 import GoldStars from './GoldStars.vue'
 import LineIcon from './LineIcon.vue'
 import LineText from './LineText.vue'
+import MixPattern from './MixPattern.vue'
 import TypePattern from './TypePattern.vue'
 
 /** A day at a glance. Home and the day's own page show this same card. `entries` is undefined until the log has been read. */
@@ -54,8 +55,6 @@ const bests = computed(() => bestDays.value.get(props.date) ?? [])
 const isMissed = computed(() => !!props.entries && props.date < props.today && !state.value.isTicked && !(competition.value && eventsOf(competition.value).some(({ result }) => result)))
 /** A workout on this day came from the watch. */
 const fromWatch = computed(() => props.entries?.some(({ watch }) => watch) ?? false)
-/** How far a blend at 115° goes over the closed part: its width times sin 115°, and its height times -cos 115°. */
-const CLOSED = '(90.63cqw + 42.26cqh)'
 const title = computed(() => activity.value?.label ?? (programError.value ? 'No program' : props.date === props.today && profile.value.sessions?.length ? 'Pick a session' : 'No plan'))
 </script>
 
@@ -64,7 +63,8 @@ const title = computed(() => activity.value?.label ?? (programError.value ? 'No 
   <div class="day-card poster @container relative overflow-hidden rounded-[1.75rem]" :class="[activity ? `type-${activity.type}` : 'is-empty', { press: opens, 'is-gold': competition, 'is-missed': isMissed }]">
     <!-- The colours and the pattern are as large as this part, whatever opens under it, and only carry on below. -->
     <div class="relative">
-    <div v-if="activity" class="pattern-box"><div class="absolute inset-0 -bottom-[150rem]" :style="{ background: blendOf(types, CLOSED) }" /><div class="pattern-below"><TypePattern :type="activity.type" class="h-[100cqh]! overflow-visible [mask-image:none]" /></div></div>
+    <MixPattern v-if="types.length > 1" :types="types" grows />
+    <div v-else-if="activity" class="pattern-box"><div class="pattern-below"><TypePattern :type="activity.type" class="h-[100cqh]! overflow-visible [mask-image:none]" /></div></div>
     <GoldStars v-if="competition" />
     <component :is="opens ? 'button' : 'div'" class="block w-full px-5 py-4 text-left" :class="{ 'after:absolute after:inset-0 after:z-[1]': opens }" @click="opens && emit('open')">
       <span class="relative block text-sm font-semibold">{{ fromToday(date, today) }}, {{ formatDate(date) }}</span>

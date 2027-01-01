@@ -3,9 +3,9 @@ import { computed } from 'vue'
 import { planFor, typesFor } from '../profile/competitions'
 import { daysUntil, type Goal } from '../profile/goals'
 import { formatDate, typeName } from '../program/program'
-import { blendOf } from '../watch/activity'
 import GoldStars from './GoldStars.vue'
 import LineIcon from './LineIcon.vue'
+import MixPattern from './MixPattern.vue'
 import TypePattern from './TypePattern.vue'
 
 /** A competition at a glance: on Home, in the list and at the top of its own page. */
@@ -24,8 +24,9 @@ const when = computed(() => {
 </script>
 
 <template>
-  <component :is="opens ? 'button' : 'div'" class="poster is-gold relative block w-full overflow-hidden rounded-[1.75rem] px-5 py-4 text-left" :class="[`type-${types[0]}`, { press: opens }]" :style="{ background: blendOf(types) }" @click="opens && emit('open')">
-    <TypePattern :type="types[0]!" />
+  <component :is="opens ? 'button' : 'div'" class="poster is-gold relative block w-full overflow-hidden rounded-[1.75rem] px-5 py-4 text-left" :class="[`type-${types[0]}`, { press: opens }]" @click="opens && emit('open')">
+    <MixPattern v-if="types.length > 1" :types="types" />
+    <TypePattern v-else :type="types[0]!" />
     <GoldStars />
     <span v-if="label" class="home-label relative"><LineIcon name="goal" />{{ label }}</span>
     <span class="relative flex items-end justify-between gap-4" :class="label ? 'mt-3' : 'mt-8'">

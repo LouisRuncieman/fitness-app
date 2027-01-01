@@ -179,6 +179,36 @@
     inset: 0;
     container-type: size;
   }
+  .flower-box {
+    container-type: size;
+  }
+  /* Lines around a point. They are the same size on every card, and smaller on a tile. */
+  .pattern-middle {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: visible;
+    fill: none;
+    stroke-width: 10;
+    stroke-opacity: 0.45;
+  }
+  .pattern-middle.is-flower {
+    top: 20px;
+    right: 26px;
+  }
+  .flower-box .pattern-middle {
+    stroke-opacity: 0.8;
+  }
+  @container (max-width: 160px) {
+    .pattern-middle {
+      scale: 0.6;
+      transform-origin: 0 0;
+    }
+    .pattern-middle.is-flower {
+      top: 12px;
+      right: 16px;
+    }
+  }
   .pattern-below {
     --tilt: atan2(100cqh, 100cqw);
     --length: calc(100cqw * sin(var(--tilt)) + 100cqh * cos(var(--tilt)));
