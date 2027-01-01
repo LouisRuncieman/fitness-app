@@ -66,6 +66,7 @@ Read this before changing anything on screen. When a change settles a design que
 - A finished day has a tick. A quote keeps its large quotation mark, with a rule above it.
 
 ## Charts
+- A chart does not vanish with a shorter range: one week shows a bar for each day, and a chart with nothing to show says what it needs.
 - The range buttons count for every chart on the page, and stay in view while it scrolls.
 - Under a chart, a date has no weekday. It has its year when that is not this one. A tapped point says its day.
 - The number above a chart is about the whole chart (average, latest or highest, and says which). A tap never changes it.
