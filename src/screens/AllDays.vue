@@ -44,7 +44,15 @@ type Tile = (typeof days.value)[number]
 
 const list = ref<HTMLElement>()
 const showToday = () => list.value?.querySelector('[aria-current=date]')?.scrollIntoView({ block: 'center' })
-defineExpose({ showToday })
+/** A tap on Program asks for today, so a choice without it gives way. */
+async function goToToday() {
+  if (!days.value.some(({ date }) => date === props.today)) {
+    isAllTime.value = false
+    await nextTick()
+  }
+  showToday()
+}
+defineExpose({ showToday, goToToday })
 
 // Today, or where the page was, can only be found once it is all there.
 watch(

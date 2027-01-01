@@ -14,7 +14,7 @@ export function barsFrom(from: string, today: string): { each: 'day' | 'week'; s
   if (today > addDays(from, 6)) return { each: 'week', spans: weeksFrom(from, today).map((week) => ({ ...week, label: weekLabel(week, today), partial: isPartWeek(week) })) }
   const spans = []
   // A day without training is a day's zero, and counts in the average like any other.
-  for (let day = from; day <= today; day = addDays(day, 1)) spans.push({ from: day, to: day, label: pointDate(day, today), partial: false })
+  for (let day = from; day <= today; day = addDays(day, 1)) spans.push({ from: day, to: day, label: pointDate(day, today), partial: day === today })
   return { each: 'day', spans }
 }
 </script>
