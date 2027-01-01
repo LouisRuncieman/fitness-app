@@ -29,7 +29,7 @@
     "leastHours": 3
   },
   "garmin": {
-    "historyDays": 84,
+    "historyFrom": "2026-01-01",
     "chunkDays": 28,
     "repeatDays": 3,
     "minutesBetween": 10,

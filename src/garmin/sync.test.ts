@@ -46,16 +46,13 @@ beforeEach(async () => {
   sync = await import('./sync')
 })
 
-it('keeps a key once Garmin has accepted it, and reads 12 weeks the first time', async () => {
+it('keeps a key once Garmin has accepted it, and reads from the start of 2026 the first time', async () => {
   await sync.connect(' ApiKey my-\nkey ')
   expect(asked('/token')[0]).toMatchObject({ method: 'POST', headers: { Authorization: 'ApiKey my-key' } })
   expect(await sync.syncBody()).toEqual({ added: 2, problems: [] })
   expect(asked('/token')).toHaveLength(1)
-  expect(asked('dailysummaries').map(({ url }) => url.split('?')[1])).toEqual([
-    'startDate=2026-10-09&endDate=2026-11-05',
-    'startDate=2026-11-06&endDate=2026-12-03',
-    'startDate=2026-12-04&endDate=2026-12-31',
-  ])
+  const spans = asked('dailysummaries').map(({ url }) => url.split('?')[1])
+  expect([spans.length, spans[0], spans.at(-1)]).toEqual([14, 'startDate=2026-01-01&endDate=2026-01-28', 'startDate=2026-12-31&endDate=2026-12-31'])
   expect(native.file).toContain('{"body":"2026-12-31","stress":30}')
   expect(native.file).not.toContain('my-key')
 })
@@ -89,7 +86,7 @@ it('reads the rest if one kind fails, and all of that one the next time', async 
   delete pages['hrv/daily']
   native.request.mockClear()
   await sync.syncBody(true)
-  expect([asked('hrv/daily').length, asked('dailysummaries').length]).toEqual([3, 1])
+  expect([asked('hrv/daily').length, asked('dailysummaries').length]).toEqual([14, 1])
 })
 
 it('stops when Garmin asks to wait', async () => {
@@ -130,6 +127,17 @@ it('does not ask all the way back every time for what Garmin never has', async (
   native.request.mockClear()
   await sync.syncBody(true)
   expect(asked('hrv/daily')).toHaveLength(1)
+})
+
+it('goes on from where Garmin stopped a long first read, and reads all again from another start', async () => {
+  pages.dailysummaries = { data: [{ calendarDate: '2026-03-01', stress: { avgLevel: 30 } }] }
+  await sync.connect('key')
+  await sync.syncBody()
+  expect(saved().since).toBe('2026-01-01')
+  native.text = JSON.stringify({ ...saved(), since: undefined })
+  native.request.mockClear()
+  await sync.syncBody(true)
+  expect(asked('dailysummaries')[0]!.url).toContain('startDate=2026-01-01')
 })
 
 it('asks again for days the watch had not sent yet', async () => {
@@ -208,7 +216,7 @@ it('reads a year of weight, unless that comes from Health Connect', async () => 
   pages['weight/all'] = [{ calendarDate: '2026-02-01', weight: 84 }]
   await sync.connect('key')
   await sync.syncBody()
-  expect(asked('weight/all').map(({ url }) => url.split('/all/')[1])).toEqual(['2026-01-02/2026-12-31'])
+  expect(asked('weight/all').map(({ url }) => url.split('/all/')[1])).toEqual(['2026-01-01/2026-12-30', '2026-12-31/2026-12-31'])
   expect((await log()).body.get('2026-02-01')).toEqual({ weight: 84 })
   native.request.mockClear()
   chooseSource('health')
