@@ -113,7 +113,7 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 - A day with another session than the program had says so. Other numbers or wording do not.
 - Anything that opens a page looks like a link. In a group of such cards (Analytics), all of them have the outline, with or without a training colour.
 - A training type's card has its colour and pattern.
-- Yoga is a five-petalled flower with few lines far apart. Its middle stands near the top right corner, so that the petals are seen and not the middle. It is the same size alone and beside another type.
+- Yoga is a five-petalled flower with few lines far apart, a little quieter than the lines of other types. Its middle stands near the top right corner and is empty, with no ring in it. It is the same size alone and beside another type.
 - The day's line belongs inside the day's card, under a divider.
 
 ## Competitions

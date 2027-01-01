@@ -197,7 +197,7 @@
     right: 26px;
   }
   .flower-box .pattern-middle {
-    stroke-opacity: 1;
+    stroke-opacity: 0.8;
   }
   @container (max-width: 160px) {
     .pattern-middle {

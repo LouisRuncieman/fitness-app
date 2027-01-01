@@ -20,4 +20,4 @@ function petals(radius: number, depth: number): string {
 }
 
 const RINGS = 15
-export const FLOWER = `M-13 0a13 13 0 1 0 26 0a13 13 0 1 0-26 0${Array.from({ length: RINGS }, (_, ring) => petals(56 + ring * 40, Math.min(46, 19 + ring * 9))).join('')}`
+export const FLOWER = Array.from({ length: RINGS }, (_, ring) => petals(56 + ring * 40, Math.min(46, 19 + ring * 9))).join('')

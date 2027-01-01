@@ -46,6 +46,8 @@ class TypePattern {
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(10);
         paint.setColor(color);
+        // A little quieter, as in the app.
+        if (type.equals("yoga")) paint.setAlpha(204);
         canvas.drawPath(pathOf(type), paint);
         canvas.restore();
         // Fades out towards the text, which starts at the left and ends at the bottom.
@@ -98,7 +100,6 @@ class TypePattern {
                 }
                 break;
             case "yoga":
-                path.addCircle(0, 0, 13, Path.Direction.CW);
                 for (int ring = 0; ring < 15; ring++) addPetals(path, 56 + ring * 40, Math.min(46, 19 + ring * 9));
                 break;
             default:
