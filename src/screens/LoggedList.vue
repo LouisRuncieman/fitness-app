@@ -6,10 +6,12 @@ import { exerciseOf, type LastTime } from '../log/history'
 import { holdBuzz } from '../haptics'
 import type { LogEntry } from '../log/log'
 import { measuresOf } from '../log/units'
+import { bestLines } from '../profile/bestDays'
 import { formatDate } from '../program/program'
 import { isOwnWeight } from '../progress/lifts'
 import { moved, useReorder } from '../reorder'
 import settings from '../settings.json'
+import BestMark from './BestMark.vue'
 import LineIcon from './LineIcon.vue'
 import NameSearch from './NameSearch.vue'
 import NoteBox from './NoteBox.vue'
@@ -393,6 +395,8 @@ const canStep = (exercise: Exercise, key: Column, sign: 1 | -1) => sizeOf(key) >
               @click="!fixed && row.canSwitch && (row.lines.length === 1 ? emit('split', entry) : emit('merge', row.entries))"
               >{{ round }}</component
             >
+            <!-- At the edge of the card, so that the columns stay where they are. -->
+            <span v-if="bestLines.has(entry.id)" class="absolute top-1/2 -left-4 -translate-y-1/2"><BestMark class="size-4!" /><span class="sr-only">Personal best</span></span>
             <div class="grid flex-1 gap-1.5" :style="{ gridTemplateColumns: row.grid }" role="group" :aria-label="`Numbers of ${entry.raw_text}`">
               <NumberBox
                 v-for="{ key: column, label } in row.columns"

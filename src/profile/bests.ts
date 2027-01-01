@@ -1,3 +1,4 @@
+import { timesMoved } from '../log/counting'
 import { exerciseKey } from '../log/exercise'
 import { keyNow } from '../log/library'
 import type { LogEntry } from '../log/log'
@@ -54,7 +55,7 @@ const faster = (a: number, b: number) => a < b
 
 const liftsDone = (entries: LogEntry[]) => {
   const saved = new Map(entries.map((entry) => [entry, entry.logged_at]))
-  return [...saved].flatMap(([entry, at]) => liftsIn([entry]).filter(({ reps }) => reps > 0).map((lift) => ({ key: lift.key, name: lift.name, value: lift.weight, date: lift.date, at })))
+  return [...saved].flatMap(([entry, at]) => liftsIn([entry]).filter(({ reps }) => reps > 0).map((lift) => ({ key: lift.key, name: lift.name, value: lift.weight, reps: lift.reps, id: entry.id, date: lift.date, at })))
 }
 
 export interface LiftBest {
@@ -116,19 +117,27 @@ export function withBests(profile: Profile, entries: LogEntry[], runDays: Readon
 export interface NewBest {
   id: string
   name: string
+  /** The logged lines that earned it: each one that beat all before it. */
+  lines: string[]
+  /** The first time it was done, with nothing to beat. */
+  first: boolean
 }
 
-/** One thing that can have a best, on one day. */
+/** One thing that can have a best, as one line or run. */
 interface Try {
   slot: string
   value: number
   text: string
   date: string
   at: string
+  line?: string
+  /** With nothing before it, it only sets the mark to beat. */
+  needsMark?: true
 }
 
 /**
- * The bests set on each day, where there was one to beat. The first time something is done is not a best.
+ * The bests set on each day, taking the log line by line. Heaviest weight and fastest time count from the first time on.
+ * The most moved in one set, as reps times weight, counts once there is an earlier one to beat. The number of sets does not matter.
  * In one go over the whole log, because the list of all days asks for every one of them.
  */
 export function bestsByDay(entries: LogEntry[], runDays: ReadonlySet<string>, profile: Profile): Map<string, NewBest[]> {
@@ -139,19 +148,22 @@ export function bestsByDay(entries: LogEntry[], runDays: ReadonlySet<string>, pr
     for (const one of tries) days.set(one.date, [...(days.get(one.date) ?? []), one])
     const standing = new Map([...typed].flatMap(([slot, { value }]) => (value === undefined ? [] : [[slot, value] as const])))
     for (const [date, done] of [...days].sort(([a], [b]) => a.localeCompare(b))) {
-      const top = new Map<string, Try>()
-      for (const one of done) if (!top.has(one.slot) || isBetter(one.value, top.get(one.slot)!.value)) top.set(one.slot, one)
-      for (const [slot, { value, text }] of top) {
+      const known = new Set(standing.keys())
+      /** The last one of a slot is the best of the day. */
+      const earned = new Map<string, NewBest>()
+      for (const { slot, value, text, at, line, needsMark } of done) {
         const old = standing.get(slot)
-        if (old !== undefined && isBetter(value, old)) found.set(date, [...(found.get(date) ?? []), { id: `best-${slot}-${value}`, name: text }])
-      }
-      for (const { slot, value, at } of done) {
+        if (old === undefined ? !needsMark : isBetter(value, old)) {
+          const lines = [...(earned.get(slot)?.lines ?? []), ...(line ? [line] : [])]
+          earned.set(slot, { id: `best-${slot}-${value}`, name: text, lines, first: !known.has(slot) })
+        }
         const own = typed.get(slot)
         // What was logged before a figure was typed does not undo it.
         if (own?.value !== undefined && own.at && at <= own.at) continue
-        const old = standing.get(slot)
-        if (old === undefined || isBetter(value, old)) standing.set(slot, value)
+        const now = standing.get(slot)
+        if (now === undefined || isBetter(value, now)) standing.set(slot, value)
       }
+      if (earned.size > 0) found.set(date, [...(found.get(date) ?? []), ...earned.values()])
     }
   }
 
@@ -164,7 +176,13 @@ export function bestsByDay(entries: LogEntry[], runDays: ReadonlySet<string>, pr
     return usual ? exerciseKey(usual.label) : key
   }
   collect(
-    liftsDone(entries).map(({ key, name, value, date, at }) => ({ slot: slotOf(key), value, text: `${name} ${value} kg`, date, at })),
+    liftsDone(entries).flatMap(({ key, name, value, reps, id, date, at }): Try[] => {
+      const slot = slotOf(key)
+      const weight = { slot, value, text: `${name} ${value} kg`, date, at, line: id }
+      if (reps < 2) return [weight]
+      // Both dumbbells and both sides count.
+      return [weight, { slot: `${slot} in a set`, value: reps * value * timesMoved(name), text: `${name} ${reps}×${value} kg`, date, at, line: id, needsMark: true }]
+    }),
     new Map(ownLifts.reverse()),
     heavier,
   )
@@ -180,5 +198,7 @@ export function bestsByDay(entries: LogEntry[], runDays: ReadonlySet<string>, pr
     new Map(RUN_BESTS.map(({ field }) => [field as string, { value: secondsIn(profile[field]), at: profile.bestsAt?.[field] }])),
     faster,
   )
+  // A line that is both the heaviest and the most in a set is said once, by its weight.
+  for (const [date, bests] of found) found.set(date, bests.filter(({ id, lines }) => !id.includes(' in a set-') || !bests.some((other) => other.lines.at(-1) === lines.at(-1) && !other.id.includes(' in a set-'))))
   return found
 }
