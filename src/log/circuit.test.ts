@@ -68,3 +68,15 @@ it('lets the next line stand for the plan when the first is deleted', () => {
   expect(heirOf(first!, [first!, second!])).not.toHaveProperty('extra')
   expect([heirOf(second!, [first!, second!]), heirOf(first!, [first!])]).toEqual([undefined, undefined])
 })
+
+it('takes a set of the minimum for itself when it stands alone, and never for the planned lift', () => {
+  const minimum = (name: string): LogEntry => ({ ...entry(name, { name, sets: '1', reps: '10' }, 'd'), extra: true })
+  expect(texts(withRounds([minimum('Push-up'), minimum('Dumbbell Row')], 2, newId))).toEqual(['Push-up 2×10', 'Dumbbell Row 2×10'])
+  const planned = { ...entry('p', { name: 'Squat', sets: '5', reps: '3' }), planned: 'Squat 5×3' }
+  const light: LogEntry = { ...entry('l', { name: 'Squat', sets: '1', reps: '3' }), extra: true }
+  expect(heirOf(planned, [light, planned])).toBeUndefined()
+  // Other sets of an older circuit are not more rounds.
+  const push = entry('a', { name: 'Push-up', sets: '3', reps: '10' }, 'd')
+  const last: LogEntry = { ...entry('b', { name: 'Push-up', sets: '1', reps: '8' }, 'd'), extra: true }
+  expect(roundsOf([push, last, entry('c', { name: 'Dip', sets: '3', reps: '8' }, 'd')])).toBe(3)
+})

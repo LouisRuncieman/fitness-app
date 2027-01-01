@@ -4,19 +4,25 @@ import type { ProgramDay } from '../program/program'
 /** Days before this were only done in full by a tick, and stay so. */
 const FROM = '2027-01-01'
 
+const MINUTES = '(?:min|mins|minutes?)'
+const RANGE = String.raw`(?:\s*(?:[–-]|to)\s*\d+(?:\.\d+)?)?`
+/** A pace, a rest and a time to beat are not work to be done. */
+const NOT_WORK = [
+  /\d[\d:.]*\s*(?:min|km)?\s*(?:\/|per )\s*(?:km|h)\b/gi,
+  new RegExp(String.raw`\brest\s+(?:of\s+)?[\d–-]+\s*${MINUTES}\b|[\d–-]+\s*${MINUTES}\s+(?:of\s+)?rest\b`, 'gi'),
+  new RegExp(String.raw`\b(?:in|under|sub|within)[\s-]+[\d–-]+\s*${MINUTES}\b`, 'gi'),
+]
+
 /** What a goal asks for in one unit, added up, with the lower end of a range. "5×2 min" is ten. */
 function asked(goal: string, unit: string): number {
-  let total = 0
-  // A pace or a rest is not work.
-  const work = goal.replace(/\d[\d:.]*\s*(?:min|km)?\s*(?:\/|per )\s*(?:km|h)\b/gi, '').replace(/\brest\s+(?:of\s+)?[\d–-]+\s*min\b|[\d–-]+\s*min\s+(?:of\s+)?rest\b/gi, '')
-  const amount = new RegExp(String.raw`(?:(\d+)\s*[×x]\s*)?(\d+(?:\.\d+)?)(?:\s*[–-]\s*\d+(?:\.\d+)?)?\s*${unit}\b`, 'gi')
-  for (const [, times, from] of work.matchAll(amount)) total += Number(times ?? 1) * Number(from)
-  return total
+  const work = NOT_WORK.reduce((text, pattern) => text.replace(pattern, ''), goal)
+  const amount = new RegExp(String.raw`(?:(\d+)\s*[×x]\s*)?(\d+(?:\.\d+)?)${RANGE}\s*${unit}\b`, 'gi')
+  return [...work.matchAll(amount)].reduce((total, [, times, from]) => total + Number(times ?? 1) * Number(from), 0)
 }
 
 /**
  * Whether the watch shows that a run or yoga day was done as planned, as there are no exercises to log.
- * Any yoga counts. A run has to reach the distance or else the time its goal names.
+ * Any yoga counts. A run has to reach the distance and the time its goal names.
  */
 export function doneByWatch(plan: ProgramDay | undefined, entries: LogEntry[]): boolean {
   if (!plan || plan.date < FROM || plan.exercises.length > 0) return false
@@ -25,8 +31,9 @@ export function doneByWatch(plan: ProgramDay | undefined, entries: LogEntry[]): 
   const runs = entries.flatMap(({ watch }) => (watch?.kind.startsWith('running') ? watch : []))
   if (runs.length === 0) return false
   const metres = asked(plan.goal, 'km') * 1000 + asked(plan.goal, 'm')
+  const minutes = asked(plan.goal, MINUTES) + asked(plan.goal, '(?:h|hours?)') * 60
   // A little short is the GPS, or stopping the watch a moment early.
-  if (metres > 0) return runs.reduce((sum, run) => sum + (run.metres ?? 0), 0) >= metres * 0.98
-  const minutes = asked(plan.goal, 'min')
-  return minutes > 0 && runs.reduce((sum, { seconds }) => sum + seconds, 0) >= minutes * 60 - 30
+  const isFar = runs.reduce((sum, run) => sum + (run.metres ?? 0), 0) >= metres * 0.98
+  const isLong = runs.reduce((sum, { seconds }) => sum + seconds, 0) >= minutes * 60 - 30
+  return metres + minutes > 0 && isFar && isLong
 }

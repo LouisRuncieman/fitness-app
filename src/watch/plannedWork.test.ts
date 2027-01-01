@@ -19,6 +19,8 @@ it('adds up every part of a goal, without its pace and rests', () => {
   const isDone = (goal: string, seconds: number, metres: number) => doneByWatch(plan('running', goal), [watch('running', seconds, metres)])
   expect([isDone('1 km warm-up, then 5 km steady.', 600, 1200), isDone('1 km warm-up, then 5 km steady.', 2400, 6000)]).toEqual([false, true])
   expect([isDone('6×400 m hard with 2 min rest.', 900, 1500), isDone('6×400 m hard with 2 min rest.', 900, 2400)]).toEqual([false, true])
+  expect([isDone('30 min easy, then 4×100 m strides.', 180, 500), isDone('30 min easy, then 4×100 m strides.', 1900, 5000)]).toEqual([false, true])
+  expect([isDone('45 minutes easy.', 2700, 8000), isDone('1 hour easy.', 1800, 5000), isDone('5 to 6 km.', 1800, 5000), isDone('3km in 20 min.', 1000, 3000)]).toEqual([true, false, true, true])
   expect([isDone('30 min at 6 min/km.', 1800, 5000), isDone('5–6 km easy.', 1800, 5050), isDone('5–6 km easy.', 1800, 4500)]).toEqual([true, true, false])
 })
 

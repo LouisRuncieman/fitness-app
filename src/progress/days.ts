@@ -156,9 +156,12 @@ export function loads(days: TrainedDay[]): Load[] {
 }
 
 /** Minutes by kind, most first. */
+/** The old name for weight training counts with it. */
+const oneName = (type: TrainingType): TrainingType => (type === 'bodybuilding' ? 'powerlifting' : type)
+
 export function minutesByType(days: TrainedDay[]): { type: TrainingType; minutes: number }[] {
   const totals = new Map<TrainingType, number>()
-  for (const { types } of days) for (const [type, minutes] of Object.entries(types) as [TrainingType, number][]) totals.set(type, (totals.get(type) ?? 0) + minutes)
+  for (const { types } of days) for (const [type, minutes] of Object.entries(types) as [TrainingType, number][]) totals.set(oneName(type), (totals.get(oneName(type)) ?? 0) + minutes)
   return [...totals].map(([type, minutes]) => ({ type, minutes })).sort((a, b) => b.minutes - a.minutes)
 }
 
@@ -174,8 +177,8 @@ export function planKept(days: TrainedDay[]): { type: TrainingType; planned: num
   const kinds = new Map<TrainingType, { planned: number; done: number; full: number }>()
   days.forEach(({ planned, asPlanned, inFull }, index) => {
     if (!planned || (index === days.length - 1 && !asPlanned)) return
-    const kind = kinds.get(planned) ?? { planned: 0, done: 0, full: 0 }
-    kinds.set(planned, { planned: kind.planned + 1, done: kind.done + (asPlanned ? 1 : 0), full: kind.full + (inFull ? 1 : 0) })
+    const kind = kinds.get(oneName(planned)) ?? { planned: 0, done: 0, full: 0 }
+    kinds.set(oneName(planned), { planned: kind.planned + 1, done: kind.done + (asPlanned ? 1 : 0), full: kind.full + (inFull ? 1 : 0) })
   })
   return [...kinds].map(([type, kind]) => ({ type, ...kind })).sort((a, b) => b.planned - a.planned)
 }

@@ -92,6 +92,8 @@ const groups = computed(() => {
       members,
       rounds,
       rpe,
+      // An average of several is not a rating to take back.
+      rated: new Set((circuit ? members : lines).map((entry) => entry.exercise?.rpe)).size === 1 ? rpe : undefined,
       opensCircuit: !!circuit && all[index - 1]?.[0]!.circuit !== circuit,
       above: all[index - 1],
     }
@@ -114,7 +116,7 @@ watch(fixed, () => (rating.value = undefined))
 <template>
   <ul ref="list" aria-label="Logged">
     <li
-      v-for="({ key, lines, entries: own, name, circuit, members, rounds, rpe, opensCircuit, above }, index) in groups"
+      v-for="({ key, lines, entries: own, name, circuit, members, rounds, rpe, rated, opensCircuit, above }, index) in groups"
       :key="key"
       class="relative bg-card pt-3"
       :class="{ 'is-dragged': dragged === index, 'transition-transform duration-150': dragged !== undefined && dragged !== index }"
@@ -132,7 +134,7 @@ watch(fixed, () => (rating.value = undefined))
             </span>
             <RpePill class="ml-auto" :rpe="rpe" of="the circuit" :locked="fixed" :disabled="disabled" :open="rating === circuit" @open="rating = rating === circuit ? undefined : circuit" />
           </div>
-          <RpeScale v-if="rating === circuit" :rpe="rpe" of="the circuit" :disabled="disabled" @rate="rate(members, $event)" />
+          <RpeScale v-if="rating === circuit" :rpe="rated" of="the circuit" :disabled="disabled" @rate="rate(members, $event)" />
         </template>
 
         <div class="flex min-h-7 items-center gap-2">
@@ -152,7 +154,7 @@ watch(fixed, () => (rating.value = undefined))
             <svg class="size-5 stroke-current stroke-[2.6]" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14M5 15h14" /></svg>
           </button>
         </div>
-        <RpeScale v-if="!circuit && rating === key" :rpe="rpe" :of="name" :disabled="disabled" @rate="rate(own, $event)" />
+        <RpeScale v-if="!circuit && rating === key" :rpe="rated" :of="name" :disabled="disabled" @rate="rate(own, $event)" />
 
         <div v-for="{ entry, isLifted, round, steps, plain, note } in lines" :key="entry.id" :data-text="entry.raw_text">
           <div class="mt-1 flex items-center gap-1.5">
@@ -164,8 +166,8 @@ watch(fixed, () => (rating.value = undefined))
                   <button v-if="!fixed" type="button" class="press w-8 shrink-0 text-xl disabled:opacity-30" :disabled="disabled || nextValue(entry.exercise![field], -by) === undefined" :aria-label="`${spoken} down: ${entry.raw_text}`" @click="emit('step', entry, field, -by)">−</button>
                   <!-- A tap on the number opens the form, for one that is many steps away. -->
                   <component :is="fixed ? 'p' : 'button'" :type="fixed ? undefined : 'button'" class="min-w-0 flex-1 self-center leading-none" :disabled="fixed ? undefined : disabled" :aria-label="fixed ? undefined : `Type ${spoken.toLowerCase()} of ${entry.raw_text}`" @click="!fixed && emit('edit', entry)">
-                    <span class="block font-semibold">{{ entry.exercise![field] ?? '–' }}</span>
-                    <span class="block text-xs text-muted">{{ field === 'weight' && isOwnWeight(entry.exercise!.name) ? '+ kg' : field === 'sets' && entry.exercise!.sets === '1' ? 'set' : label }}</span>
+                    <span class="block truncate font-semibold">{{ entry.exercise![field] ?? '–' }}</span>
+                    <span class="block text-xs text-muted">{{ field === 'weight' && /[a-z]/i.test(entry.exercise!.weight ?? '') ? 'weight' : field === 'weight' && isOwnWeight(entry.exercise!.name) ? '+ kg' : field === 'sets' && entry.exercise!.sets === '1' ? 'set' : label }}</span>
                   </component>
                   <button v-if="!fixed" type="button" class="press w-8 shrink-0 text-xl disabled:opacity-30" :disabled="disabled || nextValue(entry.exercise![field], by) === undefined" :aria-label="`${spoken} up: ${entry.raw_text}`" @click="emit('step', entry, field, by)">+</button>
                 </div>
