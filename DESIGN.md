@@ -27,7 +27,7 @@ Read this before changing anything on screen. When a change settles a design que
 - One list says where each kind of data comes from, and only offers apps that have it. A second app takes over everything it has when it is connected, steps included.
 
 ## Circuits and supersets
-- Logged as one block: rounds, then the moves. Each move is kept as an exercise with the rounds as its sets, shown together with a line down the side. Two moves are a superset.
+- A box in the log, filled one exercise at a time. Each is kept as an exercise with the rounds as its sets, so its history and bests count it. Two are a superset.
 
 ## Bests
 - All-time bests are filled in from the log. A typed one stands, marked as typed, until something logged later beats it. A new best set today gets the celebration sheet; a first time does not.
@@ -70,6 +70,7 @@ Read this before changing anything on screen. When a change settles a design que
 - A form with Save has Cancel beside it.
 
 ## Entering numbers
+- Under the log, *+ Add* and *+ Circuit* look the same and are slim. A circuit is a box set in from the rest, with its own *+ Add* at its foot. There are no rounds to fill in first: its exercises are added one by one, and their sets are its rounds.
 - In the log, the exercise's name stands on its own line. Sets, reps and weight each have a value with − and + under it. Other numbers for the same exercise are another line under the same name ("+ Different sets").
 - Today is changed in place. A day that is over, or whose program is done, only reads, with *Edit* to open it.
 - Times step by 15 seconds with − and +. Tapping the time opens a number pad for any other, filled from the right as on Android's timer (87 gives 1:27).

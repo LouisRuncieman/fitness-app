@@ -11,7 +11,7 @@ const home = () => document.querySelector('main')!.textContent!
 const widget = () => JSON.parse((callsOf('TrainingWidget', 'update').at(-1) as { data: string }).data)
 
 async function log(words: string) {
-  if (!document.querySelector('[aria-label="New exercise"]')) await press('Type it: log an exercise')
+  if (!document.querySelector('[aria-label="New exercise"]')) await press('Add: log an exercise')
   const input = document.querySelector<HTMLInputElement>('[aria-label="New exercise"] input')!
   input.value = words
   input.dispatchEvent(new Event('input'))
