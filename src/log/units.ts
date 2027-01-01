@@ -41,6 +41,7 @@ const BODY = /^(?!.*\b(?:weighted|assisted|machine|band\w*)\b).*\b(?:(?:pull|chi
 export function measuresOf(name: string): ('reps' | 'weight' | 'distance' | 'time')[] {
   if (LOADED_CARRY.test(name)) return ['weight', 'distance']
   if (MACHINE.test(name) || RUNNING.test(name) || SHORT_RUN.test(name) || COVERED.test(name)) return ['distance', 'time']
+  if (HELD.test(name) && /\b(weighted|sandbag|plate|dumbbell|kettlebell)\b/i.test(name)) return ['weight', 'time']
   return HELD.test(name) || TIMED.test(name) ? ['time'] : BODY.test(name) ? ['reps'] : ['reps', 'weight']
 }
 

@@ -212,7 +212,7 @@ describe('LogBox', () => {
     files.set('log.jsonl', JSON.stringify({ id: '0', date: '2026-12-30', logged_at: '', raw_text: 'Squat 3×5 90kg RPE 7.5' }) + '\n')
     const app = await open('2026-12-30', false)
     await app.press('Edit the log')
-    await app.press('RPE up: Squat 3×5 90kg RPE 7.5')
+    await app.press('RPE up: Squat 3×5 90kg · RPE 7.5')
     expect(app.list()).toEqual(['Squat 3×5 90kg · RPE 8'])
   })
 

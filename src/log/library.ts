@@ -89,6 +89,10 @@ export function curatedName(name: string): string | undefined {
   return known && shipped.includes(known) ? known : undefined
 }
 
+/** With a weight added, these are another exercise. */
+const WEIGHTED: Record<string, string> = { 'Pull-up': 'Weighted Pull-up', 'Chin-up': 'Weighted Chin-up', Dip: 'Weighted Dip' }
+/** The one with a weight, or the same name where there is no such thing. */
+export const weightedName = (name: string): string => WEIGHTED[libraryName(name) ?? ''] ?? name
 /** A key that was saved before the library, or before the owner said what a name means. */
 export function keyNow(stored: string): string {
   const name = stored.replace(/^(db|kb|bb)/, (short) => SHORT[short]!)

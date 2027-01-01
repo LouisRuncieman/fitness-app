@@ -89,6 +89,8 @@ function columnsOf(lines: Lines, exercises: Exercise[], isInRounds: boolean, isO
     if (wanted.includes(key) || (!fixed.value && plan?.[key]) || (isUsual && usual.includes(key))) return true
     // A lift has reps and a weight, and what goes far also takes time.
     if (key === 'weight') return wanted.includes('reps') && usual.includes('weight')
+    // A plank with only a weight still has to say how long.
+    if (usual.includes('time') && !usual.includes('distance') && wanted.join() === 'weight') return key === 'time'
     if (key === 'reps') return !isUsual && wanted.includes('weight') && wanted.length === 1
     return key === 'time' && wanted.length === 1 && wanted[0] === 'distance' && !usual.includes('weight')
   }
@@ -309,6 +311,8 @@ function tapHandle(event: MouseEvent, id: string) {
 }
 const canStepRpe = (rpe: string | undefined, by: 1 | -1) => (by > 0 ? !rpe || parseFloat(rpe) < 10 : !!rpe && parseFloat(rpe) > 1)
 function clearRpe(entries: LogEntry[]) {
+  // A second tap would land on what is under the small card.
+  lastGone = performance.now()
   close()
   emit('rpe', entries, { to: '' })
 }

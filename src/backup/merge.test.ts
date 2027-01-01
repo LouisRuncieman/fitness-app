@@ -15,3 +15,12 @@ it('does not take the app’s own renaming for a correction by hand', () => {
   // The old spelling comes back, and is renamed again when the log is next read.
   expect(after(backup)).toEqual(['Push-ups 10'])
 })
+
+it('does not take reading an old entry of only words for one either', () => {
+  const words = { id: '1', date: '2026-12-29', logged_at: '2026-12-29T10:00:00.000Z', raw_text: 'Jerk press, 3×5 60kg' }
+  const old = encodeEntries([words])
+  const now = old + encodeEntries(renamed([words]))
+  const names = (theirs: string) => decodeLog(mergeLog(now, theirs, '')).entries.map(({ raw_text }) => raw_text)
+  expect(names(old + encodeDeletion('1'))).toEqual([])
+  expect(names(old + encodeEntries([{ ...words, raw_text: 'Push Press 3×5 60kg', exercise: { name: 'Push Press', sets: '3', reps: '5', weight: '60' } }]))).toEqual(['Push Press 3×5 60kg'])
+})

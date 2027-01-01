@@ -12,6 +12,9 @@ const FROM = '2027-01-02'
 
 /** "Shoulder to overhead" is any way of getting the bar there. */
 const ALSO: Record<string, string[]> = {
+  'Pull-up': ['Weighted Pull-up'],
+  'Chin-up': ['Weighted Chin-up'],
+  Dip: ['Weighted Dip'],
   'Shoulder to Overhead': ['Overhead Press', 'Push Press', 'Push Jerk', 'Split Jerk', 'Split Jerk Drills', 'Jerk Press'],
 }
 const covers = (needed: string, done: string) => [needed, ...(ALSO[needed] ?? [])].some((name) => sameExercise(name, done))
