@@ -94,7 +94,39 @@ function fetched(): { at: number; list: ReturnType<typeof readList> } | undefine
 const shippedList = readList(bundled)
 const list = shallowRef(fetched()?.list ?? shippedList)
 
-/** Set while only the list that came with the app may be used. */
+/*
+ * Other words that saved entries may be rewritten from. They are fixed here and never taken from the
+ * list: one added there by mistake, or to fold two exercises into one, would be saved over the log.
+ */
+const REWRITTEN: Record<string, string[]> = {
+  'Push-up': ['press up'],
+  'Romanian Deadlift': ['rdl'],
+  'Overhead Press': ['ohp', 'strict press', 'military press'],
+  'Shoulder to Overhead': ['s2oh', 'stoh'],
+  'Dumbbell Ground to Overhead': ['dumbbell gtoh', 'dumbbell g2oh'],
+  'Ground to Overhead': ['gtoh', 'g2oh'],
+  'Dumbbell Bench Press': ['dumbbell bench'],
+  'Bench Press': ['bench', 'barbell bench press'],
+  'Barbell Lunge': ['lunge'],
+  'Burpee Over Bench': ['burpees over bench'],
+  'Sandbag Squat': ['sandbag squats'],
+  'Bulgarian Split Squat': ['rear foot elevated split squat', 'rfess'],
+  'Toes to Bar': ['t2b', 'toes 2 bar'],
+  'Chest-to-bar Pull-up': ['c2b', 'chest to bar'],
+  'Handstand Push-up': ['hspu'],
+  'Skull Crusher': ['skullcrusher'],
+  Squat: ['back squat'],
+  'Rowing Machine': ['row', 'rowing', 'row erg', 'rower'],
+  'Assault Bike': ['air bike', 'echo bike'],
+  Skipping: ['jump rope'],
+  "Farmer's Carry": ['farmer carry', 'farmer walk', 'farmers walk'],
+}
+const forRewrites = {
+  ...shippedList,
+  usual: new Map([...shippedList.byName, ...Object.entries(REWRITTEN).flatMap(([name, others]) => others.map((other): [string, string] => [matchKey(other), name]))]),
+}
+
+/** Set while the log is being rewritten. */
 let only: typeof shippedList | undefined
 const current = () => only ?? list.value
 
@@ -103,7 +135,7 @@ const current = () => only ?? list.value
  * that was saved over another could not be.
  */
 export function asShipped<T>(read: () => T): T {
-  only = shippedList
+  only = forRewrites
   try {
     return read()
   } finally {

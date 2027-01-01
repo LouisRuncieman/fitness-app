@@ -90,5 +90,13 @@ it('takes a newer list from online, and keeps the one it has if that is broken',
   localStorage.clear()
   await refreshList()
   expect(renamed([{ ...front, exercise: { ...front.exercise, name: 'Military Press' } }])).toEqual([])
+  // Nor once a newer app ships such a list: only words fixed in the app rewrite what was saved.
+  vi.doMock('../../exercises.csv?raw', () => ({ default: bundled.replace(/^Front Squat,.*\n/m, '').replace(/^Squat,Squat,,,back squat$/m, 'Squat,Squat,,,back squat; front squat') }))
+  vi.resetModules()
+  localStorage.clear()
+  const later = await import('./rename')
+  expect(later.renamed([front])).toEqual([])
+  expect(later.renamed([{ ...front, exercise: { ...front.exercise, name: 'Back Squat' } }])[0]!.exercise!.name).toBe('Squat')
+  vi.doUnmock('../../exercises.csv?raw')
   vi.unstubAllGlobals()
 })
