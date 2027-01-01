@@ -142,11 +142,16 @@
   .poster.is-gold {
     border-color: var(--gold);
   }
-  .gold-stars {
+  .gold-stars,
+  .best-mark {
     fill: var(--gold);
     stroke: var(--on-type);
     stroke-width: 1.2;
     stroke-linejoin: round;
+  }
+  .best-mark {
+    stroke-width: 2;
+    stroke-linecap: round;
   }
   /* Only there while it moves. */
   .burst {

@@ -18,7 +18,7 @@ import GoalList from './GoalList.vue'
 
 /** `log` is undefined until it has been read. */
 const props = defineProps<{ today: string; log?: LogContents }>()
-const emit = defineEmits<{ history: [] }>()
+const emit = defineEmits<{ history: []; open: [date: string] }>()
 
 interface Box {
   field: ProfileField
@@ -90,7 +90,7 @@ onUnmounted(() => clearTimeout(hiding))
         />
       </div>
 
-      <BestsList v-if="box === GOALS && loaded" :entries="props.log?.entries ?? []" :today="today" />
+      <BestsList v-if="box === GOALS && loaded" :entries="props.log?.entries ?? []" :today="today" @open="emit('open', $event)" />
       <div v-if="box === GOALS" class="panel space-y-4">
         <fieldset v-for="group in GROUPS" :key="group.title">
           <legend class="mb-2 font-display text-xl">{{ group.title }}</legend>

@@ -86,11 +86,16 @@ export function liftBests(entries: LogEntry[], profile: Profile): LiftBest[] {
 
 const secondsIn = (text: string) => (/^\d+(:\d\d){1,2}$/.test(text.trim()) ? text.trim().split(':').reduce((sum, part) => sum * 60 + Number(part), 0) : undefined)
 
-/** The time for the distance at the pace of the best run that went at least that far. */
-export function runBest(entries: LogEntry[], runDays: ReadonlySet<string>, profile: Profile, { field, km }: (typeof RUN_BESTS)[number]): Best | undefined {
-  // When that day's latest entry was saved, so a run later on the day a time was typed counts.
+/** When each day's latest entry was saved, so a run later on the day a time was typed counts. */
+function lastSaved(entries: LogEntry[]): Map<string, string> {
   const savedAt = new Map<string, string>()
   for (const { date, logged_at } of entries) if (logged_at > (savedAt.get(date) ?? '')) savedAt.set(date, logged_at)
+  return savedAt
+}
+
+/** The time for the distance at the pace of the best run that went at least that far. */
+export function runBest(entries: LogEntry[], runDays: ReadonlySet<string>, profile: Profile, { field, km }: (typeof RUN_BESTS)[number]): Best | undefined {
+  const savedAt = lastSaved(entries)
   const done = runsIn(entries, runDays)
     .filter((run) => run.km >= km)
     .map((run) => ({ value: Math.round(run.pace * km), date: run.date, at: savedAt.get(run.date) ?? run.date }))
@@ -113,27 +118,67 @@ export interface NewBest {
   name: string
 }
 
-/** A best set today, if there was one to beat. The first time something is done is not a best. */
-export function newBests(entries: LogEntry[], runDays: ReadonlySet<string>, profile: Profile, today: string): NewBest[] {
-  const before = entries.filter(({ date }) => date < today)
-  const now = entries.filter(({ date }) => date === today)
-  const had = new Map(liftBests(before, profile).map((lift) => [lift.key, lift]))
-  const keyOf = (key: string) => USUAL.find(({ keys }) => keys.test(key))
-  const top = new Map<string, { name: string; value: number }>()
-  for (const { key, name, value } of liftsDone(now)) {
-    const usual = keyOf(key)
-    const slot = usual ? exerciseKey(usual.label) : key
-    if (value > (top.get(slot)?.value ?? 0)) top.set(slot, { name, value })
+/** One thing that can have a best, on one day. */
+interface Try {
+  slot: string
+  value: number
+  text: string
+  date: string
+  at: string
+}
+
+/**
+ * The bests set on each day, where there was one to beat. The first time something is done is not a best.
+ * In one go over the whole log, because the list of all days asks for every one of them.
+ */
+export function bestsByDay(entries: LogEntry[], runDays: ReadonlySet<string>, profile: Profile): Map<string, NewBest[]> {
+  const found = new Map<string, NewBest[]>()
+  /** `typed` has what the owner filled in for a slot, and when. */
+  const collect = (tries: Try[], typed: Map<string, { value?: number; at?: string }>, isBetter: (a: number, b: number) => boolean) => {
+    const days = new Map<string, Try[]>()
+    for (const one of tries) days.set(one.date, [...(days.get(one.date) ?? []), one])
+    const standing = new Map([...typed].flatMap(([slot, { value }]) => (value === undefined ? [] : [[slot, value] as const])))
+    for (const [date, done] of [...days].sort(([a], [b]) => a.localeCompare(b))) {
+      const top = new Map<string, Try>()
+      for (const one of done) if (!top.has(one.slot) || isBetter(one.value, top.get(one.slot)!.value)) top.set(one.slot, one)
+      for (const [slot, { value, text }] of top) {
+        const old = standing.get(slot)
+        if (old !== undefined && isBetter(value, old)) found.set(date, [...(found.get(date) ?? []), { id: `best-${slot}-${value}`, name: text }])
+      }
+      for (const { slot, value, at } of done) {
+        const own = typed.get(slot)
+        // What was logged before a figure was typed does not undo it.
+        if (own?.value !== undefined && own.at && at <= own.at) continue
+        const old = standing.get(slot)
+        if (old === undefined || isBetter(value, old)) standing.set(slot, value)
+      }
+    }
   }
-  const lifts = [...top].flatMap(([key, { name, value }]) => {
-    const old = had.get(key)?.best
-    return old && value > old.value ? [{ id: `best-${key}-${value}`, name: `${name} ${value} kg` }] : []
-  })
-  const runs = RUN_BESTS.flatMap((run) => {
-    const old = runBest(before, runDays, profile, run)
-    const done = runsIn(now, runDays).filter(({ km }) => km >= run.km)
-    const value = done.length > 0 ? Math.round(Math.min(...done.map(({ pace }) => pace)) * run.km) : undefined
-    return old && value !== undefined && value < old.value ? [{ id: `best-${run.field}-${value}`, name: `${run.label} in ${formatDuration(value)}` }] : []
-  })
-  return [...lifts, ...runs]
+
+  const ownLifts = [
+    ...USUAL.map(({ field, label }) => [exerciseKey(label), { value: typedKg(profile[field]), at: profile.bestsAt?.[field] }] as const),
+    ...Object.entries(profile.bests ?? {}).map(([key, { kg, at }]) => [keyNow(key), { value: typedKg(kg), at }] as const),
+  ]
+  const slotOf = (key: string) => {
+    const usual = USUAL.find(({ keys }) => keys.test(key))
+    return usual ? exerciseKey(usual.label) : key
+  }
+  collect(
+    liftsDone(entries).map(({ key, name, value, date, at }) => ({ slot: slotOf(key), value, text: `${name} ${value} kg`, date, at })),
+    new Map(ownLifts.reverse()),
+    heavier,
+  )
+  const savedAt = lastSaved(entries)
+  const runs = runsIn(entries, runDays)
+  collect(
+    RUN_BESTS.flatMap(({ field, label, km }) =>
+      runs.filter((run) => run.km >= km).map(({ date, pace }) => {
+        const value = Math.round(pace * km)
+        return { slot: field, value, text: `${label} in ${formatDuration(value)}`, date, at: savedAt.get(date) ?? date }
+      }),
+    ),
+    new Map(RUN_BESTS.map(({ field }) => [field as string, { value: secondsIn(profile[field]), at: profile.bestsAt?.[field] }])),
+    faster,
+  )
+  return found
 }

@@ -11,10 +11,9 @@ import { CATEGORIES, isCategory, useNavigation, type View } from './navigation'
 import { onNotificationTap } from './notifications/notifications'
 import { checkTime, dayLine, isLineDue, isLineForced, isMorning, markSeen } from './notifications/today'
 import { choices } from './notifications/choices'
-import { newBests } from './profile/bests'
+import { bestDays } from './profile/bestDays'
 import { check } from './profile/goals'
 import { ifRestored } from './restored'
-import { runDaysIn } from './progress/runs'
 import { loadProfile, profile } from './profile/profile'
 import { programError, schedule } from './program/current'
 import { addWords } from './log/words'
@@ -87,7 +86,7 @@ const checkedGoals = computed(() => (log.value ? check(profile.value.targets ?? 
 const celebration = computed(() => {
   if (forcedCelebration.value) return forcedCelebration.value
   if (!onDays.value || isTiming.value || morningLine.value) return undefined
-  const bests = log.value ? newBests(entries.value, runDaysIn(schedule.value), profile.value, today.value) : []
+  const bests = bestDays.value.get(today.value) ?? []
   return goalDue(checkedGoals.value, today.value, seenCelebrations.value) ?? bestDue(bests, seenCelebrations.value) ?? celebrationDue(entries.value, today.value, seenCelebrations.value, schedule.value)
 })
 const title = computed(() => {
@@ -290,7 +289,7 @@ onUnmounted(() => {
     </template>
     <ProgramScreen v-else-if="view === 'program'" class="enter" :today="today" @profile="swap('profile')" />
     <ToolsScreen v-else-if="view === 'tools'" @leave="show('day')" />
-    <ProfileScreen v-else-if="view === 'profile'" class="enter" :today="today" :log="log" @history="show('goals')" />
+    <ProfileScreen v-else-if="view === 'profile'" class="enter" :today="today" :log="log" @history="show('goals')" @open="open" />
     <BasicsList v-else-if="view === 'basics'" class="enter" />
     <GoalHistory v-else-if="view === 'goals'" class="enter" :today="today" :log="log" />
     <CompetitionsScreen v-else-if="view === 'competitions'" class="enter" :today="today" @open="openCompetition" />

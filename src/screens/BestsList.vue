@@ -11,6 +11,8 @@ import { formatDuration } from '../watch/workout'
 /** All-time bests: filled in from the log, and the owner's own figure stands until it is beaten. */
 const props = defineProps<{ entries: LogEntry[]; today: string }>()
 
+const emit = defineEmits<{ open: [date: string] }>()
+
 const lifts = computed(() => liftBests(props.entries, profile.value))
 const runs = computed(() => RUN_BESTS.map((run) => ({ ...run, best: runBest(props.entries, runDaysIn(schedule.value), profile.value, run) })))
 
@@ -32,7 +34,8 @@ const draft = ref<{ id: string; text: string }>()
 const shown = (id: string, text: string | number) => (draft.value?.id === id ? draft.value.text : text)
 const hold = (id: string, event: Event) => (draft.value = { id, text: valueOf(event) })
 
-const when = (date: string | undefined) => (date ? `Logged ${formatDate(date)}` : 'Typed by you')
+/** Old bests are common, so another year is named. */
+const dateOf = (date: string) => `${formatDate(date)}${date.slice(0, 4) === props.today.slice(0, 4) ? '' : ` ${date.slice(0, 4)}`}`
 const hint = (typed: string) => (typed.trim() && !parseKg(typed) ? 'Use a number, such as 42.5' : '')
 </script>
 
@@ -46,7 +49,8 @@ const hint = (typed: string) => (typed.trim() && !parseKg(typed) ? 'Use a number
           <!-- What stands, which may be newer than what was typed. -->
           <input :id="lift.field ? `profile-${lift.field}` : `best-${lift.key}`" class="min-h-12 w-full rounded-2xl bg-page px-4 placeholder:text-muted" inputmode="decimal" autocomplete="off" placeholder="kg" :value="shown(lift.key, lift.best?.date ? lift.best.value : lift.typed)" @focus="hold(lift.key, $event)" @input="hold(lift.key, $event), setLift(lift, $event)" @blur="draft = undefined" />
           <p v-if="hint(lift.typed)" class="mt-1 text-sm">{{ hint(lift.typed) }}</p>
-          <p v-else-if="lift.best" class="mt-1 text-sm text-muted">{{ when(lift.best.date) }}</p>
+          <button v-else-if="lift.best?.date" type="button" class="press min-h-11 text-left text-sm underline" :aria-label="`Open the day of your best ${lift.name}`" @click="emit('open', lift.best.date)">{{ dateOf(lift.best.date) }}</button>
+          <p v-else-if="lift.best" class="mt-1 text-sm text-muted">Typed by you</p>
         </div>
       </div>
     </fieldset>
@@ -56,7 +60,8 @@ const hint = (typed: string) => (typed.trim() && !parseKg(typed) ? 'Use a number
         <div v-for="{ field, label, best } in runs" :key="field" class="min-w-0">
           <label class="mb-1 block" :for="`profile-${field}`">{{ label }}</label>
           <input :id="`profile-${field}`" class="min-h-12 w-full rounded-2xl bg-page px-4 placeholder:text-muted" autocomplete="off" placeholder="mm:ss" :value="shown(field, best?.date ? formatDuration(best.value) : profile[field])" @focus="hold(field, $event)" @input="hold(field, $event), setRun(field, $event)" @blur="draft = undefined" />
-          <p v-if="best" class="mt-1 text-sm text-muted">{{ when(best.date) }}</p>
+          <button v-if="best?.date" type="button" class="press min-h-11 text-left text-sm underline" :aria-label="`Open the day of your best ${label}`" @click="emit('open', best.date)">{{ dateOf(best.date) }}</button>
+          <p v-else-if="best" class="mt-1 text-sm text-muted">Typed by you</p>
         </div>
       </div>
     </fieldset>
