@@ -118,3 +118,14 @@ it('keeps what was crossed off, without it being an entry', () => {
   expect(decodeLog(skip(['Row']) + skip([])).skipped.get('2026-12-30')).toEqual([])
   expect(decodeLog('{"skipped":"2026-12-30","exercises":[1]}').unreadable).toBe(1)
 })
+
+it('keeps no RPE on a move of a circuit', () => {
+  const move = (id: string, name: string, circuit = 'c') => ({ ...entry(id, name), exercise: { name, reps: '10', rpe: '7' }, circuit })
+  const lone = move('c', 'Squat', 'left')
+  const [row, burpees, squat] = decodeLog(encodeEntries([move('a', 'Row'), move('b', 'Burpee'), lone])).entries
+  expect([row!.exercise, burpees!.exercise]).toEqual([{ name: 'Row', reps: '10' }, { name: 'Burpee', reps: '10' }])
+  // A move left on its own is an exercise like any other, even round by round.
+  expect(squat!.exercise!.rpe).toBe('7')
+  const rounds = decodeLog(encodeEntries([move('d', 'Squat', 'r'), move('e', 'Squat', 'r')])).entries
+  expect(rounds.map(({ exercise }) => exercise!.rpe)).toEqual(['7', '7'])
+})

@@ -157,6 +157,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 147. Old workouts can be added to past days, from a table that the user's own AI app makes of them.
 148. A day that is over without its minimum is grey.
 149. Days with several types have a leaning column for each, with its colour and lines, and yoga is a flower.
+150. No RPE is kept or shown on the moves of a circuit.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.
