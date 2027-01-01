@@ -3,7 +3,7 @@ import healthConnect from '../assets/health-connect.png'
 import { formatFeel } from '../log/exercise'
 import type { LogEntry } from '../log/log'
 import settings from '../settings.json'
-import { counts } from '../watch/activity'
+import { counts, isLoggedByWatch } from '../watch/activity'
 import { summaryStats, summaryTitle } from '../watch/workout'
 import GarminMark from './GarminMark.vue'
 
@@ -17,6 +17,9 @@ defineProps<{
   editorFor?: string
 }>()
 const emit = defineEmits<{ add: []; edit: [entry: LogEntry]; remove: [entry: LogEntry] }>()
+/** Its note is in the log, unless there is an RPE from an older version to change here. */
+const isNotedInLog = (entry: LogEntry) => isLoggedByWatch(entry) && !entry.exercise?.rpe
+const feelOf = (entry: LogEntry) => entry.exercise && formatFeel(isLoggedByWatch(entry) ? { ...entry.exercise, notes: '' } : entry.exercise)
 const watchName = settings.watch.name
 </script>
 
@@ -37,10 +40,10 @@ const watchName = settings.watch.name
           <dd class="font-display text-xl leading-none">{{ value }}<span v-if="unit" class="ml-1 text-sm">{{ unit }}</span></dd>
         </div>
       </dl>
-      <p v-if="entry.exercise && formatFeel(entry.exercise)" class="log-text mt-3">{{ formatFeel(entry.exercise) }}</p>
+      <p v-if="feelOf(entry)" class="log-text mt-3">{{ feelOf(entry) }}</p>
       <slot v-if="editorFor === entry.id" name="editor" />
       <div v-if="!editing" class="mt-1 flex gap-4 text-sm">
-        <button class="press min-h-12 pr-2 font-semibold" :disabled="disabled" :aria-label="`Edit ${entry.raw_text}`" @click="emit('edit', entry)">Edit</button>
+        <button v-if="!isNotedInLog(entry)" class="press min-h-12 pr-2 font-semibold" :disabled="disabled" :aria-label="`Edit ${entry.raw_text}`" @click="emit('edit', entry)">Edit</button>
         <button class="press min-h-12 pr-2" :disabled="disabled" :aria-label="`Delete ${entry.raw_text}`" @click="emit('remove', entry)">Delete</button>
       </div>
     </div>

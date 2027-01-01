@@ -133,7 +133,7 @@ The app reads workouts, sleep, steps, weight, body fat, blood pressure, active c
 The heart rate during a workout is kept in its log entry as at most 120 averages (`curve`), with the highest reading. The zones start at the shares of the maximum heart rate in `src/settings.json`. The maximum comes from the Profile page, or else is the highest seen (`src/watch/heart.ts`).
 
 - `watch` in `src/settings.json` sets which app to read from, how many days back to check, and which kinds of workout count. Kinds that are not listed, such as walking, are ignored.
-- A workout is shown at the top of its day as a summary, not in the list of exercises. Without one, the time can be added by hand (`summary` in the log).
+- A workout is shown at the top of its day as a summary. A run or yoga is also a row in the Log (`WatchRow.vue`), which is the same entry. Without one, the time can be added by hand (`summary` in the log).
 - The ring and the daily minimum use the workout's minutes. Exercises say nothing about the time: the minimum is only done by time from the watch or typed for a whole workout, or by your own tick (days before 2027 keep the older rule, where an untimed exercise counted). A tick finishes the day but adds no minutes to a workout, and *Undo* takes it away. From 2 January 2027 the day's minimum exercise has to be in the log as well as the time (`src/watch/minimumWork.ts`).
 - The program is a second goal next to the minimum. It is done once every planned exercise is logged, or with *Did it all*. On Program, one tick is the minimum and two are the whole program.
 - Each workout becomes one log entry with an id made from its start time, so it is never logged twice. A deleted one stays deleted.

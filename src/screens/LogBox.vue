@@ -20,6 +20,7 @@ import { rpeSoFar } from '../progress/days'
 import settings from '../settings.json'
 import { readMinimumMode, writeMinimumMode } from '../log/minimumMode'
 import { minimumMoves } from '../watch/minimumWork'
+import { isLoggedByWatch } from '../watch/activity'
 import { dayProgress } from '../watch/workout'
 import MinimumList from './MinimumList.vue'
 import { asOne, byRound, heirOf, inPlaces, nextValue, roundsOf, setsShown, together, withRounds, withRpe, type Lines, type Place } from '../log/circuit'
@@ -35,6 +36,7 @@ import { libraryNames } from '../log/library'
 import { asStored } from '../log/units'
 import { useAction } from './useAction'
 import { useForms } from './useForms'
+import WatchRow from './WatchRow.vue'
 import WorkoutSummary from './WorkoutSummary.vue'
 
 /** `date` is the day on screen. */
@@ -62,6 +64,8 @@ const run: typeof act = (action, failure) => {
 
 const shown = computed(() => entries.value.filter((entry) => entry.date === props.date))
 const summaries = computed(() => shown.value.filter(isWhole))
+/** Shown in the log as well, where their notes are. */
+const watched = computed(() => shown.value.filter(isLoggedByWatch))
 const exercisesOn = (date: string) => together(entries.value.filter((entry) => entry.date === date && isExercise(entry)))
 const exercises = computed(() => exercisesOn(props.date))
 const remaining = computed(() => {
@@ -335,7 +339,7 @@ const bringBack = () => {
 // The log is only read until asked.
 const isEditing = ref(false)
 /** An empty card is there to add to. */
-const canAdd = computed(() => isEditing.value || (exercises.value.length === 0 && planned.value.length === 0))
+const canAdd = computed(() => isEditing.value || (exercises.value.length === 0 && planned.value.length === 0 && watched.value.length === 0))
 
 /** Changes lines as they are in the log by then. Taps are written in turn, so none is lost to another. */
 async function adjust(lines: LogEntry[], become: (exercise: Exercise) => Exercise | undefined, finish = (entry: LogEntry, _before: LogEntry) => entry) {
@@ -363,6 +367,17 @@ const step = (entry: LogEntry, key: 'sets' | 'reps' | 'weight', by: number) =>
 const set = (entry: LogEntry, key: keyof Exercise, value: string) => {
   if (key === 'sets' || key === 'reps') typedIn.add(`${key} ${entry.id}`)
   return adjust([entry], (exercise) => ({ ...exercise, [key]: value }))
+}
+/** All that can be changed of a workout from the watch. */
+async function noteWatched({ id }: LogEntry, notes: string) {
+  actionError.value = ''
+  offerUndo(undefined)
+  try {
+    await addChosen(({ entries: all }) => all.filter((entry) => entry.id === id).map((entry) => editEntry(entry, { name: '', ...entry.exercise, notes })))
+    await loadLog()
+  } catch (cause) {
+    actionError.value = `Not saved. ${describe(cause)}`
+  }
 }
 /** All its lines at once, so more sets of it stay more sets of it, and do not stand for another planned exercise. */
 const rename = (lines: Lines, name: string) =>
@@ -584,8 +599,11 @@ onMounted(load)
     <div class="panel">
       <div class="flex items-center justify-between gap-3">
         <h2 class="font-display text-xl">Log</h2>
-        <button v-if="isEditing || exercises.length > 0 || planned.length > 0" type="button" class="press -my-2 min-h-12 px-2 text-sm font-semibold underline" :aria-label="isEditing ? 'Finish editing the log' : 'Edit the log'" @click="isEditing ? finish() : (isEditing = true)">{{ isEditing ? 'Done' : 'Edit' }}</button>
+        <button v-if="isEditing || watched.length > 0 || exercises.length > 0 || planned.length > 0" type="button" class="press -my-2 min-h-12 px-2 text-sm font-semibold underline" :aria-label="isEditing ? 'Finish editing the log' : 'Edit the log'" @click="isEditing ? finish() : (isEditing = true)">{{ isEditing ? 'Done' : 'Edit' }}</button>
       </div>
+      <ul v-if="watched.length > 0" aria-label="From the watch">
+        <WatchRow v-for="entry in watched" :key="entry.id" :entry="entry" :locked="!isEditing" :disabled="busy" @note="noteWatched(entry, $event)" />
+      </ul>
       <LoggedList
         v-if="exercises.length > 0"
         :entries="exercises"
@@ -609,7 +627,7 @@ onMounted(load)
       <MinimumList v-if="focus === 'minimum'" :moves="moves" :any-one="/^(light|metcon)/i.test(bareExercise(plan) ?? '')" :disabled="busy" @did="didMove" />
       <PlannedList
         v-else-if="planned.length > 0 || remaining.skipped.length > 0"
-        :class="exercises.length > 0 ? 'border-t border-line pt-3' : 'mt-3'"
+        :class="exercises.length > 0 ? 'border-t border-line pt-3' : watched.length > 0 ? 'mt-3 border-t border-line pt-3' : 'mt-3'"
         :title="shown.some(({ program }) => program) ? 'Not logged yet' : 'Not done yet'"
         :plans="planned"
         :skipped="remaining.skipped"

@@ -160,6 +160,11 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 - The whole program is what gets the big celebration: 3, 7, 30 days in a row and on. It comes before any other for the same day.
 - Days of at least the minimum get a quieter "you're keeping at it". Getting back after a rough patch stays a big one.
 
+## The watch in the log
+- A run or yoga from the watch is a row in the Log by itself, with its distance and time and the small Garmin logo. It is the watch's own entry, never a second one. Its numbers are only read; a note can be added while editing, and stands in the Log only.
+- That row has no RPE: a run or yoga is the whole session, so the session RPE above is its RPE.
+- Weight training and other gym workouts from the watch stay out of the Log. Their exercises are logged by hand.
+
 ## Training types
 - Running, weight training, calisthenics, yoga and Metcon. All gym lifting, Olympic and bodybuilding included, is weight training. Calisthenics is for a calisthenics class or session, not for push-ups and rows at the gym.
 - A run or yoga day has no exercises to log, so the watch completes it once it reaches the time or distance in the goal. Yoga is never done in full in less than the minimum.

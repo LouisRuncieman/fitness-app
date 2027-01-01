@@ -28,6 +28,9 @@ const UNNAMED: Activity = { label: 'Workout', type: 'conditioning' }
 /** Lifting, circuits and rowing all happen in one gym session, so only runs and yoga stand apart. */
 export const family = ({ type }: { type: TrainingType }) => (type === 'running' || type === 'yoga' ? type : 'gym')
 
+/** A run or yoga from the watch is all there is to log of it. The exercises of a gym session are logged by hand. */
+export const isLoggedByWatch = ({ watch }: LogEntry) => !!watch && !!counts[watch.kind] && family(counts[watch.kind]!) !== 'gym'
+
 const RUN_NAME = /\b(runs?|running|ran|jog(s|ged|ging)?|treadmill|parkrun|strides)\b/i
 // A line that starts with a distance, such as "5km 28 min", is a run unless it names another sport.
 const OTHER_SPORT = /\b(row(s|ed|ing|er)?|erg|bik(e|ed|ing)|cycl\w*|ski\w*|sw[iau]m\w*|walk\w*)\b/i

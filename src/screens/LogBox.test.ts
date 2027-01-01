@@ -478,7 +478,7 @@ describe('LogBox', () => {
   })
 
   it('adds notes to a workout from the watch without changing it', async () => {
-    const run = { id: 'watch-1', date: '2026-12-30', logged_at: '', raw_text: 'Run · 20:00', watch: { kind: 'running', seconds: 1200 } }
+    const run = { id: 'watch-1', date: '2026-12-30', logged_at: '', raw_text: 'Strength · 20:00', watch: { kind: 'strengthTraining', seconds: 1200 } }
     files.set('log.jsonl', JSON.stringify(run))
     const app = await open()
     await app.press('Edit')
@@ -486,6 +486,31 @@ describe('LogBox', () => {
     await app.type('windy', 'Notes', '.editor')
     await app.press('Save')
     expect(app.summary()).toMatch(/20:00.*windy/)
+    // Its exercises are logged by hand.
+    expect(app.wrapper.find('[aria-label="From the watch"]').exists()).toBe(false)
+  })
+
+  it('shows a run from the watch in the log, where only its note can be changed', async () => {
+    const run = { id: 'watch-1', date: '2026-12-30', logged_at: '', raw_text: 'Run 5.02 km · 30:00', watch: { kind: 'running', seconds: 1800, metres: 5020 }, exercise: { name: '', rpe: '6' } }
+    files.set('log.jsonl', JSON.stringify(run))
+    const app = await open('2026-12-30', false)
+    const row = () => app.wrapper.get('[aria-label="From the watch"]')
+    expect(row().text()).toMatch(/^Run.*distance5.02 km.*time30:00/)
+    expect(row().find('button').exists()).toBe(false)
+    await app.press('Edit the log')
+    expect(row().findAll('button').map((button) => button.text())).toEqual(['+ Note'])
+    const write = async (text: string) => {
+      await row().get('textarea').setValue(text)
+      await row().get('textarea').trigger('blur')
+      await flushPromises()
+    }
+    await app.press('Add a note on Run')
+    await write('windy')
+    // The same entry, and not a second one. Its note is said once.
+    expect(app.entries()).toEqual([{ ...run, exercise: { name: '', rpe: '6', notes: 'windy' } }])
+    expect([row().html().includes('windy'), app.summary().includes('windy')]).toEqual([true, false])
+    await write('')
+    expect(app.entries()).toEqual([run])
   })
 
   it('rates the whole session once something is logged, and can take it back', async () => {
