@@ -2,7 +2,7 @@
 import { expect, it } from 'vitest'
 import { formatCsv } from '../csv'
 import { libraryNames } from './library'
-import { createEntry, decodeLog, encodeDeletion, encodeEntries, type LogEntry } from './log'
+import { createEntry, decodeLog, encodeDeletion, encodeEntries, encodeOrder, type LogEntry } from './log'
 import { isOld, oldLogRequest, readOldLog } from './oldLogs'
 
 const TODAY = '2027-01-01'
@@ -68,4 +68,19 @@ it('reads many years in a moment', () => {
   const start = performance.now()
   expect(read(rows).entries).toHaveLength(12000)
   expect(performance.now() - start).toBeLessThan(3000)
+})
+
+it('notices that a corrected table has the same workouts on another date', () => {
+  const first = read('2024-03-18,Squat,3,5,100,,,,,\n2024-03-25,Plank,,,,1:00,,,,').entries
+  const found = read('2023-03-18,Squat,3,5,100,,,,,', first)
+  expect(found).toMatchObject({ gone: [], moved: [{ date: '2024-03-18', ids: [first[0]!.id] }] })
+  expect(read('2023-04-01,Squat,3,5,90,,,,,', first).moved).toEqual([])
+  expect(read('1024-03-18,Squat,3,5,100,,,,,').problems).toHaveLength(1)
+})
+
+it('keeps the order of the table on a day that is corrected', () => {
+  const first = read('2024-03-18,Squat,3,5,100,,,,,\n2024-03-18,Plank,,,,1:00,,,,').entries
+  const { entries, gone, orders } = read('2024-03-18,Squat,3,5,105,,,,,\n2024-03-18,Plank,,,,1:00,,,,', first)
+  const after = decodeLog(encodeEntries(first) + gone.map(encodeDeletion).join('') + encodeEntries(entries) + orders.map(([date, ids]) => encodeOrder(date, ids)).join(''))
+  expect(after.entries.map(({ exercise }) => exercise!.name)).toEqual(['Squat', 'Plank'])
 })

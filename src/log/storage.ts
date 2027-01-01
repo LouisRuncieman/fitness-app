@@ -87,11 +87,11 @@ export const deleteChosen = (isChosen: (entry: LogEntry) => boolean) =>
     return entries.length
   })
 
-/** Adds and deletes entries, chosen from what is in the log, in one write. */
-export const changeChosen = <Change extends { entries: LogEntry[]; gone: string[] }>(choose: (contents: LogContents) => Change) =>
+/** Adds and deletes entries, chosen from what is in the log, in one write, and puts days in order. */
+export const changeChosen = <Change extends { entries: LogEntry[]; gone: string[]; orders: [date: string, ids: string[]][] }>(choose: (contents: LogContents) => Change) =>
   inTurn(async () => {
     const change = choose(await read())
-    const data = change.gone.map(encodeDeletion).join('') + encodeEntries(change.entries)
+    const data = change.gone.map(encodeDeletion).join('') + encodeEntries(change.entries) + change.orders.map(([date, ids]) => encodeOrder(date, ids)).join('')
     if (data) await Filesystem.appendFile({ ...LOG, data })
     return change
   })
