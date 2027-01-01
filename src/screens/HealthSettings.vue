@@ -8,12 +8,12 @@ import { getRecoveryAccess, NIGHT_DATA, syncRecovery, type RecoveryAccess, type 
 import { isConnected } from '../garmin/sync'
 import settings from '../settings.json'
 import { requestHealthAccess } from '../watch/access'
-import { fromGarmin, setHealthConnected, sources } from '../watch/sources'
+import { fromGarmin, setHealthConnected, sources, type Kind } from '../watch/sources'
 import { canReadSteps, syncSteps, type StepsResult } from '../watch/steps'
 import { getAccess, openHealthSettings, syncWorkouts, type SyncResult, type WatchAccess } from '../watch/watch'
 
 // This also does the reading, so keep it mounted even while its screen is hidden.
-const emit = defineEmits<{ logged: []; problem: [text: string]; connected: [isOn: boolean]; added: [] }>()
+const emit = defineEmits<{ logged: []; problem: [text: string]; connected: [isOn: boolean]; added: [kinds: Kind[]] }>()
 
 const watchName = settings.watch.name
 const access = ref<WatchAccess>()
@@ -122,7 +122,9 @@ defineExpose({ run })
 async function connect() {
   const wasOn = isOn.value || localStorage.getItem(WAS_ON) !== null
   await run(requestHealthAccess)
-  if (!wasOn && isOn.value) emit('added')
+  // Only what it was allowed to read can be taken over.
+  const has: [Kind, boolean][] = [['workouts', hasWorkouts.value], ['sleep', isAllowed('sleep')], ['body', measureAccess.value.length > 0], ['steps', hasSteps.value]]
+  if (!wasOn && isOn.value) emit('added', has.filter(([, allowed]) => allowed).map(([kind]) => kind))
   refused.value = !isWhole.value
 }
 

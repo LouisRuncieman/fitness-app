@@ -232,7 +232,8 @@ it('takes nights from Garmin, with what belongs to them', async () => {
 })
 
 it('reads a year of weight, unless that comes from Health Connect', async () => {
-  const { lead: chooseSource } = await import('../watch/sources')
+  const { lead } = await import('../watch/sources')
+  const chooseSource = (source: 'garmin' | 'health') => lead(source, ['workouts', 'sleep', 'body'])
   pages['weight/all'] = [{ calendarDate: '2026-02-01', weight: 84 }]
   await sync.connect('key')
   await sync.syncBody()
@@ -246,7 +247,8 @@ it('reads a year of weight, unless that comes from Health Connect', async () => 
 })
 
 it('leaves to Health Connect what was chosen to come from there, and reads it all once that changes', async () => {
-  const { lead: chooseSource } = await import('../watch/sources')
+  const { lead } = await import('../watch/sources')
+  const chooseSource = (source: 'garmin' | 'health') => lead(source, ['workouts', 'sleep', 'body'])
   chooseSource('health')
   pages['activities/search'] = [activity('2026-12-30 10:00:00')]
   pages.dailySleep = [NIGHT]
@@ -265,7 +267,8 @@ it('leaves to Health Connect what was chosen to come from there, and reads it al
 })
 
 it('takes everything from Garmin without Health Connect, whatever was preferred', async () => {
-  const { lead: chooseSource, setHealthConnected } = await import('../watch/sources')
+  const { lead, setHealthConnected } = await import('../watch/sources')
+  const chooseSource = (source: 'garmin' | 'health') => lead(source, ['workouts', 'sleep', 'body'])
   chooseSource('health')
   setHealthConnected(false)
   pages['steps/daily'] = [{ calendarDate: '2026-12-30', totalSteps: 9000 }]

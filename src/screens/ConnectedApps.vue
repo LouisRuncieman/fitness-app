@@ -14,9 +14,9 @@ const hasGarmin = ref(false)
 
 /** The app that was connected second, until the screen is left. */
 const leads = ref<Source>()
-function added(source: Source) {
+function added(source: Source, kinds?: Kind[]) {
   if (!(source === 'garmin' ? hasHealth.value : hasGarmin.value)) return
-  lead(source)
+  lead(source, kinds)
   leads.value = source
   if (source === 'health') void health.value?.run()
 }
@@ -37,11 +37,11 @@ async function choose(kind: Kind, event: Event) {
 <template>
   <section class="panel space-y-4">
     <h2 class="font-display text-xl">Connected apps</h2>
-    <HealthSettings ref="health" @logged="$emit('logged')" @problem="$emit('healthProblem', $event)" @connected="hasHealth = $event" @added="added('health')" />
+    <HealthSettings ref="health" @logged="$emit('logged')" @problem="$emit('healthProblem', $event)" @connected="hasHealth = $event" @added="added('health', $event)" />
     <GarminSettings ref="garmin" class="border-t border-line pt-4" @logged="$emit('logged')" @problem="$emit('garminProblem', $event)" @connected="hasGarmin = $event" @added="added('garmin')" />
     <div v-if="connected.length > 0" class="space-y-2 border-t border-line pt-4">
       <h3 class="font-semibold">Where your data comes from</h3>
-      <p v-if="leads && connected.length > 1" class="text-sm" role="status">{{ SOURCES[leads] }} now leads for what both have. Change any of it here.</p>
+      <p v-if="leads && connected.length > 1" class="text-sm" role="status">{{ SOURCES[leads] }} has taken over everything it has. Change any of it here.</p>
       <ul class="divide-y divide-line">
         <li v-for="(label, kind) in KINDS" :key="kind" class="flex min-h-12 items-center justify-between gap-3 py-1">
           <span class="min-w-0">{{ label }}</span>

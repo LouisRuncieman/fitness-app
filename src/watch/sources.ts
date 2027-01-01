@@ -3,7 +3,7 @@ import { ref } from 'vue'
 /*
  * Garmin's data can come from Garmin itself or through Health Connect. With both connected, the user
  * chooses, for each kind, whose numbers count. With one, it is that one. The other still fills in what
- * is missing, such as the heart rate through a workout. Steps start with Health Connect: a phone in
+ * is missing, such as the heart rate through a workout. With only one of them, steps start from Health Connect: a phone in
  * the pocket counts steps the watch misses, and Health Connect adds the two together.
  */
 
@@ -35,9 +35,9 @@ export function chooseSource(kind: Kind, source: Source) {
   localStorage.setItem(KEY, JSON.stringify(sources.value))
 }
 
-/** A second app was connected, so it leads for what both have. Steps stay as they are. */
-export function lead(source: Source) {
-  for (const kind of ['workouts', 'sleep', 'body'] as const) chooseSource(kind, source)
+/** A second app was connected, so it takes over every kind it has. */
+export function lead(source: Source, kinds: readonly Kind[] = Object.keys(KINDS) as Kind[]) {
+  for (const kind of kinds) chooseSource(kind, source)
 }
 
 /** As last seen, because Garmin may be read before Health Connect has answered. */
