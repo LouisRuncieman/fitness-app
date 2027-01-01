@@ -44,8 +44,8 @@ function copyLast(from: Exercise) {
 
 const matches = computed(() => {
   const typed = props.exercise.name.trim().toLowerCase()
-  if (props.only || !typed || props.names.some((name) => name.toLowerCase() === typed)) return []
-  return props.names.filter((name) => name.toLowerCase().includes(typed)).slice(0, 6)
+  if (props.only || !typed || (props.names ?? []).some((name) => name.toLowerCase() === typed)) return []
+  return (props.names ?? []).filter((name) => name.toLowerCase().includes(typed)).slice(0, 6)
 })
 </script>
 
