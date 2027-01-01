@@ -85,6 +85,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 75. Each chart's headline is for the whole chart, and a tapped bar shows its value beside it.
 76. The workout clock counts down 3 seconds, steps times by 15, and takes any time typed in.
 77. The real Garmin and Health Connect logos.
+78. Fewer calls to Garmin.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.
