@@ -1,25 +1,19 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
 import { bodyCards } from '../body/measures'
-import { programProgress } from '../log/history'
 import type { LogContents } from '../log/log'
 import type { View } from '../navigation'
 import { check, competitionsAhead, daysUntil, suggested } from '../profile/goals'
 import { loaded as profileLoaded, loadProfile, profile } from '../profile/profile'
-import { dayLine } from '../notifications/today'
-import { programError, schedule } from '../program/current'
+import { schedule } from '../program/current'
 import { addDays, formatDate, formatShortDate } from '../program/program'
 import { LEAST_KNOWN_DAYS, loads, loadStatus, mean, minutesIn, minutesText, settled, streaks, trainedDays, weekOf } from '../progress/days'
 import { latestVo2Max } from '../progress/vo2'
 import { compared, hoursText, recoveryOn } from '../recovery/usual'
 import settings from '../settings.json'
-import { titleSize } from '../titleSize'
 import { dayActivity } from '../watch/activity'
-import { dayProgress } from '../watch/workout'
-import { dayLog } from '../widget/widget'
+import DayCard from './DayCard.vue'
 import LineIcon from './LineIcon.vue'
-import LineText from './LineText.vue'
-import QuarterRing from './QuarterRing.vue'
 import TypePattern from './TypePattern.vue'
 
 /** The main numbers at a glance. Each card opens the page with the rest. `log` is undefined until it has been read. */
@@ -29,23 +23,6 @@ const emit = defineEmits<{ open: [date: string]; show: [view: View] }>()
 const entriesOn = (date: string) => props.log?.entries.filter((entry) => entry.date === date) ?? []
 const planOn = (date: string) => schedule.value.find((day) => day.date === date)
 const tomorrow = computed(() => dayActivity(planOn(addDays(props.today, 1)), [], false).main)
-const progress = computed(() => dayProgress(entriesOn(props.today), settings.minimumMinutes))
-const isDone = computed(() => progress.value.done === 1)
-/** Once done, what was done, if that was something else than planned. */
-const activity = computed(() => dayActivity(planOn(props.today), entriesOn(props.today), isDone.value).main)
-const line = computed(() => dayLine(props.today))
-const status = computed(() => {
-  if (!props.log || isDone.value) return ''
-  const { minutes } = progress.value
-  return `${settings.minimumMinutes - (minutes ?? 0)} min to ${minutes ? 'go' : 'do'}`
-})
-/** What was reached today, and the numbers of the workout, as on the widget. */
-const ticks = computed(() => [
-  ...(isDone.value ? ['Minimum'] : []),
-  ...(programProgress(planOn(props.today)?.exercises ?? [], entriesOn(props.today)).done ? ['Program'] : []),
-])
-const stats = computed(() => (isDone.value ? dayLog(schedule.value, entriesOn(props.today), props.today).stats : []))
-
 /** "6 h 40" instead of "6 h 40 min", which does not fit on one line. */
 const short = (text: string) => text.replace(/( h \d+) min$/, '$1')
 
@@ -123,34 +100,7 @@ const training = computed(() => {
   <section class="space-y-3">
     <h1 class="sr-only">Home</h1>
 
-    <button class="poster press @container relative block w-full overflow-hidden rounded-[1.75rem] px-5 py-4 text-left" :class="activity ? `type-${activity.type}` : 'is-empty'" @click="emit('open', today)">
-      <TypePattern v-if="activity" :type="activity.type" />
-      <span class="relative flex flex-wrap items-start justify-between gap-x-3 gap-y-1 text-sm font-semibold">
-        {{ formatDate(today) }}
-        <span class="rounded-full border-2 border-current px-3">Today</span>
-      </span>
-      <span class="relative mt-6 flex min-h-5 items-center gap-1.5 text-sm font-semibold"><template v-if="activity"><LineIcon :name="activity.type" /><span class="first-letter:uppercase">{{ activity.type }}</span></template></span>
-      <span class="relative block font-display leading-none" :style="{ fontSize: titleSize(activity?.label ?? 'No plan') }">{{ activity?.label ?? (programError ? 'No program' : 'No plan') }}</span>
-      <span v-if="!isDone && ticks.length === 0" class="relative mt-2 block min-h-6 font-medium">{{ status }}</span>
-      <span v-else class="relative mt-4 flex flex-wrap items-center gap-x-4 gap-y-3">
-        <QuarterRing v-if="isDone" :done="1">
-          <template v-if="progress.minutes !== undefined"><span class="font-display text-2xl leading-none">{{ progress.minutes }}</span><span class="text-xs leading-tight font-semibold">min</span></template>
-          <svg v-else class="size-9 fill-none stroke-current stroke-[3.5]" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 5L20 6" /></svg>
-        </QuarterRing>
-        <span class="space-y-1">
-          <span v-for="name in ticks" :key="name" class="flex items-center gap-1.5 font-display text-lg leading-tight">
-            <svg class="size-5 shrink-0 fill-none stroke-current stroke-[4]" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 5L20 6" /></svg>{{ name }} done
-          </span>
-          <span v-if="!isDone" class="block font-medium">{{ status }}</span>
-        </span>
-      </span>
-      <span v-if="stats.length > 0" class="relative mt-4 flex flex-wrap gap-x-6 gap-y-3">
-        <span v-for="{ label, value, unit } in stats" :key="label">
-          <span class="block font-display text-2xl leading-none">{{ value }}<span v-if="unit" class="ml-1 text-sm">{{ unit }}</span></span>
-          <span class="block text-sm font-medium">{{ label }}</span>
-        </span>
-      </span>
-    </button>
+    <DayCard :date="today" :today="today" :entries="log && entriesOn(today)" opens @open="emit('open', today)" />
 
     <button v-if="tomorrow" class="poster press relative flex w-full items-center justify-between gap-3 overflow-hidden rounded-[1.25rem] px-5 py-3 text-left" :class="`type-${tomorrow.type}`" @click="emit('open', addDays(today, 1))">
       <TypePattern :type="tomorrow.type" />
@@ -159,8 +109,6 @@ const training = computed(() => {
         <span class="block font-display text-xl leading-tight">{{ tomorrow.label }}</span>
       </span>
     </button>
-
-    <LineText v-if="line" class="px-3 pt-3 pb-2" quote-class="font-display text-base leading-snug" :line="line" :type="activity?.type" />
 
     <template v-if="profileLoaded">
       <button v-if="competition" class="home-card min-h-0 w-full" @click="emit('show', 'profile')">

@@ -1,0 +1,54 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { programProgress } from '../log/history'
+import type { LogEntry } from '../log/log'
+import { dayLine } from '../notifications/today'
+import { programError, schedule } from '../program/current'
+import { formatDate, fromToday } from '../program/program'
+import settings from '../settings.json'
+import { titleSize } from '../titleSize'
+import { dayActivity } from '../watch/activity'
+import { dayProgress } from '../watch/workout'
+import LineIcon from './LineIcon.vue'
+import LineText from './LineText.vue'
+import TypePattern from './TypePattern.vue'
+
+/** A day at a glance. Home and the day's own page show this same card. `entries` is undefined until the log has been read. */
+const props = defineProps<{ date: string; today: string; entries?: LogEntry[]; opens?: boolean }>()
+const emit = defineEmits<{ open: [] }>()
+
+const plan = computed(() => schedule.value.find((day) => day.date === props.date))
+const progress = computed(() => dayProgress(props.entries ?? [], settings.minimumMinutes))
+const isDone = computed(() => progress.value.done === 1)
+/** Once done or over, what was done, if that was something else than planned. */
+const activity = computed(() => dayActivity(plan.value, props.entries ?? [], props.date < props.today || isDone.value).main)
+const line = computed(() => (props.date <= props.today ? dayLine(props.date) : undefined))
+/** One line on how far the day got. Nothing for a day to come. */
+const state = computed(() => {
+  if (!props.entries || props.date > props.today) return { text: '', isTicked: false }
+  const { minutes } = progress.value
+  const reached = [...(isDone.value ? ['minimum'] : []), ...(programProgress(plan.value?.exercises ?? [], props.entries).done ? ['program'] : [])]
+  const done = reached.length > 0 ? `${reached.join(' and ')} done` : ''
+  const isToday = props.date === props.today
+  const short = minutes ? (isToday ? `${settings.minimumMinutes - minutes} min to go` : `${minutes} min`) : done ? '' : isToday ? 'Not done yet' : 'Not done'
+  const text = [done, isDone.value ? '' : short].filter(Boolean).join(', ')
+  return { text: text.charAt(0).toUpperCase() + text.slice(1), isTicked: done !== '' }
+})
+const title = computed(() => activity.value?.label ?? (programError.value ? 'No program' : 'No plan'))
+</script>
+
+<template>
+  <!-- Where the card opens its day, the button covers all of it, so a tap on the line does too. -->
+  <div class="day-card poster @container relative overflow-hidden rounded-[1.75rem]" :class="[activity ? `type-${activity.type}` : 'is-empty', { press: opens }]">
+    <TypePattern v-if="activity" :type="activity.type" />
+    <component :is="opens ? 'button' : 'div'" class="block w-full px-5 py-4 text-left" :class="{ 'after:absolute after:inset-0': opens }" @click="opens && emit('open')">
+      <span class="relative block text-sm font-semibold">{{ fromToday(date, today) }}, {{ formatDate(date) }}</span>
+      <span class="relative mt-4 flex min-h-5 items-center gap-1.5 text-sm font-semibold"><template v-if="activity"><LineIcon :name="activity.type" /><span class="first-letter:uppercase">{{ activity.type }}</span></template></span>
+      <component :is="opens ? 'span' : 'h1'" class="relative block font-display leading-none" :style="{ fontSize: titleSize(title) }">{{ title }}</component>
+      <span class="relative mt-2 flex min-h-6 items-center gap-1.5 font-medium">
+        <svg v-if="state.isTicked" class="size-5 shrink-0 fill-none stroke-current stroke-[4]" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 5L20 6" /></svg>{{ state.text }}
+      </span>
+    </component>
+    <LineText v-if="line" class="today-line relative mx-5 border-t-2 border-current pt-3 pb-4" quote-class="font-display text-base leading-snug" :line="line" :on-colour="!!activity" />
+  </div>
+</template>

@@ -107,7 +107,7 @@ describe('the morning line', () => {
     await flushPromises()
   }
 
-  it('comes up once each day, but not during the night, and stays under the card', async () => {
+  it('comes up once each day, but not during the night, and stays on today’s card', async () => {
     expect(isOpen()).toBe(false)
     await at(31, 1)
     expect(isOpen()).toBe(false)
@@ -118,19 +118,21 @@ describe('the morning line', () => {
     await sheet().find('button').trigger('click')
     await flushPromises()
     await openToday()
-    expect([isOpen(), app.find('.day-line').text().includes(words)]).toEqual([false, true])
+    expect([isOpen(), app.find('.today-line').text().includes(words)]).toEqual([false, true])
+    await choose('Home')
+    expect(app.find('.today-line').text()).toContain(words)
     await at(31, 9)
     expect(isOpen()).toBe(false)
   })
 
-  it('closes with the Back button, and is not given away for a day to come', async () => {
+  it('closes with the Back button', async () => {
     await at(31, 6)
     native.back()
     await flushPromises()
     expect([isOpen(), native.minimizeApp.mock.calls.length]).toEqual([false, 0])
     await openToday()
     await step(1)
-    expect(app.find('.day-line').exists()).toBe(false)
+    expect(app.find('.today-line').exists()).toBe(false)
   })
 
   it('waits for a workout that is being timed, but not for a forgotten clock', async () => {
@@ -161,7 +163,7 @@ describe('the morning line', () => {
   it('is not there when lines are off', async () => {
     setChoices({ lines: false })
     await at(31, 6)
-    expect([isOpen(), app.find('.day-line').exists()]).toEqual([false, false])
+    expect([isOpen(), app.find('.today-line').exists()]).toEqual([false, false])
     setChoices({ lines: true })
   })
 })
@@ -241,7 +243,7 @@ describe('Home', () => {
       return page
     }
     expect(heading()).toBe('Home')
-    expect(card('Easy run').text()).toContain('15 min to do')
+    expect(card('Easy run').text()).toContain('Not done yet')
     expect(card('Day streak').text()).toContain('1day in a row')
     expect(card('Time trained').text()).toContain('this week, on 1 day')
     expect(card('Sleep').text()).toContain('No data yet')
