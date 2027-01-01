@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { nextTick, ref } from 'vue'
-import { minutesOf } from '../log/exercise'
+import { computed, nextTick, ref } from 'vue'
+import { minutesOf, rpeStyle } from '../log/exercise'
 import { clockOf, unitless, withUnit } from '../log/typed'
 import { useSaveOnLeave } from './useSaveOnLeave'
 
 /** One number of an exercise. Editing, it has a − and + if it has steps, and a tap on it types another, in the same place. */
 const props = defineProps<{
-  kind: 'sets' | 'reps' | 'weight' | 'distance' | 'time'
+  kind: 'sets' | 'reps' | 'weight' | 'distance' | 'time' | 'rpe'
   /** As it is stored. */
   value?: string
   /** As it is read. */
@@ -17,6 +17,8 @@ const props = defineProps<{
   of: string
   exercise: string
   steps: boolean
+  /** One of four beside each other, which leaves little room. */
+  narrow?: boolean
   canDown: boolean
   canUp: boolean
   fixed: boolean
@@ -24,8 +26,12 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ step: [sign: 1 | -1]; set: [value: string] }>()
 
-const MODES = { sets: 'numeric', reps: 'numeric', weight: 'decimal', distance: 'text', time: 'numeric' } as const
-const NAMES = { sets: 'Sets', reps: 'Reps', weight: 'Weight', distance: 'Distance', time: 'Time' }
+const MODES = { sets: 'numeric', reps: 'numeric', weight: 'decimal', distance: 'text', time: 'numeric', rpe: 'decimal' } as const
+const NAMES = { sets: 'Sets', reps: 'Reps', weight: 'Weight', distance: 'Distance', time: 'Time', rpe: 'RPE' }
+
+/** A range such as 8–10 has no next step, and takes the room. */
+const hasSteps = computed(() => !props.fixed && props.steps && (props.canDown || props.canUp))
+const isLong = computed(() => (props.text?.length ?? 0) > (props.narrow && hasSteps.value && props.kind !== 'weight' ? 2 : 6))
 
 const isTyping = ref(false)
 const input = ref<HTMLInputElement>()
@@ -60,13 +66,13 @@ useSaveOnLeave(done)
 </script>
 
 <template>
-  <div class="flex h-9 items-stretch rounded-xl bg-page text-center" :class="{ 'outline-2 outline-ink': isTyping }">
+  <div class="flex h-9 items-stretch rounded-xl text-center" :class="[kind === 'rpe' && value ? 'rpe' : 'bg-page', { 'outline-2 outline-ink': isTyping }]" :style="kind === 'rpe' && value ? rpeStyle(value) : undefined">
     <input v-if="isTyping" ref="input" class="h-9 min-h-0 w-full min-w-0 rounded-xl bg-transparent text-center font-semibold outline-none" :inputmode="MODES[kind]" enterkeyhint="done" autocomplete="off" :aria-label="`${NAMES[kind]} of ${of}`" @input="onInput" @blur="done" @keydown.enter.prevent="done" />
     <template v-else>
       <!-- Taller than they look, for the finger. -->
-      <button v-if="!fixed && steps" type="button" class="press -my-1 w-7 shrink-0 min-[400px]:w-8 text-xl disabled:opacity-30" :disabled="disabled || !canDown" :aria-label="`${NAMES[kind]} down: ${of}`" @click="emit('step', -1)">−</button>
-      <component :is="fixed ? 'p' : 'button'" :type="fixed ? undefined : 'button'" class="min-w-0 flex-1 self-center truncate leading-9 font-semibold" :class="{ 'text-sm': (text?.length ?? 0) > 6 }" :disabled="fixed ? undefined : disabled" :aria-label="fixed ? undefined : `Type ${NAMES[kind].toLowerCase()} of ${of}`" @click="!fixed && type()">{{ text ?? '–' }}<span class="sr-only"> {{ label }}</span></component>
-      <button v-if="!fixed && steps" type="button" class="press -my-1 w-7 shrink-0 min-[400px]:w-8 text-xl disabled:opacity-30" :disabled="disabled || !canUp" :aria-label="`${NAMES[kind]} up: ${of}`" @click="emit('step', 1)">+</button>
+      <button v-if="hasSteps" type="button" class="step press" :class="narrow ? '-ml-0.5 w-5.5' : 'w-7 min-[400px]:w-8'" :disabled="disabled || !canDown" :aria-label="`${NAMES[kind]} down: ${of}`" @click="emit('step', -1)">−</button>
+      <component :is="fixed ? 'p' : 'button'" :type="fixed ? undefined : 'button'" class="min-w-0 flex-1 self-center truncate leading-9 font-semibold" :class="{ 'text-sm': isLong }" :disabled="fixed ? undefined : disabled" :aria-label="fixed ? undefined : `Type ${NAMES[kind].toLowerCase()} of ${of}`" @click="!fixed && type()">{{ text ?? (kind === 'rpe' ? '' : '–') }}<span class="sr-only"> {{ kind === 'rpe' && !text ? 'No RPE' : label }}</span></component>
+      <button v-if="hasSteps" type="button" class="step press" :class="narrow ? '-mr-0.5 w-5.5' : 'w-7 min-[400px]:w-8'" :disabled="disabled || !canUp" :aria-label="`${NAMES[kind]} up: ${of}`" @click="emit('step', 1)">+</button>
     </template>
   </div>
 </template>

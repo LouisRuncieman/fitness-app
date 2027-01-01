@@ -16,14 +16,14 @@ import { addChosen, addEntries, deleteEntry, saveEffort, saveOrder, saveSkipped,
 import { bareExercise } from '../program/bare'
 import { schedule } from '../program/current'
 import { addDays, formatDate } from '../program/program'
-import { rpeSoFar } from '../progress/days'
+import { mean, rpeSoFar } from '../progress/days'
 import settings from '../settings.json'
 import { readMinimumMode, writeMinimumMode } from '../log/minimumMode'
 import { minimumMoves } from '../watch/minimumWork'
 import { isLoggedByWatch } from '../watch/activity'
 import { dayProgress } from '../watch/workout'
 import MinimumList from './MinimumList.vue'
-import { asOne, byRound, heirOf, inPlaces, nextValue, roundsOf, setsShown, together, withRounds, withRpe, type Lines, type Place } from '../log/circuit'
+import { asOne, byRound, heirOf, inPlaces, nextRpe, nextValue, roundsOf, setsShown, together, withRounds, typedRpe as typedRpeOf, withRpe, type Lines, type Place, type RpeChange } from '../log/circuit'
 import DayGoals from './DayGoals.vue'
 import EntryEditor from './EntryEditor.vue'
 import HeartRate from './HeartRate.vue'
@@ -448,16 +448,18 @@ const place = (places: Place[]) => {
   }, 'The new order was not saved.')
 }
 
-/** One tap on an RPE, for all the lines it belongs to. By 0 starts it, where most work is. */
-async function changeRpe(lines: LogEntry[], by: number | undefined) {
+/** One tap on an RPE, or another typed in its place. Of one row, or of a whole circuit, which has one. */
+async function changeRpe(lines: LogEntry[], change: RpeChange) {
   actionError.value = ''
-  offerUndo(undefined)
+  // Something else can still be brought back by the tap that ends the typing.
+  if ('by' in change || undo.value?.entries.some(({ id }) => lines.some((entry) => entry.id === id))) offerUndo(undefined)
+  const typed = 'to' in change ? typedRpeOf(change.to) : undefined
+  if (typed === null) return
   try {
     await addChosen(({ entries: all }) => {
       const now = all.filter(({ id }) => lines.some((entry) => entry.id === id))
       const rated = now.flatMap((entry) => parseFloat(exerciseOf(entry)?.rpe?.replace(',', '.') ?? '') || [])
-      const before = rated.reduce((sum, value) => sum + value, 0) / rated.length
-      const next = by === undefined ? undefined : rated.length === 0 ? settings.logging.firstRpe : Math.min(10, Math.max(1, by < 0 ? Math.ceil(before) + by : Math.floor(before) + by))
+      const next = 'by' in change ? nextRpe(mean(rated), change.by) : typed
       return now.map((entry) => withRpe(entry, next))
     })
     await loadLog()
@@ -606,6 +608,7 @@ onMounted(load)
       </ul>
       <LoggedList
         v-if="exercises.length > 0"
+        :class="{ 'mt-4': watched.length > 0 }"
         :entries="exercises"
         :disabled="busy"
         :place="place"
@@ -627,7 +630,7 @@ onMounted(load)
       <MinimumList v-if="focus === 'minimum'" :moves="moves" :any-one="/^(light|metcon)/i.test(bareExercise(plan) ?? '')" :disabled="busy" @did="didMove" />
       <PlannedList
         v-else-if="planned.length > 0 || remaining.skipped.length > 0"
-        :class="exercises.length > 0 ? 'border-t border-line pt-3' : watched.length > 0 ? 'mt-3 border-t border-line pt-3' : 'mt-3'"
+        :class="exercises.length + watched.length > 0 ? 'mt-5 border-t border-line pt-3' : 'mt-3'"
         :title="shown.some(({ program }) => program) ? 'Not logged yet' : 'Not done yet'"
         :plans="planned"
         :skipped="remaining.skipped"

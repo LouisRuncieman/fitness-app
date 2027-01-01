@@ -144,6 +144,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 134. A tap on the session RPE's circle opens its scale, in place of *Edit*.
 135. A run or yoga from the watch stands in the log too, where a note can be added.
 136. Only exercises from the curated list are suggested, and planks and plain pull-ups have no kg.
+137. Each row of the log has its own RPE, as its last column, with quieter − and +.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { asOne, linesOf, nextValue, roundsOf, setsShown, type Lines, type Place } from '../log/circuit'
-import { formatLoad, parseExercise, tidyRpe, type Exercise } from '../log/exercise'
+import { asOne, linesOf, nextValue, roundsOf, setsShown, type Lines, type Place, type RpeChange } from '../log/circuit'
+import { formatLoad, parseExercise, rpeStyle, tidyRpe, type Exercise } from '../log/exercise'
 import { exerciseOf, type LastTime } from '../log/history'
 import { holdBuzz } from '../haptics'
 import type { LogEntry } from '../log/log'
@@ -14,7 +14,6 @@ import LineIcon from './LineIcon.vue'
 import NameSearch from './NameSearch.vue'
 import NoteBox from './NoteBox.vue'
 import NumberBox from './NumberBox.vue'
-import RpeStepper from './RpeStepper.vue'
 
 /**
  * The exercises logged on one day. Looked at and edited they are the same, and everything is changed in its
@@ -44,8 +43,8 @@ const emit = defineEmits<{
   split: [entry: LogEntry]
   merge: [lines: Lines]
   rounds: [circuit: string, by: number]
-  /** By 0 gives it a first one. */
-  rpe: [entries: LogEntry[], by: number | undefined]
+  /** Of one line, or of a whole circuit. */
+  rpe: [entries: LogEntry[], change: RpeChange]
 }>()
 
 /** The kinds of numbers, each with its step for − and +. A time or distance is typed. */
@@ -113,7 +112,7 @@ function cardOf(lines: Lines) {
   const exercise = exerciseOf(lines[0]!)
   const members = circuit ? props.entries.filter((entry) => entry.circuit === circuit) : []
   const rounds = circuit ? roundsOf(members) : undefined
-  const rpe = rpeOf(circuit ? members : lines)
+  const rpe = circuit ? rpeOf(members) : undefined
   // The circuit says how many rounds, and only an exercise that differs says so itself.
   const isByRound = !!rounds && lines.length > 1 && lines.every((line) => Number(exerciseOf(line)?.sets ?? 1) === 1)
   const isInRounds = !!rounds && (isByRound || (lines.length === 1 && Number(exercise?.sets ?? rounds) === rounds))
@@ -127,8 +126,10 @@ function cardOf(lines: Lines) {
     circuit,
     rpe,
     columns,
-    /** As many as there is room for, so that they stand below each other from card to card. */
-    grid: Math.max(columns.length, rounds ? 2 : 3),
+    /** They stand below each other from card to card, with the RPE always last. A circuit has one RPE, at its top. */
+    grid: rounds ? `repeat(${Math.max(columns.length, 2)}, minmax(0, 1fr))` : [...[0, 1, 2].map((index) => widthOf(columns[index]?.key ?? (index === 2 ? 'weight' : 'reps'))), ...columns.slice(3).map(({ key }) => widthOf(key)), widthOf('reps')].join(' '),
+    isNarrow: !rounds,
+    hasSteps: columns.length < 4,
     /** Whether each round can have its own line, or the lines be one again. */
     canSwitch: !!exercise && (!isByRound || !!asOne(lines)),
     /** Nothing says how much yet, so it can still be measured in something else. */
@@ -137,7 +138,7 @@ function cardOf(lines: Lines) {
     hints: fixed.value || !exercise ? [] : hintsOf(lines[0]!, exercise),
     lines: lines.map((entry, index) => {
       const did = exerciseOf(entry)
-      const own = did?.rpe && did.rpe !== rpe ? `RPE ${did.rpe}` : ''
+      const own = circuit && did?.rpe && did.rpe !== rpe ? `RPE ${did.rpe}` : ''
       return {
         entry,
         exercise: did,
@@ -150,10 +151,15 @@ function cardOf(lines: Lines) {
   }
 }
 
+/** A weight has the longest numbers. */
+const widthOf = (key: Column) => `minmax(0, ${key === 'weight' ? 1.35 : 1}fr)`
+
 function hintsOf({ planned, raw_text }: LogEntry, { name }: Exercise): string[] {
   const before = props.last(name)
-  const loads = before?.exercises.map(formatLoad).filter(Boolean).join(', ')
-  const rpe = before && rpeIn(before.exercises)
+  // One RPE for all of it is said once.
+  const isOne = new Set(before?.exercises.map((did) => did.rpe)).size < 2
+  const loads = before?.exercises.map((did) => [formatLoad(did), !isOne && did.rpe && `RPE ${did.rpe}`].filter(Boolean).join(' ')).filter(Boolean).join(', ')
+  const rpe = isOne && before?.exercises[0]?.rpe
   const notes = [...new Set(before?.exercises.flatMap(({ notes: note }) => note ?? []))].join(' · ')
   return [
     ...(planned && planned !== raw_text ? [`Plan: ${planned.startsWith(`${name} `) ? planned.slice(name.length + 1) : planned}`] : []),
@@ -242,6 +248,8 @@ function onHandleKey(event: KeyboardEvent, index: number) {
 // A line held still offers the bin, as the handle does for the whole exercise.
 let hold: ReturnType<typeof setTimeout> | undefined
 let heldAt = { x: 0, y: 0 }
+/** The exercise whose menu the press of this tap has just closed. */
+let closed: string | undefined
 const stopHold = () => clearTimeout(hold)
 function startHold(event: PointerEvent, id: string) {
   if (fixed.value || (event.target as HTMLElement).matches('input')) return
@@ -279,6 +287,7 @@ const onTap = (event: Event) => {
 }
 const onPress = (event: Event) => {
   isHeld = false
+  closed = open.value?.what === 'menu' ? open.value.id : undefined
   const isMenu = open.value?.what === 'menu' || open.value?.what === 'line'
   if (isMenu && !(event.target as HTMLElement).closest('[role=menu]')) close()
 }
@@ -292,6 +301,18 @@ onUnmounted(() => {
   document.removeEventListener('pointerdown', onPress, true)
 })
 
+/** A tap on the handle opens its menu, and another closes it. Without a finger, as from a keyboard, there was no press before it. */
+function tapHandle(event: MouseEvent, id: string) {
+  if (event.detail === 0 && isOpen('menu', id)) return close()
+  if (closed !== id) open.value = { what: 'menu', id }
+  closed = undefined
+}
+const canStepRpe = (rpe: string | undefined, by: 1 | -1) => (by > 0 ? !rpe || parseFloat(rpe) < 10 : !!rpe && parseFloat(rpe) > 1)
+function clearRpe(entries: LogEntry[]) {
+  close()
+  emit('rpe', entries, { to: '' })
+}
+
 const writeNote = (id: string) => (open.value = { what: 'note', id })
 function rename(lines: Lines, name: string) {
   close()
@@ -303,6 +324,13 @@ function setNumber(entry: LogEntry, key: Column, value: string) {
   emit('set', entry, key, value)
 }
 
+/** More above an exercise than inside one, so that it is clear whose rows they are. A circuit holds its own together. */
+function gapOf(index: number) {
+  const [before, row] = [rows.value[index - 1], rows.value[index]!]
+  if (before?.kind === 'head') return 'pt-0.5'
+  if (!before || (row.kind === 'card' && row.circuit)) return 'pt-3'
+  return before.kind === 'end' ? 'pt-4' : 'pt-7'
+}
 const sizeOf = (key: Column) => { const column = COLUMNS[key]; return 'by' in column ? column.by : 0 }
 const canStep = (exercise: Exercise, key: Column, sign: 1 | -1) => sizeOf(key) > 0 && nextValue(key as Key, valueOf(exercise, key), sign * sizeOf(key)) !== undefined
 </script>
@@ -316,24 +344,30 @@ const canStep = (exercise: Exercise, key: Column, sign: 1 | -1) => sizeOf(key) >
       :class="{ 'z-10': open && row.kind === 'card' && row.entries.some(({ id }) => id === open!.id), 'is-dragged': dragged === index, 'transition-transform duration-150': dragged !== undefined && dragged !== index }"
       :style="styleOf(index)"
     >
-      <div v-if="row.kind === 'head'" class="pt-3">
-        <div class="in-circuit flex min-h-9 items-center gap-1 text-sm font-semibold" role="group" aria-label="Circuit">
+      <div v-if="row.kind === 'head'" :class="gapOf(index)">
+        <div class="in-circuit relative flex min-h-9 items-center gap-1 text-sm font-semibold" role="group" aria-label="Circuit" @pointerdown="row.rpe && startHold($event, row.key)" @pointermove="moveHold" @pointerup="stopHold" @pointercancel="stopHold" @contextmenu="!fixed && $event.preventDefault()">
           <span class="mr-1">Circuit</span>
-          <button v-if="!fixed" type="button" class="press -my-1 min-h-11 w-8 text-xl disabled:opacity-30" aria-label="Rounds down" :disabled="disabled || row.rounds === 1" @click="emit('rounds', row.circuit, -1)">−</button>
-          <span class="text-muted">{{ row.rounds }} {{ row.rounds === 1 ? 'round' : 'rounds' }}</span>
-          <button v-if="!fixed" type="button" class="press -my-1 min-h-11 w-8 text-xl disabled:opacity-30" aria-label="Rounds up" :disabled="disabled" @click="emit('rounds', row.circuit, 1)">+</button>
-          <RpeStepper class="ml-auto" :rpe="row.rpe" of="the circuit" :locked="fixed" :disabled="disabled" @step="emit('rpe', row.members, $event)" @clear="emit('rpe', row.members, undefined)" />
+          <button v-if="!fixed" type="button" class="step press min-h-11 w-7" aria-label="Rounds down" :disabled="disabled || row.rounds === 1" @click="emit('rounds', row.circuit, -1)">−</button>
+          <span class="whitespace-nowrap text-muted">{{ row.rounds }} {{ row.rounds === 1 ? 'round' : 'rounds' }}</span>
+          <button v-if="!fixed" type="button" class="step press min-h-11 w-7" aria-label="Rounds up" :disabled="disabled" @click="emit('rounds', row.circuit, 1)">+</button>
+          <span v-if="fixed && row.rpe" class="rpe ml-auto shrink-0 rounded-xl px-2.5 py-1 leading-tight" :style="rpeStyle(row.rpe)">RPE {{ row.rpe }}</span>
+          <template v-else-if="!fixed">
+            <span class="mr-1 ml-auto text-xs font-normal text-muted" aria-hidden="true">RPE</span>
+            <NumberBox class="w-17 text-base" kind="rpe" :value="row.rpe" :text="row.rpe" label="RPE" of="the circuit" exercise="" steps narrow :can-down="canStepRpe(row.rpe, -1)" :can-up="canStepRpe(row.rpe, 1)" :fixed="false" :disabled="disabled" @step="emit('rpe', row.members, { by: $event })" @set="emit('rpe', row.members, { to: $event })" />
+          </template>
+          <div v-if="isOpen('line', row.key)" class="pop-card right-0" role="menu">
+            <button type="button" role="menuitem" class="press min-h-11 px-2 text-sm font-semibold whitespace-nowrap" :disabled="disabled" aria-label="Take away the RPE of the circuit" @click="clearRpe(row.members)">No RPE</button>
+          </div>
         </div>
       </div>
 
       <!-- Where the line stops, so that the next circuit is another one. -->
       <div v-else-if="row.kind === 'end'" class="min-h-3" />
 
-      <div v-else :class="[rows[index - 1]?.kind === 'head' ? 'pt-0.5' : 'pt-3', { 'in-circuit': isInside(row, index) }]">
+      <div v-else :class="[gapOf(index), { 'in-circuit': isInside(row, index) }]">
         <NameSearch v-if="isOpen('name', row.key)" :names="names" :from="row.name" :disabled="disabled" @pick="rename(row.entries, $event)" @cancel="close" />
         <div v-else class="relative flex min-h-9 items-center gap-1">
           <component :is="fixed ? 'p' : 'button'" :type="fixed ? undefined : 'button'" class="min-w-0 flex-1 text-left leading-tight font-semibold wrap-anywhere" :class="{ 'min-h-9': !fixed }" :disabled="fixed ? undefined : disabled" :aria-label="fixed ? undefined : `Change ${row.name} into another exercise`" @click="!fixed && (open = { what: 'name', id: row.key })">{{ row.name }}</component>
-          <RpeStepper v-if="!row.circuit" :rpe="row.rpe" :of="row.name" :locked="fixed" :disabled="disabled" @step="emit('rpe', row.entries, $event)" @clear="emit('rpe', row.entries, undefined)" />
           <button
             v-if="!fixed"
             type="button"
@@ -344,7 +378,7 @@ const canStep = (exercise: Exercise, key: Column, sign: 1 | -1) => sizeOf(key) >
             @pointerdown="grab($event, index)"
             @touchmove="onTouchMove"
             @keydown="onHandleKey($event, index)"
-            @click="open = { what: 'menu', id: row.key }"
+            @click="tapHandle($event, row.key)"
             @contextmenu.prevent
           >
             <svg class="size-5 stroke-current stroke-[2.6]" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14M5 15h14" /></svg>
@@ -357,14 +391,15 @@ const canStep = (exercise: Exercise, key: Column, sign: 1 | -1) => sizeOf(key) >
         <p v-for="hint in row.hints" :key="hint" class="log-text text-sm leading-snug text-muted">{{ hint }}</p>
 
         <!-- What the numbers are, once. -->
-        <div v-if="row.columns.length > 0" class="mt-1 flex gap-1.5 text-center text-xs text-muted" aria-hidden="true">
+        <div v-if="row.columns.length > 0 || (!row.circuit && row.lines.some(({ exercise }) => exercise?.rpe))" class="mt-1 flex gap-1.5 text-center text-xs text-muted" aria-hidden="true">
           <span v-if="row.lines[0]!.round" class="w-6 shrink-0" />
-          <div class="grid flex-1 gap-1.5" :style="{ gridTemplateColumns: `repeat(${row.grid}, minmax(0, 1fr))` }">
+          <div class="grid flex-1 gap-1.5" :style="{ gridTemplateColumns: row.grid }">
             <span v-for="{ key, label } in row.columns" :key="key">{{ label }}</span>
+            <span v-if="!row.circuit" class="col-[-2/-1]">RPE</span>
           </div>
         </div>
         <div v-for="{ entry, exercise, round, more, notes } in row.lines" :key="entry.id" :data-id="entry.id" :data-text="entry.raw_text">
-          <div v-if="row.columns.length > 0 || round" class="relative mt-1 flex items-center gap-1.5" @pointerdown="startHold($event, entry.id)" @pointermove="moveHold" @pointerup="stopHold" @pointercancel="stopHold" @contextmenu="!fixed && $event.preventDefault()">
+          <div v-if="row.columns.length > 0 || round || (!row.circuit && exercise?.rpe)" class="relative mt-1 flex items-center gap-1.5" @pointerdown="startHold($event, entry.id)" @pointermove="moveHold" @pointerup="stopHold" @pointercancel="stopHold" @contextmenu="!fixed && $event.preventDefault()">
             <!-- A tap on "×3" gives each round its own line, and back while they are still alike. -->
             <component
               :is="!fixed && row.canSwitch ? 'button' : 'span'"
@@ -375,7 +410,7 @@ const canStep = (exercise: Exercise, key: Column, sign: 1 | -1) => sizeOf(key) >
               @click="!fixed && row.canSwitch && (row.lines.length === 1 ? emit('split', entry) : emit('merge', row.entries))"
               >{{ round }}</component
             >
-            <div class="grid flex-1 gap-1.5" :style="{ gridTemplateColumns: `repeat(${row.grid}, minmax(0, 1fr))` }" role="group" :aria-label="`Numbers of ${entry.raw_text}`">
+            <div class="grid flex-1 gap-1.5" :style="{ gridTemplateColumns: row.grid }" role="group" :aria-label="`Numbers of ${entry.raw_text}`">
               <NumberBox
                 v-for="{ key: column, label } in row.columns"
                 :key="column"
@@ -385,7 +420,8 @@ const canStep = (exercise: Exercise, key: Column, sign: 1 | -1) => sizeOf(key) >
                 :label="label"
                 :of="entry.raw_text"
                 :exercise="row.name"
-                :steps="sizeOf(column) > 0 && row.columns.length < 4"
+                :steps="sizeOf(column) > 0 && row.hasSteps"
+                :narrow="row.isNarrow"
                 :can-down="!!exercise && canStep(exercise, column, -1)"
                 :can-up="!!exercise && canStep(exercise, column, 1)"
                 :fixed="fixed"
@@ -393,8 +429,10 @@ const canStep = (exercise: Exercise, key: Column, sign: 1 | -1) => sizeOf(key) >
                 @step="emit('step', entry, column as Key, $event * sizeOf(column))"
                 @set="setNumber(entry, column, $event)"
               />
+              <NumberBox v-if="!row.circuit" class="col-[-2/-1]" kind="rpe" :value="exercise?.rpe" :text="exercise?.rpe" label="RPE" :of="entry.raw_text" :exercise="row.name" :steps="row.hasSteps" narrow :can-down="canStepRpe(exercise?.rpe, -1)" :can-up="canStepRpe(exercise?.rpe, 1)" :fixed="fixed" :disabled="disabled" @step="emit('rpe', [entry], { by: $event })" @set="emit('rpe', [entry], { to: $event })" />
             </div>
             <div v-if="isOpen('line', entry.id)" class="pop-card right-0" role="menu">
+              <button v-if="!row.circuit && exercise?.rpe" type="button" role="menuitem" class="press min-h-11 px-2 text-sm font-semibold whitespace-nowrap" :disabled="disabled" :aria-label="`Take away the RPE of ${entry.raw_text}`" @click="clearRpe([entry])">No RPE</button>
               <button type="button" role="menuitem" class="icon-button" :disabled="disabled" :aria-label="`Delete the line ${entry.raw_text}`" @click="remove([entry])"><LineIcon name="bin" /></button>
             </div>
           </div>
