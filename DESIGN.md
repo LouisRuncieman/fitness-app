@@ -111,7 +111,7 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 - The list ships with the app and is settled with the owner in conversation, not in Settings. A name that is not in it can be added from the search, is kept on the phone, and is listed on Debug to be put into a release.
 - What is suggested to log is always from that list, never old free text.
 - When a name changes, what was logged before gets the new one, with its old wording kept beside it. What the app cannot be sure of is listed on Debug for the owner to say, never guessed.
-- Without a weight and with one are two exercises: Pull-up and Weighted Pull-up (also chin-ups and dips). A plain pull-up written with 70 kg or more was done with the body alone: the owner never added more than 50. The plain one has no kg column, and neither has anything held for time, such as a plank.
+- Without a weight and with one are two exercises: Pull-up and Weighted Pull-up (also chin-ups and dips). Only before 2 January 2027, a plain pull-up written with 70 kg or more was done with the body alone: the owner had never added more than 50. Since then a weight is always an added one. The plain one has no kg column, and neither has anything held for time, such as a plank.
 - A form with Save has Cancel beside it.
 
 ## Entering numbers
