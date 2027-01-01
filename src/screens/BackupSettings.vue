@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { lastBackup, missingFrom, parseBackup, readBefore, shareBackup, startRestore, startUndo, type Backup } from '../backup/backup'
+import { exportLog } from '../log/export'
 import { decodeLog } from '../log/log'
 import { formatDate, localDate } from '../program/program'
 import { useAction } from './useAction'
@@ -25,6 +26,13 @@ const save = () =>
     ].join(' ').trim()
     made.value = lastBackup()
   }, 'No backup was made.')
+
+/** The log alone, to read in a spreadsheet. */
+const spreadsheet = () =>
+  run(async () => {
+    const { exported, unreadable } = await exportLog(localDate(new Date()))
+    message.value = [exported === 0 ? 'There is nothing in the log to export yet.' : '', unreadable > 0 ? `${unreadable} damaged log lines could not be included.` : ''].join(' ').trim()
+  }, 'The log could not be exported.')
 
 function onFile(event: Event) {
   const input = event.target as HTMLInputElement
@@ -75,6 +83,7 @@ onMounted(async () => {
       <p>One file with your log, profile, program and settings. Keep it off this phone, such as in Google Drive.</p>
       <p class="text-sm text-muted">{{ made ? `Last backup file made on ${formatDate(made)}.` : 'No backup yet.' }}</p>
       <button class="button" :disabled="busy" @click="save">Back up now</button>
+      <button class="button-quiet w-full" :disabled="busy" @click="spreadsheet">Export log</button>
       <label class="button-quiet press relative flex w-full cursor-pointer items-center justify-center text-center whitespace-normal">
         Restore a backup
         <input class="sr-only" type="file" :disabled="busy" @change="onFile" />

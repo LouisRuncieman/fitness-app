@@ -18,7 +18,7 @@ import { loadProfile, profile } from './profile/profile'
 import { programError, schedule } from './program/current'
 import { addWords } from './log/words'
 import { log, logProblem, refreshLog } from './log/current'
-import { addDays, formatDate, formatShortDate, fromToday, localDate } from './program/program'
+import { addDays, formatDayTitle, formatShortDate, fromToday, localDate } from './program/program'
 import AboutScreen from './screens/AboutScreen.vue'
 import AnalyticsScreen from './screens/AnalyticsScreen.vue'
 import AllDays from './screens/AllDays.vue'
@@ -246,7 +246,7 @@ onUnmounted(() => {
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
       </button>
       <p class="flex min-w-0 flex-1 flex-wrap items-center justify-center gap-x-2 text-center text-[min(1rem,4.2vw)] font-semibold" aria-live="polite">
-        <span>{{ formatDate(date) }}</span>
+        <span>{{ formatDayTitle(date) }}</span>
         <!-- Makes it hard to mistake another day's session for today's. -->
         <span class="from-today rounded-full border-2 border-current px-2.5 text-[0.85em]">{{ fromToday(date, today) }}</span>
       </p>
