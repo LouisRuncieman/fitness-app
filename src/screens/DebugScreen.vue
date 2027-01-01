@@ -33,7 +33,7 @@ async function trigger() {
     <div class="panel space-y-3">
       <h2 class="font-display text-xl">Morning notification</h2>
       <p>Sends today’s notification now, and opens the sheet with its line. The real one still comes at its usual time.</p>
-      <p v-if="!choices.lines" class="text-sm text-muted">Stoic and motivating lines are off, so there is no sheet.</p>
+      <p v-if="!choices.lines" class="text-sm text-muted">The motivating quote is off, so there is no sheet.</p>
       <button class="button" @click="trigger">Trigger today’s notification</button>
       <p v-if="message" role="status">{{ message }}</p>
       <p v-if="error" role="alert">{{ error }}</p>

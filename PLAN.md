@@ -115,6 +115,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 105. Year calendar, coloured days with dates, and analytics remembers what was picked.
 106. One-week charts show days instead of disappearing.
 107. Exercise settings: two switches instead of one setting per exercise.
+108. Short date on a day, "Motivating quote", export log moved to Settings.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.

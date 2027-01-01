@@ -145,6 +145,14 @@ export const formatDate = (date: string) =>
 export const formatShortDate = (date: string) =>
   atNoon(date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
 
+/** "Tue 15th Dec" */
+export function formatDayTitle(date: string): string {
+  const at = atNoon(date)
+  const day = at.getDate()
+  const ending = day % 10 === 1 && day !== 11 ? 'st' : day % 10 === 2 && day !== 12 ? 'nd' : day % 10 === 3 && day !== 13 ? 'rd' : 'th'
+  return `${at.toLocaleDateString('en-GB', { weekday: 'short' })} ${day}${ending} ${at.toLocaleDateString('en-GB', { month: 'short' })}`
+}
+
 /** How far a day is from today, e.g. "Tomorrow", "+3 days", "+1 week, 3 days" or "2 days ago". */
 export function fromToday(date: string, today: string): string {
   const days = Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000)

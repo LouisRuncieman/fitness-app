@@ -304,9 +304,9 @@ describe('moving between days', () => {
     const arrows = () => app.findAll('nav[aria-label="Days"] button')
     const shownDate = () => app.find('nav[aria-label="Days"] p').text()
     expect(arrows().map((button) => button.attributes('aria-label'))).toEqual(['Previous day Tue 29 Dec', 'Next day Thu 31 Dec'])
-    expect(shownDate()).toContain('Wednesday 30 December')
+    expect(shownDate()).toContain('Wed 30th Dec')
     await step(-1)
-    expect([heading(), shownDate()]).toEqual(['Squat', expect.stringContaining('Tuesday 29 December')])
+    expect([heading(), shownDate()]).toEqual(['Squat', expect.stringContaining('Tue 29th Dec')])
     expect(arrows()[0]!.attributes('disabled')).toBeDefined()
     await choose('Settings')
     expect(arrows()).toHaveLength(0)
@@ -427,11 +427,6 @@ describe('the More drawer', () => {
     expect([drawer().exists(), heading()]).toEqual([false, 'Analytics'])
   })
 
-  it('says when there is nothing to export', async () => {
-    await tapMore()
-    await press('Export log')
-    expect(drawer().find('[role=status], [role=alert]').exists()).toBe(true)
-  })
 })
 
 describe('the bottom bar', () => {

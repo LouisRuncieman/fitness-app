@@ -1,9 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { describe } from '../describe'
-import { exportLog } from '../log/export'
 import type { View } from '../navigation'
-import { localDate } from '../program/program'
 
 /** Slides in over the page. A tap beside it, or a drag back to the right, closes it. */
 const emit = defineEmits<{ show: [view: View]; close: [] }>()
@@ -35,25 +32,6 @@ const items: { view: View; label: string; about: string }[] = [
   { view: 'settings', label: 'Settings', about: 'Notifications, connected apps, exercises, backup' },
   { view: 'about', label: 'About', about: 'Version and updates' },
 ]
-
-const exporting = ref(false)
-const message = ref('')
-const exportError = ref('')
-
-async function exportCsv() {
-  exporting.value = true
-  message.value = ''
-  exportError.value = ''
-  try {
-    const { exported, unreadable } = await exportLog(localDate(new Date()))
-    if (exported === 0) message.value = 'There is nothing in the log to export yet.'
-    if (unreadable > 0) message.value += ` ${unreadable} damaged log lines could not be included.`
-  } catch (cause) {
-    exportError.value = `The log could not be exported. ${describe(cause)}`
-  } finally {
-    exporting.value = false
-  }
-}
 </script>
 
 <template>
@@ -83,9 +61,6 @@ async function exportCsv() {
           </button>
         </li>
       </ul>
-      <button class="button-quiet w-full" :disabled="exporting" @click="exportCsv">Export log</button>
-      <p v-if="message" role="status">{{ message }}</p>
-      <p v-if="exportError" role="alert">{{ exportError }}</p>
     </div>
   </div>
 </template>

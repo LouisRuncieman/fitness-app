@@ -139,7 +139,7 @@ onUnmounted(() => document.removeEventListener('visibilitychange', onVisible))
         </div>
       </fieldset>
       <label class="flex min-h-12 items-center justify-between gap-3 font-semibold">
-        Stoic and motivating lines
+        Motivating quote
         <input class="size-6 shrink-0 accent-accent" type="checkbox" :checked="choices.lines" @change="change({ lines: !choices.lines })" />
       </label>
     </div>

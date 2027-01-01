@@ -30,6 +30,10 @@ Read this before changing anything on screen. When a change settles a design que
 ## Bests
 - All-time bests are filled in from the log. A typed one stands, marked as typed, until something logged later beats it. A new best set today gets the celebration sheet; a first time does not.
 
+## Dates and words
+- The date at the top of a day is short: "Tue 15th Dec". The lines on the sheet are the "motivating quote".
+- Exporting the log is with the backup, in Settings.
+
 ## AI
 - Nothing that needs AI shows until it is on (`ai` in `src/settings.json`). The spoken log is one: free speech cannot be put into the boxes reliably without it.
 
