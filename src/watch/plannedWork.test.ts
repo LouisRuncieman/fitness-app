@@ -24,8 +24,11 @@ it('adds up every part of a goal, without its pace and rests', () => {
   expect([isDone('30 min at 6 min/km.', 1800, 5000), isDone('5–6 km easy.', 1800, 5050), isDone('5–6 km easy.', 1800, 4500)]).toEqual([true, true, false])
 })
 
-it('counts any yoga, and neither on the wrong day', () => {
-  expect(doneByWatch(plan('yoga', '20–30 min focused yoga.'), [watch('yoga', 600)])).toBe(true)
-  expect(doneByWatch(plan('yoga', 'Yoga.'), [watch('running', 3600, 9000)])).toBe(false)
-  expect(doneByWatch(plan('yoga', 'Yoga.', '2026-12-27'), [watch('yoga', 600)])).toBe(false)
+it('counts yoga that lasts as long as planned, and at least the minimum', () => {
+  const yoga = plan('yoga', '20–30 min focused yoga.')
+  expect([180, 900, 1200].map((seconds) => doneByWatch(yoga, [watch('yoga', seconds)]))).toEqual([false, false, true])
+  expect(doneByWatch(yoga, [watch('yoga', 600), watch('yoga', 601)])).toBe(true)
+  expect([180, 900].map((seconds) => doneByWatch(plan('yoga', 'Yoga.'), [watch('yoga', seconds)]))).toEqual([false, true])
+  expect(doneByWatch(yoga, [watch('running', 3600, 9000)])).toBe(false)
+  expect(doneByWatch(plan('yoga', 'Yoga.', '2026-12-27'), [watch('yoga', 1800)])).toBe(false)
 })

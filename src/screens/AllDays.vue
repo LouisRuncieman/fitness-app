@@ -143,7 +143,7 @@ function describeDay(day: Tile) {
           <TypePattern v-if="day.main" :type="day.main.type" />
           <span class="relative flex w-full justify-between gap-1 text-[0.8125rem] leading-tight font-semibold">
             <span :class="{ 'is-today': day.date === today && day.main }">{{ day.date === today ? 'Today' : dateOf(day.date) }}</span>
-            <!-- A dashed tick for the minimum, a whole one for the session. -->
+            <!-- A dotted circle for the minimum, a solid one for the session. -->
             <DoneTick v-if="minimumDone(day) || programDone(day)" class="size-5 shrink-0" :full="programDone(day)" />
           </span>
           <span v-if="day.main" class="relative flex flex-wrap items-end gap-1.5">

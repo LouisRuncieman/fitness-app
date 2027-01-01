@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { rpeStyle } from '../log/exercise'
+
 /** 1 to 10 in one row. Tapping the number it already has takes it away. */
 defineProps<{ rpe?: string; of: string; disabled: boolean }>()
 const emit = defineEmits<{ rate: [rpe: number | undefined] }>()
@@ -12,7 +14,7 @@ const emit = defineEmits<{ rate: [rpe: number | undefined] }>()
       type="button"
       class="rpe press min-h-11 rounded-lg text-sm font-semibold"
       :class="{ 'outline-3 outline-ink': rpe === String(value) }"
-      :style="{ '--rpe': value }"
+      :style="rpeStyle(value)"
       :aria-pressed="rpe === String(value)"
       :aria-label="`RPE ${value}`"
       :disabled="disabled"

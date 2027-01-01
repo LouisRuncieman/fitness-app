@@ -2,11 +2,36 @@
 
 Read this before changing anything on screen. When a change settles a design question, or the owner says how they want something, add it here in the same PR.
 
-## Sizes
-- Card titles are `text-xl` in the display font; names and values in a card are no bigger than `text-base` or `text-xl`, labels `text-sm`. A page's one headline number may be `text-2xl` or `text-3xl`. Only the clock in Tools is bigger.
+## Theme
+Every screen is made from these. Use them before adding anything new, and add here what is new.
+
+**Words**
+| For | Classes |
+|---|---|
+| The one big number of a page | `font-display text-2xl` or `text-3xl` |
+| A card's title, a number in a circle | `font-display text-xl` |
+| A heading inside a card | `font-display text-lg` |
+| Names, values and sentences | the plain size (16px), `font-semibold` for names and values |
+| Buttons in a row, dates, notes, labels | `text-sm` |
+| The unit under a number | `text-xs text-muted` |
+
+Only the clock in Tools is bigger. Something inside a card is never as big as the card's title.
+
+**Colour**
+- All of them are in `src/style.css`, never typed into a screen: `page` behind, `card` on it, `ink` for words, `muted` for what matters less, `line` for rules and empty rings, `accent` for the one main button.
+- The training colours are the brightest thing on the screen and only mean a type of training.
+- Effort has ten colours of its own (`--rpe-1` to `--rpe-10`), softer than those: green, yellow by 4, orange by 7, red at 10. The same in the log and for the session.
+
+**Shape and space**
+- Cards are `.panel`: round corners, no border, 12px apart. Inside a card, a number sits in a small `bg-page` box, and boxes and rows have no border either.
+- Anything to tap is at least 44px high, also where it looks smaller.
+
+**Buttons**
+- As few as will do. Look for a tap, a drag or a − and + before adding a button, and use one or two words on it.
+- No row of icons on every line of a list. What is seldom needed, such as deleting, goes in the form that a tap opens.
 
 ## Done
-- One circle for the day. A dashed tick is the minimum, a whole one the whole session, on the day, its card and its tile. The whole session counts as the day done, whatever the watch timed.
+- One circle for the day. A dotted circle with a tick is the minimum, a solid one the whole session, on the day, its card and its tile. The whole session counts as the day done, whatever the watch timed.
 - *Low energy?* is minimum mode.
 
 ## Principles
@@ -130,4 +155,4 @@ Read this before changing anything on screen. When a change settles a design que
 
 ## Training types
 - Running, weight training, calisthenics, yoga and Metcon. All gym lifting, Olympic and bodybuilding included, is weight training. Calisthenics is for a calisthenics class or session, not for push-ups and rows at the gym.
-- A run or yoga day has no exercises to log, so the watch completes it: any yoga, or a run that reaches the distance or time in the goal.
+- A run or yoga day has no exercises to log, so the watch completes it once it reaches the time or distance in the goal. Yoga is never done in full in less than the minimum.

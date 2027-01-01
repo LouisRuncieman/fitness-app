@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { tidyRpe } from '../log/exercise'
+import { rpeStyle, tidyRpe } from '../log/exercise'
 import { programProgress } from '../log/history'
 import type { LogEntry } from '../log/log'
 import { bareExercise } from '../program/bare'
@@ -9,6 +9,7 @@ import { lookUp } from '../program/program'
 import settings from '../settings.json'
 import { dayProgress } from '../watch/workout'
 import DoneTick from './DoneTick.vue'
+import LineIcon from './LineIcon.vue'
 import QuarterRing from './QuarterRing.vue'
 import SessionEffort from './SessionEffort.vue'
 
@@ -82,12 +83,12 @@ const heading = computed(() => {
         <button v-if="date <= today && progress.done < 1" class="button-quiet mt-auto px-3 text-sm" :disabled="disabled" @click="emit('tick', 'minimum')">Tick it off</button>
         <button v-else-if="isTicked" class="press mt-auto min-h-12 px-4 text-sm font-semibold" aria-label="Undo the minimum’s tick" :disabled="disabled" @click="emit('untick', 'minimum')">Undo</button>
       </div>
-      <!-- One circle for the day: dashed for the minimum, whole for the session. -->
+      <!-- One circle for the day: dotted for the minimum, solid for the session. -->
       <div v-else class="goal flex flex-col items-center text-center">
-        <QuarterRing :done="whole.done ? 1 : whole.total > 0 ? whole.logged / whole.total : 0">
-          <DoneTick v-if="whole.done || progress.done === 1" class="size-9" :full="whole.done" />
-          <span v-else-if="whole.total > 0" class="font-display text-xl" aria-hidden="true">{{ whole.logged }}/{{ whole.total }}</span>
-          <DoneTick v-else class="size-9 opacity-20" full />
+        <DoneTick v-if="whole.done || progress.done === 1" class="size-18 shrink-0" :full="whole.done" />
+        <QuarterRing v-else :done="0">
+          <span v-if="whole.total > 0" class="font-display text-xl" aria-hidden="true">{{ whole.logged }}/{{ whole.total }}</span>
+          <LineIcon v-else class="size-8 text-line" name="tick" />
         </QuarterRing>
         <h2 class="my-2 font-display leading-tight">{{ whole.done ? 'Done' : progress.done === 1 ? 'Minimum done' : (progress.missing ? `${progress.missing} not logged` : 'Session') }}</h2>
         <p v-if="whole.total > 0 && !whole.done" class="sr-only">{{ whole.logged }} of {{ whole.total }} exercises logged.</p>
@@ -99,7 +100,7 @@ const heading = computed(() => {
       </div>
       <!-- Not a goal but a measure, so it has no ring. -->
       <div v-if="date <= today" class="goal flex flex-col items-center text-center">
-        <p class="grid size-18 shrink-0 place-content-center rounded-full font-display text-xl" :class="rated === undefined ? 'bg-page text-muted' : 'rpe'" :style="{ '--rpe': rated }">
+        <p class="grid size-18 shrink-0 place-content-center rounded-full font-display text-xl" :class="rated === undefined ? 'bg-page text-muted' : 'rpe'" :style="rated === undefined ? undefined : rpeStyle(rated)">
           {{ rated === undefined ? '–' : tidyRpe(rated) }}
         </p>
         <h2 class="my-2 font-display leading-tight"><abbr class="no-underline" title="How hard the session was, from 1 to 10">RPE</abbr></h2>
