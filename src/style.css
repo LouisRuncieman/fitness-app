@@ -169,6 +169,15 @@
     font-size: 0.875rem;
     font-weight: 600;
   }
+  /* Outlined like the cards, or yellow would be hard to see on the light page. */
+  .quote-mark {
+    stroke: var(--ink);
+    stroke-width: 1.6;
+    stroke-linejoin: round;
+  }
+  :root[data-mode='dark'] .quote-mark {
+    stroke: none;
+  }
   .press {
     transition: scale 120ms;
   }
