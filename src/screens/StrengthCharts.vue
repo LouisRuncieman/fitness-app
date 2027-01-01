@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import type { LogEntry } from '../log/log'
 import { loadProfile, parseKg, profile, type ProfileField } from '../profile/profile'
-import { formatDate, formatShortDate } from '../program/program'
+import { axisDate, pointDate } from '../program/program'
 import { placeOf, weeksFrom } from '../progress/days'
 import { liftNames, liftsIn, maxByDay } from '../progress/lifts'
 import TrendChart, { isPartWeek, weekLabel, type Point } from './TrendChart.vue'
@@ -29,7 +29,7 @@ const whole = (value: number) => String(Math.round(value * 10) / 10)
 
 const points = computed(() =>
   maxByDay(lifts.value.filter((lift) => lift.key === key.value)).map(
-    (lift): Point => ({ label: `${kg(lift.weight)} × ${lift.reps}, ${formatDate(lift.date)}`, value: lift.max, text: `${Math.round(lift.max!)} kg`, at: placeOf(lift.date, props.from, props.today) }),
+    (lift): Point => ({ label: `${kg(lift.weight)} × ${lift.reps}, ${pointDate(lift.date, props.today)}`, value: lift.max, text: `${Math.round(lift.max!)} kg`, at: placeOf(lift.date, props.from, props.today) }),
   ),
 )
 const best = computed(() => {
@@ -47,7 +47,7 @@ const saySets = (value: number) => `${Math.round(value)} sets`
 const sayKg = (value: number) => `${Math.round(value).toLocaleString('en-GB')} kg`
 const sets = computed(() => weekly((lift) => lift.sets, 'sets'))
 const volume = computed(() => weekly((lift) => lift.volume, 'kg'))
-const ends = computed((): [string, string] => [formatShortDate(props.from), 'Today'])
+const ends = computed((): [string, string] => [axisDate(props.from, props.today), 'Today'])
 </script>
 
 <template>

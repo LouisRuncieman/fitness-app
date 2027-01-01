@@ -50,7 +50,8 @@ const charts = computed(() => ({ entries: props.log.entries, from: from.value, t
     <AnalyticsOverview v-else-if="page === 'analytics'" :log="log" :all="all" :today="today" @show="emit('show', $event)" />
     <RecordList v-else-if="page === 'records'" :entries="log.entries" :days="all" @open="emit('open', $event)" />
     <template v-else>
-      <div class="grid grid-cols-[repeat(auto-fit,minmax(min(4.5rem,100%),1fr))] gap-2" role="radiogroup" aria-label="How far back">
+      <!-- Stays under the header, as it counts for every chart on the page. -->
+      <div class="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-10 -mx-1 grid grid-cols-[repeat(auto-fit,minmax(min(4.5rem,100%),1fr))] gap-2 bg-page px-1 py-2" role="radiogroup" aria-label="How far back">
         <label
           v-for="range in RANGES"
           :key="range.weeks"

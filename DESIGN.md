@@ -19,7 +19,7 @@ Read this before changing anything on screen. When a change settles a design que
 
 ## Finding a day
 - Program shows only the program being worked on, from its first day to its last.
-- All days ever are behind the streak on Home: pick a year and a month.
+- All days ever are under Analytics (the streak on Home leads there): pick a year and a month.
 - Away from today, a day has a *Today* button at the top.
 
 ## Cards
@@ -42,6 +42,8 @@ Read this before changing anything on screen. When a change settles a design que
 - A finished day has a tick. A quote keeps its large quotation mark, with a rule above it.
 
 ## Charts
+- The range buttons count for every chart on the page, and stay in view while it scrolls.
+- Under a chart, a date has no weekday. It has its year when that is not this one. A tapped point says its day.
 - The number above a chart is about the whole chart (average, latest or highest, and says which). A tap never changes it.
 - A tapped bar or dot shows its value and date in a small label just above it. Tapping it again puts it away.
 

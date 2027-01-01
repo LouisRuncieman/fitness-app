@@ -65,7 +65,7 @@ const press = async (label: string) => {
   await app.findAll('button').find((button) => button.text().includes(label))!.trigger('click')
   await flushPromises()
 }
-const BAR = ['Home', 'Program', 'Tools', 'Analytics', 'More']
+const BAR = ['Home', 'Program', 'Analytics', 'Tools', 'More']
 const choose = async (item: string) => {
   const tap = async (label: string, within: string) => {
     await app.findAll(`${within} button`).find((button) => button.text().startsWith(label))!.trigger('click')

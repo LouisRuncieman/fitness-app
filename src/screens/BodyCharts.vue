@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { knownOf, MEASURE_KEYS, MEASURES, type MeasureKey } from '../body/measures'
 import type { BodyDay } from '../log/log'
-import { addDays, formatDate, formatShortDate } from '../program/program'
+import { addDays, axisDate, pointDate } from '../program/program'
 import { mean, weeksFrom } from '../progress/days'
 import TrendChart, { weekLabel, type Point } from './TrendChart.vue'
 
@@ -25,10 +25,10 @@ const charts = computed(() =>
     const isWeekly = measure.isTotal && length >= WEEKLY_FROM
     const points = !measure.isTotal
       ? // Measured now and then, so the line goes from one to the next.
-        known.map(({ date, value }): Point => ({ ...point(formatDate(date), value), at: length > 0 ? daysBetween(first, date) / length : 0.5 }))
+        known.map(({ date, value }): Point => ({ ...point(pointDate(date, props.today), value), at: length > 0 ? daysBetween(first, date) / length : 0.5 }))
       : isWeekly
         ? weeksFrom(first, props.today).map((week) => point(weekLabel(week, props.today), averageOf(week.from, week.to)))
-        : Array.from({ length: length + 1 }, (_, index) => addDays(first, index)).map((date) => point(formatDate(date), props.body.get(date)?.[key]))
+        : Array.from({ length: length + 1 }, (_, index) => addDays(first, index)).map((date) => point(pointDate(date, props.today), props.body.get(date)?.[key]))
     const average = averageOf(first, props.today)
     return [
       {
@@ -36,7 +36,7 @@ const charts = computed(() =>
         title: measure.isTotal ? `${measure.title}, ${isWeekly ? 'average day of each week' : 'each day'}` : measure.title,
         kind: measure.isTotal ? ('bars' as const) : ('line' as const),
         points,
-        ends: [formatShortDate(first), 'Today'] as [string, string],
+        ends: [axisDate(first, props.today), 'Today'] as [string, string],
         format: measure.format,
         average,
         about: measure.about,
