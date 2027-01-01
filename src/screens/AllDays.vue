@@ -165,7 +165,7 @@ function describeDay(day: Tile) {
           <span class="relative flex w-full justify-between gap-1 text-[0.8125rem] leading-tight font-semibold">
             <span :class="{ 'is-today': day.date === today && day.main }">{{ day.date === today ? 'Today' : dateOf(day.date) }}</span>
             <!-- A dotted circle for the minimum, a solid one for the session. -->
-            <span class="flex shrink-0 flex-wrap justify-end gap-0.5">
+            <span class="-mb-1 flex shrink-0 flex-col gap-0.5">
               <BestMark v-if="bestDays.has(day.date)" />
               <DoneTick v-if="minimumDone(day) || programDone(day)" class="size-5 shrink-0" :full="programDone(day)" />
             </span>
