@@ -1,3 +1,4 @@
+import { asStored } from '../log/units'
 import { exerciseKey, type Exercise } from '../log/exercise'
 import { decodeLog, encodeEntries, encodeRestored, type LogEntry } from '../log/log'
 
@@ -24,11 +25,12 @@ interface History {
 const AUTOMATIC = 'automatic'
 
 /**
- * An entry apart from how its exercise's name is written. The app rewrites old names by itself, and that
+ * An entry apart from how its exercise's name and distance are written. The app rewrites old ones by itself, and that
  * must not undo a deletion or a correction from a backup.
  */
 function unnamed({ raw_text: _, original_text: __, ...entry }: LogEntry, exercise: Exercise): string {
-  return JSON.stringify({ ...entry, exercise: { ...exercise, name: exerciseKey(exercise.name) } })
+  const kept = asStored(exercise)
+  return JSON.stringify({ ...entry, exercise: { ...kept, name: exerciseKey(kept.name) } })
 }
 
 function read(line: string): { kind: Kind; id: string; state: string; entry?: LogEntry } {

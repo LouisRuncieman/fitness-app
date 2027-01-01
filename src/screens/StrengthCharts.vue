@@ -71,7 +71,7 @@ const ends = computed((): [string, string] => [axisDate(props.from, props.today)
       <p class="mt-2 text-sm text-muted">What you could lift once, going by your sets and their RPE. Without an RPE, the set counts as all you had.</p>
     </TrendChart>
   </div>
-  <div v-if="lifts.length > 0" class="panel space-y-6">
+  <div v-if="moved.length > 0" class="panel space-y-6">
     <TrendChart :title="`Weighted sets each ${bars.each}`" kind="bars" :points="sets" :ends="ends" :format="whole" :say="saySets" />
     <TrendChart :title="`Weight moved each ${bars.each}`" kind="bars" :points="volume" :ends="ends" :format="(value) => (value >= 1000 ? `${value / 1000}t` : whole(value))" :say="sayKg" />
   </div>

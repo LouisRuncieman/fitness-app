@@ -2,17 +2,27 @@ import { properName, type Exercise } from './exercise'
 
 /** Distances are kept in one unit for each kind of cardio: metres on a machine, km for running. */
 const MACHINE = /\b(rowing machine|ski erg|assault bike|stationary bike|elliptical)\b/i
-const RUNNING = /\b(run|running|jog|sprint)\b/i
+const RUNNING = /\b(run|running|jog)\b/i
+/** Short efforts, which are said in metres. */
+const SHORT_RUN = /\b(shuttle|sprint)/i
 export const onMachine = (name: string) => MACHINE.test(name)
+/** The name of a machine and nothing else. */
+const isMachine = (name: string) => MACHINE.exec(name)?.[0].length === name.length
 
-/** "5km" on the rower as "5000 m", and "800 m" run as "0.8 km". Calories, ranges and anything else stay as typed. */
+/**
+ * "5km" on the rower as "5000 m", and "800 m" run as "0.8 km". Calories, ranges and anything else stay as
+ * typed, as does a small number on a machine without a unit, which could be km or minutes.
+ */
 export function inUsualUnit(name: string, distance: string): string {
   const match = /^(\d+(?:[.,]\d+)?)\s*(km|k|m)?$/i.exec(distance.trim())
   if (!match) return distance
   const number = Number(match[1]!.replace(',', '.'))
   const unit = match[2]?.toLowerCase()
-  if (MACHINE.test(name)) return `${Math.round(unit === 'km' || unit === 'k' ? number * 1000 : number)} m`
-  if (!RUNNING.test(name)) return distance
+  if (MACHINE.test(name)) {
+    if (!unit && number < 100) return distance
+    return `${Math.round(unit === 'km' || unit === 'k' ? number * 1000 : number)} m`
+  }
+  if (!RUNNING.test(name) || SHORT_RUN.test(name)) return distance
   // Without a unit, nobody means a run of 100 km or more.
   const km = unit === 'm' || (!unit && number >= 100) ? number / 1000 : number
   return `${Math.round(km * 1000) / 1000} km`
@@ -29,7 +39,9 @@ export function asStored(typed: Exercise): Exercise {
     const before = BEFORE.exec(name.trim())
     const after = AFTER.exec(name.trim())
     const [amount, rest] = before ? [before[1]!, before[2]!] : after ? [after[2]!, after[1]!] : []
-    if (rest && onMachine(properName(rest))) [name, distance] = [rest, amount]
+    // Only what can be nothing but a distance: "20 min assault bike" and "ski erg intervals 5" stay whole.
+    const isDistance = amount && (/[km]$/i.test(amount) || Number(amount.replace(',', '.')) >= 100)
+    if (rest && isDistance && isMachine(properName(rest))) [name, distance] = [rest, amount]
   }
   name = properName(name)
   return { ...typed, name, ...(distance && { distance: inUsualUnit(name, distance) }) }

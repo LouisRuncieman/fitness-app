@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { createEntry } from './log'
 import { renamed } from './rename'
-import { inUsualUnit } from './units'
+import { asStored, inUsualUnit } from './units'
 
 it('keeps machine distances in metres and runs in km', () => {
   expect(['5km', '2000', '500 m', '45 cal'].map((typed) => inUsualUnit('Rowing Machine', typed))).toEqual(['5000 m', '2000 m', '500 m', '45 cal'])
@@ -15,4 +15,10 @@ it('puts right what was logged before', () => {
   const [next] = renamed([old])
   expect(next).toMatchObject({ raw_text: 'Ski Erg 1100 m', original_text: '1100 skierg', exercise: { name: 'Ski Erg', distance: '1100 m' } })
   expect(renamed([next!])).toEqual([])
+})
+
+it('leaves alone what it cannot be sure of', () => {
+  for (const name of ['20 min assault bike', '10 cal ski erg', '1 min ski erg', 'Ski Erg intervals 5', 'rower 5']) expect(asStored({ name }).distance).toBeUndefined()
+  expect(['5', '20'].map((typed) => inUsualUnit('Stationary Bike', typed))).toEqual(['5', '20'])
+  expect([inUsualUnit('Sprint', '40'), inUsualUnit('Shuttle Run', '20 m'), inUsualUnit('Rowing sprint', '500 m')]).toEqual(['40', '20 m', '500 m'])
 })
