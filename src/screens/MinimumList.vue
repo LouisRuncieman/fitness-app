@@ -14,7 +14,7 @@ const emit = defineEmits<{ did: [move: Exercise] }>()
       <li v-for="(move, index) in moves" :key="index" class="flex min-h-14 items-center justify-between gap-3 py-1">
         <span class="min-w-0">
           <span class="block font-semibold wrap-anywhere">{{ move.name }}</span>
-          <span v-if="formatLoad({ ...move, sets: undefined })" class="block text-sm text-muted">{{ formatLoad({ ...move, sets: undefined }) }}</span>
+          <span v-if="formatLoad(move)" class="block text-sm text-muted">{{ formatLoad(move) }}</span>
         </span>
         <button type="button" class="press grid size-12 shrink-0 place-content-center" :aria-label="`Did ${formatExercise(move)}`" :disabled="disabled" @click="emit('did', move)"><LineIcon name="tick" /></button>
       </li>
