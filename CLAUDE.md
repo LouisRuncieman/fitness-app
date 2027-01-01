@@ -28,4 +28,5 @@ Tasks live in Notion: Fitness app > Build board. Keep ticket status up to date. 
 - PRs: small, one topic each (about 1,000 lines is fine), stacked on the one before. Merge them bottom first, deleting each branch, so GitHub moves the next one to `main`. Check afterwards that the work reached `main`.
 - Do not raise designing the next program. The owner will say when.
 - Running is always red and yoga always green. Icons and art are small, calm, line-based and match the patterns.
+- Every date in the app is written "Tue 15th Dec". In code: `formatDate` in `src/program/program.ts`.
 - No rest timers. Future programs are fully prescribed. Android backup stays on.

@@ -6,7 +6,7 @@ import { exerciseOf, type LastTime } from '../log/history'
 import { holdBuzz } from '../haptics'
 import type { LogEntry } from '../log/log'
 import { measuresOf } from '../log/units'
-import { formatShortDate } from '../program/program'
+import { formatDate } from '../program/program'
 import { isOwnWeight } from '../progress/lifts'
 import { moved, useReorder } from '../reorder'
 import settings from '../settings.json'
@@ -153,7 +153,7 @@ function hintsOf({ planned, raw_text }: LogEntry, { name }: Exercise): string[] 
   const notes = [...new Set(before?.exercises.flatMap(({ notes: note }) => note ?? []))].join(' · ')
   return [
     ...(planned && planned !== raw_text ? [`Plan: ${planned.startsWith(`${name} `) ? planned.slice(name.length + 1) : planned}`] : []),
-    ...(before && (loads || rpe || notes) ? [`${formatShortDate(before.date)}: ${[loads, rpe && `RPE ${rpe}`, notes && `“${notes}”`].filter(Boolean).join(' · ')}`] : []),
+    ...(before && (loads || rpe || notes) ? [`${formatDate(before.date)}: ${[loads, rpe && `RPE ${rpe}`, notes && `“${notes}”`].filter(Boolean).join(' · ')}`] : []),
   ]
 }
 

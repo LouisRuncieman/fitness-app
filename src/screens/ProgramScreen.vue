@@ -8,7 +8,7 @@ import { isDayDone } from '../watch/workout'
 import { changeProgram, dayPlans, previous, program, programError, schedule, shownName, source, wholeProgram, type Source } from '../program/current'
 import { previewProgram, type Preview } from '../program/import'
 import { programCsv } from '../program/pack'
-import { formatDate, formatShortDate } from '../program/program'
+import { formatDate } from '../program/program'
 import { shareFile } from '../share'
 import ProgramPack from './ProgramPack.vue'
 import { useAction } from './useAction'
@@ -113,7 +113,7 @@ async function share() {
         <p v-if="todayIsKept" class="text-sm text-muted">Today keeps its plan, because {{ isEdited ? 'you changed it yourself' : 'it is already done' }}.</p>
         <ul class="divide-y divide-line" aria-label="Changes">
           <li v-for="{ date, before, after } in preview.changes.slice(0, SHOWN)" :key="date" class="py-2">
-            <p class="text-sm font-semibold">{{ formatShortDate(date) }}</p>
+            <p class="text-sm font-semibold">{{ formatDate(date) }}</p>
             <p v-if="!after" class="text-muted">{{ before!.session }} is removed</p>
             <p v-else-if="before && before.session !== after.session">{{ after.session }} <span class="text-muted">instead of {{ before.session }}</span></p>
             <p v-else>{{ after.session }}<span v-if="before" class="text-muted">, with new details</span></p>
@@ -145,7 +145,7 @@ async function share() {
         Or paste it here
         <textarea class="field max-h-60 resize-none py-3" rows="3" autocapitalize="off" spellcheck="false" :value="pasted" @input="pasted = ($event.target as HTMLTextAreaElement).value" />
       </label>
-      <button class="button w-full" :disabled="pasted.trim() === ''" @click="check(`Pasted on ${formatShortDate(today)}`, pasted)">Check it</button>
+      <button class="button w-full" :disabled="pasted.trim() === ''" @click="check(`Pasted on ${formatDate(today)}`, pasted)">Check it</button>
     </div>
     </template>
   </section>

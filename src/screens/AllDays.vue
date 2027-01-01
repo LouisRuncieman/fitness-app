@@ -13,7 +13,7 @@ import { programProgress } from '../log/history'
 import { log, logProblem } from '../log/current'
 import { programSpan, schedule } from '../program/current'
 import { listDays } from '../program/days'
-import { EFFORT_LABELS, formatDate, formatShortDate } from '../program/program'
+import { EFFORT_LABELS, formatDate } from '../program/program'
 import settings from '../settings.json'
 import { blend, dayActivity } from '../watch/activity'
 import { dayProgress } from '../watch/workout'
@@ -47,7 +47,7 @@ function pick(next: string, keepOpen: boolean) {
   period.value = next
   isFilterOpen.value = keepOpen
 }
-const dateOf = (date: string) => (date.slice(0, 4) === props.today.slice(0, 4) ? formatShortDate(date) : `${formatShortDate(date)} ${date.slice(0, 4)}`)
+const dateOf = (date: string) => (date.slice(0, 4) === props.today.slice(0, 4) ? formatDate(date) : `${formatDate(date)} ${date.slice(0, 4)}`)
 type Tile = (typeof days.value)[number]
 
 const list = ref<HTMLElement>()

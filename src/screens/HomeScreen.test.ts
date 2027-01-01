@@ -49,7 +49,7 @@ it('counts down to the next competition only, and shows how goals are going', as
     ...profile.value,
     targets: [{ id: 'b', title: 'Later', date: '2027-02-10', ...comp }, { id: 'a', title: 'Hyrox', date: '2027-01-10', ...comp }, { id: 'c', title: 'Deadlift 200 kg', target: { kind: 'lift', name: 'Deadlift', kg: 200 } }, { id: 'd', title: 'Deadlift 140 kg', target: { kind: 'lift', name: 'Deadlift', kg: 140 } }, { id: 'e', title: 'Touch my toes' }],
   }
-  expect(card('Upcoming competition', contents)).toBe('Upcoming competitionHyroxSunday 10 January10days to go')
+  expect(card('Upcoming competition', contents)).toBe('Upcoming competitionHyroxSun 10th Jan10days to go')
   // The one that was reached is gone.
   expect(card('Goals', contents)).toBe('GoalsDeadlift 200 kgTouch my toes')
 })
@@ -61,7 +61,7 @@ it('sums today up in a line, and shows tomorrow right below it', () => {
   ] as unknown as ProgramDay[]
   const run: LogEntry = { id: 'a', date: TODAY, logged_at: '', raw_text: 'Run', watch: { kind: 'running', seconds: 1651, metres: 5020, heartRate: 152 } }
   const cards = (...entries: LogEntry[]) => mount(HomeScreen, { props: { today: TODAY, log: { ...log(0), entries } } }).findAll('button').map((button) => button.text())
-  expect(cards()[0]).toBe('Today, Thursday 31 DecemberrunningEasy runNot done yet')
+  expect(cards()[0]).toBe('Today, Thu 31st DecrunningEasy runNot done yet')
   const [today, tomorrow] = cards(run)
   expect(today).toMatch(/Easy runMinimum done ?Garmin$/)
   expect(cards({ ...run, watch: { kind: 'running', seconds: 480 } })[0]).toMatch(/Easy run8 min ?Garmin$/)

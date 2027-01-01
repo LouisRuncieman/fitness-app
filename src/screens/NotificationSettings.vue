@@ -98,7 +98,7 @@ watch(
 const stopsAfter = computed(() => (choices.value.mode === 'program' && !choices.value.restDays ? schedule.value.at(-1)?.date : undefined))
 
 const formatNext = (at: Date) =>
-  at.toLocaleString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
+  `${formatDate(localDate(at))} at ${at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`
 
 onMounted(() => {
   document.addEventListener('visibilitychange', onVisible)

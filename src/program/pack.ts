@@ -9,7 +9,7 @@ import { check, competitionsAhead, TERMS, type Goal } from '../profile/goals'
 import { counts } from '../watch/activity'
 import { isDayDone } from '../watch/workout'
 import settings from '../settings.json'
-import { addDays, EFFORT_LABELS, formatShortDate, CHOOSABLE_TYPES, typeName, type ProgramDay } from './program'
+import { addDays, EFFORT_LABELS, formatDate, CHOOSABLE_TYPES, typeName, type ProgramDay } from './program'
 
 /** What to ask for: a new program, or better numbers for the days that are left. */
 export interface Request {
@@ -50,7 +50,7 @@ const PROFILE_LABELS: [ProfileField, string, string?][] = [
 
 export const HEADER = ['Date', 'Day', 'Session', 'Goal session', '15-minute minimum', 'Minimum exercise', 'Type', 'Effort', 'Exercises']
 
-const day = (date: string) => `${date} ${formatShortDate(date).slice(0, 3)}`
+const day = (date: string) => `${date} ${formatDate(date).slice(0, 3)}`
 /** On one line, or it could be read as part of the list around it. */
 const flat = (text: string) => text.replace(/\s*\n\s*/g, ' / ').trim()
 
@@ -85,7 +85,7 @@ function history({ entries, plans, efforts, program, today }: PackData): string 
 
 const toRow = (plan: ProgramDay) => [
   plan.date,
-  formatShortDate(plan.date).slice(0, 3),
+  formatDate(plan.date).slice(0, 3),
   plan.session,
   plan.goal,
   plan.minimum,
