@@ -62,7 +62,10 @@ export interface BodyCard {
 }
 
 /** Weighing once a month is still using it. */
-const MEASURED_DAYS = 30
+export const MEASURED_DAYS = 30
+
+/** A day without any floors is not stored, so their average is only of the days with some. */
+const AVERAGE_DAY = { calories: 'an average day', floors: 'a day with some' }
 
 /** The cards for Home: only of what was measured lately. */
 export function bodyCards(body: Body, today: string): BodyCard[] {
@@ -85,7 +88,7 @@ export function bodyCards(body: Body, today: string): BodyCard[] {
     const latest = daily(key)
     if (!latest) continue
     const before = mean(knownOf(body, key, today).flatMap(({ date, value }) => (date < today && date >= addDays(today, -7) ? [value] : [])))
-    cards.push(card(key, MEASURES[key].title, format(key, latest.value), day(latest.date), before === undefined ? undefined : `${format(key, before)} on an average day`))
+    cards.push(card(key, MEASURES[key].title, format(key, latest.value), day(latest.date), before === undefined ? undefined : `${format(key, before)} on ${AVERAGE_DAY[key]}`))
   }
   const [breaths, oxygen] = [daily('breaths'), daily('oxygen')]
   if (breaths) cards.push(card('breaths', 'Breathing rate', format('breaths', breaths.value), `a minute, ${day(breaths.date)}`, oxygen && `Blood oxygen ${format('oxygen', oxygen.value)}`))

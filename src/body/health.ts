@@ -6,12 +6,14 @@ import { addDays, localDate } from '../program/program'
 import { mean } from '../progress/days'
 import { createQueue } from '../queue'
 import settings from '../settings.json'
-import { MEASURE_KEYS, type MeasureKey } from './measures'
+import { MEASURE_KEYS, MEASURED_DAYS, type MeasureKey } from './measures'
 
 /* Weight and the other measurements, from Health Connect. Steps and sleep are read elsewhere. */
 
 /** A scale or blood pressure meter can send the last days late, and the last known day was read before it was over. */
 const REPEAT_DAYS = 3
+/** More than any month has, so that the plugin reads everything, in large pages. */
+const ALL = 100_000
 
 const round = (value: number, digits: number) => Math.round(value * 10 ** digits) / 10 ** digits
 const latest = (samples: HealthSample[]) => samples.reduce((last, sample) => (sample.startDate >= last.startDate ? sample : last))
@@ -22,13 +24,16 @@ interface Reading {
   keys: [MeasureKey, ...MeasureKey[]]
   /** What the samples of one day say. There is at least one. */
   read: (samples: HealthSample[]) => BodyDay
+  /** Measured by hand every now and then, so it is read as far back as Home looks. */
+  isOccasional?: true
 }
 
 const READINGS: Reading[] = [
-  { type: 'weight', keys: ['weight'], read: (samples) => ({ weight: round(latest(samples).value, 1) }) },
-  { type: 'bodyFat', keys: ['bodyFat'], read: (samples) => ({ bodyFat: round(latest(samples).value, 1) }) },
+  { type: 'weight', isOccasional: true, keys: ['weight'], read: (samples) => ({ weight: round(latest(samples).value, 1) }) },
+  { type: 'bodyFat', isOccasional: true, keys: ['bodyFat'], read: (samples) => ({ bodyFat: round(latest(samples).value, 1) }) },
   {
     type: 'bloodPressure',
+    isOccasional: true,
     keys: ['systolic', 'diastolic'],
     read: (samples) => {
       const { systolic, diastolic } = latest(samples)
@@ -65,11 +70,12 @@ async function sync(types: HealthDataType[]): Promise<MeasureResult> {
   const now = new Date()
   const today = localDate(now)
   const { body } = await readLog()
-  const days = Array.from({ length: settings.watch.daysToCheck }, (_, back) => addDays(today, -back))
-  const first = days.at(-1)!
+  const daysBack = (count: number) => Array.from({ length: count }, (_, back) => addDays(today, -back))
+  const days = daysBack(settings.watch.daysToCheck)
   /** What is known already is only read again for the last days, because it can be thousands of readings. */
-  const from = (key: MeasureKey) => {
-    const known = days.find((date) => body.get(date)?.[key] !== undefined)
+  const from = (key: MeasureKey, within = days) => {
+    const first = within.at(-1)!
+    const known = within.find((date) => body.get(date)?.[key] !== undefined)
     return known === undefined ? first : [first, addDays(known, 1 - REPEAT_DAYS)].sort().at(-1)!
   }
   const found = new Map<string, BodyDay>()
@@ -78,27 +84,42 @@ async function sync(types: HealthDataType[]): Promise<MeasureResult> {
     const known = Object.entries(day).filter(([, value]) => value > 0)
     if (known.length > 0) found.set(date, { ...found.get(date), ...Object.fromEntries(known) })
   }
-  for (const { type, keys, read } of READINGS) {
+  /** One kind failing should not lose the others. */
+  let failure: { cause: unknown } | undefined
+  const attempt = (read: () => Promise<void>) =>
+    read().catch((cause: unknown) => {
+      failure ??= { cause }
+    })
+  for (const { type, keys, read, isOccasional } of READINGS) {
     if (!types.includes(type)) continue
-    const { samples } = await Health.readSamples({ dataType: type, startDate: midnight(from(keys[0])).toISOString(), endDate: now.toISOString(), limit: 0, ascending: true })
-    const byDay = new Map<string, HealthSample[]>()
-    for (const sample of samples) {
-      const date = localDate(new Date(sample.startDate))
-      byDay.set(date, [...(byDay.get(date) ?? []), sample])
-    }
-    for (const [date, list] of byDay) if (date >= from(keys[0])) keep(date, read(list))
+    await attempt(async () => {
+      const first = from(keys[0], isOccasional ? daysBack(MEASURED_DAYS + 1) : days)
+      const { samples } = await Health.readSamples({ dataType: type, startDate: midnight(first).toISOString(), endDate: now.toISOString(), limit: ALL, ascending: true })
+      const byDay = new Map<string, HealthSample[]>()
+      for (const sample of samples) {
+        const date = localDate(new Date(sample.startDate))
+        byDay.set(date, [...(byDay.get(date) ?? []), sample])
+      }
+      for (const [date, list] of byDay) if (date >= first) keep(date, read(list))
+    })
   }
   if (types.includes('calories')) {
-    for (const date of days.filter((date) => date >= from('calories'))) {
-      // Day by day, because a day is not always 24 hours.
-      const end = midnight(addDays(date, 1))
-      const { samples } = await Health.queryAggregated({ dataType: 'calories', startDate: midnight(date).toISOString(), endDate: (end < now ? end : now).toISOString(), bucket: 'day', aggregation: 'sum' })
-      keep(date, { calories: Math.round(samples.reduce((sum, { value }) => sum + value, 0)) })
-    }
+    await attempt(async () => {
+      for (const date of days.filter((date) => date >= from('calories'))) {
+        // Day by day, because a day is not always 24 hours.
+        const end = midnight(addDays(date, 1))
+        const { samples } = await Health.queryAggregated({ dataType: 'calories', startDate: midnight(date).toISOString(), endDate: (end < now ? end : now).toISOString(), bucket: 'day', aggregation: 'sum' })
+        keep(date, { calories: Math.round(samples.reduce((sum, { value }) => sum + value, 0)) })
+      }
+    })
   }
   const added = await saveBody(found)
+  if (failure) throw failure.cause
   const known = (await readLog()).body
-  const counted = MEASURE_KEYS.map((key) => [key, days.filter((date) => known.get(date)?.[key] !== undefined).length] as const)
+  // Only what was read here: the log also has what came from Garmin.
+  const read = READINGS.filter(({ type }) => types.includes(type)).flatMap(({ keys }) => keys)
+  if (types.includes('calories')) read.push('calories')
+  const counted = MEASURE_KEYS.filter((key) => read.includes(key)).map((key) => [key, days.filter((date) => known.get(date)?.[key] !== undefined).length] as const)
   return { added, found: Object.fromEntries(counted.filter(([, count]) => count > 0)) }
 }
 
