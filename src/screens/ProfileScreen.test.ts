@@ -174,7 +174,7 @@ describe('ProfileScreen', () => {
   })
 })
 
-describe('goals and competitions', () => {
+describe('goals', () => {
   async function start() {
     vi.stubGlobal('confirm', () => true)
     localStorage.clear()
@@ -187,22 +187,8 @@ describe('goals and competitions', () => {
       await wrapper.find('form').trigger('submit')
       await flushPromises()
     }
-    const name = (title: string) => wrapper.find('form input[autocapitalize]').setValue(title)
-    return { wrapper, press, submit, name }
+    return { wrapper, press, submit }
   }
-
-  it('adds, changes and deletes a competition', async () => {
-    const { wrapper, press, submit, name } = await start()
-    await press('Add a competition')
-    await name(' 10 km race ')
-    await wrapper.find('form input[type=date]').setValue('2027-02-01')
-    await submit()
-    expect(stored().targets).toEqual([{ id: expect.any(String), title: '10 km race', date: '2027-02-01', isCompetition: true }])
-    expect(wrapper.text()).toContain('in 32 days')
-    await press('Change 10 km race')
-    await press('Delete')
-    expect(stored().targets).toEqual([])
-  })
 
   const field = (wrapper: Awaited<ReturnType<typeof start>>['wrapper'], label: string) =>
     wrapper.findAll('form label').find((item) => item.text().startsWith(label))!.find('input, select, textarea')
@@ -260,14 +246,14 @@ describe('goals and competitions', () => {
     expect(page).toContain('Set on Sun 1st Mar 2026Reached on Thu 31st Dec 2026')
   })
 
-  it('gives what an older version left half typed to the right form, and ignores what makes no sense', async () => {
+  it('leaves the competition an older version had half typed for its own page, and ignores what makes no sense', async () => {
     const { wrapper } = await start()
     wrapper.unmount()
     const race = { id: 'a', title: 'Hyrox', isCompetition: true, date: '2027-02-01' }
     localStorage.setItem('goalForm', JSON.stringify(race))
     const again = await open()
-    expect(again.wrapper.find('form h3').text()).toBe('New competition')
-    expect([localStorage.getItem('goalForm'), JSON.parse(localStorage.getItem('competitionForm')!)]).toEqual([null, race])
+    expect(again.wrapper.find('form').exists()).toBe(false)
+    expect(JSON.parse(localStorage.getItem('competitionForm')!)).toEqual(race)
     again.wrapper.unmount()
     localStorage.clear()
     localStorage.setItem('goalForm', JSON.stringify({ id: 'b', title: '', fields: { subject: 'strength' } }))

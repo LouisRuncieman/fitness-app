@@ -14,7 +14,6 @@ import {
 } from '../profile/profile'
 import type { LogContents } from '../log/log'
 import BestsList from './BestsList.vue'
-import CompetitionList from './CompetitionList.vue'
 import GoalList from './GoalList.vue'
 
 /** `log` is undefined until it has been read. */
@@ -76,7 +75,6 @@ onUnmounted(() => clearTimeout(hiding))
     </p>
 
     <GoalList v-if="loaded" :today="today" :log="log" @history="emit('history')" />
-    <CompetitionList v-if="loaded" :today="today" />
 
     <template v-for="box in [GOALS, ...DETAILS]" :key="box.field">
       <div class="panel space-y-2">

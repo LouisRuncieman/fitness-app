@@ -90,7 +90,7 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 - A day's plan is one line until tapped.
 
 ## All days
-- Every day's tile is the same, three in a row. Today and competitions have a row of their own, and the rest before them goes two in a row, so nothing else is as wide.
+- Every day's tile is the same, three in a row. Today and every competition have a row of their own, also one that only the program knows or that comes after it, and the rest before them goes two in a row, so nothing else is as wide.
 - How hard a day is has no words or size: its exercises say it.
 
 ## Days to come
@@ -111,6 +111,11 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 - Anything that opens a page looks like a link. In a group of such cards (Analytics), all of them have the outline, with or without a training colour.
 - A training type's card has its colour and pattern.
 - The day's line belongs inside the day's card, under a divider.
+
+## Competitions
+- Each has a page of its own, the same one before it (details, events with targets, notes) and after it (the results). Everything but the name is optional. What is empty asks for nothing until *Edit*. Home, the day and the list under More lead to it. Goals stay in About You.
+- Its card has the colours of the kinds of training chosen for it, run into each other like a day's. Until they are chosen, it has those of its day in the program.
+- A gold edge and a few gold stars say "competition", on every card and tile of it. Gold means nothing else but something special, never a type of training.
 
 ## Days with no program
 - The day's Plan offers the owner's saved sessions as buttons. Picking one makes it that day's plan.

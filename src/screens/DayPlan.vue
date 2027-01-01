@@ -4,6 +4,7 @@ import { dayPlans, loadProgram, plansLoaded, program, programError, schedule } f
 import { formatDate, lookUp, type ProgramDay } from '../program/program'
 import { savePlan } from '../log/storage'
 import { bareExercise } from '../program/bare'
+import { competitionOn } from '../profile/competitions'
 import { profile } from '../profile/profile'
 import type { LogEntry } from '../log/log'
 import settings from '../settings.json'
@@ -15,9 +16,12 @@ import { useAction } from './useAction'
 
 /** `entries` is undefined until the log has been read. */
 const props = defineProps<{ date: string; today: string; entries?: LogEntry[] }>()
+const emit = defineEmits<{ competition: [id: string] }>()
 
 const result = computed(() => lookUp(schedule.value, props.date))
 const plan = computed(() => (result.value.kind === 'session' ? result.value.day : undefined))
+/** One that was only found in the program has no page yet. */
+const competition = computed(() => competitionOn(profile.value.targets ?? [], plan.value, props.date)?.id)
 const activity = computed(() => dayActivity(plan.value, props.entries ?? [], props.date < props.today || dayProgress(props.entries ?? [], settings.minimumMinutes).done === 1))
 
 // Of a day to come, only the exercises are changed, in its log.
@@ -50,8 +54,9 @@ const pick = (session: ProgramDay) =>
   <section class="space-y-3">
     <DayCard :date="date" :today="today" :entries="entries">
       <!-- A full prescription is long to read, so it waits until it is asked for. -->
-      <div v-if="plan" class="relative px-5 pb-1">
-        <button class="press min-h-12 text-sm font-semibold underline" :aria-expanded="isOpen || editing" @click="isOpen = !isOpen">About this session</button>
+      <div v-if="plan || competition" class="relative flex flex-wrap gap-x-5 px-5 pb-1">
+        <button v-if="competition" class="press min-h-12 text-sm font-semibold underline" @click="emit('competition', competition)">The competition</button>
+        <button v-if="plan" class="press min-h-12 text-sm font-semibold underline" :aria-expanded="isOpen || editing" @click="isOpen = !isOpen">About this session</button>
       </div>
       <template #more>
       <div v-if="!plan || isOpen || editing" class="relative mx-5 mb-4 space-y-4 rounded-2xl bg-card p-4 text-ink">

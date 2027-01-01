@@ -3,16 +3,18 @@ import { computed } from 'vue'
 import { programProgress } from '../log/history'
 import type { LogEntry } from '../log/log'
 import { dayLine } from '../notifications/today'
+import { competitionOn, typesFor } from '../profile/competitions'
 import { profile } from '../profile/profile'
 import { programError, schedule } from '../program/current'
 import { formatDate, fromToday, typeName } from '../program/program'
 import settings from '../settings.json'
 import { titleSize } from '../titleSize'
-import { blend, dayActivity, typesOf } from '../watch/activity'
+import { blendOf, dayActivity, typesOf } from '../watch/activity'
 import { readMinimumMode } from '../log/minimumMode'
 import { dayProgress } from '../watch/workout'
 import DoneTick from './DoneTick.vue'
 import GarminMark from './GarminMark.vue'
+import GoldStars from './GoldStars.vue'
 import LineIcon from './LineIcon.vue'
 import LineText from './LineText.vue'
 import TypePattern from './TypePattern.vue'
@@ -26,7 +28,10 @@ const progress = computed(() => dayProgress(props.entries ?? [], settings.minimu
 const isDone = computed(() => progress.value.done === 1)
 /** Once done or over, what was done, if that was something else than planned. */
 const day = computed(() => dayActivity(plan.value, props.entries ?? [], props.date < props.today || isDone.value))
-const activity = computed(() => day.value.main)
+/** Its card has the competition's own colours, whatever was logged. */
+const competition = computed(() => competitionOn(profile.value.targets ?? [], plan.value, props.date))
+const types = computed(() => (competition.value ? typesFor(competition.value, plan.value) : typesOf(day.value)))
+const activity = computed(() => (competition.value ? { label: plan.value?.session ?? competition.value.title, type: types.value[0]! } : day.value.main))
 const line = computed(() => (props.date <= props.today ? dayLine(props.date) : undefined))
 /** One line on how far the day got. Nothing for a day to come. */
 const state = computed(() => {
@@ -51,13 +56,14 @@ const title = computed(() => activity.value?.label ?? (programError.value ? 'No 
 
 <template>
   <!-- Where the card opens its day, the button covers all of it, so a tap on the line does too. -->
-  <div class="day-card poster @container relative overflow-hidden rounded-[1.75rem]" :class="[activity ? `type-${activity.type}` : 'is-empty', { press: opens }]">
+  <div class="day-card poster @container relative overflow-hidden rounded-[1.75rem]" :class="[activity ? `type-${activity.type}` : 'is-empty', { press: opens, 'is-gold': competition }]">
     <!-- The colours and the pattern are as large as this part, whatever opens under it, and only carry on below. -->
     <div class="relative">
-    <div v-if="activity" class="pattern-box"><div class="absolute inset-0 -bottom-[150rem]" :style="{ background: blend(day, CLOSED) }" /><div class="pattern-below"><TypePattern :type="activity.type" class="h-[100cqh]! overflow-visible [mask-image:none]" /></div></div>
+    <div v-if="activity" class="pattern-box"><div class="absolute inset-0 -bottom-[150rem]" :style="{ background: blendOf(types, CLOSED) }" /><div class="pattern-below"><TypePattern :type="activity.type" class="h-[100cqh]! overflow-visible [mask-image:none]" /></div></div>
+    <GoldStars v-if="competition" />
     <component :is="opens ? 'button' : 'div'" class="block w-full px-5 py-4 text-left" :class="{ 'after:absolute after:inset-0 after:z-[1]': opens }" @click="opens && emit('open')">
       <span class="relative block text-sm font-semibold">{{ fromToday(date, today) }}, {{ formatDate(date) }}</span>
-      <span class="relative mt-4 flex min-h-5 flex-wrap items-center gap-x-1.5 text-sm font-semibold"><template v-for="type in typesOf(day)" :key="type"><LineIcon :name="type" /><span class="mr-2 first-letter:uppercase">{{ typeName(type) }}</span></template></span>
+      <span class="relative mt-4 flex min-h-5 flex-wrap items-center gap-x-3.5 text-sm font-semibold"><span v-for="type in types" :key="type" class="flex items-center gap-1.5"><LineIcon :name="type" /><span class="first-letter:uppercase">{{ typeName(type) }}</span></span></span>
       <component :is="opens ? 'span' : 'h1'" class="relative block font-display leading-none" :style="{ fontSize: titleSize(title) }">{{ title }}</component>
       <span class="relative mt-2 flex min-h-6 items-center gap-1.5 font-medium">
         <DoneTick v-if="state.isTicked" class="size-5 shrink-0" :full="state.isFull" />{{ state.text }}<GarminMark v-if="fromWatch" class="ml-auto" />

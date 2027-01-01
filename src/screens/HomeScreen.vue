@@ -3,7 +3,8 @@ import { computed, onMounted } from 'vue'
 import { bodyCards } from '../body/measures'
 import type { LogContents } from '../log/log'
 import type { View } from '../navigation'
-import { check, competitionsAhead, daysUntil, suggested } from '../profile/goals'
+import { addCompetition } from '../profile/competitions'
+import { check, competitionsAhead, suggested } from '../profile/goals'
 import { loaded as profileLoaded, loadProfile, profile } from '../profile/profile'
 import { schedule } from '../program/current'
 import { addDays, formatDate } from '../program/program'
@@ -12,13 +13,14 @@ import { latestVo2Max } from '../progress/vo2'
 import { compared, hoursText, recoveryOn } from '../recovery/usual'
 import settings from '../settings.json'
 import { dayActivity } from '../watch/activity'
+import CompetitionCard from './CompetitionCard.vue'
 import DayCard from './DayCard.vue'
 import LineIcon from './LineIcon.vue'
 import TypePattern from './TypePattern.vue'
 
 /** The main numbers at a glance. Each card opens the page with the rest. `log` is undefined until it has been read. */
 const props = defineProps<{ today: string; log?: LogContents }>()
-const emit = defineEmits<{ open: [date: string]; show: [view: View] }>()
+const emit = defineEmits<{ open: [date: string]; show: [view: View]; competition: [id: string] }>()
 
 const entriesOn = (date: string) => props.log?.entries.filter((entry) => entry.date === date) ?? []
 const planOn = (date: string) => schedule.value.find((day) => day.date === date)
@@ -74,10 +76,7 @@ const measured = computed(() => (props.log ? bodyCards(props.log.body, props.tod
 onMounted(loadProfile)
 const targets = computed(() => profile.value.targets ?? [])
 /** The next one, if there is one. They are too rare to ask for. */
-const competition = computed(() => {
-  const next = competitionsAhead(targets.value, props.today).find(({ date }) => date)
-  return next && { ...next, days: daysUntil(next.date!, props.today) }
-})
+const competition = computed(() => competitionsAhead(targets.value, props.today).find(({ date }) => date))
 const suggestion = computed(() => suggested(targets.value, schedule.value, props.today)[0])
 const GOALS_SHOWN = 3
 const goals = computed(() => (props.log ? check(targets.value, { ...props.log, schedule: schedule.value, today: props.today }).filter(({ isReached }) => !isReached) : []))
@@ -111,20 +110,8 @@ const training = computed(() => {
     </button>
 
     <template v-if="profileLoaded">
-      <button v-if="competition" class="home-card min-h-0 w-full" @click="emit('show', 'profile')">
-        <span class="flex w-full items-center justify-between gap-4">
-          <span class="min-w-0">
-            <span class="home-label"><LineIcon name="goal" />Upcoming competition</span>
-            <span class="block font-display text-xl leading-tight">{{ competition.title }}</span>
-            <span class="block text-sm">{{ formatDate(competition.date!) }}</span>
-          </span>
-          <span class="shrink-0 text-center">
-            <span class="block font-display leading-none" :class="competition.days === 0 ? 'text-xl' : 'text-3xl'">{{ competition.days === 0 ? 'Today' : competition.days }}</span>
-            <span v-if="competition.days > 0" class="text-sm">{{ competition.days === 1 ? 'day' : 'days' }} to go</span>
-          </span>
-        </span>
-      </button>
-      <button v-else-if="suggestion" class="home-card min-h-0 w-full" @click="emit('show', 'profile')">
+      <CompetitionCard v-if="competition" :goal="competition" :today="today" label="Upcoming competition" opens @open="emit('competition', competition.id)" />
+      <button v-else-if="suggestion" class="home-card min-h-0 w-full" @click="emit('competition', addCompetition(suggestion.session, suggestion.date))">
         <span class="home-label"><LineIcon name="goal" />Upcoming competition</span>
         <span class="font-display text-xl leading-tight">{{ suggestion.session }}</span>
         <span class="text-sm">It is in your program. Add it?</span>

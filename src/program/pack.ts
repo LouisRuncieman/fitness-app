@@ -5,6 +5,7 @@ import type { DayRecord, LogEntry } from '../log/log'
 import type { Profile, ProfileField } from '../profile/profile'
 import { withBests } from '../profile/bests'
 import { runDaysIn } from '../progress/runs'
+import { eventsOf, typesFor } from '../profile/competitions'
 import { check, competitionsAhead, TERMS, type Goal } from '../profile/goals'
 import { counts } from '../watch/activity'
 import { isDayDone } from '../watch/workout'
@@ -107,7 +108,7 @@ function goals({ profile, entries, program, today }: PackData): string[] {
     return `- ${kind}: ${flat(title)}${known && ` (${known})`}${notes ? `. ${flat(notes)}` : ''}`
   }
   return [
-    ...competitionsAhead(all, today).map((goal) => line('Competition', goal, [goal.date ? `on ${day(goal.date)}` : 'no date'])),
+    ...competitionsAhead(all, today).map((goal) => line('Competition', goal, [goal.date ? `on ${day(goal.date)}` : 'no date', goal.types && typesFor(goal).map(typeName).join(' and '), goal.team && `with ${flat(goal.team)}`, ...eventsOf(goal).filter(({ name }) => name.trim()).map(({ name, target }) => `event: ${flat(name)}${target ? `, target ${flat(target)}` : ''}`)])),
     ...check(all, { entries, schedule: program, today })
       .filter(({ isReached }) => !isReached)
       .map(({ goal, progress }) => line('Goal', goal, [goal.term && TERMS[goal.term].toLowerCase(), goal.date && `by ${day(goal.date)}`, progress.text?.replace('Best', 'best').replace('Now', 'now')])),
