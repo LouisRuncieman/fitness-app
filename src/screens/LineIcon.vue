@@ -6,7 +6,7 @@ defineProps<{ name: keyof typeof ICONS }>()
 import type { TrainingType } from '../program/program'
 
 /** On a grid of 24. Each training type has the lines of its own pattern (TypePattern.vue), and the rest are drawn in the same way. */
-const ICONS: Record<TrainingType | 'goal' | 'streak' | 'sleep' | 'status' | 'week' | 'battery' | 'vo2' | 'steps' | 'weight' | 'pressure' | 'calories' | 'floors' | 'breaths' | 'tick' | 'cross' | 'edit', string> = {
+const ICONS: Record<TrainingType | 'goal' | 'streak' | 'sleep' | 'status' | 'week' | 'battery' | 'vo2' | 'steps' | 'weight' | 'pressure' | 'calories' | 'floors' | 'breaths' | 'tick' | 'cross' | 'edit' | 'circuit', string> = {
   // Waves.
   running: 'M3 21C3 12 10 12 10 3M9 21C9 12 16 12 16 3M15 21C15 12 22 12 22 3',
   // Plates on a bar, seen from the end.
@@ -48,6 +48,8 @@ const ICONS: Record<TrainingType | 'goal' | 'streak' | 'sleep' | 'status' | 'wee
   // A tick, a cross and a pencil, for the buttons of a planned exercise.
   tick: 'M4 13l5 5L20 6',
   cross: 'M6 6l12 12M18 6L6 18',
+  // Round and round.
+  circuit: 'M3.5 11A8.5 8.5 0 0 1 19 7.5M20.5 2.5v5.5H15M20.5 13A8.5 8.5 0 0 1 5 16.5M3.5 21.5V16H9',
   edit: 'M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19zM13.5 7l3.5 3.5',
 }
 </script>

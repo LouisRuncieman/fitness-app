@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { byRound, heirOf, joined, roundsOf, takenOut, together, withRounds } from './circuit'
+import { asOne, byRound, heirOf, inPlaces, roundsOf, together, withRounds } from './circuit'
 import type { Exercise } from './exercise'
 import { createEntry, type LogEntry } from './log'
 
@@ -27,16 +27,20 @@ it('splits an exercise into its rounds without changing what was done', () => {
   expect([texts(lines), lines[0]!.id, lines.map(({ extra }) => !!extra)]).toEqual([Array(3).fill('Lateral Raise 1×10 10kg'), 'r', [false, true, true]])
 })
 
-it('joins the one above, and keeps circuits after each other apart', () => {
-  const [a, b, c, d] = ['Squat', 'Dip', 'Plank', 'Burpee'].map((name, index) => entry(name, { name, ...(index % 2 === 0 && { sets: '3' }) }))
-  const first = joined([a!], [b!], [a!, b!, c!, d!], newId)
-  const second = joined([c!], [d!], [...first, c!, d!], newId)
-  expect(first[0]!.circuit).toBe(first[1]!.circuit)
-  expect(second[0]!.circuit).not.toBe(first[0]!.circuit)
-  // Its rounds are filled in, and sets that were logged stay.
-  expect(first[1]!.exercise!.sets).toBe('3')
-  expect(joined(first, [c!], [...first, c!], newId).map(({ id, circuit }) => [id, circuit])).toEqual([['Plank', first[0]!.circuit]])
-  expect(takenOut([first[1]!], first).every((entry) => !('circuit' in entry))).toBe(true)
+it('puts a dropped exercise in its circuit, keeps two circuits apart, and lets one go', () => {
+  const [a, b, c] = ['Squat', 'Dip', 'Plank'].map((name, index) => entry(name, { name, ...(index === 0 && { sets: '4' }) }))
+  const both = inPlaces([{ lines: [a!], circuit: 'x' }, { lines: [b!], circuit: 'x' }, { lines: [c!], circuit: 'y' }])
+  expect(both.map(({ circuit, exercise }) => [circuit, exercise!.sets])).toEqual([['x', '4'], ['x', '4'], ['y', '1']])
+  const out = inPlaces([{ lines: [both[1]!] }, { lines: [both[0]!], circuit: 'x' }])
+  expect('circuit' in out[0]!).toBe(false)
+  // What was not moved is the very same entry, so it is not written again.
+  expect(out[1]).toBe(both[0])
+})
+
+it('makes one line of rounds that were all the same', () => {
+  const lines = byRound(raise, 3, newId)
+  expect(asOne(lines)).toMatchObject({ id: 'r', raw_text: 'Lateral Raise 3×10 10kg' })
+  expect(asOne(bench)).toBeUndefined()
 })
 
 it('keeps a circuit in one piece', () => {
@@ -51,7 +55,7 @@ it('never changes sets that were logged otherwise', () => {
   expect(texts(withRounds([squat, push], 6, newId))).toEqual(['Squat 6×5', 'Push-up 3×10'])
   expect(byRound(push, 5, newId)).toHaveLength(3)
   const range = entry('q', { name: 'Dip', sets: '3–4', reps: '8' })
-  expect(texts(joined([squat], [range], [squat, range], newId))).toEqual(['Dip 3–4×8'])
+  expect(texts(inPlaces([{ lines: [squat], circuit: 'd' }, { lines: [range], circuit: 'd' }]))).toEqual(['Squat 5×5', 'Dip 3–4×8'])
 })
 
 it('reads the rounds of a circuit from before as they were', () => {
@@ -66,6 +70,10 @@ it('lets the next line stand for the plan when the first is deleted', () => {
   const [first, second] = byRound({ ...raise, planned: 'Lateral Raise 3×10' }, 3, newId)
   expect(heirOf(first!, [first!, second!])).toMatchObject({ id: second!.id, planned: 'Lateral Raise 3×10' })
   expect(heirOf(first!, [first!, second!])).not.toHaveProperty('extra')
+  const [alone, next] = [first!, second!].map(({ circuit: _, ...rest }) => rest)
+  expect(heirOf(alone!, [alone!, next!])).toMatchObject({ id: second!.id, planned: 'Lateral Raise 3×10' })
+  const single = { ...alone!, planned: 'Lateral Raise 1×10' }
+  expect(heirOf(single, [single, next!])).toBeUndefined()
   expect([heirOf(second!, [first!, second!]), heirOf(first!, [first!])]).toEqual([undefined, undefined])
 })
 

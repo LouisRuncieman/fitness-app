@@ -255,6 +255,12 @@
   .pill-button:disabled {
     opacity: 0.45;
   }
+  /* One line down the side of everything in a circuit. */
+  .in-circuit {
+    margin-left: 0.125rem;
+    border-left: 3px solid color-mix(in srgb, var(--ink) 45%, transparent);
+    padding-left: 1rem;
+  }
   /* How hard it was. Its background is one of the ten colours above. */
   .rpe {
     color: var(--on-type);

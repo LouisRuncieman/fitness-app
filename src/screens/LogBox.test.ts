@@ -131,31 +131,71 @@ describe('LogBox', () => {
   ]
   const seed = () => files.set('log.jsonl', stored.map((entry) => JSON.stringify(entry) + '\n').join(''))
 
-  it('makes circuits of what stands below each other, with one number of rounds and one RPE each', async () => {
-    const names = ['Squat 3×8 60kg', 'Plank 1 min', 'Dip 4×8', 'Burpee 10 reps']
-    files.set('log.jsonl', names.map((raw_text, index) => JSON.stringify({ id: `${index}`, date: '2026-12-30', logged_at: '', raw_text }) + '\n').join(''))
+  it('moves exercises into a circuit and out of it, with one number of rounds and one RPE', async () => {
+    const names = ['Squat 3×8 60kg', 'Plank 1 min', 'Dip 4×8']
+    files.set('log.jsonl', names.map((raw_text, index) => JSON.stringify({ id: `${index}`, date: '2026-12-30', logged_at: '', raw_text, exercise: [{ name: 'Squat', sets: '3', reps: '8', weight: '60' }, { name: 'Plank', time: '1' }, { name: 'Dip', sets: '4', reps: '8' }][index] }) + '\n').join(''))
     const app = await open('2026-12-30', false)
     const tap = async (label: string, index = 0) => {
       await app.wrapper.findAll(`[aria-label="${label}"]`)[index]!.trigger('click')
       await flushPromises()
     }
-    // Free text of before is given its fields first.
+    const move = async (name: string, key: string) => {
+      await app.wrapper.find(`[aria-label^="Move ${name}"]`).trigger('keydown', { key })
+      await flushPromises()
+    }
+    const inside = () => app.entries().filter((entry: { circuit?: string }) => entry.circuit).map(({ id }: { id: string }) => id).sort()
     await app.press('Edit the log')
-    for (const [name] of [['Plank 1 min'], ['Burpee 10 reps']]) await tap(`Make a circuit of ${name} and the one above`)
-    expect(app.wrapper.findAll('[aria-label="Circuit"]').map((item) => item.text())).toEqual(['Circuit− 3 rounds ++ RPE', 'Circuit− 4 rounds ++ RPE'])
+    await tap('Start a circuit with Squat')
+    await move('Plank', 'ArrowUp')
+    expect([inside(), app.list()]).toEqual([['0', '1'], ['Squat 3×8 60kg', 'Plank 3 sets 1 min', 'Dip 4×8']])
     await tap('Rounds up')
-    await tap('RPE of the circuit')
-    await tap('RPE 8')
-    expect(app.list()).toEqual(['Squat 4×8 60kg · RPE 8', 'Plank 4 sets 1 min · RPE 8', 'Dip 4×8', 'Burpee 4×10'])
-    await tap('Different each round: Squat')
+    await tap('Add an RPE to the circuit')
+    await tap('RPE up: the circuit')
+    expect(app.list()).toEqual(['Squat 4×8 60kg · RPE 8', 'Plank 4 sets 1 min · RPE 8', 'Dip 4×8'])
+    await tap('Each round its own numbers: Squat')
     await tap('Reps down: Squat 1×8 60kg · RPE 8', 3)
     expect(app.list().slice(0, 4)).toEqual([...Array(3).fill('Squat 1×8 60kg · RPE 8'), 'Squat 1×7 60kg · RPE 8'])
     await tap('Rounds down')
-    expect(app.list().slice(0, 4)).toEqual([...Array(3).fill('Squat 1×8 60kg · RPE 8'), 'Plank 3 sets 1 min · RPE 8'])
-    await tap('Take Burpee out of the circuit')
+    await tap('Every round the same: Squat')
+    expect(app.list()).toEqual(['Squat 3×8 60kg · RPE 8', 'Plank 3 sets 1 min · RPE 8', 'Dip 4×8'])
+    await tap('RPE 8 of the circuit: take it away')
+    await move('Plank', 'ArrowDown')
+    expect([inside(), app.list()]).toEqual([['0'], ['Squat 3×8 60kg', 'Plank 3 sets 1 min', 'Dip 4×8']])
+    await tap('Start a circuit with Dip')
     await app.press('Finish editing the log')
-    expect(app.wrapper.findAll('[aria-label="Circuit"]').map((item) => item.text())).toEqual(['Circuit 3 rounds RPE 8'])
+    expect(app.wrapper.findAll('[aria-label="Circuit"]').map((item) => item.text())).toEqual(['Circuit3 rounds', 'Circuit4 rounds'])
     expect((await open('2026-12-30', false)).list()).toEqual(app.list())
+  })
+
+  it('keeps the sets when minus is tapped twice before the first is saved', async () => {
+    seed()
+    const app = await open('2026-12-30', false)
+    await app.press('Edit the log')
+    const minus = app.wrapper.get('[aria-label="Sets down: Squat 2×8 60kg"]')
+    void minus.trigger('click')
+    void minus.trigger('click')
+    await flushPromises()
+    expect(app.list()).toEqual(['Squat 1×8 60kg', 'Plank'])
+  })
+
+  it('steps an RPE written by hand, from a half to the next whole number', async () => {
+    files.set('log.jsonl', JSON.stringify({ id: '0', date: '2026-12-30', logged_at: '', raw_text: 'Squat 3×5 90kg RPE 7.5' }) + '\n')
+    const app = await open('2026-12-30', false)
+    await app.press('Edit the log')
+    await app.press('RPE up: Squat 3×5 90kg RPE 7.5')
+    expect(app.wrapper.find('[aria-label="RPE 8 of Squat: take it away"]').exists()).toBe(true)
+  })
+
+  it('takes the last set away with its line, and deletes from the form', async () => {
+    seed()
+    const app = await open('2026-12-30', false)
+    await app.press('Edit the log')
+    await app.press('Add a set of Squat')
+    await app.press('Sets down: Squat 1×8 60kg')
+    expect(app.list()).toEqual(['Squat 2×8 60kg', 'Plank'])
+    await app.press('Edit Plank')
+    await app.press('Delete Plank')
+    expect([app.list(), app.wrapper.find('.editor').exists()]).toEqual([['Squat 2×8 60kg'], false])
   })
 
   it('steps the numbers in place, and adds different sets under the same name', async () => {
@@ -203,6 +243,7 @@ describe('LogBox', () => {
     await app.save()
     await app.type('Run')
     await app.save()
+    await app.press('Edit Squat')
     await app.press('Delete Squat')
     expect((await open()).list()).toEqual(['Run'])
   })

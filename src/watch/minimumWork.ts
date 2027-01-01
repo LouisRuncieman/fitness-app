@@ -4,6 +4,7 @@ import { libraryName } from '../log/library'
 import type { LogEntry } from '../log/log'
 import { bareExercise } from '../program/bare'
 import type { ProgramDay } from '../program/program'
+import settings from '../settings.json'
 import { isRun } from './activity'
 
 /** Days before this were done by time alone, and stay so. */
@@ -23,6 +24,9 @@ const liftsIn = (text: string) =>
     .replace(/\btechnique\b/i, '')
     .split(/\s+and\s+/i)
     .map((part) => libraryName(part.trim()))
+
+/** A short stretch after a run is not the day's yoga. */
+const yogaSeconds = (entries: LogEntry[]) => entries.reduce((sum, { watch }) => sum + (watch?.kind === 'yoga' ? watch.seconds : 0), 0)
 
 /** The planned exercises that make up the minimum, for minimum mode. None for a run or yoga. */
 export function minimumMoves(plan: ProgramDay): Exercise[] {
@@ -49,7 +53,7 @@ export function minimumMissing(plan: ProgramDay | undefined, entries: LogEntry[]
   // A time added by hand says nothing about what it was, so on a run or yoga day it is taken for that.
   const byHand = entries.some(({ summary }) => summary)
   if (plan.type === 'running') return byHand || entries.some(({ watch }) => watch?.kind.startsWith('running')) || names.some(isRun) ? undefined : 'Run'
-  if (plan.type === 'yoga') return byHand || entries.some(({ watch }) => watch?.kind === 'yoga') || names.some((name) => /\byoga\b/i.test(name)) ? undefined : 'Yoga'
+  if (plan.type === 'yoga') return byHand || yogaSeconds(entries) >= settings.minimumMinutes * 60 || names.some((name) => /\byoga\b/i.test(name)) ? undefined : 'Yoga'
   if (isOneOf(text)) {
     // "Core" stands for whatever core move was done.
     const isOpen = plan.exercises.length === 0 || plan.exercises.some(({ name }) => /^core$/i.test(name.trim()))
