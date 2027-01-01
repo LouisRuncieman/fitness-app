@@ -100,11 +100,20 @@ const heading = computed(() => {
       </div>
       <!-- Not a goal but a measure, so it has no ring. -->
       <div v-if="date <= today" class="goal flex flex-col items-center text-center">
-        <p class="grid size-18 shrink-0 place-content-center rounded-full font-display text-xl" :class="rated === undefined ? 'bg-page text-muted' : 'rpe'" :style="rated === undefined ? undefined : rpeStyle(rated)">
-          {{ rated === undefined ? '–' : tidyRpe(rated) }}
-        </p>
+        <!-- Once it is filled in, a tap opens the scale below it, and another closes it. -->
+        <component
+          :is="rated === undefined ? 'p' : 'button'"
+          :type="rated === undefined ? undefined : 'button'"
+          class="grid size-18 shrink-0 place-content-center rounded-full font-display text-xl"
+          :class="rated === undefined ? 'bg-page text-muted' : 'rpe press'"
+          :style="rated === undefined ? undefined : rpeStyle(rated)"
+          :disabled="rated === undefined ? undefined : disabled"
+          :aria-label="rated === undefined ? undefined : `Session RPE ${tidyRpe(rated)}: change`"
+          :aria-expanded="rated === undefined ? undefined : scaleOpen"
+          @click="rated !== undefined && (editing = !editing)"
+          >{{ rated === undefined ? '–' : tidyRpe(rated) }}</component
+        >
         <h2 class="my-2 font-display leading-tight"><abbr class="no-underline" title="How hard the session was, from 1 to 10">RPE</abbr></h2>
-        <button v-if="rated !== undefined && !editing" class="press mt-auto min-h-12 px-4 text-sm font-semibold" aria-label="Edit session RPE" :disabled="disabled" @click="editing = true">Edit</button>
       </div>
     </div>
     <template v-if="show === 'program' && !whole.done">
@@ -121,6 +130,6 @@ const heading = computed(() => {
       <p v-else><span class="font-semibold">The minimum:</span> {{ minimum }}</p>
     </div>
     <button v-if="show === 'minimum'" class="press mt-2 min-h-12 w-full text-sm font-semibold underline" @click="emit('mode', false)">Back to the whole session</button>
-    <SessionEffort v-if="scaleOpen" class="mt-4 border-t border-line px-2 pt-4" :rpe="rpe" :can-clear="!!canClear" :fallback="fallback" :disabled="!!disabled" @rate="rate" @cancel="editing = false" />
+    <SessionEffort v-if="scaleOpen" class="mt-4 border-t border-line px-2 pt-4" :rpe="rpe" :can-clear="!!canClear" :fallback="fallback" :disabled="!!disabled" @rate="rate" />
   </section>
 </template>

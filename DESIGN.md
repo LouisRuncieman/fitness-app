@@ -34,6 +34,7 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 ## Done
 - One circle for the day. A dotted circle with a tick is the minimum, a solid one the whole session, on the day, its card and its tile. The whole session counts as the day done, whatever the watch timed.
 - *Low energy?* is minimum mode.
+- The session RPE has no button: a tap on its circle opens the scale below it, and another closes it. Until it is filled in, the scale is open. The circle with the tick does nothing when tapped, because the words under it and the log already say it.
 
 ## Principles
 - **One thing, one place.** Don't show the same thing twice in different forms. Home's card and the card at the top of a day are one component (`DayCard.vue`). What was planned and what was done are one Log.
