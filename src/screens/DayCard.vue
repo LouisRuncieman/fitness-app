@@ -32,7 +32,7 @@ const line = computed(() => (props.date <= props.today ? dayLine(props.date) : u
 const state = computed(() => {
   if (!props.entries || props.date > props.today) return { text: '', isTicked: false, isFull: false }
   const { minutes } = progress.value
-  const isFull = programProgress(plan.value?.exercises ?? [], props.entries).done
+  const isFull = programProgress(plan.value, props.entries).done
   const done = isFull ? 'done' : isDone.value ? 'minimum done' : ''
   const isToday = props.date === props.today
   const { missing } = progress.value

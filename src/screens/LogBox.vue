@@ -319,7 +319,7 @@ const remove = (entry: LogEntry) =>
 
 // A day that is over, or done as planned, is only read until asked.
 const isEditing = ref(false)
-const isDone = computed(() => programProgress(schedule.value.find((day) => day.date === props.date)?.exercises ?? [], shown.value).done)
+const isDone = computed(() => programProgress(schedule.value.find((day) => day.date === props.date), shown.value).done)
 const locked = computed(() => !isEditing.value && (props.date !== props.today || isDone.value))
 const canLock = computed(() => props.date !== props.today || isDone.value)
 

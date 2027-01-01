@@ -44,7 +44,7 @@ export function minimumMoves(plan: ProgramDay): Exercise[] {
  */
 export function minimumMissing(plan: ProgramDay | undefined, entries: LogEntry[]): string | undefined {
   const text = plan && plan.date >= FROM && textOf(plan)
-  if (!text || programProgress(plan.exercises, entries).done) return undefined
+  if (!text || programProgress(plan, entries).done) return undefined
   const names = entries.flatMap((entry) => (entry.watch ? [] : (exerciseOf(entry)?.name ?? [])))
   // A time added by hand says nothing about what it was, so on a run or yoga day it is taken for that.
   const byHand = entries.some(({ summary }) => summary)

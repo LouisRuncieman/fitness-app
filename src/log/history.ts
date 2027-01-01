@@ -1,3 +1,5 @@
+import type { ProgramDay } from '../program/program'
+import { doneByWatch } from '../watch/plannedWork'
 import { exerciseKey, formatExercise, parseExercise, plannedExercise, sameExercise, type Exercise } from './exercise'
 import { isExercise, type LogEntry } from './log'
 
@@ -87,9 +89,10 @@ export interface ProgramProgress {
   logged: number
 }
 
-/** How much of the planned session was done. Without exercises in the plan, only the tick can tell. */
-export function programProgress(plans: Exercise[], logged: LogEntry[]): ProgramProgress {
+/** How much of the planned session was done. Without exercises in the plan, only the watch or the tick can tell. */
+export function programProgress(plan: ProgramDay | undefined, logged: LogEntry[]): ProgramProgress {
+  const plans = plan?.exercises ?? []
   const ticked = logged.some(({ program }) => program)
   const left = notDone(plans, logged).length
-  return { done: ticked || (plans.length > 0 && left === 0), ticked, total: plans.length, logged: plans.length - left }
+  return { done: ticked || (plans.length > 0 && left === 0) || doneByWatch(plan, logged), ticked, total: plans.length, logged: plans.length - left }
 }
