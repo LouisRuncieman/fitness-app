@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import healthConnect from '../assets/health-connect.png'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { getMeasureAccess, MEASURE_DATA, ONLY_HEALTH, syncMeasures, type MeasureResult } from '../body/health'
 import { MEASURE_KEYS, MEASURES } from '../body/measures'
@@ -156,7 +157,7 @@ const isMissing = computed(() => (hasWorkouts.value && workouts.value?.found ===
 
 <template>
   <div class="space-y-3">
-    <h3 class="font-display text-lg">Health Connect</h3>
+    <h3 class="flex items-center gap-2 font-display text-lg"><img class="brand-icon" :src="healthConnect" alt="" />Health Connect</h3>
     <p v-if="access === 'unsupported'">Health Connect is not available here, so workouts, sleep, steps and weight cannot be read.</p>
     <template v-else-if="access">
       <template v-if="!isOn">
