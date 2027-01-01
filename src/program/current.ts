@@ -143,6 +143,11 @@ function spansOf(own: Source, before: Source | undefined): Span[] {
   const begins = own.start ?? ownFirst(own)
   if (own.start) return [{ first: begins, last }]
   if (own.upto && own.lead) return [{ first: own.lead, last: own.upto }, { first: begins, last }]
+  // A next program corrected before it began, from before where the other ends was written down.
+  if (own.lead && own.lead < begins && before?.lead && endOf(before) === last) {
+    const ended = own.kept?.filter(({ date }) => date < begins).at(-1)?.date ?? addDays(begins, -1)
+    return [{ first: own.lead, last: ended }, { first: begins, last }]
+  }
   // One that ends on the same day as the one before is that one, adjusted.
   if (before && endOf(before) === last) return [{ first: earliest(before.start ?? ownFirst(before), begins), last }]
   if (!own.lead || own.lead >= begins) return [{ first: begins, last }]

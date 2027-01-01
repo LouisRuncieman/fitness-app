@@ -204,6 +204,12 @@ it('reads the two programs of a file stored by the version before', async () => 
   files.set('program.json', JSON.stringify({ current: { ...stored('2027-02-01'), lead: '2026-12-29', upto: '2027-01-23' }, previous: stored('2027-02-01'), from: '2026-12-31' }))
   await app.loadProgram()
   expect(app.shownSpan()).toEqual({ first: '2026-12-29', last: '2027-01-23' })
+  // Older still, with no word of where the first one ends.
+  const older = await open()
+  const led = { ...stored('2027-02-01'), lead: '2026-12-29' }
+  files.set('program.json', JSON.stringify({ current: led, previous: led, from: '2026-12-31' }))
+  await older.loadProgram()
+  expect(older.shownSpan()).toEqual({ first: '2026-12-29', last: '2027-01-31' })
 })
 
 it('takes an edited day to come back to the new program, and not to the one before', async () => {
