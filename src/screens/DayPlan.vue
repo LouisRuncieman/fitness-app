@@ -25,6 +25,11 @@ const canEdit = computed(() => props.date <= props.today && plansLoaded.value &&
 /** Open again if the app closed halfway through a change to this day. */
 const editing = ref(!!readPlanDraft(props.date))
 const record = computed(() => dayPlans.value.get(props.date))
+/** Only another session is worth a word. Other numbers or wording are not. */
+const changedFrom = computed(() => {
+  const { day, edited } = record.value ?? {}
+  return edited && edited.session !== day?.session ? (day?.session ?? 'nothing') : undefined
+})
 const isOpen = ref(false)
 const bare = computed(() => bareExercise(plan.value))
 /** Each on its own line, which is easier to read than a paragraph. */
@@ -48,6 +53,7 @@ const pick = (session: ProgramDay) =>
       <div v-if="plan" class="relative px-5 pb-1">
         <button class="press min-h-12 text-sm font-semibold underline" :aria-expanded="isOpen || editing" @click="isOpen = !isOpen">About this session</button>
       </div>
+      <template #more>
       <div v-if="!plan || isOpen || editing" class="relative mx-5 mb-4 space-y-4 rounded-2xl bg-card p-4 text-ink">
       <template v-if="plan">
         <div v-if="plan.goal">
@@ -74,16 +80,17 @@ const pick = (session: ProgramDay) =>
           <button v-for="(session, index) in basics" :key="index" class="plan-button-quiet" :class="`type-${session.type}`" :disabled="busy" @click="pick(session)">{{ session.session }}</button>
         </div>
         <p v-if="error" role="alert">{{ error }}</p>
-        <p v-if="record?.edited" class="mt-3 text-sm">Changed by you. The program said: {{ record.day?.session ?? 'nothing' }}.</p>
+        <p v-if="changedFrom" class="mt-3 text-sm">You changed this. The program had: {{ changedFrom }}.</p>
       </div>
       <PlanEditor v-if="canEdit && editing" :date="date" :plan="plan" @saved="editing = false" @cancel="editing = false" />
       <button v-else-if="canEdit" class="press -mb-3 min-h-12 pr-4 text-sm font-semibold" @click="editing = true">Edit plan</button>
-    </div>
+      </div>
+      </template>
     </DayCard>
 
     <template v-if="plan">
       <p v-if="activity.replaced" class="px-2 font-medium">Planned: {{ plan.session }}</p>
-      <p v-if="record?.edited" class="px-2 text-sm">Changed by you. The program said: {{ record.day?.session ?? 'nothing' }}.</p>
+      <p v-if="changedFrom" class="px-2 text-sm">You changed this. The program had: {{ changedFrom }}.</p>
     </template>
 
 

@@ -97,7 +97,8 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 
 ## Cards
 - A day with more than one type of training runs their colours into each other, on its card and its tile, always in the order running, powerlifting, calisthenics, bodybuilding, yoga, conditioning. The card names each. The pattern stays that of the card's title.
-- A session's written plan stays behind "About this session", and opens inside the day's card. Opened, each part has its own heading, one sentence to a line.
+- A session's written plan stays behind "About this session", and opens inside the day's card. Opened, each part has its own heading, one sentence to a line. The card's pattern keeps its size then: there is only more of it below.
+- A day with another session than the program had says so. Other numbers or wording do not.
 - Anything that opens a page looks like a link. In a group of such cards (Analytics), all of them have the outline, with or without a training colour.
 - A training type's card has its colour and pattern.
 - The day's line belongs inside the day's card, under a divider.
