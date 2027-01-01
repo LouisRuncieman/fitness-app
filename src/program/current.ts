@@ -29,6 +29,7 @@ export interface Source {
   /** As written before `spans`: where this one began once adjusted, and where the one still followed began. */
   start?: string
   lead?: string
+  upto?: string
 }
 interface Stored {
   current: Source
@@ -141,6 +142,7 @@ function spansOf(own: Source, before: Source | undefined): Span[] {
   const last = endOf(own) ?? ''
   const begins = own.start ?? ownFirst(own)
   if (own.start) return [{ first: begins, last }]
+  if (own.upto && own.lead) return [{ first: own.lead, last: own.upto }, { first: begins, last }]
   // One that ends on the same day as the one before is that one, adjusted.
   if (before && endOf(before) === last) return [{ first: earliest(before.start ?? ownFirst(before), begins), last }]
   if (!own.lead || own.lead >= begins) return [{ first: begins, last }]
@@ -166,7 +168,10 @@ function spansWith(next: Source, before: Span[]): Span[] {
   const last = endOf(next) ?? ''
   // Going back to the last one brings back where that began.
   const known = next.csv === previous.value?.csv ? [...before, ...spansOf(previous.value, undefined)] : before
-  const first = earliest(ownFirst(next), ...known.filter((span) => span.last === last).map((span) => span.first))
+  const same = known.filter((span) => span.last === last)
+  // An export taken while the next one waits has both in it. They stay two programs.
+  const isBoth = before.some((span) => same.some((other) => span.last < other.first) && ownFirst(next) <= span.first)
+  const first = earliest(...(isBoth ? [] : [ownFirst(next)]), ...same.map((span) => span.first))
   const earlier = before.filter((span) => span.first < first).map((span) => (span.last < first ? span : { ...span, last: addDays(first, -1) }))
   return [...earlier, { first, last }]
 }

@@ -185,6 +185,27 @@ it('keeps each program apart, however many are added and corrected', async () =>
   expect(app.shownSpan()).toEqual({ first: '2027-03-01', last: '2027-03-31' })
 })
 
+it('stays two programs when an export with both in it is imported again', async () => {
+  const app = await open()
+  await app.loadProgram()
+  const running = app.program.value
+  app.dayPlans.value = (await app.keepPlans(running, '2026-12-31')).plans
+  const kept = running.filter(({ date }) => date >= '2026-12-31')
+  await app.changeProgram({ name: 'Later', csv: `${HEADER}\n2027-02-01,Mon,Yoga,g,m,yoga,1`, kept })
+  const whole = app.wholeProgram()
+  await app.changeProgram({ name: 'Export', csv: `${HEADER}\n${whole.map(({ date }) => `${date},,Yoga,g,m,yoga,1`).join('\n')}` })
+  expect(app.shownSpan()).toEqual({ first: running[0]!.date, last: running.at(-1)!.date })
+})
+
+it('reads the two programs of a file stored by the version before', async () => {
+  const app = await open()
+  const stored = (date: string) => ({ name: 'Later', csv: `${HEADER}\n${date},,Yoga,g,m,yoga,1` })
+  // The next one was corrected, so the one kept as the previous is its first copy.
+  files.set('program.json', JSON.stringify({ current: { ...stored('2027-02-01'), lead: '2026-12-29', upto: '2027-01-23' }, previous: stored('2027-02-01'), from: '2026-12-31' }))
+  await app.loadProgram()
+  expect(app.shownSpan()).toEqual({ first: '2026-12-29', last: '2027-01-23' })
+})
+
 it('takes an edited day to come back to the new program, and not to the one before', async () => {
   const app = await open()
   await app.loadProgram()
