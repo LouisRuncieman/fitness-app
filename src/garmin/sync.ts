@@ -191,6 +191,11 @@ export const syncBody = (isAsked = false): Promise<BodyResult | undefined> =>
     }
   })
 
+/** Health Connect has a workout Garmin may not have been asked about yet, so the next check does not wait. */
+export const askSoon = () => {
+  askedAt = -Infinity
+}
+
 export const isConnected = () => inTurn(async () => (await readConnection()) !== undefined)
 
 /** Keeps the key only once Garmin has accepted it. */

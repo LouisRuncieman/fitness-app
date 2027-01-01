@@ -3,7 +3,7 @@ import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { Capacitor } from '@capacitor/core'
 import { describe } from '../describe'
 import { GarminError } from '../garmin/api'
-import { connect, disconnect, isConnected, readAgain, syncBody } from '../garmin/sync'
+import { askSoon, connect, disconnect, isConnected, readAgain, syncBody } from '../garmin/sync'
 import { formatDate, localDate } from '../program/program'
 import settings from '../settings.json'
 import { chooseSource, type Kind, type Source } from '../watch/sources'
@@ -129,7 +129,12 @@ const refresh = () =>
     if (!isOn.value) return
     await read(false)
   })
-defineExpose({ choose, busy })
+/** Reads Garmin at once, for its own numbers of a workout that has just arrived another way. */
+const catchUp = () => {
+  askSoon()
+  return refresh()
+}
+defineExpose({ choose, catchUp, busy })
 const onVisible = () => {
   if (document.visibilityState === 'visible') void refresh()
 }
