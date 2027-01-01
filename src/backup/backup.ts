@@ -152,7 +152,9 @@ export async function startRestore(backup: Backup): Promise<void> {
   const next = backup.program === null ? null : programToRestore(backup.program, isGiven ? '' : today)
   if (next === undefined) throw new Error('The program in the backup is damaged.')
   const files = { ...(await readFiles()), ...(backup.profile !== null && twice('profile', backup.profile)), ...(next !== null && twice('program', next)) }
-  await writeDown(files, allSettings(backup.settings), (log) => mergeLog(log, backup.log, planned))
+  // A backup from before there was a library says nothing about it.
+  const library = backup.settings.library ?? readSettings().library
+  await writeDown(files, allSettings({ ...backup.settings, ...(library !== undefined && { library }) }), (log) => mergeLog(log, backup.log, planned))
 }
 
 export async function readBefore(): Promise<Before | undefined> {

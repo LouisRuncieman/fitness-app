@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import { exerciseKey } from './exercise'
+import { keyNow } from './library'
 
 /** How the weight and reps written for an exercise add up to all that was moved. */
 export interface Counting {
@@ -49,7 +50,11 @@ export const usualCounting = (name: string): Counting => ({
   sides: EACH_SIDE.test(name),
 })
 
-export const countingOf = (name: string): Counting => choices.value.byName[exerciseKey(name)] ?? usualCounting(name)
+export function countingOf(name: string): Counting {
+  const { byName } = choices.value
+  const key = exerciseKey(name)
+  return byName[key] ?? Object.entries(byName).find(([stored]) => keyNow(stored) === key)?.[1] ?? usualCounting(name)
+}
 
 /** What the written weight times reps is to be multiplied by. */
 export function timesMoved(name: string): number {

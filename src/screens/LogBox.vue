@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { successBuzz } from '../haptics'
 import { createDraft, draftEntry, editDraft, isBlank, type Editor } from '../log/draft'
 import { exerciseKey, formatExercise, isExact, startFromPlan, type Exercise } from '../log/exercise'
-import { exerciseOf, lastTimes, mostLogged, stillToDo } from '../log/history'
+import { exerciseOf, isSame, lastTimes, mostLogged, stillToDo } from '../log/history'
 import { createEntry, editEntry, isExercise, isWhole, type LogEntry } from '../log/log'
 import { log, logProblem, refreshLog } from '../log/current'
 import { addEntries, deleteEntry, saveEffort, saveOrder, saveSkipped, updateEntry } from '../log/storage'
@@ -110,7 +110,7 @@ function setCircuit(next: Circuit | undefined) {
 const saveCircuit = () =>
   run(async () => {
     const next = circuit.value!
-    await addEntries(circuitEntries(newId(), next, new Date()))
+    await addEntries(circuitEntries(next, new Date()))
     successBuzz()
     if (next.date !== props.date) message.value = `Saved for ${formatDate(next.date)}.`
     setCircuit(undefined)
@@ -214,7 +214,8 @@ const skip = (plan: Exercise) => {
 }
 const unskip = (plan: Exercise) => {
   const texts = [...skippedTexts()]
-  texts.splice(texts.indexOf(formatExercise(plan)), 1)
+  const index = texts.findIndex((text) => isSame(plan, text))
+  if (index !== -1) texts.splice(index, 1)
   return writeSkipped(texts)
 }
 

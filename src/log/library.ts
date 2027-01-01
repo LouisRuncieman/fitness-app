@@ -63,6 +63,14 @@ export function libraryName(name: string): string | undefined {
   return aliases[key] ?? added.find((other) => matchKey(other) === key) ?? usual.get(key)
 }
 
+/** A key that was saved before the library, or before the owner said what a name means. */
+export function keyNow(stored: string): string {
+  const name = stored.replace(/^(db|kb|bb)/, (short) => SHORT[short]!)
+  // A key has lost its last "s" already ("legpres"), so it must not lose another.
+  const known = libraryName(name) ?? libraryName(`${name}s`)
+  return known ? matchKey(known) : name
+}
+
 /** All there is to choose from. */
 export const libraryNames = () => [...new Set([...owned.value.added, ...(library as string[])])].sort()
 

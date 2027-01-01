@@ -9,7 +9,7 @@ it('logs each move with the rounds as its sets, kept together', () => {
     { name: 'Plank', amount: '30 sec', weight: '' },
     { name: '', amount: '', weight: '' },
   ]
-  const entries = circuitEntries('c', { date: '2027-01-02', rounds: '5', moves }, new Date())
+  const entries = circuitEntries({ id: 'c', date: '2027-01-02', rounds: '5', moves }, new Date())
   expect(entries.map(({ raw_text }) => raw_text)).toEqual(['Push-up 5×10', 'Barbell Row 5×10 40kg', 'Plank 5 sets 30 sec'])
   expect(entries.every(({ circuit }) => circuit === 'c')).toBe(true)
   expect([circuitTitle(entries), circuitTitle(entries.slice(0, 2))]).toEqual(['Circuit · 5 rounds', 'Superset · 5 rounds'])

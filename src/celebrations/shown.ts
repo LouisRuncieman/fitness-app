@@ -2,7 +2,7 @@ import { ref } from 'vue'
 import type { Celebration } from './celebrations'
 
 const KEY = 'celebrationsSeen'
-const KEPT = 20
+const KEPT = 200
 
 function read(): string[] {
   try {

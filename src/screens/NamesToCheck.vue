@@ -1,13 +1,18 @@
 <script setup lang="ts">
+import { exerciseKey } from '../log/exercise'
 import { addToLibrary, libraryNames, sameAs } from '../log/library'
 
 /** Names that are not in the library. Only the owner can say what they are. */
-defineProps<{ names: string[] }>()
+const props = defineProps<{ names: string[]; used: string[] }>()
 const emit = defineEmits<{ sorted: [] }>()
 
 function answer(name: string, event: Event) {
-  const { value } = event.target as HTMLSelectElement
+  const box = event.target as HTMLSelectElement
+  const { value } = box
   if (!value) return
+  const count = props.used.filter((other) => exerciseKey(other) === exerciseKey(name)).length
+  // One slip would rewrite the history.
+  if (value !== '+' && !confirm(`Call “${name}” “${value}” from now on?${count ? ` This renames ${count} in your log.` : ''}`)) return void (box.value = '')
   if (value === '+') addToLibrary(name)
   else sameAs(name, value)
   emit('sorted')
