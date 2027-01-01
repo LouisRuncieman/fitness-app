@@ -14,10 +14,16 @@ vi.mock('../update/update', async () => {
   }
 })
 
-it('downloads the latest version, even if an older one was on the card', async () => {
+it('names a version only once tapped, and it is the latest', async () => {
+  let finish = () => {}
+  update.install.mockImplementationOnce(() => new Promise<void>((done) => (finish = done)))
   const card = mount(UpdateCard)
+  expect(card.text()).not.toMatch(/0\.0\./)
   await card.find('button').trigger('click')
   await flushPromises()
   expect(update.install.mock.calls[0]![0]).toMatchObject({ url: 'u148' })
-  expect(card.text()).toContain('Version 0.0.148 is ready.')
+  expect(card.text()).toContain('Downloading 0.0.148… 0%')
+  finish()
+  await flushPromises()
+  expect(card.text()).toBe('An update is available.Update')
 })

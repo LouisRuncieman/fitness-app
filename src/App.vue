@@ -172,10 +172,7 @@ onMounted(() => {
   document.addEventListener('visibilitychange', refresh)
   document.addEventListener('visibilitychange', lookForUpdate)
   lookForUpdate()
-  timer = setInterval(() => {
-    refresh()
-    lookForUpdate()
-  }, 30_000)
+  timer = setInterval(refresh, 30_000)
   stopTaps = onNotificationTap(() => {
     refresh()
     restart('day')
