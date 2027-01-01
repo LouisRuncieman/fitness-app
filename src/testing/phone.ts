@@ -217,9 +217,5 @@ export async function chooseFile(within: string, name: string, text: string) {
   await settle()
 }
 
-/** Program is the list of all days, and today opens from it. */
-export async function openToday() {
-  await press('Program')
-  document.querySelector<HTMLElement>('main .tile[aria-current] button')!.click()
-  await settle()
-}
+/** Program opens on today. */
+export const openToday = () => press('Program')

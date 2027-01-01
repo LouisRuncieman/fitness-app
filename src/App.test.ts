@@ -78,11 +78,11 @@ const step = async (days: 1 | -1) => {
   await app.findAll('nav[aria-label="Days"] button')[days === 1 ? 1 : 0]!.trigger('click')
   await flushPromises()
 }
-/** Program is the list of all days, and today opens from it. */
-const openToday = async () => {
+/** Program opens on today. */
+const openToday = () => choose('Program')
+const openAll = async () => {
   await choose('Program')
-  await app.find('.tile[aria-current] button').trigger('click')
-  await flushPromises()
+  await press('All days')
 }
 const logBoxShown = () => (app.find('[aria-label="Type it: log an exercise"]').element.closest('section') as HTMLElement).style.display !== 'none'
 
@@ -313,7 +313,7 @@ describe('moving between days', () => {
   })
 
   it('opens any day from the tiles of Program', async () => {
-    await choose('Program')
+    await openAll()
     expect(app.findAll('.tile')).toHaveLength(26)
     expect(app.find('.tile[aria-current]').text()).toContain('Easy run')
     const label = (tile: number) => app.findAll('.tile button')[tile]!.attributes('aria-label')
@@ -323,11 +323,14 @@ describe('moving between days', () => {
     await press('ATHX competition')
     expect(heading()).toBe('ATHX competition')
     expect(app.find('nav[aria-label="Main"] [aria-current=page]').text()).toBe('Program')
-    await press('Program')
+    await press('All days')
     expect(heading()).toBe('Program')
+    expect(app.find('.tile').exists()).toBe(true)
+    await choose('Program')
+    expect(heading()).toBe('Easy run')
   })
 
-  it('scrolls to today each time Program is opened, but not when Back returns to it', async () => {
+  it('scrolls to today each time the list of days is opened, but not when Back returns to it', async () => {
     const scrolled: string[] = []
     Element.prototype.scrollIntoView = function (this: Element) {
       scrolled.push(this.querySelector('button')!.getAttribute('aria-label')!)
@@ -339,13 +342,11 @@ describe('moving between days', () => {
       expect(scrolled.every((label) => label.endsWith('today'))).toBe(true)
       return scrolled.length
     }
-    expect(await times(() => choose('Program'))).toBe(1)
-    // Again while it is open.
-    expect(await times(() => choose('Program'))).toBe(1)
+    expect(await times(openAll)).toBe(1)
     await press('ATHX competition')
     expect(await times(native.back)).toBe(0)
     await press('ATHX competition')
-    expect(await times(() => press('Program'))).toBe(1)
+    expect(await times(() => press('All days'))).toBe(1)
   })
 
   it('goes back page by page, then leaves the app', async () => {
@@ -355,12 +356,12 @@ describe('moving between days', () => {
       return heading()
     }
     native.minimizeApp.mockClear()
-    await choose('Program')
+    await openAll()
     await press('ATHX competition')
     await choose('About')
     await choose('About')
     expect([await back(), await back(), await back()]).toEqual(['ATHX competition', 'Program', 'Easy run'])
-    expect([await back(), await back()]).toEqual(['Program', 'Home'])
+    expect(await back()).toBe('Home')
     expect(native.minimizeApp).not.toHaveBeenCalled()
     await back()
     expect(native.minimizeApp).toHaveBeenCalledOnce()
@@ -431,7 +432,7 @@ describe('the More drawer', () => {
 
 describe('the bottom bar', () => {
   it('opens each screen, and shows where it is', async () => {
-    for (const [item, title] of [['Program', 'Program'], ['About', 'About'], ['Tools', 'Tools']] as const) {
+    for (const [item, title] of [['About', 'About'], ['Tools', 'Tools']] as const) {
       await choose(item)
       const marked = app.find('nav[aria-label="Main"] [aria-current=page]')
       expect([heading(), marked.exists() ? marked.text() : '']).toEqual([title, BAR.includes(item) ? item : ''])
