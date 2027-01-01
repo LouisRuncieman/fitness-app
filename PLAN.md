@@ -130,6 +130,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 120. A day with several types of training blends their colours.
 121. Metres on machines, km for runs; pull-ups and dips count bodyweight in volume.
 122. The minimum needs its work logged, as well as its time.
+123. A new workout from Health Connect makes the app ask Garmin at once.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.

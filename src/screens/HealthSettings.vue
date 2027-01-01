@@ -13,7 +13,7 @@ import { canReadSteps, syncSteps, type StepsResult } from '../watch/steps'
 import { getAccess, openHealthSettings, syncWorkouts, type SyncResult, type WatchAccess } from '../watch/watch'
 
 // This also does the reading, so keep it mounted even while its screen is hidden.
-const emit = defineEmits<{ logged: []; problem: [text: string]; connected: [isOn: boolean]; added: [kinds: Kind[]] }>()
+const emit = defineEmits<{ logged: []; workouts: []; problem: [text: string]; connected: [isOn: boolean]; added: [kinds: Kind[]] }>()
 
 const watchName = settings.watch.name
 const access = ref<WatchAccess>()
@@ -79,6 +79,7 @@ async function run(before?: () => Promise<void>): Promise<number> {
       access.value = await getAccess()
       if (access.value !== 'full' && access.value !== 'partial') return 0
       workouts.value = await syncWorkouts(access.value)
+      if (workouts.value.added > 0) emit('workouts')
       return workouts.value.added
     }),
     attempt('Sleep could not be read.', async () => {

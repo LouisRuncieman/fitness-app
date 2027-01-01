@@ -2,7 +2,7 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-const api = vi.hoisted(() => ({ connect: vi.fn(), disconnect: vi.fn(), isConnected: vi.fn(), syncBody: vi.fn(), readAgain: vi.fn(), getAccess: vi.fn(), syncWorkouts: vi.fn(), openHealthSettings: vi.fn(), getRecoveryAccess: vi.fn(), syncRecovery: vi.fn(), requestHealthAccess: vi.fn(), canReadSteps: vi.fn(), syncSteps: vi.fn(), getMeasureAccess: vi.fn(), syncMeasures: vi.fn() }))
+const api = vi.hoisted(() => ({ connect: vi.fn(), disconnect: vi.fn(), isConnected: vi.fn(), syncBody: vi.fn(), readAgain: vi.fn(), askSoon: vi.fn(), getAccess: vi.fn(), syncWorkouts: vi.fn(), openHealthSettings: vi.fn(), getRecoveryAccess: vi.fn(), syncRecovery: vi.fn(), requestHealthAccess: vi.fn(), canReadSteps: vi.fn(), syncSteps: vi.fn(), getMeasureAccess: vi.fn(), syncMeasures: vi.fn() }))
 vi.mock('../garmin/sync', () => api)
 vi.mock('../watch/watch', () => api)
 vi.mock('../watch/access', () => api)
@@ -65,4 +65,10 @@ it('lets a second app take over everything it has', async () => {
   await flushPromises()
   expect(boxes(wrapper)).toEqual(['garmin', 'garmin', 'garmin', 'garmin'])
   expect(wrapper.text()).toContain('Garmin has taken over')
+})
+
+it('asks Garmin at once when Health Connect brings a new workout', async () => {
+  api.syncWorkouts.mockResolvedValue({ added: 1, found: 1, otherApps: [] })
+  await open()
+  expect(api.askSoon).toHaveBeenCalled()
 })
