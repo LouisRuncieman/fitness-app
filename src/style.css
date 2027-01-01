@@ -148,12 +148,13 @@
     display: inline-flex;
     border-radius: 99px;
     background: #fff;
-    padding: 0.3125rem 0.625rem;
+    padding: 0.1875rem 0.4375rem;
     color: #17100d;
+    opacity: 0.85;
     vertical-align: middle;
   }
   .garmin-mark svg {
-    width: 4rem;
+    width: 2.75rem;
     fill: currentcolor;
   }
   .garmin-mark .triangle {
@@ -161,10 +162,10 @@
   }
   /* Google asks for its icons on white or very light grey. */
   .brand-icon {
-    width: 1.75rem;
-    border-radius: 0.5rem;
+    width: 1rem;
+    border-radius: 0.25rem;
     background: #fff;
-    padding: 0.125rem;
+    padding: 0.0625rem;
   }
   .panel {
     border-radius: 1.75rem;
