@@ -173,5 +173,5 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 - Weight training and other gym workouts from the watch stay out of the Log. Their exercises are logged by hand.
 
 ## Training types
-- Running, weight training, calisthenics, yoga and Metcon. All gym lifting, Olympic and bodybuilding included, is weight training. Calisthenics is for a calisthenics class or session, not for push-ups and rows at the gym.
+- Running, weight training, calisthenics, yoga and conditioning. Conditioning is a metcon, a circuit or other mixed work with weights or machines, and the type is never called Metcon. Hard running is running. All gym lifting, Olympic and bodybuilding included, is weight training. Calisthenics is for a calisthenics class or session, not for push-ups and rows at the gym.
 - A run or yoga day has no exercises to log, so the watch completes it once it reaches the time or distance in the goal. Yoga is never done in full in less than the minimum.
