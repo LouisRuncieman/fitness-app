@@ -57,6 +57,12 @@ it('takes each line in turn, by its weight and by the most moved in one set', ()
   expect(bests.map(({ name, lines }) => [name, lines])).toEqual([['Snatch 60 kg', ['1x1x20', '1x1x30', '1x1x60']], ['Snatch 5×20 kg', ['3x5x20']]])
 })
 
+it('keeps the medal of every line that earned one', () => {
+  const line = (weight: string, reps: string) => ({ ...lift('Snatch', weight, TODAY), id: `${reps}x${weight}`, exercise: { name: 'Snatch', sets: '1', reps, weight } })
+  const bests = bestsByDay([line('20', '5'), line('20', '8'), line('30', '8')], new Set(), empty).get(TODAY)!
+  expect(bests.map(({ name, lines }) => [name, [...lines].sort()])).toEqual([['Snatch 30 kg', ['5x20', '8x20', '8x30']]])
+})
+
 it('goes through years of logs at once', () => {
   const many = Array.from({ length: 12000 }, (_, i) => lift(['Squat', 'Deadlift', 'Barbell Row'][i % 3]!, String(60 + (i % 90)), new Date(Date.UTC(2020, 0, 1 + Math.floor(i / 6))).toISOString().slice(0, 10)))
   const start = performance.now()
