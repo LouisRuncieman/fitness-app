@@ -2,15 +2,14 @@ import { formatExercise } from './exercise'
 import { exerciseOf } from './history'
 import { curatedName, libraryName } from './library'
 import { isExercise, type LogEntry } from './log'
-import { asStored } from './units'
+import { asStored, onMachine } from './units'
 
-/** Left over from a whole sentence, where the numbers may be of something else. */
-const IS_STORY = /\d|\b(warm|then|rest|after|before|plus|and)\b/i
-
-/** An entry from before the log had fields, if there is no doubt about what it was. */
+/** An entry from before the log had fields, if there is no doubt about what it was: a name of the list and its numbers, and no other words. */
 function readText(entry: LogEntry) {
   const exercise = exerciseOf(entry)
-  return exercise && curatedName(exercise.name) && !IS_STORY.test(exercise.notes ?? '') ? exercise : undefined
+  if (!exercise || exercise.notes || !curatedName(exercise.name)) return undefined
+  // "Row 3×10 60kg" was done with a bar.
+  return onMachine(curatedName(exercise.name)!) && (exercise.reps || exercise.weight) ? undefined : exercise
 }
 
 /**
@@ -24,18 +23,12 @@ export const renamed = (entries: LogEntry[]): LogEntry[] =>
     if (!exercise) return []
     const next = asStored(exercise)
     if (!next.name || (entry.exercise && next.name === exercise.name && next.distance === exercise.distance)) return []
-    return [{ ...entry, exercise: next, raw_text: formatExercise(next), original_text: entry.original_text ?? entry.raw_text }]
+    return [{ ...entry, exercise: next, raw_text: formatExercise(next), ...(!entry.exercise && { fromWords: true as const }), original_text: entry.original_text ?? entry.raw_text }]
   })
 
-/** Those that only the owner can say the exercise of: not in the list, or one sentence about several things. The latest first. */
+/** Those that only the owner can say the exercise of: not in the list, or with more words than a name and numbers. The latest first. */
 export const unclear = (entries: LogEntry[]): { date: string; text: string }[] =>
   entries
-    .filter((entry) => isExercise(entry) && (entry.exercise ? !libraryName(entry.exercise.name) : !readText(entry) && !isOwn(entry)))
+    .filter((entry) => isExercise(entry) && (entry.exercise ? !libraryName(entry.exercise.name) : !readText(entry)))
     .map(({ date, raw_text }) => ({ date, text: raw_text }))
     .sort((a, b) => b.date.localeCompare(a.date))
-
-/** One of the owner's own, in so many words. */
-function isOwn(entry: LogEntry): boolean {
-  const { name = '', notes = '' } = exerciseOf(entry) ?? {}
-  return !!libraryName(name) && !IS_STORY.test(notes)
-}

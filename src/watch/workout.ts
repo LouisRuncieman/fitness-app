@@ -155,13 +155,15 @@ function timedProgress(entries: LogEntry[], minimumMinutes: number): DayProgress
  */
 export function dayProgress(entries: LogEntry[], minimumMinutes: number): DayProgress {
   if (entries.some(({ date }) => date >= OWN_TIME_FROM)) return timedProgress(entries, minimumMinutes)
+  // What the app read from old words later must not change a day that was done.
+  const typedOf = ({ exercise, fromWords }: LogEntry) => (fromWords ? undefined : exercise)
   const ticked = entries.some(isTick)
   const exercises = entries.filter(isExercise)
   // Next to a whole workout, a time in old free text is worth reading. Alone, such an entry is a done day.
   const typedMinutes = (list: LogEntry[]) =>
-    sum(list.map((entry) => minutesOf((entry.exercise ?? (hasSummary ? exerciseOf(entry) : undefined))?.time) ?? 0))
+    sum(list.map((entry) => minutesOf((typedOf(entry) ?? (hasSummary ? exerciseOf(entry) : undefined))?.time) ?? 0))
   const hasSummary = entries.some(isWhole)
-  const isTimed = ({ exercise }: LogEntry) => minutesOf(exercise?.time) !== undefined
+  const isTimed = (entry: LogEntry) => minutesOf(typedOf(entry)?.time) !== undefined
   const hasTime = hasSummary || exercises.some(isTimed)
   const isUntimed = !hasSummary && !exercises.every(isTimed)
   const minutes = wholeMinutes(

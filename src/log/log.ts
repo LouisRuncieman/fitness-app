@@ -43,6 +43,8 @@ export interface LogEntry {
   planned?: string
   /** The first free text of an entry from before the log had fields, once it has been edited. */
   original_text?: string
+  /** Its fields were read by the app from `original_text`. A day from before 2027 still counts it as it did then: without a time. */
+  fromWords?: true
   /** The whole workout typed in by hand, for when the watch has none. Its time is in `exercise`. */
   summary?: true
   /** A plain tick for the daily minimum. */
@@ -165,7 +167,8 @@ export function createEntry(id: string, date: string, now: Date, typed: Exercise
 export function editEntry(entry: LogEntry, typed: Exercise): LogEntry {
   const exercise = written(typed)
   if (entry.watch) return { ...entry, exercise }
-  const edited = { ...entry, exercise, raw_text: formatExercise(exercise) }
+  const { fromWords: _, ...rest } = entry
+  const edited = { ...rest, exercise, raw_text: formatExercise(exercise) }
   // Turned into another exercise, it is no longer more sets of the line above.
   if (entry.extra && entry.exercise?.name !== exercise.name) delete edited.extra
   if (entry.exercise) return edited

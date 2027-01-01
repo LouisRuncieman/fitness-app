@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { decodeLog, encodeDeletion, encodeEntries } from '../log/log'
+import { renamed } from '../log/rename'
 import { counts } from './activity'
 import { dayProgress, formatDuration, newEntries, summaryStats, withKnownIds, workoutEntry, type WatchWorkout } from './workout'
 
@@ -136,4 +137,14 @@ it('logs every workout of a day, two of one kind included', () => {
   const found = [at('strengthTraining', '07'), at('strengthTraining', '12'), at('running', '18')]
   expect(newEntries(found, { entries: [], seenIds: new Set() } as never)).toHaveLength(3)
   expect(newEntries(found, { entries: [found[0]!], seenIds: new Set([found[0]!.id]) } as never)).toHaveLength(2)
+})
+
+it('keeps a day from before 2027 as it was once its old words are read', () => {
+  const summary = { id: 's', date: '2026-12-20', logged_at: '', raw_text: 'Workout 20 min', summary: true as const, exercise: { name: 'Workout', time: '20' } }
+  for (const text of ['Run 2 km 12:00', 'Yoga 10 min', 'Plank 1 min', 'Squat 3×5 100kg', 'Yoga 40 min']) {
+    const old = { id: '1', date: '2026-12-20', logged_at: '', raw_text: text }
+    const [now] = renamed([old])
+    expect(now).toMatchObject({ original_text: text, fromWords: true })
+    for (const others of [[], [summary]]) expect(dayProgress([now!, ...others], 15)).toEqual(dayProgress([old, ...others], 15))
+  }
 })

@@ -50,13 +50,13 @@ it('never sends a shipped name elsewhere, so renaming twice changes nothing more
 
 it('puts right old entries of only words, and lists those it cannot be sure of', () => {
   const old = (raw_text: string, index: number) => ({ id: `${index}`, date: `2026-12-1${index}`, logged_at: '', raw_text })
-  const texts = ['Jerk press, 3×5 60kg', 'Row: 2 min warm up. 45 Cals', 'Felt odd today', 'Pull-ups 3×5 10kg', 'Squat 3×5 90kg RPE 7']
+  const texts = ['Jerk press, 3×5 60kg', 'Row: 2 min warm up. 45 Cals', 'Felt odd today', 'Pull-ups 3×5 10kg', 'Squat 3×5 90kg RPE 7', 'Row 3×10 60kg', 'Pull-ups 3×8 20kg band assisted', 'Run 5 km 5:30/km']
   const before = texts.map(old)
   const after = renamed(before)
   expect(after.map(({ raw_text }) => raw_text)).toEqual(['Jerk Press 3×5 60kg', 'Weighted Pull-up 3×5 10kg', 'Squat 3×5 90kg · RPE 7'])
   expect(after[0]).toMatchObject({ id: '0', date: '2026-12-10', original_text: texts[0] })
   expect(renamed(after)).toEqual([])
-  expect(unclear([...before.slice(1, 3), ...after]).map(({ text }) => text)).toEqual([texts[2], texts[1]])
+  expect(unclear([...before.filter(({ id }) => !after.some((entry) => entry.id === id)), ...after]).map(({ text }) => text)).toEqual([texts[7], texts[6], texts[5], texts[2], texts[1]])
 })
 
 it('calls a pull-up with a weight a weighted one, and only then', () => {
