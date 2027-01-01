@@ -85,7 +85,7 @@ it('reads the rest if one kind fails, and all of that one the next time', async 
   await sync.connect('key')
   expect(await sync.syncBody()).toEqual({ added: 2, problems: ['Garmin answered with error 500.'] })
   expect(saved().read).toMatchObject({ summaries: '2026-12-31', measures: '2026-12-31' })
-  expect(saved().read.variability).toBeUndefined()
+  expect(saved().read).not.toHaveProperty('variability')
   delete pages['hrv/daily']
   native.request.mockClear()
   await sync.syncBody(true)
