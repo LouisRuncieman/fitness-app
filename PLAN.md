@@ -107,6 +107,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 97. Weight moved counts both dumbbells and both sides, set per exercise.
 98. Choose the source of each kind of data; a second app leads.
 99. The widget of today in full shows its quote on shorter cards too.
+100. A tall widget of today shows the workout; each day of the week widget opens that day.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.
