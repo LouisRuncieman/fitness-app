@@ -109,6 +109,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 99. The widget of today in full shows its quote on shorter cards too.
 100. A tall widget of today shows the workout; each day of the week widget opens that day.
 101. A second connected app takes over every kind it has.
+102. One exercise library; old entries take its names, and unsure ones are asked about.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.

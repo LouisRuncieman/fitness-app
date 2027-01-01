@@ -46,8 +46,8 @@ Read this before changing anything on screen. When a change settles a design que
 
 ## Exercise names
 - The name is the movement (a pull squat is not a squat). How it is done (tempo, drop set, superset) is not part of the name.
-- Names are written with a capital on each word and no stray punctuation; what follows a comma is a note.
-- Typing searches the library (your names and the usual ones, `src/log/library.json`) in a list to tap.
+- Each exercise has one name, from the library (`src/log/library.ts`). Typing searches it in a list to tap.
+- A name that is not in it is listed under Settings to say what it is, and Home says how many there are. Only what cannot mean anything else is changed without asking, and an old entry keeps its wording.
 - A form with Save has Cancel beside it.
 
 ## Entering numbers

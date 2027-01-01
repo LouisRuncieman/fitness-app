@@ -1,3 +1,4 @@
+import { libraryName, matchKey } from './library'
 /** One exercise, as typed. Everything but the name is optional, so lifting, rowing and yoga all fit. */
 export interface Exercise {
   name: string
@@ -39,6 +40,9 @@ export const cleanName = (name: string) =>
 /** After a comma, these say how an exercise is done. Anything else may be the next part of a complex. */
 const HOW = /,\s+(?=(?:from|with|at|off|pause|paused|tempo|slow|controlled|each|per|light|heavy|easy|build|focus)\b)/i
 
+/** As the library has it, or else tidied. */
+export const properName = (name: string) => libraryName(name) ?? cleanName(name)
+
 /** A line of a program, with its name written one way. How it is done, if it says so, is a note. */
 export function plannedExercise(line: string): Exercise {
   const exercise = parseExercise(line)
@@ -46,7 +50,7 @@ export function plannedExercise(line: string): Exercise {
   const cut = LOAD_FIELDS.some((field) => exercise[field]) ? HOW.exec(exercise.name) : null
   const name = cut ? exercise.name.slice(0, cut.index) : exercise.name
   const notes = [cut && exercise.name.slice(cut.index + cut[0].length), exercise.notes].filter(Boolean).join(' ')
-  return { ...exercise, name: cleanName(name), ...(notes && { notes }) }
+  return { ...exercise, name: properName(name), ...(notes && { notes }) }
 }
 
 /** Drops empty fields and outer spaces. */
@@ -121,7 +125,7 @@ export function parseExercise(text: string): Exercise {
 /** "Push-ups" and "push up" are the same exercise. */
 export const sameExercise = (a: string, b: string) => exerciseKey(a) === exerciseKey(b)
 /** The same for every way to write one name. */
-export const exerciseKey = (name: string) => name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '').replace(/s$/, '')
+export const exerciseKey = (name: string) => matchKey(libraryName(name) ?? name)
 
 /** Minutes from "20", "7:30", "30 sec" or "1 h 10 min", or undefined if it says none of these. */
 export function minutesOf(time: string | undefined): number | undefined {

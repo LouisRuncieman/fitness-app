@@ -3,7 +3,8 @@ import { describe } from '../describe'
 import { dayPlans, loadProgram, plansLoaded, program } from '../program/current'
 import { localDate } from '../program/program'
 import type { LogContents } from './log'
-import { keepPlans, readLog } from './storage'
+import { renamed } from './rename'
+import { addChosen, keepPlans, readLog } from './storage'
 
 /** The log as it was last read, for every page. Undefined until then. */
 export const log = shallowRef<LogContents>()
@@ -13,7 +14,9 @@ export const logProblem = ref('')
 async function readWithPlans(): Promise<LogContents> {
   try {
     await loadProgram()
-    return await keepPlans(program.value, localDate(new Date()))
+    const contents = await keepPlans(program.value, localDate(new Date()))
+    // Old wordings are brought up to the library's.
+    return (await addChosen(({ entries }) => renamed(entries))) > 0 ? await readLog() : contents
   } catch {
     // The copies can wait for the next time, but the log itself should show.
     return readLog()
