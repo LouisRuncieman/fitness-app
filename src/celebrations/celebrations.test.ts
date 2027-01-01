@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest'
+import { bestDue, expect, it } from 'vitest'
 import { addDays } from '../program/program'
 import { celebrationDue, celebrationOn, goalDue } from './celebrations'
 
@@ -68,4 +68,11 @@ it('celebrates the whole program first, and then not the minimum for the same da
   expect(due(week)).toBe('program 7 true')
   expect(due(week, [`program-7-${addDays(TODAY, -6)}`])).toBeUndefined()
   expect(due(log(x(7)))).toBe('streak 7 false')
+})
+
+it('cheers an exercise once a day, for its weight or for a set of it', () => {
+  const heavy = { id: 'best-squat-2027-01-01', name: 'Squat 105 kg' }
+  const set = { id: 'best-squat in a set-2027-01-01', name: 'Squat 5×85 kg' }
+  expect(bestDue([set], [])?.id).toBe(heavy.id)
+  expect(bestDue([heavy, set], [heavy.id])).toBeUndefined()
 })

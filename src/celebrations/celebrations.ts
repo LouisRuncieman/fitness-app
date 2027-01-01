@@ -86,8 +86,10 @@ export function goalDue(goals: CheckedGoal[], today: string, seen: readonly stri
 
 /** A new all-time best, set today. */
 export function bestDue(bests: { id: string; name: string }[], seen: readonly string[]): Celebration | undefined {
-  const found = bests.find(({ id }) => !seen.includes(id))
-  return found && { id: found.id, kind: 'best', days: 0, name: found.name, type: 'powerlifting', big: true }
+  // An exercise's heaviest and its most in a set are one cheer a day.
+  const cheer = (id: string) => id.replace(' in a set-', '-')
+  const found = bests.find(({ id }) => !seen.includes(cheer(id)))
+  return found && { id: cheer(found.id), kind: 'best', days: 0, name: found.name, type: 'powerlifting', big: true }
 }
 
 /** One of each kind, for the Debug page. */
