@@ -71,15 +71,12 @@ function pick(next: string, keepOpen: boolean) {
 const dateOf = (date: string) => (date.slice(0, 4) === props.today.slice(0, 4) ? formatDate(date) : `${formatDate(date)} ${date.slice(0, 4)}`)
 type Tile = (typeof days.value)[number]
 
-/**
- * How big a day was, by the RPE of its session. A competition has a row of its own. What is still to come is all
- * one size; a day that is over or rated stretches to fill its row.
- */
+/** How big a day was, by the RPE of its session. A competition has a row of its own. */
 function sizeOf(day: Tile) {
   if ('competition' in day) return 'wide'
   // As the day's card has it. With nothing logged there is nothing rated.
   const rpe = day.entries.length > 0 ? (log.value?.efforts.get(day.date) ?? rpeSoFar(day.entries).whole) : undefined
-  if (rpe === undefined) return day.date < props.today ? '' : 'is-ahead'
+  if (rpe === undefined) return ''
   return rpe >= 8 ? 'high' : rpe >= 5 ? 'mid' : ''
 }
 
@@ -162,7 +159,7 @@ function describeDay(day: Tile) {
     </div>
 
     <p v-if="!isAllTime && span.last < today" class="panel mb-3">This program has finished. Set up the next one under More, Program setup.</p>
-    <!-- Always in order, and without gaps. -->
+    <!-- Always in order. -->
     <ol ref="list" class="flex flex-wrap gap-2">
       <li
         v-for="day in days"
