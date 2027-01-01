@@ -669,15 +669,27 @@
     font-size: 0.8125rem;
     font-weight: 700;
   }
-  .tile.half {
-    flex-basis: 46%;
+  .tile.is-ahead {
+    flex: 0 0 calc((100% - 1rem) / 3);
   }
+  .tile.mid {
+    flex: 1.7 1 46%;
+    min-height: 8rem;
+  }
+  .tile.mid .title {
+    font-size: 1.25rem;
+  }
+  .tile.high,
   .tile.wide {
     flex-basis: 100%;
   }
   .tile.wide:not(.is-empty) {
     min-height: 9rem;
   }
+  .tile.high {
+    min-height: 11.5rem;
+  }
+  .tile.high .title,
   .tile.wide .title {
     font-size: 2.25rem;
     font-stretch: 118%;

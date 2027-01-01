@@ -124,9 +124,42 @@ it('exports the program being followed along with the one that comes after it', 
   await app.changeProgram({ name: 'Later', csv: `${HEADER}\n2027-02-01,Mon,Yoga,g,m,yoga,1`, kept })
   const whole = app.wholeProgram()
   expect([whole[0]!.date, whole.at(-1)!.date, whole.length]).toEqual([running[0]!.date, '2027-02-01', running.length + 1])
+  // Until it begins, Current program ends where the one being followed does.
+  expect(app.shownSpan()).toEqual({ first: running[0]!.date, last: running.at(-1)!.date })
+  // Also with a corrected copy of it, which ends the same day.
+  await app.changeProgram({ name: 'Later', csv: `${HEADER}\n2027-02-01,Mon,Swim,g,m,yoga,1`, kept })
+  expect(app.shownSpan().last).toBe(running.at(-1)!.date)
+  // Between the two, it is the next one that is shown.
+  vi.setSystemTime(new Date(2027, 0, 31, 12, 0))
+  expect(app.shownSpan()).toEqual({ first: '2027-02-01', last: '2027-02-01' })
+  vi.setSystemTime(new Date(2026, 11, 31, 12, 0))
   // Also after a corrected one is imported in its place.
   await app.changeProgram({ name: 'Later', csv: `${HEADER}\n2027-02-02,Tue,Yoga,g,m,yoga,1`, kept })
   expect(app.wholeProgram()[0]).toEqual(running[0])
+})
+
+it('does not add a next program corrected the day before it begins to the one before', async () => {
+  const app = await open()
+  await app.loadProgram()
+  const kept = app.program.value.filter(({ date }) => date >= '2026-12-31')
+  const later = (session: string) => ({ name: 'Later', csv: `${HEADER}\n2027-02-01,Mon,${session},g,m,yoga,1`, kept })
+  await app.changeProgram(later('Yoga'))
+  vi.setSystemTime(new Date(2027, 0, 31, 12, 0))
+  await app.changeProgram(later('Row'))
+  expect(app.shownSpan()).toEqual({ first: '2027-02-01', last: '2027-02-01' })
+  vi.setSystemTime(new Date(2027, 1, 1, 12, 0))
+  expect(app.shownSpan()).toEqual({ first: '2027-02-01', last: '2027-02-01' })
+})
+
+it('keeps its first days when it is adjusted after the next one has been imported', async () => {
+  const app = await open()
+  await app.loadProgram()
+  const running = app.program.value
+  app.dayPlans.value = (await app.keepPlans(running, '2026-12-31')).plans
+  const kept = running.filter(({ date }) => date >= '2026-12-31')
+  await app.changeProgram({ name: 'Later', csv: `${HEADER}\n2027-02-01,Mon,Yoga,g,m,yoga,1`, kept })
+  await app.changeProgram({ name: 'Adjusted', csv: `${HEADER}\n${kept.map((day) => `${day.date},,Changed,g,m,yoga,1`).join('\n')}` })
+  expect(app.shownSpan()).toEqual({ first: running[0]!.date, last: running.at(-1)!.date })
 })
 
 it('takes an edited day to come back to the new program, and not to the one before', async () => {

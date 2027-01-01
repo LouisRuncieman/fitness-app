@@ -92,7 +92,7 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 - A day's plan is one line until tapped.
 
 ## All days
-- Every day's tile is the same, three in a row. Today and every competition have a row of their own, also one that only the program knows or that comes after it, and the rest before them goes two in a row, so nothing else is as wide.
+- A tile's size is the RPE of its session: 8 to 10 takes a whole row and is tall, 5 to 7 is wider, the rest are a third. What is still to come is all one third, today until it is rated. A day that is over or rated stretches to fill its row. Competitions take a whole row.
 - A day that is over without its minimum is grey, on its tile and its card, whatever was planned and however much of it was logged. Today never is.
 - How hard a day is has no words or size: its exercises say it.
 
@@ -101,7 +101,7 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 - *Edit* changes that plan in the same way as a log, for that day only, and *Back to the program's plan* undoes it. Nothing can be ticked off. A day changed by hand stays so when a new program is imported.
 
 ## Finding a day
-- Program opens on today. *All days*, at the top, shows the current program from its first day to its last. A pill that stays in view switches to All time; its year and month filter stays there too, folded to one line.
+- Program opens on today. *All days*, at the top, shows the current program from its first day to its last, and today. Nothing after it: upcoming competitions and a program imported early are under All time. A pill that stays in view switches to All time; its year and month filter stays there too, folded to one line.
 - All days ever are under Analytics (the streak on Home leads there): pick a year to see all of it small, or a month.
 - A trained day has its training type's colour (an outline if the minimum was not reached), and keeps its date with the tick.
 - What was picked on an analytics page is still picked on coming back.
