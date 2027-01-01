@@ -69,9 +69,10 @@ const earliestLogged = computed(() => entries.value.map(({ date }) => date).sort
 const logBox = ref<InstanceType<typeof LogBox>>()
 // There is nothing to log on a day that has not come yet.
 const canLog = computed(() => view.value === 'day' && date.value <= today.value)
+const exerciseNames = computed(() => [...entries.value.filter(isExercise).flatMap((entry) => entry.exercise?.name ?? []), ...schedule.value.flatMap((day) => day.exercises.map(({ name }) => name))])
 /** Logged or planned under a name the library does not have. */
 const namesToCheck = computed(() => {
-  const used = [...entries.value.filter(isExercise).flatMap((entry) => entry.exercise?.name ?? []), ...schedule.value.flatMap((day) => day.exercises.map(({ name }) => name))]
+  const used = exerciseNames.value
   return [...new Map(used.filter((name) => !libraryName(name)).map((name) => [exerciseKey(name), name])).values()].sort()
 })
 const shownEntries = computed(() => (canLog.value ? entries.value.filter((entry) => entry.date === date.value) : []))
@@ -309,7 +310,7 @@ onUnmounted(() => {
       <ThemeSettings />
       <ConnectedApps @logged="refreshLog" @health-problem="healthProblem = $event" @garmin-problem="garminProblem = $event" />
       <NamesToCheck :names="namesToCheck" :used="entries.flatMap((entry) => entry.exercise?.name ?? [])" @sorted="refreshLog" />
-      <CountingSettings :entries="entries" />
+      <CountingSettings :names="exerciseNames" />
       <NotificationSettings @problem="notificationProblem = $event" />
       <BackupSettings />
       <button class="button-quiet w-full" @click="show('debug')">Debug</button>

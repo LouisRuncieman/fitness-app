@@ -1,6 +1,4 @@
 import { ref } from 'vue'
-import { exerciseKey } from './exercise'
-import { keyNow } from './library'
 
 /** How the weight and reps written for an exercise add up to all that was moved. */
 export interface Counting {
@@ -10,55 +8,46 @@ export interface Counting {
   sides: boolean
 }
 
+/** The two questions for Settings. Which exercises each is about goes by the name, and is not set one by one. */
 interface Choices {
-  /** Only what is written is counted. */
-  off?: boolean
-  /** The owner's word on an exercise, by its key. */
-  byName: Record<string, Counting>
+  /** False if the weight written for dumbbells is both together. */
+  two?: boolean
+  /** False if the reps written for one arm or leg at a time are both sides together. */
+  sides?: boolean
 }
 
 const KEY = 'counting'
 
 function read(): Choices {
   try {
-    const { off, byName = {} } = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Choices>
-    return { off, byName }
+    // "off" was how both were turned off, before there were two.
+    const { off, two, sides } = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Choices & { off?: boolean }
+    return off ? { two: false, sides: false } : { two, sides }
   } catch {
-    return { byName: {} }
+    return {}
   }
 }
 
 export const choices = ref(read())
 
-function write(next: Choices) {
-  choices.value = next
-  localStorage.setItem(KEY, JSON.stringify(next))
+export function setCounting(change: Choices) {
+  choices.value = { ...choices.value, ...change }
+  localStorage.setItem(KEY, JSON.stringify(choices.value))
 }
-
-export const setCountsBoth = (isOn: boolean) => write({ ...choices.value, off: !isOn })
-export const setCounting = (name: string, counting: Counting) =>
-  write({ ...choices.value, byName: { ...choices.value.byName, [exerciseKey(name)]: counting } })
 
 const ONE_ARM = /\b(?:single|one)[ -]arm/i
 const ONE_WEIGHT = /\bgoblet\b/i
 const PAIRED = /\b(?:dumbbells?|db)\b|\b(?:lateral raise|front raise|rear delt fly|hammer curl|farmer)/i
 const EACH_SIDE = /\blunges?\b|\bsplit squats?\b|\bstep[ -]?ups?\b|\bpistol|\b(?:single|one)[ -](?:arm|leg)/i
 
-/** Going by the name, until the owner says otherwise. */
-export const usualCounting = (name: string): Counting => ({
+/** What an exercise is, going by its name. */
+export const countingOf = (name: string): Counting => ({
   two: PAIRED.test(name) && !/\bcable\b/i.test(name) && !ONE_ARM.test(name) && !ONE_WEIGHT.test(name),
   sides: EACH_SIDE.test(name),
 })
 
-export function countingOf(name: string): Counting {
-  const { byName } = choices.value
-  const key = exerciseKey(name)
-  return byName[key] ?? Object.entries(byName).find(([stored]) => keyNow(stored) === key)?.[1] ?? usualCounting(name)
-}
-
 /** What the written weight times reps is to be multiplied by. */
 export function timesMoved(name: string): number {
-  if (choices.value.off) return 1
   const { two, sides } = countingOf(name)
-  return (two ? 2 : 1) * (sides ? 2 : 1)
+  return (two && choices.value.two !== false ? 2 : 1) * (sides && choices.value.sides !== false ? 2 : 1)
 }
