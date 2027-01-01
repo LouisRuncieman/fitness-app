@@ -73,6 +73,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 63. The day’s quote with one large quotation mark, on Home too, and a bar at the bottom in place of the side menu.
 64. An app icon of four equal quarters, in the colours and patterns of the training types.
 65. Weight, body fat, blood pressure, active calories, floors, breathing rate and blood oxygen, from Garmin or Health Connect. Home only shows the ones that are measured.
+66. The icon's quarters are yoga, running, conditioning and strength, each a different colour.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.
