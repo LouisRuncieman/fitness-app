@@ -20,7 +20,7 @@ const items: { view: Item; label: string; icon: string }[] = [
   { view: 'more', label: 'More', icon: 'M4 6.5h16M4 12h16M4 17.5h16' },
 ]
 /** A day is part of the program. The other pages are all behind More. */
-const placeOf = (view: View) => (view === 'day' ? 'all' : isCategory(view) ? 'analytics' : items.some((item) => item.view === view) ? view : 'more')
+const placeOf = (view: View) => (view === 'day' ? 'all' : view === 'history' ? 'home' : isCategory(view) ? 'analytics' : items.some((item) => item.view === view) ? view : 'more')
 const marked = (item: Item) => {
   if (props.moreOpen) return item === 'more' ? 'true' : undefined
   return item === placeOf(props.current) ? 'page' : undefined
