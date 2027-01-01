@@ -93,6 +93,18 @@ it('reads every table of an answer with one for each year', () => {
   expect(readOldLog(`2023:\n${block('2023-03-18')}\n2024:\n${block('2024-03-18')}`, empty, TODAY).entries.map(({ date }) => date)).toEqual(['2023-03-18', '2024-03-18'])
 })
 
+it('adds nothing of a paste with two versions of a day, or with rows outside a table', () => {
+  const row = '2024-03-18,Squat,3,5,100,,,,,'
+  expect(readOldLog(`${HEAD}\n${row}\nCorrected:\n\`\`\`\n${HEAD}\n${row}\n\`\`\``, empty, TODAY)).toMatchObject({ entries: [], problems: [expect.stringContaining('2024-03-18 is in more than one table')] })
+  expect(readOldLog(`\`\`\`\n${HEAD}\n${row}\n\`\`\`\n\`\`\`\n2024-03-18,Plank,,,,1:00,,,,\n\`\`\``, empty, TODAY)).toMatchObject({ entries: [], problems: [expect.stringContaining('1 row stands outside')] })
+})
+
+it('sees no wrong date in a day that the table still has', () => {
+  const first = read('2024-03-18,Run,,,,30,5 km,,,').entries
+  const own = createEntry('mine', '2024-03-18', new Date(), { name: 'Plank' })
+  expect(read('2024-03-18,Run,,,,30,5 km,,,\n2023-03-18,Run,,,,30,5 km,,,', [...first, own])).toMatchObject({ taken: ['2024-03-18'], moved: [] })
+})
+
 it('keeps the order of the table on a day that is corrected', () => {
   const first = read('2024-03-18,Squat,3,5,100,,,,,\n2024-03-18,Plank,,,,1:00,,,,').entries
   const { entries, gone, orders } = read('2024-03-18,Squat,3,5,105,,,,,\n2024-03-18,Plank,,,,1:00,,,,', first)
