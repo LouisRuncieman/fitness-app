@@ -30,7 +30,7 @@ async function check() {
     <h1 class="sr-only">About</h1>
     <AppMark class="size-20" />
     <p>
-      Quarter is your personal training app. The minimum is a quarter of an hour, every day, and it should be hard. A
+      Quarter is your personal training app. The minimum is a quarter of an hour, every day. A
       little and often is what works when time is short.
     </p>
     <p>There is a session or a minimum for every day. Skipping is your choice, and a missed day is simply gone, not moved to tomorrow.</p>
