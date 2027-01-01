@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { LogEntry } from '../log/log'
-import { formatDate, formatShortDate } from '../program/program'
+import { axisDate, pointDate } from '../program/program'
 import { byWeekday, LEAST_KNOWN_DAYS, loads, loadStatus, minutesByEffort, minutesByType, minutesIn, minutesText, planKept, settled, toWeeks, type TrainedDay } from '../progress/days'
 import settings from '../settings.json'
 import HeartCharts from './HeartCharts.vue'
@@ -25,7 +25,7 @@ const perDay = computed(() => {
 const isDaily = computed(() => props.weeks <= 4)
 const minutePoints = computed((): Point[] =>
   isDaily.value
-    ? days.value.map(({ date, minutes }) => ({ label: formatDate(date), value: minutes, text: minutesText(minutes), partial: date === props.today }))
+    ? days.value.map(({ date, minutes }) => ({ label: pointDate(date, props.today), value: minutes, text: minutesText(minutes), partial: date === props.today }))
     : toWeeks(days.value).map((week) => ({
         label: weekLabel(week, props.today),
         value: minutesIn(week.days),
@@ -34,11 +34,15 @@ const minutePoints = computed((): Point[] =>
       })),
 )
 const sayMinutes = (value: number) => minutesText(Math.round(value))
-const ends = computed((): [string, string] => [formatShortDate(days.value[0]!.date), 'Today'])
+const ends = computed((): [string, string] => [axisDate(days.value[0]!.date, props.today), 'Today'])
 
+const loadEnds = computed((): [string, string] => {
+  const inRange = allLoads.value.filter(({ date }) => date >= props.from)
+  return [axisDate(inRange[0]!.date, props.today), axisDate(inRange.at(-1)!.date, props.today)]
+})
 const allLoads = computed(() => loads(settled(props.all, props.today)))
 const loadPoints = computed(() =>
-  allLoads.value.filter(({ date }) => date >= props.from).map(({ date, load, usual }): Point => ({ label: `7 days to ${formatShortDate(date)}`, value: load, text: load === undefined ? '' : String(Math.round(load)), ...(usual && { range: usual }) })),
+  allLoads.value.filter(({ date }) => date >= props.from).map(({ date, load, usual }): Point => ({ label: pointDate(date, props.today), value: load, text: load === undefined ? '' : String(Math.round(load)), ...(usual && { range: usual }) })),
 )
 const loadVerdict = computed(() => {
   const status = loadStatus(allLoads.value)
@@ -98,7 +102,7 @@ const weekdayPoints = computed(() =>
         <h2 class="font-semibold">Training load, last 7 days</h2>
         <p class="mt-1">Not enough days have an RPE yet. It takes {{ LEAST_KNOWN_DAYS }} out of 7, and rest days count.</p>
       </template>
-      <TrendChart v-else title="Training load, last 7 days" kind="line" summary="latest" :points="loadPoints" :ends="[loadPoints[0]!.label.slice(10), loadPoints.at(-1)!.label.slice(10)]" :format="whole">
+      <TrendChart v-else title="Training load, over each 7 days" kind="line" :points="loadPoints" :ends="loadEnds" :format="whole">
         <p class="mt-2">{{ loadVerdict }}</p>
         <p class="mt-2 text-sm text-muted">
           Minutes times session RPE, against your four weeks before. A guide, not a rule.

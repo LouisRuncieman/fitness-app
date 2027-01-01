@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { BodyDay } from '../log/log'
-import { addDays, formatDate, formatShortDate } from '../program/program'
+import { addDays, axisDate, pointDate } from '../program/program'
 import { mean, weeksFrom } from '../progress/days'
 import TrendChart, { weekLabel, type Point } from './TrendChart.vue'
 
@@ -21,12 +21,12 @@ const text = (value: number) => Math.round(value).toLocaleString('en-GB')
 const averageOf = (list: string[]) => mean(list.filter((date) => date < props.today).flatMap((date) => steps.value.get(date) ?? []))
 const points = computed((): Point[] => {
   const point = (label: string, value: number | undefined): Point => ({ label, value, text: value === undefined ? '' : text(value) })
-  if (isDaily.value) return dates.value.map((date) => point(formatDate(date), steps.value.get(date)))
+  if (isDaily.value) return dates.value.map((date) => point(pointDate(date, props.today), steps.value.get(date)))
   return weeksFrom(from.value, props.today).map((week) => point(weekLabel(week, props.today), averageOf(dates.value.filter((date) => date >= week.from && date <= week.to))))
 })
 const average = computed(() => averageOf(dates.value))
 const hasAny = computed(() => dates.value.some((date) => steps.value.has(date)))
-const ends = computed((): [string, string] => [formatShortDate(from.value), 'Today'])
+const ends = computed((): [string, string] => [axisDate(from.value, props.today), 'Today'])
 </script>
 
 <template>

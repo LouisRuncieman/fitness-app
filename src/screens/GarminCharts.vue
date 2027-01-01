@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { BodyDay } from '../log/log'
-import { addDays, formatDate, formatShortDate } from '../program/program'
+import { addDays, axisDate, pointDate } from '../program/program'
 import { mean, weeksFrom } from '../progress/days'
 import TrendChart, { isPartWeek, weekLabel, type Point } from './TrendChart.vue'
 
@@ -18,14 +18,14 @@ const dates = computed(() => {
   for (let date = from.value; date <= props.today; date = addDays(date, 1)) list.push(date)
   return list
 })
-const ends = computed((): [string, string] => [formatShortDate(from.value), 'Today'])
+const ends = computed((): [string, string] => [axisDate(from.value, props.today), 'Today'])
 const whole = (value: number) => String(Math.round(value * 10) / 10)
 
 type Measure = 'battery' | 'stress' | 'sleepScore' | 'vo2Max'
 const line = (measure: Measure) =>
   dates.value.map((date): Point => {
     const value = props.body.get(date)?.[measure]
-    return { label: formatDate(date), value, text: value === undefined ? '' : whole(value), partial: measure === 'stress' && date === props.today }
+    return { label: pointDate(date, props.today), value, text: value === undefined ? '' : whole(value), partial: measure === 'stress' && date === props.today }
   })
 /** Measured now and then, so the line goes from one to the next. */
 const vo2Max = computed(() => line('vo2Max').flatMap((point, index, all): Point[] => (point.value === undefined ? [] : [{ ...point, at: all.length > 1 ? index / (all.length - 1) : 0.5 }])))
@@ -35,7 +35,7 @@ const load = computed((): Point[] => {
   // A day Garmin knows but gives no load had no workout, which is 0. Any other day is unknown.
   const loadOf = (date: string) => (days.value.has(date) ? (days.value.get(date)!.load ?? 0) : undefined)
   const point = (label: string, value: number | undefined, partial?: boolean): Point => ({ label, value, text: value === undefined ? '' : String(Math.round(value)), partial })
-  if (isDaily.value) return dates.value.map((date) => point(formatDate(date), loadOf(date), date === props.today))
+  if (isDaily.value) return dates.value.map((date) => point(pointDate(date, props.today), loadOf(date), date === props.today))
   return weeksFrom(from.value, props.today).map((week) => {
     const known = dates.value.filter((date) => date >= week.from && date <= week.to).flatMap((date) => loadOf(date) ?? [])
     return point(weekLabel(week, props.today), known.length > 0 ? known.reduce((sum, value) => sum + value, 0) : undefined, isPartWeek(week))

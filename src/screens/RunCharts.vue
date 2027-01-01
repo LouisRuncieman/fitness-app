@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import type { LogEntry } from '../log/log'
 import { schedule } from '../program/current'
-import { formatDate, formatShortDate } from '../program/program'
+import { axisDate, pointDate } from '../program/program'
 import { placeOf, weeksFrom } from '../progress/days'
 import { runDaysIn, runsIn, summaryOf, type Run } from '../progress/runs'
 import { formatDuration } from '../watch/workout'
@@ -12,7 +12,7 @@ import TrendChart, { isPartWeek, weekLabel, type Point } from './TrendChart.vue'
 const props = defineProps<{ entries: LogEntry[]; from: string; today: string }>()
 
 const runs = computed(() => runsIn(props.entries, runDaysIn(schedule.value)).filter(({ date }) => date >= props.from && date <= props.today))
-const ends = computed((): [string, string] => [formatShortDate(props.from), 'Today'])
+const ends = computed((): [string, string] => [axisDate(props.from, props.today), 'Today'])
 const tiles = computed(() => {
   const all = summaryOf(runs.value)
   if (!all) return []
@@ -33,7 +33,7 @@ const bpm = (value: number) => `${Math.round(value)} bpm`
 const line = (read: (run: Run) => number | undefined, format: (value: number) => string) =>
   runs.value.flatMap((run): Point[] => {
     const value = read(run)
-    return value === undefined ? [] : [{ label: `${run.km.toFixed(2)} km, ${formatDate(run.date)}`, value, text: format(value), at: placeOf(run.date, props.from, props.today) }]
+    return value === undefined ? [] : [{ label: `${run.km.toFixed(2)} km, ${pointDate(run.date, props.today)}`, value, text: format(value), at: placeOf(run.date, props.from, props.today) }]
   })
 const pace = computed(() => line((run) => run.pace, (value) => `${formatDuration(value)}/km`))
 const heartRate = computed(() => line((run) => run.heartRate, (value) => `${value} bpm`))

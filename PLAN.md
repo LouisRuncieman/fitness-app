@@ -100,6 +100,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 90. The 15 minutes is only ticked by time or by you, not by logged exercises.
 91. Program shows this program only, every month is behind the streak, and a day has a Today button.
 92. Type to find an exercise name.
+93. Analytics: years on charts, sticky range, days trained, before Tools.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.

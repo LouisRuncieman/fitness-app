@@ -17,7 +17,7 @@ const open = (page: 'analytics' | Category, text = LOG) => mount(AnalyticsScreen
 it('gives an overview, and each card opens its own page', async () => {
   const wrapper = open('analytics')
   const cards = wrapper.findAll('button')
-  const [training, running, strength, recovery, records] = cards.map((card) => card.text())
+  const [, training, running, strength, recovery, records] = cards.map((card) => card.text())
   expect(training).toContain('this week')
   // 8 km in 43 minutes, and only the run that has a heart rate counts for that.
   expect(running).toContain('8.0 km')

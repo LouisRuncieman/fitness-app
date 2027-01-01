@@ -1,10 +1,10 @@
 <script lang="ts">
-import { addDays, formatShortDate } from '../program/program'
+import { addDays, axisDate } from '../program/program'
 
 const THIS_WEEK = 'This week so far'
 /** The week that is not over yet must not look like a bad one. */
 export const weekLabel = ({ from, to }: { from: string; to: string }, today: string) =>
-  to === today ? THIS_WEEK : `${formatShortDate(from)} to ${formatShortDate(to)}`
+  to === today ? THIS_WEEK : `${axisDate(from, today)} to ${axisDate(to, today)}`
 /** A week that is short of days adds up to less, so it is left out of an average of sums. */
 export const isPartWeek = ({ from, to }: { from: string; to: string }) => to < addDays(from, 6)
 </script>

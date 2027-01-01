@@ -10,7 +10,7 @@ const stored = (path: string) => phone.files.get(path) ?? ''
 const main = () => document.querySelector('main')!.textContent!
 const widget = () => JSON.parse((callsOf('TrainingWidget', 'update').at(-1) as { data: string }).data)
 async function open(page: string): Promise<void> {
-  const isInBar = ['Home', 'Program', 'Tools', 'Analytics'].includes(page)
+  const isInBar = ['Home', 'Program', 'Analytics', 'Tools'].includes(page)
   if (isInBar) return press(page)
   const tab = { Profile: 'About you', 'New program': 'New program' }[page]
   if (tab) {

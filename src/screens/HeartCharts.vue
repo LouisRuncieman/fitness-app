@@ -2,7 +2,7 @@
 import { computed, onMounted } from 'vue'
 import type { LogEntry } from '../log/log'
 import { loadProfile, profile } from '../profile/profile'
-import { formatDate, formatShortDate } from '../program/program'
+import { axisDate, pointDate } from '../program/program'
 import { placeOf, weeksFrom } from '../progress/days'
 import { heartLoad, heartWorkouts, intensityMinutes, zoneTotals, type HeartWorkout } from '../progress/heart'
 import settings from '../settings.json'
@@ -20,7 +20,7 @@ const all = computed(() => heartWorkouts(props.entries).filter(({ date, kind }) 
 // Before the first one there was no telling, and no reading must not look like no training.
 const from = computed(() => [props.from, all.value[0]?.date ?? ''].sort().at(-1)!)
 const workouts = computed(() => all.value.filter(({ date }) => date >= from.value))
-const ends = computed((): [string, string] => [formatShortDate(from.value), 'Today'])
+const ends = computed((): [string, string] => [axisDate(from.value, props.today), 'Today'])
 const whole = (value: number) => String(Math.round(value))
 
 const zones = computed(() => {
@@ -40,7 +40,7 @@ const bpm = (value: number) => `${whole(value)} bpm`
 const intensity = computed(() => weekly(intensityMinutes, ' min'))
 const load = computed(() => weekly(heartLoad))
 const highest = computed(() =>
-  workouts.value.map(({ date, kind, highest }): Point => ({ label: `${counts[kind]?.label ?? 'Workout'}, ${formatDate(date)}`, value: highest, text: `${highest} bpm`, at: placeOf(date, from.value, props.today) })),
+  workouts.value.map(({ date, kind, highest }): Point => ({ label: `${counts[kind]?.label ?? 'Workout'}, ${pointDate(date, props.today)}`, value: highest, text: `${highest} bpm`, at: placeOf(date, from.value, props.today) })),
 )
 const goal = settings.heartRate.weeklyMinutes
 </script>

@@ -155,3 +155,12 @@ export function fromToday(date: string, today: string): string {
   const distance = [...count(Math.floor(Math.abs(days) / 7), 'week'), ...count(Math.abs(days) % 7, 'day')].join(', ')
   return days > 0 ? `+${distance}` : `${distance} ago`
 }
+
+/** With the year, where it is not this one. */
+const withYear = (text: string, date: string, today: string) => (date.slice(0, 4) === today.slice(0, 4) ? text : `${text} ${date.slice(0, 4)}`)
+
+/** For a tapped point on a chart, with its day. */
+export const pointDate = (date: string, today: string) => withYear(formatDate(date), date, today)
+
+/** For under a chart, where the day of the week says nothing. */
+export const axisDate = (date: string, today: string) => withYear(atNoon(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), date, today)

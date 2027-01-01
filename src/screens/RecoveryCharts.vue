@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { addDays, formatDate, formatShortDate } from '../program/program'
+import { addDays, axisDate, pointDate } from '../program/program'
 import { mean, weeksFrom } from '../progress/days'
 import { compared, hoursText, pulseSource, recoveryOn, usualBefore, wholeNights, type Nights, type Reading } from '../recovery/usual'
 import settings from '../settings.json'
@@ -18,7 +18,7 @@ const dates = computed(() => {
   return list
 })
 const shown = computed(() => dates.value.flatMap((date) => nights.value.get(date) ?? []))
-const ends = computed((): [string, string] => [formatShortDate(from.value), 'Today'])
+const ends = computed((): [string, string] => [axisDate(from.value, props.today), 'Today'])
 
 const lastNight = computed(() => recoveryOn(props.nights, props.today))
 /** After the number, if there is something to compare it with. */
@@ -44,7 +44,7 @@ const verdict = computed(() => {
 const isDaily = computed(() => dates.value.length <= 28)
 const sleep = computed((): Point[] => {
   const point = (label: string, minutes: number | undefined): Point => ({ label, value: minutes === undefined ? undefined : minutes / 60, text: minutes === undefined ? '' : hoursText(minutes) })
-  if (isDaily.value) return dates.value.map((date) => point(formatDate(date), props.nights.get(date)?.asleep))
+  if (isDaily.value) return dates.value.map((date) => point(pointDate(date, props.today), props.nights.get(date)?.asleep))
   return weeksFrom(from.value, props.today).map((week) =>
     point(weekLabel(week, props.today), mean(dates.value.filter((date) => date >= week.from && date <= week.to).flatMap((date) => nights.value.get(date)?.asleep ?? []))),
   )
@@ -70,7 +70,7 @@ const trend = (measure: 'pulse' | 'hrv', unit: string) =>
   dates.value.map((date): Point => {
     const value = nights.value.get(date)?.[measure === 'pulse' ? source.value : measure]
     const range = value === undefined ? undefined : usualBefore(nights.value, date, measure, source.value)
-    return { label: formatDate(date), value, text: value === undefined ? '' : `${Math.round(value)} ${unit}`, ...(range && { range }) }
+    return { label: pointDate(date, props.today), value, text: value === undefined ? '' : `${Math.round(value)} ${unit}`, ...(range && { range }) }
   })
 const pulse = computed(() => trend('pulse', 'bpm'))
 const hrv = computed(() => trend('hrv', 'ms'))
