@@ -24,6 +24,7 @@ const canEdit = computed(() => props.date <= props.today && plansLoaded.value &&
 /** Open again if the app closed halfway through a change to this day. */
 const editing = ref(!!readPlanDraft(props.date))
 const record = computed(() => dayPlans.value.get(props.date))
+const isOpen = ref(false)
 
 /** On a day with no program, one of the saved sessions can be its plan. */
 const basics = computed(() => (canEdit.value && !plan.value ? (profile.value.sessions ?? []) : []))
@@ -45,7 +46,11 @@ const pick = (session: ProgramDay) =>
       <template v-if="plan">
         <p v-if="activity.replaced" class="font-medium">Planned: {{ plan.session }}</p>
         <template v-else>
-          <p class="leading-snug first-letter:uppercase">{{ plan.goal }}</p>
+          <!-- One line until asked for, because a full prescription is long to read. -->
+          <button v-if="plan.goal" class="press flex min-h-12 w-full items-center gap-2 text-left" :aria-expanded="isOpen" @click="isOpen = !isOpen">
+            <span class="min-w-0 flex-1 leading-snug first-letter:uppercase" :class="isOpen ? 'log-text' : 'truncate'">{{ plan.goal }}</span>
+            <svg class="size-5 shrink-0 fill-none stroke-current stroke-[2.6]" :class="{ 'rotate-180': isOpen }" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" /></svg>
+          </button>
           <p class="mt-1 text-sm text-muted first-letter:uppercase">{{ EFFORT_LABELS[plan.effort] }}</p>
         </template>
       </template>

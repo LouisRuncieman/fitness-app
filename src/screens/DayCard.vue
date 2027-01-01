@@ -45,7 +45,7 @@ const title = computed(() => activity.value?.label ?? (programError.value ? 'No 
   <!-- Where the card opens its day, the button covers all of it, so a tap on the line does too. -->
   <div class="day-card poster @container relative overflow-hidden rounded-[1.75rem]" :class="[activity ? `type-${activity.type}` : 'is-empty', { press: opens }]">
     <TypePattern v-if="activity" :type="activity.type" />
-    <component :is="opens ? 'button' : 'div'" class="block w-full px-5 py-4 text-left" :class="{ 'after:absolute after:inset-0': opens }" @click="opens && emit('open')">
+    <component :is="opens ? 'button' : 'div'" class="block w-full px-5 py-4 text-left" :class="{ 'after:absolute after:inset-0 after:z-[1]': opens }" @click="opens && emit('open')">
       <span class="relative block text-sm font-semibold">{{ fromToday(date, today) }}, {{ formatDate(date) }}</span>
       <span class="relative mt-4 flex min-h-5 items-center gap-1.5 text-sm font-semibold"><template v-if="activity"><LineIcon :name="activity.type" /><span class="first-letter:uppercase">{{ activity.type }}</span></template></span>
       <component :is="opens ? 'span' : 'h1'" class="relative block font-display leading-none" :style="{ fontSize: titleSize(title) }">{{ title }}</component>

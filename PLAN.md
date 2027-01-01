@@ -101,6 +101,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 91. Program shows this program only, every month is behind the streak, and a day has a Today button.
 92. Type to find an exercise name.
 93. Analytics: years on charts, sticky range, days trained, before Tools.
+94. More at the top right, drag to close; the plan folds to a line; the whole of Today's card opens it.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.
