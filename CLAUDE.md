@@ -20,3 +20,11 @@ Morning notification time: 07:30, phone local time.
 
 ## Tracking
 Tasks live in Notion: Fitness app > Build board. Keep ticket status up to date. Mark a ticket Done once it is built and its PR is open, without waiting for a test on the phone. Assume it works unless the owner says otherwise.
+
+## How the owner likes to work
+- Only has an Android phone. Explain in plain words, briefly.
+- Give the download link and version number. Do not explain how to install.
+- PRs: small, one topic each (about 1,000 lines is fine), stacked on the one before. Merge them bottom first, deleting each branch, so GitHub moves the next one to `main`. Check afterwards that the work reached `main`.
+- Do not raise designing the next program. The owner will say when.
+- Running is always red and yoga always green. Icons and art are small, calm, line-based and match the patterns.
+- No rest timers. Future programs are fully prescribed. Android backup stays on.

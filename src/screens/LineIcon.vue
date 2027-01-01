@@ -6,7 +6,7 @@ defineProps<{ name: keyof typeof ICONS }>()
 import type { TrainingType } from '../program/program'
 
 /** On a grid of 24. Each training type has the lines of its own pattern (TypePattern.vue), and the rest are drawn in the same way. */
-const ICONS: Record<TrainingType | 'goal' | 'streak' | 'sleep' | 'status' | 'week' | 'battery' | 'vo2' | 'steps', string> = {
+const ICONS: Record<TrainingType | 'goal' | 'streak' | 'sleep' | 'status' | 'week' | 'battery' | 'vo2' | 'steps' | 'weight' | 'pressure' | 'calories' | 'floors' | 'breaths', string> = {
   // Waves.
   running: 'M3 21C3 12 10 12 10 3M9 21C9 12 16 12 16 3M15 21C15 12 22 12 22 3',
   // Plates on a bar, seen from the end.
@@ -35,6 +35,16 @@ const ICONS: Record<TrainingType | 'goal' | 'streak' | 'sleep' | 'status' | 'wee
   steps: 'M1.5 14H7V8.5h5.5V3H18M4.5 21.5H11V16h5.5v-5.5h6',
   // Breaths.
   vo2: 'M2 6c4-5 6 5 10 0s6 5 10 0M2 12.5c4-5 6 5 10 0s6 5 10 0M2 19c4-5 6 5 10 0s6 5 10 0',
+  // A scale, with its dial.
+  weight: 'M3 3h18v18.5H3zM6.5 12a5.5 5.5 0 0 1 11 0zM12 12l2.5-4',
+  // A heart, in a heart.
+  pressure: 'M12 21.5C2 14 1.5 9 2.5 6.5 4.5 2 10 2 12 6.5 14 2 19.5 2 21.5 6.5 22.5 9 22 14 12 21.5zM12 15.5C8 12.5 7 11 7.5 9.5M12 15.5C16 12.5 17 11 16.5 9.5',
+  // A spark.
+  calories: 'M14 1.5L4.5 13.5H11L9 22.5 19.5 10H13z',
+  // Chevrons up.
+  floors: 'M4 9l8-6.5L20 9M4 15.5L12 9l8 6.5M12 15.5v7',
+  // Air, going out.
+  breaths: 'M2 8h11c5 0 5-6 1.5-6M2 13h16c5 0 5 7 1 7M2 18h8c4 0 4 4.5 1 4.5',
 }
 </script>
 

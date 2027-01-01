@@ -38,6 +38,7 @@ import SafetyCard from './screens/SafetyCard.vue'
 import UpdateCard from './screens/UpdateCard.vue'
 import { checkForUpdate } from './update/update'
 import { updateWidget, widgetData } from './widget/widget'
+import { dayActivity } from './watch/activity'
 import { isRunning, isTiming, moment, run as clock, shown } from './tools/runner'
 
 const today = ref(localDate(new Date()))
@@ -66,6 +67,7 @@ const onToday = computed(() => view.value === 'day' && date.value === today.valu
 const onDays = computed(() => view.value === 'home' || view.value === 'day')
 // Not over a workout that is being timed.
 const morningLine = computed(() => (isLineForced.value || ((onToday.value || view.value === 'home') && !isTiming.value && isLineDue.value) ? dayLine(today.value) : undefined))
+const todayType = computed(() => dayActivity(schedule.value.find((day) => day.date === today.value), [], false).main?.type)
 const checkedGoals = computed(() => (log.value ? check(profile.value.targets ?? [], { ...log.value, schedule: schedule.value, today: today.value }) : []))
 // One sheet at a time, and the line comes first.
 const celebration = computed(() => {
@@ -185,7 +187,7 @@ onUnmounted(() => {
       </button>
     </nav>
   </header>
-  <LineSheet :line="morningLine" :morning="isMorning" @close="markSeen" />
+  <LineSheet :line="morningLine" :morning="isMorning" :type="todayType" @close="markSeen" />
   <CelebrationSheet :celebration="celebration" @close="closeCelebration" />
 
   <main

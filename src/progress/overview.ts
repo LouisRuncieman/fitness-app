@@ -1,3 +1,4 @@
+import { bodyCards } from '../body/measures'
 import type { LogContents } from '../log/log'
 import type { Category } from '../navigation'
 import { addDays, formatDate, type ProgramDay, type TrainingType } from '../program/program'
@@ -86,6 +87,10 @@ export function overview(log: LogContents, all: TrainedDay[], schedule: ProgramD
       barsLabel: 'Sleep',
     }
   })()
+  /** Left out if nothing is measured. */
+  const body = bodyCards(log.body, today)
+    .slice(0, 1)
+    .map(({ title, value, text, more }): Card => ({ page: 'body', title: 'Body', value, lines: [`${title}, ${text}`, ...(more ? [more] : [])], bars: [] }))
   /** The latest one says more than the biggest. */
   const records = ((): Card => {
     const { lifts, runs } = recordsIn(log.entries, all, runDaysIn(schedule))
@@ -98,5 +103,5 @@ export function overview(log: LogContents, all: TrainedDay[], schedule: ProgramD
       bars: [],
     }
   })()
-  return [training, running, strength, recovery, records]
+  return [training, running, strength, recovery, ...body, records]
 }

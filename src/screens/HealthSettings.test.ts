@@ -2,11 +2,12 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-const api = vi.hoisted(() => ({ getAccess: vi.fn(), syncWorkouts: vi.fn(), openHealthSettings: vi.fn(), getRecoveryAccess: vi.fn(), syncRecovery: vi.fn(), requestHealthAccess: vi.fn(), canReadSteps: vi.fn(), syncSteps: vi.fn(), isConnected: vi.fn() }))
+const api = vi.hoisted(() => ({ getAccess: vi.fn(), syncWorkouts: vi.fn(), openHealthSettings: vi.fn(), getRecoveryAccess: vi.fn(), syncRecovery: vi.fn(), requestHealthAccess: vi.fn(), canReadSteps: vi.fn(), syncSteps: vi.fn(), isConnected: vi.fn(), getMeasureAccess: vi.fn(), syncMeasures: vi.fn() }))
 const all = vi.hoisted(() => ['sleep', 'heartRate', 'restingHeartRate', 'heartRateVariability'])
 vi.mock('../watch/watch', () => api)
 vi.mock('../watch/access', () => api)
 vi.mock('../watch/steps', () => api)
+vi.mock('../body/health', () => ({ ...api, MEASURE_DATA: ['weight', 'bloodPressure'], ONLY_HEALTH: ['bloodPressure'] }))
 vi.mock('../garmin/sync', () => api)
 vi.mock('../recovery/sync', () => ({ ...api, NIGHT_DATA: all }))
 const { default: HealthSettings } = await import('./HealthSettings.vue')
@@ -28,6 +29,8 @@ beforeEach(() => {
   api.canReadSteps.mockResolvedValue(true)
   api.syncSteps.mockResolvedValue({ added: 0, found: 14 })
   api.syncWorkouts.mockResolvedValue({ added: 0, found: 2, otherApps: [] })
+  api.getMeasureAccess.mockResolvedValue(['weight', 'bloodPressure'])
+  api.syncMeasures.mockResolvedValue({ added: 0, found: {} })
   api.getRecoveryAccess.mockResolvedValue(all)
   api.syncRecovery.mockResolvedValue({ added: 0, nights: 3, pulse: 1, resting: 0, hrv: 0 })
 })
@@ -97,4 +100,13 @@ it('hands over a new workout while the nights are still being read, and again th
   await flushPromises()
   expect(wrapper.emitted('logged')).toHaveLength(2)
   expect(api.syncRecovery).toHaveBeenCalledOnce()
+})
+
+it('reads weight from Health Connect, but only blood pressure once Garmin has the rest', async () => {
+  api.syncMeasures.mockResolvedValue({ added: 1, found: { weight: 1, systolic: 2, diastolic: 2 } })
+  expect((await open()).rows().slice(-2)).toEqual(['1 day', '2 days'])
+  expect(api.syncMeasures).toHaveBeenLastCalledWith(['weight', 'bloodPressure'])
+  api.isConnected.mockResolvedValue(true)
+  await open()
+  expect(api.syncMeasures).toHaveBeenLastCalledWith(['bloodPressure'])
 })

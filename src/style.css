@@ -169,14 +169,13 @@
     font-size: 0.875rem;
     font-weight: 600;
   }
-  /* Outlined like the cards, or yellow would be hard to see on the light page. */
+  /* The ink of this character is only the top third of its line, so the box is made as high as that. */
   .quote-mark {
-    stroke: var(--ink);
-    stroke-width: 1.6;
-    stroke-linejoin: round;
-  }
-  :root[data-mode='dark'] .quote-mark {
-    stroke: none;
+    flex-shrink: 0;
+    height: 1.5rem;
+    font-size: 4rem;
+    line-height: 0.8;
+    user-select: none;
   }
   .press {
     transition: scale 120ms;

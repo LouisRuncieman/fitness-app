@@ -7,7 +7,7 @@ import { counts } from '../watch/activity'
 import { sources } from '../watch/sources'
 import { newEntries, withKnownIds, workoutEntry, type WatchWorkout } from '../watch/workout'
 import { cleanKey, fetchJson, fetchToken, GarminError } from './api'
-import { fitnessDays, hrvDays, loadDays, sleepDays, stepDays, summaryDays, type Days } from './numbers'
+import { fitnessDays, hrvDays, loadDays, measureDays, sleepDays, stepDays, summaryDays, weightDays, type Days } from './numbers'
 import { readConnection, writeConnection, type Connection } from './secrets'
 import { nightHrvFrom, nightsFrom, restingFrom, workoutsFrom, type FoundNights } from './workouts'
 
@@ -21,6 +21,9 @@ interface Request {
   nights?: (answer: unknown) => FoundNights
   workouts?: (answer: unknown) => WatchWorkout[]
   isNeeded?: () => boolean
+  /** How far back, and how many days one request may ask for, if not as in the settings. */
+  history?: number
+  chunk?: number
 }
 
 /** Each is asked for by itself, so one that Garmin refuses does not keep the others away. */
@@ -32,6 +35,10 @@ const REQUESTS: Request[] = [
   { name: 'fitness', path: (from, to) => `/metrics-service/metrics/maxmet/daily/${from}/${to}`, read: fitnessDays },
   { name: 'activities', path: (from, to) => `/activitylist-service/activities/search/activities?startDate=${from}&endDate=${to}&start=0&limit=200`, read: loadDays, workouts: workoutsFrom },
   { name: 'steps', path: (from, to) => `/usersummary-service/stats/steps/daily/${from}/${to}`, read: stepDays, isNeeded: () => sources.value.steps === 'garmin' },
+  // The same answer as above, but under its own name, so it starts from the beginning once it is chosen.
+  { name: 'measures', path: (from, to) => `/usersummary-service/v2/dailysummaries?startDate=${from}&endDate=${to}`, read: measureDays, isNeeded: () => sources.value.body === 'garmin' },
+  // Few numbers that change slowly, so a whole year at once.
+  { name: 'weight', path: (from, to) => `/weight-service/weight/all/${from}/${to}`, read: weightDays, isNeeded: () => sources.value.body === 'garmin', history: 364, chunk: 364 },
 ]
 
 export interface BodyResult {
@@ -54,11 +61,11 @@ async function withToken(connection: Connection, isFresh = false): Promise<Conne
 }
 
 /** From the latest day Garmin had something for, and a little before, because the watch can send things late. */
-function* spans(readTo: string | undefined, today: string): Generator<[from: string, to: string]> {
-  const oldest = addDays(today, 1 - historyDays)
+function* spans(readTo: string | undefined, today: string, history = historyDays, chunk = chunkDays): Generator<[from: string, to: string]> {
+  const oldest = addDays(today, 1 - history)
   const due = readTo ? addDays(readTo, -repeatDays) : oldest
-  for (let from = due < oldest ? oldest : due > today ? today : due; from <= today; from = addDays(from, chunkDays)) {
-    const to = addDays(from, chunkDays - 1)
+  for (let from = due < oldest ? oldest : due > today ? today : due; from <= today; from = addDays(from, chunk)) {
+    const to = addDays(from, chunk - 1)
     yield [from, to < today ? to : today]
   }
 }
@@ -83,7 +90,7 @@ async function sync(): Promise<BodyResult> {
   const saved = await readConnection()
   if (!saved) return { added: 0, problems: [] }
   let connection = await withToken(saved)
-  const get = async (path: string) => {
+  const ask = async (path: string) => {
     try {
       return await fetchJson(path, connection.token)
     } catch (cause) {
@@ -93,17 +100,23 @@ async function sync(): Promise<BodyResult> {
       return fetchJson(path, connection.token)
     }
   }
+  /** Two kinds can be in the same answer. */
+  const answers = new Map<string, unknown>()
+  const get = async (path: string) => {
+    if (!answers.has(path)) answers.set(path, await ask(path))
+    return answers.get(path)
+  }
   const today = localDate(new Date())
   const problems = new Set<string>()
   let added = 0
   let isOffline = false
-  for (const { name, path, read, nights, workouts, isNeeded } of REQUESTS) {
+  for (const { name, path, read, nights, workouts, isNeeded, history, chunk } of REQUESTS) {
     if (isNeeded && !isNeeded()) continue
     try {
       const found: [string, BodyDay][] = []
       const foundNights: [string, Partial<Night>][] = []
       const foundWorkouts: WatchWorkout[] = []
-      for (const [from, to] of spans(connection.read?.[name], today)) {
+      for (const [from, to] of spans(connection.read?.[name], today, history, chunk)) {
         const answer = await get(path(from, to))
         found.push(...read(answer))
         if (nights && sources.value.sleep === 'garmin') foundNights.push(...nights(answer))
