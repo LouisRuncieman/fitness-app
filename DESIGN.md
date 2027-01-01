@@ -93,6 +93,7 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 
 ## All days
 - Every day's tile is the same, three in a row. Today and every competition have a row of their own, also one that only the program knows or that comes after it, and the rest before them goes two in a row, so nothing else is as wide.
+- A day that is over without its minimum is grey, on its tile and its card, whatever was planned and however much of it was logged. Today never is.
 - How hard a day is has no words or size: its exercises say it.
 
 ## Days to come

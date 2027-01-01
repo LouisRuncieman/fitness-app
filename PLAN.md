@@ -155,6 +155,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 145. Every competition has its own page with details, events and results, its own colours with a touch of gold, and a list under More.
 146. A gold medal on the days a personal best was set, and each best opens its day.
 147. Old workouts can be added to past days, from a table that the user's own AI app makes of them.
+148. A day that is over without its minimum is grey.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.
