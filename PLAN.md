@@ -89,6 +89,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 79. The training widget: three days with one text size and ticks, or today in full with the quote.
 80. Garmin is read back to 1 January 2026, runs included on days that already have an entry.
 81. Analytics can show just this week.
+82. If Android closes the app while you are away, it comes back to the same page.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.

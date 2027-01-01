@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { nextTick } from 'vue'
-import { beforeEach, expect, it } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { useNavigation } from './navigation'
 
 let scrollY = 0
@@ -49,4 +49,25 @@ it('does not count the page that is already open, and forgets the way back at a 
   go('settings', '2026-12-31')
   startAt('home', '2026-12-31')
   expect(back()).toBe(false)
+})
+
+it('comes back to the page it was closed on, for a while and on the same day', () => {
+  const left = useNavigation('2026-12-30')
+  left.go('day', '2026-12-28')
+  left.remember()
+  const again = useNavigation('2026-12-30')
+  again.recall()
+  expect([again.view.value, again.date.value]).toEqual(['day', '2026-12-28'])
+  expect(again.back()).toBe(true)
+  expect(again.view.value).toBe('home')
+  const nextDay = useNavigation('2026-12-31')
+  nextDay.recall()
+  expect(nextDay.view.value).toBe('home')
+  vi.useFakeTimers()
+  vi.setSystemTime(Date.now() + 2 * 60 * 60_000)
+  const later = useNavigation('2026-12-30')
+  later.recall()
+  expect(later.view.value).toBe('home')
+  vi.useRealTimers()
+  localStorage.clear()
 })
