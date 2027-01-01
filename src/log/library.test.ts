@@ -41,3 +41,8 @@ it('follows what the owner once pointed at, under its new name', () => {
   owned.value = { added: [], aliases: { squat: 'Back Squat', legday: 'Front Squat' } }
   expect(['Squat', 'leg day'].map(libraryName)).toEqual(['Squat', 'Front Squat'])
 })
+
+it('never sends a shipped name elsewhere, so renaming twice changes nothing more', () => {
+  owned.value = { added: [], aliases: { squat: 'Goblet Squat' } }
+  expect(['back squat', 'Squat'].map(libraryName)).toEqual(['Squat', 'Squat'])
+})
