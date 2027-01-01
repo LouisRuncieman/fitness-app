@@ -422,20 +422,22 @@ const setMinimum = (isOn: boolean) => {
   inMinimum.value = isOn
   writeMinimumMode(isOn ? props.date : undefined)
 }
-/** Those with nothing logged yet. */
+/** Those with nothing logged yet, with the numbers one tap will log, shown as they are. */
 const moves = computed(() => {
   const done = exercises.value.map((entry) => exerciseKey(exerciseOf(entry)?.name ?? ''))
-  return plan.value ? minimumMoves(plan.value).filter(({ name }) => !done.includes(exerciseKey(name))) : []
+  const left = plan.value ? minimumMoves(plan.value).filter(({ name }) => !done.includes(exerciseKey(name))) : []
+  return left.map((move) => {
+    // "1 sets" on its own says nothing.
+    const { rpe: _, notes: __, sets: _sets, ...numbers } = startFromPlan(move, lastDid(move))
+    return { ...numbers, ...(numbers.reps && { sets: '1' }) }
+  })
 })
 /** One set, beside the plan and not in place of it, which is still there to do. */
 const didMove = (move: Exercise) => {
   if (performance.now() - lastDone < DOUBLE_TAP_MS) return
   const { date } = props
   return run(async () => {
-    const { rpe: _, notes: _notes, ...numbers } = startFromPlan(move, lastDid(move))
-    // "1 sets" on its own says nothing.
-    const { sets: __, ...rest } = numbers
-    await addEntries([{ ...createEntry(newId(), date, new Date(), { ...rest, ...(rest.reps && { sets: '1' }) }), extra: true as const }])
+    await addEntries([{ ...createEntry(newId(), date, new Date(), move), extra: true as const }])
     lastDone = performance.now()
     successBuzz()
     await loadLog()
