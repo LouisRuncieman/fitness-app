@@ -151,6 +151,17 @@ it('does not add a next program corrected the day before it begins to the one be
   expect(app.shownSpan()).toEqual({ first: '2027-02-01', last: '2027-02-01' })
 })
 
+it('keeps its first days when it is adjusted after the next one has been imported', async () => {
+  const app = await open()
+  await app.loadProgram()
+  const running = app.program.value
+  app.dayPlans.value = (await app.keepPlans(running, '2026-12-31')).plans
+  const kept = running.filter(({ date }) => date >= '2026-12-31')
+  await app.changeProgram({ name: 'Later', csv: `${HEADER}\n2027-02-01,Mon,Yoga,g,m,yoga,1`, kept })
+  await app.changeProgram({ name: 'Adjusted', csv: `${HEADER}\n${kept.map((day) => `${day.date},,Changed,g,m,yoga,1`).join('\n')}` })
+  expect(app.shownSpan()).toEqual({ first: running[0]!.date, last: running.at(-1)!.date })
+})
+
 it('takes an edited day to come back to the new program, and not to the one before', async () => {
   const app = await open()
   await app.loadProgram()
