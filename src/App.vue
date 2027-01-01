@@ -39,6 +39,7 @@ import LogBox from './screens/LogBox.vue'
 import MoreDrawer from './screens/MoreDrawer.vue'
 import NotificationSettings from './screens/NotificationSettings.vue'
 import ProgramScreen from './screens/ProgramScreen.vue'
+import OldLogs from './screens/OldLogs.vue'
 import ProfileScreen from './screens/ProfileScreen.vue'
 import ThemeSettings from './screens/ThemeSettings.vue'
 import ToolsScreen from './screens/ToolsScreen.vue'
@@ -306,6 +307,7 @@ onUnmounted(() => {
       <AiSettings />
       <NotificationSettings @problem="notificationProblem = $event" />
       <BackupSettings />
+      <OldLogs :today="today" />
       <button class="button-quiet w-full" @click="show('debug')">Debug</button>
     </section>
   </main>

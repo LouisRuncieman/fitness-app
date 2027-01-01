@@ -79,6 +79,14 @@ export const saveBody = (found: ReadonlyMap<string, BodyDay>) =>
     return changed.length
   })
 
+/** Deletes entries chosen from what is in the log. Returns how many. */
+export const deleteChosen = (isChosen: (entry: LogEntry) => boolean) =>
+  inTurn(async () => {
+    const entries = (await read()).entries.filter(isChosen)
+    if (entries.length > 0) await Filesystem.appendFile({ ...LOG, data: entries.map(({ id }) => encodeDeletion(id)).join('') })
+    return entries.length
+  })
+
 /** Changes an entry as it is now, because the watch may have updated it since it was shown. */
 export const updateEntry = (id: string, change: (entry: LogEntry) => LogEntry) =>
   addChosen(({ entries }) => entries.filter((entry) => entry.id === id).map(change))
