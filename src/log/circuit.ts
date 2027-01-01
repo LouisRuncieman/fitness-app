@@ -116,6 +116,20 @@ export function heirOf(entry: LogEntry, all: LogEntry[]): LogEntry | undefined {
 
 export const withRpe = (entry: LogEntry, rpe: number | undefined) => editEntry(entry, { ...exerciseOf(entry)!, rpe: rpe === undefined ? '' : String(rpe) })
 
+/** A tap on − or +, or what was typed in its place. */
+export type RpeChange = { by: 1 | -1 } | { to: string }
+/** What one tap makes of an RPE. Empty starts at 1, and there is no more than 10. From a half it goes to the next whole one. */
+export function nextRpe(rpe: number | undefined, by: 1 | -1): number | undefined {
+  if (rpe === undefined) return by > 0 ? 1 : undefined
+  return Math.min(10, Math.max(1, by < 0 ? Math.ceil(rpe) + by : Math.floor(rpe) + by))
+}
+/** One that was typed. Empty takes it away, and what is no number changes nothing. */
+export function typedRpe(text: string): number | undefined | null {
+  if (!text.trim()) return undefined
+  const rpe = Number(text.replace(',', '.'))
+  return rpe > 0 ? Math.min(10, Math.max(1, rpe)) : null
+}
+
 /** What one tap makes of a number. There is no less than one set or rep, and a weight can go altogether. */
 export function nextValue(key: 'sets' | 'reps' | 'weight', value: string | undefined, by: number): string | undefined {
   const next = stepped(value, undefined, by)

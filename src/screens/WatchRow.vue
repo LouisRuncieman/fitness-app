@@ -33,7 +33,7 @@ const isWriting = ref(false)
       <GarminMark class="shrink-0" />
     </div>
     <!-- As wide as the columns of the exercises below it. -->
-    <div class="mt-1 grid grid-cols-3 gap-x-1.5 gap-y-1">
+    <div class="mt-1 grid grid-cols-[repeat(2,minmax(0,1fr))_minmax(0,1.35fr)_minmax(0,1fr)] gap-x-1.5 gap-y-1">
       <div v-for="{ kind, text } in columns" :key="kind">
         <p class="text-center text-xs text-muted" aria-hidden="true">{{ kind }}</p>
         <NumberBox class="mt-1" :kind="kind" :text="text" :label="kind" :of="entry.raw_text" :exercise="name" :steps="false" :can-down="false" :can-up="false" fixed :disabled="disabled" />

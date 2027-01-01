@@ -120,8 +120,11 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 - The handle, held still or tapped, offers a note and the bin for the exercise. A row of numbers, held, offers the bin for that row.
 - While editing, what was planned and what was done last time, with its note, stand under the name.
 - Deleting an exercise asks nothing. A bar at the bottom offers *Undo* for ten seconds. Only a whole workout is asked about.
-- RPE is a small coloured box beside the name. *+ RPE* starts it at 7 (`firstRpe` in the settings), with − and + in the box, and a tap on it takes it away. Most exercises go without.
-- What an exercise is measured in comes from its numbers, the plan or its name: reps and weight, reps alone, distance and time, a weight for a distance, or time alone. While nothing is filled in, a small button under it switches to another. Four columns have no − and +.
+- RPE belongs to a row, not to the exercise: a top set can have one and the sets after it none. Its box is always the last column, empty and grey until it is filled in, then in its effort colour. The first + gives 1. A tap types another and never takes it away; holding the row offers that. A circuit keeps one RPE, at its top.
+- − and + are smaller and quieter than the number, beside it in its box, in all four columns, also on a narrow phone. The weight's column is a little wider.
+- There is more space above an exercise than inside it. That alone tells them apart: no larger names, lines or boxes.
+- A tap on a handle whose menu is open closes it.
+- What an exercise is measured in comes from its numbers, the plan or its name: reps and weight, reps alone, distance and time, a weight for a distance, or time alone. While nothing is filled in, a small button under it switches to another.
 - A time is typed from the right, as on Android's timer (130 gives 1:30).
 
 ## Widgets

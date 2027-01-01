@@ -252,6 +252,16 @@
     font-weight: 600;
     white-space: nowrap;
   }
+  /* The − and + of a number: quieter than the number, and taller than they look, for the finger. */
+  .step {
+    flex-shrink: 0;
+    margin-block: -0.25rem;
+    font-size: 0.9375rem;
+    color: color-mix(in srgb, currentcolor 60%, transparent);
+  }
+  .step:disabled {
+    opacity: 0.4;
+  }
   .pill-button:disabled {
     opacity: 0.45;
   }
