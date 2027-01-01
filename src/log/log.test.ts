@@ -1,4 +1,4 @@
-import { encodeBody, encodeNights, encodeOrder } from './log'
+import { encodeBody, encodeNights, encodeOrder, encodeSkipped } from './log'
 import { describe, expect, it } from 'vitest'
 import type { ProgramDay } from '../program/program'
 import { createEntry, decodeLog, editEntry, encodeDeletion, encodeEntries, encodePlans, plansToKeep } from './log'
@@ -109,4 +109,12 @@ it('leaves out a workout with numbers it cannot draw, and counts it', () => {
   const line = (watch: unknown) => `\n${JSON.stringify({ id: 'watch-1', date: '2026-12-30', logged_at: '', raw_text: 'Run', watch })}`
   expect(decodeLog(line({ kind: 'running', seconds: 60, curve: { every: 15, bpm: [100, null] } })).entries).toHaveLength(1)
   for (const watch of [null, { kind: 'running' }, { kind: 'running', seconds: 60, curve: { every: 15 } }]) expect(decodeLog(line(watch))).toMatchObject({ entries: [], unreadable: 1 })
+})
+
+it('keeps what was crossed off, without it being an entry', () => {
+  const skip = (texts: string[]) => encodeSkipped('2026-12-30', texts)
+  const { entries, skipped, unreadable } = decodeLog(skip(['Row 45 cal']) + skip(['Row 45 cal', 'Squat 3×5']))
+  expect([entries, [...skipped], unreadable]).toEqual([[], [['2026-12-30', ['Row 45 cal', 'Squat 3×5']]], 0])
+  expect(decodeLog(skip(['Row']) + skip([])).skipped.get('2026-12-30')).toEqual([])
+  expect(decodeLog('{"skipped":"2026-12-30","exercises":[1]}').unreadable).toBe(1)
 })

@@ -138,6 +138,8 @@ export interface LogContents {
   body: Map<string, BodyDay>
   /** By date. */
   plans: Map<string, DayRecord>
+  /** Planned exercises that will not be done, each as one line, by date. */
+  skipped: Map<string, string[]>
   /** Lines that could not be read. They stay in the file. */
   unreadable: number
   /** Every id ever saved, including deleted entries. */
@@ -168,6 +170,8 @@ export function editEntry(entry: LogEntry, typed: Exercise): LogEntry {
  * with the same date, replaces the earlier one. { "droppedPlan": date } takes a plan away.
  * { "effort": date, "rpe": 7 } is the day's session RPE, or null once it is cleared.
  * { "order": date, "ids": [...] } puts that day's entries in another order.
+ * { "skipped": date, "exercises": [...] } are the planned exercises of that day that will not be done. The
+ * latest line counts, so an empty list takes it back.
  * { "night": date, asleep, ... } is what the watch knows about the sleep before that day.
  * { "body": date, battery, ... } is what is known about that day as a whole.
  * { "restored": time } marks where a backup was put in.
@@ -184,6 +188,9 @@ export const encodeEffort = (date: string, rpe: number | undefined) => `\n${JSON
 
 /** The entries of a day in the order they should have. */
 export const encodeOrder = (date: string, ids: string[]) => `\n${JSON.stringify({ order: date, ids })}`
+
+/** All of that day\u2019s planned exercises that will not be done. */
+export const encodeSkipped = (date: string, exercises: string[]) => `\n${JSON.stringify({ skipped: date, exercises })}`
 
 export const encodeNights = (nights: Iterable<[date: string, night: Night]>) => [...nights].map(([night, details]) => `\n${JSON.stringify({ night, ...details })}`).join('')
 
@@ -216,6 +223,7 @@ export function decodeLog(text: string): LogContents {
   const nights = new Map<string, Night>()
   const body = new Map<string, BodyDay>()
   const orders = new Map<string, string[]>()
+  const skipped = new Map<string, string[]>()
   const seenIds = new Set<string>()
   let unreadable = 0
   let restored = false
@@ -230,6 +238,7 @@ export function decodeLog(text: string): LogContents {
     else if (typeof value?.effort === 'string' && value.rpe === null) efforts.delete(value.effort)
     else if (typeof value?.effort === 'string' && typeof value.rpe === 'number') efforts.set(value.effort, value.rpe)
     else if (isOrder(value)) orders.set(value.order, value.ids)
+    else if (isSkipped(value)) skipped.set(value.skipped, value.exercises)
     else if (isNight(value)) {
       const { night, ...details } = value
       // Added to what was known, so two backups together lose nothing.
@@ -241,7 +250,7 @@ export function decodeLog(text: string): LogContents {
     else if (typeof value?.restored === 'string') restored = true
     else unreadable++
   }
-  return { entries: inOrder([...entries.values()], orders), efforts, nights, body, plans, unreadable, seenIds, restored }
+  return { entries: inOrder([...entries.values()], orders), efforts, nights, body, plans, skipped, unreadable, seenIds, restored }
 }
 
 /** The entries named in a day's order take each other's places. All others stay where they are. */
@@ -268,6 +277,11 @@ function isNight(value: unknown): value is Night & { night: string } {
 function isOrder(value: unknown): value is { order: string; ids: string[] } {
   const { order, ids } = (value ?? {}) as Record<string, unknown>
   return typeof order === 'string' && Array.isArray(ids) && ids.every((id) => typeof id === 'string')
+}
+
+function isSkipped(value: unknown): value is { skipped: string; exercises: string[] } {
+  const { skipped, exercises } = (value ?? {}) as Record<string, unknown>
+  return typeof skipped === 'string' && Array.isArray(exercises) && exercises.every((text) => typeof text === 'string')
 }
 
 function parseLine(line: string): Record<string, unknown> | undefined {

@@ -206,6 +206,23 @@
   :is(.button, .button-quiet):disabled {
     opacity: 0.45;
   }
+  /* A round button with only an icon. */
+  /* Only the icon shows. The space around it is for the finger. */
+  .icon-button {
+    display: grid;
+    width: 2.25rem;
+    height: 2.75rem;
+    place-items: center;
+    color: var(--muted);
+    font-size: 1rem;
+    transition: scale 120ms;
+  }
+  .icon-button:active:not(:disabled) {
+    scale: 0.96;
+  }
+  .icon-button:disabled {
+    opacity: 0.45;
+  }
   /* On a day's own colour, so they take the colour of its text. */
   .plan-button,
   .plan-button-quiet {

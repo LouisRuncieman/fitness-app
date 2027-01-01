@@ -9,7 +9,7 @@ import { decodeLog, encodeEntries, encodeRestored, type LogEntry } from '../log/
  * something was done by hand here since the last restore, and the backup otherwise.
  */
 
-type Kind = 'entry' | 'plan' | 'effort' | 'order' | 'night' | 'body' | 'other'
+type Kind = 'entry' | 'plan' | 'effort' | 'order' | 'skipped' | 'night' | 'body' | 'other'
 interface History {
   kind: Kind
   /** The date, for anything but an entry. */
@@ -33,11 +33,12 @@ function read(line: string): { kind: Kind; id: string; state: string; entry?: Lo
   const [plan] = plans
   if (plan) return { kind: 'plan', id: plan[0], state: plan[1].edited ? JSON.stringify(plan[1].edited) : AUTOMATIC }
   if (unreadable > 0) return { kind: 'other', id: line, state: line }
-  const { deleted, droppedPlan, effort, order, night, body } = JSON.parse(line) as { deleted?: string; droppedPlan?: string; effort?: string; order?: string; night?: string; body?: string }
+  const { deleted, droppedPlan, effort, order, skipped, night, body } = JSON.parse(line) as { skipped?: string; deleted?: string; droppedPlan?: string; effort?: string; order?: string; night?: string; body?: string }
   if (effort !== undefined) return { kind: 'effort', id: effort, state: line }
   if (night !== undefined) return { kind: 'night', id: night, state: AUTOMATIC }
   if (body !== undefined) return { kind: 'body', id: body, state: AUTOMATIC }
   if (order !== undefined) return { kind: 'order', id: order, state: line }
+  if (skipped !== undefined) return { kind: 'skipped', id: skipped, state: line }
   if (deleted !== undefined) return { kind: 'entry', id: deleted, state: 'deleted' }
   return { kind: 'plan', id: droppedPlan!, state: AUTOMATIC }
 }

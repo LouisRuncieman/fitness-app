@@ -4,7 +4,7 @@ import { createQueue } from '../queue'
 import { decodeDraft, decodeEditor, encodeDraft, type Draft, type Editor } from './draft'
 import type { ProgramDay } from '../program/program'
 import { isPartOf } from '../recovery/night'
-import { decodeLog, encodeBody, encodeDeletion, encodeEffort, encodeEntries, encodeNights, encodeOrder, encodePlanDrop, encodePlans, plansToDrop, plansToKeep, type BodyDay, type DayRecord, type LogContents, type LogEntry, type Night } from './log'
+import { decodeLog, encodeBody, encodeDeletion, encodeEffort, encodeEntries, encodeNights, encodeOrder, encodePlanDrop, encodePlans, encodeSkipped, plansToDrop, plansToKeep, type BodyDay, type DayRecord, type LogContents, type LogEntry, type Night } from './log'
 
 export const LOG = inStorage('log.jsonl')
 // Two copies, written in turn: a write cut short can only damage one of them.
@@ -27,6 +27,8 @@ export const deleteEntry = (id: string) => append(encodeDeletion(id))
 export const saveEffort = (date: string, rpe: number | undefined) => append(encodeEffort(date, rpe))
 
 export const saveOrder = (date: string, ids: string[]) => append(encodeOrder(date, ids))
+
+export const saveSkipped = (date: string, exercises: string[]) => append(encodeSkipped(date, exercises))
 
 /** Adds entries chosen from what is in the log, with no other write in between. Returns how many. */
 export const addChosen = (choose: (contents: LogContents) => LogEntry[]) =>

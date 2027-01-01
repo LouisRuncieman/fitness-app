@@ -42,7 +42,7 @@ What the app knows is in modules that load it once and are shared: `program/curr
 ## Program file
 `program.csv` columns: Date, Day, Session, Goal session, 15-minute minimum, Type, Effort, Exercises.
 
-`Exercises` is optional: the exact prescription, one per exercise, separated by `;`, such as `Squat 3×5 95kg RPE 7; Row 1500 m; Plank 0:30; Dips 3×10 bodyweight`. These appear in the log as "Not done yet", each with a Did it button. If there is a weight, time or distance and no range, one tap logs it. Otherwise the form opens for the real numbers. A planned RPE is never logged as the actual one. Runs and yoga are left out, because they arrive from Garmin.
+`Exercises` is optional: the exact prescription, one per exercise, separated by `;`, such as `Squat 3×5 95kg RPE 7; Row 1500 m; Plank 0:30; Dips 3×10 bodyweight`. These appear in the Log card as "Not done yet", each with a tick, a cross and a pencil. If there is a weight, time or distance and no range, one tap logs it. Otherwise the form opens for the real numbers. A planned RPE is never logged as the actual one. Runs and yoga are left out, because they arrive from Garmin.
 
 - Type sets the colour and pattern: `running` (red, waves), `powerlifting` (circles), `calisthenics` (straight lines), `bodybuilding` (chevrons), `yoga` (green, petals) or `conditioning` (zigzags, for metcons and competitions).
 - Effort sets the tile size on Program and the label in the notification: `1` easy (easy runs, yoga, core circuits, primers), `2` solid (lighter lifting, intervals, partial metcons) or `3` big (heavy lifting, full metcons, competitions).
@@ -63,7 +63,7 @@ There are two sources:
 - **The log** keeps its own copy of each day's plan, once the day has passed or something is logged on it. *Edit plan* changes that copy, not the program. So a new program only changes days that are still open.
 
 ## Log format
-One entry per exercise: `id, date, logged_at, raw_text`, plus `exercise` with what was typed: name, sets, reps, weight, time, distance, RPE and notes. `raw_text` is the same as one readable line. Entries from before version 0.0.14 have only `raw_text`. A day's plan is a line of its own: `plan` (the date), `day` as prescribed and `edited` if it was changed. So is a day's session RPE: `effort` (the date) and `rpe`. In the CSV, `prescribed`, `changed_plan` and `session_rpe` are next to each entry. It is in the app's private storage. The file (`log.jsonl`) is only ever added to; an edit or deletion is an extra line. Uninstalling the app deletes it, so make a backup first: Settings, then Backup.
+One entry per exercise: `id, date, logged_at, raw_text`, plus `exercise` with what was typed: name, sets, reps, weight, time, distance, RPE and notes. `raw_text` is the same as one readable line. Entries from before version 0.0.14 have only `raw_text`. A day's plan is a line of its own: `plan` (the date), `day` as prescribed and `edited` if it was changed. So is a day's session RPE: `effort` (the date) and `rpe`, and the planned exercises that were crossed off: `skipped` (the date) and `exercises`, where the latest line counts. In the CSV, `prescribed`, `changed_plan` and `session_rpe` are next to each entry. It is in the app's private storage. The file (`log.jsonl`) is only ever added to; an edit or deletion is an extra line. Uninstalling the app deletes it, so make a backup first: Settings, then Backup.
 
 The profile is in `profile.json`, with a backup copy beside it.
 
@@ -106,7 +106,7 @@ Tools: for time (a stopwatch with an optional cap), AMRAP, EMOM and intervals, a
 
 ## Logging
 
-*Did it* logs a planned exercise with its numbers. Where the plan gives a range or no weight, the form opens with last time's. One button logs all planned exercises that need no numbers. The form has steps up and down for sets, reps and weight, and exercises logged often are one tap (`logging` in `src/settings.json`).
+A day has one Log card: what was logged, then the planned exercises that are not, then the ways to add more. The tick logs a planned exercise with its numbers. Where the plan gives a range or no weight, the form opens with last time's. The pencil opens the form to change them first. The cross takes it off that day's list, with *Undo*. It does not count as done, and the program stays as it is. One button logs all planned exercises that need no numbers. The form has steps up and down for sets, reps and weight, and exercises logged often are one tap (`logging` in `src/settings.json`).
 
 *Say it* opens the phone's own speech window (`SpeechPlugin.java`), so the app needs no microphone permission. `src/log/speech.ts` turns the words into exercises with plain rules, no AI, and shows them before anything is saved. The words are kept with each entry (`spoken`). Google may do the listening on its servers, depending on the phone.
 
