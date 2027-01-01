@@ -56,7 +56,8 @@ const SAME: [name: string, ...others: string[]][] = [
   ['Chest-to-bar Pull-up', 'c2b', 'chest to bar'],
   ['Handstand Push-up', 'hspu'],
   ['Skull Crusher', 'skullcrusher'],
-  ['Rowing', 'row erg', 'rower'],
+  ['Squat', 'back squat'],
+  ['Rowing Machine', 'row', 'rowing', 'row erg', 'rower'],
   ['Assault Bike', 'air bike', 'echo bike'],
   ['Skipping', 'jump rope'],
   ['Farmer\'s Carry', 'farmer carry', 'farmer walk', 'farmers walk'],
@@ -73,7 +74,10 @@ const usual = new Map<string, string>([
 export function libraryName(name: string): string | undefined {
   const key = matchKey(name)
   const { added, aliases } = owned.value
-  return aliases[key] ?? added.find((other) => matchKey(other) === key) ?? usual.get(key)
+  const alias = aliases[key]
+  // What was pointed to may have been renamed since ("Back Squat" is now "Squat").
+  if (alias) return usual.get(matchKey(alias)) ?? alias
+  return added.find((other) => matchKey(other) === key) ?? usual.get(key)
 }
 
 /** A key that was saved before the library, or before the owner said what a name means. */

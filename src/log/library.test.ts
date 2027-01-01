@@ -10,8 +10,8 @@ afterEach(() => {
 })
 
 it('has one name for the ways of writing an exercise, and does not guess', () => {
-  expect(['db bench press', 'Push ups', 'rdl', 'S2OH', 'back squats'].map(libraryName)).toEqual(['Dumbbell Bench Press', 'Push-up', 'Romanian Deadlift', 'Shoulder to Overhead', 'Back Squat'])
-  expect(['Squat', 'Row', 'lunges', 'bench', 'Pull Squat'].map(libraryName)).toEqual([undefined, undefined, 'Barbell Lunge', 'Bench Press', 'Pull Squat'])
+  expect(['db bench press', 'Push ups', 'rdl', 'S2OH', 'back squats'].map(libraryName)).toEqual(['Dumbbell Bench Press', 'Push-up', 'Romanian Deadlift', 'Shoulder to Overhead', 'Squat'])
+  expect(['back squat', 'Row', 'lunges', 'bench', 'Pull Squat', 'Press'].map(libraryName)).toEqual(['Squat', 'Rowing Machine', 'Barbell Lunge', 'Bench Press', 'Pull Squat', undefined])
   expect(properName('zercher squat,')).toBe('Zercher Squat')
 })
 
@@ -35,4 +35,9 @@ it('leaves every name of the library as it is, so nothing is rewritten twice', (
 
 it('finds a key saved before, also for a name ending in "ss"', () => {
   expect(['legpres', 'pushpres', 'dbshoulderpres', 'madeupmovepres'].map(keyNow)).toEqual(['legpres', 'pushpres', 'dumbbellshoulderpres', 'madeupmovepres'])
+})
+
+it('follows what the owner once pointed at, under its new name', () => {
+  owned.value = { added: [], aliases: { squat: 'Back Squat', legday: 'Front Squat' } }
+  expect(['Squat', 'leg day'].map(libraryName)).toEqual(['Squat', 'Front Squat'])
 })

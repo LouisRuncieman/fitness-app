@@ -24,6 +24,6 @@ it('keeps a typed figure until something logged after it beats it', () => {
 
 it('celebrates only what beats an earlier best', () => {
   const today = [lift('Back Squat', '112.5', TODAY), lift('Barbell Row', '60', TODAY), lift('Deadlift', '140', TODAY)]
-  expect(newBests([...log, ...today], new Set(), empty, TODAY).map(({ name }) => name)).toEqual(['Back Squat 112.5 kg'])
+  expect(newBests([...log, ...today], new Set(), empty, TODAY).map(({ name }) => name)).toEqual(['Squat 112.5 kg'])
   expect(newBests([...log, ...today], new Set(), { ...empty, squatKg: '120' }, TODAY)).toEqual([])
 })

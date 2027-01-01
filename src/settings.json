@@ -69,8 +69,8 @@
     "counts": {
       "running": { "label": "Run", "type": "running", "distance": true },
       "runningTreadmill": { "label": "Treadmill run", "type": "running", "distance": true },
-      "rowingMachine": { "label": "Row", "type": "conditioning", "distance": true },
-      "rowing": { "label": "Row", "type": "conditioning", "distance": true },
+      "rowingMachine": { "label": "Rowing machine", "type": "conditioning", "distance": true },
+      "rowing": { "label": "Rowing", "type": "conditioning", "distance": true },
       "strengthTraining": { "label": "Strength", "type": "powerlifting", "distance": false },
       "weightlifting": { "label": "Lifting", "type": "powerlifting", "distance": false },
       "calisthenics": { "label": "Calisthenics", "type": "calisthenics", "distance": false },
