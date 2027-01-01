@@ -17,6 +17,7 @@ import { EFFORT_LABELS, formatDate, formatShortDate } from '../program/program'
 import settings from '../settings.json'
 import { blend, dayActivity } from '../watch/activity'
 import { dayProgress } from '../watch/workout'
+import DoneTick from './DoneTick.vue'
 import TypePattern from './TypePattern.vue'
 
 const props = defineProps<{ today: string }>()
@@ -77,8 +78,9 @@ function describeDay(day: Tile) {
   if (day.replaced) parts.push(`instead of ${day.plan!.session}`)
   if (day.date === props.today) parts.push('today')
   if (programDone(day)) parts.push('program done')
-  if (minimumDone(day)) parts.push('minimum done')
-  else if (day.entries.length > 0) parts.push('minimum not reached')
+  if (minimumDone(day)) {
+    if (!programDone(day)) parts.push('minimum done')
+  } else if (day.entries.length > 0) parts.push('minimum not reached')
   else if (nothingLogged(day)) parts.push('nothing logged')
   return `Open ${formatDate(day.date)}: ${parts.join(', ')}`
 }
@@ -141,10 +143,8 @@ function describeDay(day: Tile) {
           <TypePattern v-if="day.main" :type="day.main.type" />
           <span class="relative flex w-full justify-between gap-1 text-[0.8125rem] leading-tight font-semibold">
             <span :class="{ 'is-today': day.date === today && day.main }">{{ day.date === today ? 'Today' : dateOf(day.date) }}</span>
-            <!-- One tick for the minimum, two for the whole program. -->
-            <svg v-if="minimumDone(day) || programDone(day)" class="h-5 shrink-0 fill-none stroke-current stroke-[3.5]" :viewBox="programDone(day) ? '0 0 33 24' : '0 0 24 24'">
-              <path d="M4 13l5 5L20 6" /><path v-if="programDone(day)" d="M17 17l1 1L29 6" />
-            </svg>
+            <!-- A dashed tick for the minimum, a whole one for the session. -->
+            <DoneTick v-if="minimumDone(day) || programDone(day)" class="size-5 shrink-0" :full="programDone(day)" />
           </span>
           <span v-if="day.main" class="relative flex flex-wrap items-end gap-1.5">
             <span class="title min-w-0 font-display leading-none">{{ day.main.label }}</span>

@@ -68,7 +68,7 @@ const days = (count: number) => (count === 1 ? 'day' : 'days')
   <section class="space-y-3">
     <h1 class="sr-only">Days trained</h1>
     <div class="panel">
-      <p><span class="font-display text-4xl">{{ streak.current }}</span> {{ days(streak.current) }} in a row, best {{ streak.best }}</p>
+      <p><span class="font-display text-2xl">{{ streak.current }}</span> {{ days(streak.current) }} in a row, best {{ streak.best }}</p>
     </div>
 
     <div class="panel">
@@ -86,7 +86,7 @@ const days = (count: number) => (count === 1 ? 'day' : 'days')
 
     <div v-if="shown" class="panel">
       <h2 class="font-display text-xl">{{ nameOf(chosen, 'long') }} {{ year }}</h2>
-      <p class="mt-1"><span class="font-display text-4xl">{{ shown.done }}</span> of {{ shown.total }} {{ days(shown.total) }}</p>
+      <p class="mt-1"><span class="font-display text-2xl">{{ shown.done }}</span> of {{ shown.total }} {{ days(shown.total) }}</p>
       <div class="mt-3 grid grid-cols-7 text-center text-[min(0.875rem,4.5vw)] text-muted" aria-hidden="true">
         <span v-for="(letter, index) in 'MTWTFSS'" :key="index">{{ letter }}</span>
       </div>
@@ -111,7 +111,7 @@ const days = (count: number) => (count === 1 ? 'day' : 'days')
 
     <div v-else class="panel">
       <h2 class="font-display text-xl">All of {{ year }}</h2>
-      <p class="mt-1"><span class="font-display text-4xl">{{ sum.done }}</span> of {{ sum.total }} {{ days(sum.total) }}</p>
+      <p class="mt-1"><span class="font-display text-2xl">{{ sum.done }}</span> of {{ sum.total }} {{ days(sum.total) }}</p>
       <ul class="mt-3 grid grid-cols-2 gap-x-4 gap-y-3">
         <li v-for="month in wholeYear" :key="month.month">
           <!-- The whole month is the button, as its days are too small to tap. -->

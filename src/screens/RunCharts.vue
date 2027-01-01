@@ -53,7 +53,7 @@ const SECONDS = [5, 10, 15, 30, 60, 120, 300]
   <dl v-else class="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-3">
     <div v-for="({ label, text }, index) in tiles" :key="label" class="panel flex flex-col-reverse justify-end" :class="{ 'type-running': index === 0 }">
       <dt>{{ label }}</dt>
-      <dd class="font-display text-2xl leading-tight">{{ text }}</dd>
+      <dd class="font-display text-xl leading-tight">{{ text }}</dd>
     </div>
   </dl>
   <div v-if="runs.length > 0" class="panel space-y-6">

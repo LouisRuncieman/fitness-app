@@ -380,7 +380,7 @@ describe('LogBox', () => {
     const app = await open('2026-12-30', true, '2026-12-31')
     app.goals().vm.$emit('tick', 'minimum')
     await flushPromises()
-    expect(app.goals().text()).toMatch(/^12minMinimum done.*7RPE/)
+    expect(app.goals().text()).toMatch(/^Minimum done.*7RPE/)
     await app.press('Delete')
     // Only the tick is left, which has no time.
     expect(app.goals().text()).toMatch(/^Minimum done/)
@@ -397,7 +397,7 @@ describe('LogBox', () => {
     const app = await open('2027-01-04', false)
     const moves = () => app.wrapper.findAll('[aria-label^="Did Squat"], [aria-label^="Did Deadlift"]')
     expect(app.goals().text()).not.toContain('Tick it off')
-    await app.press('Exhausted? Just the minimum')
+    await app.press('Low energy?')
     expect([app.goals().text().includes('Did it all'), moves().length, app.wrapper.text().includes('Not done yet')]).toEqual([false, 2, false])
     const now = vi.spyOn(performance, 'now')
     for (const index of [1, 2]) {

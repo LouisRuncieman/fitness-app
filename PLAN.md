@@ -134,6 +134,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 124. Today is about the whole session; minimum mode is a tap away.
 125. Streaks of the whole program are celebrated first and biggest.
 126. Weight training replaces powerlifting and bodybuilding; Garmin's calisthenics counts.
+127. One circle for done, quieter sizes, and the session's plan inside its card.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.

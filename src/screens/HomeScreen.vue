@@ -115,25 +115,25 @@ const training = computed(() => {
         <span class="flex w-full items-center justify-between gap-4">
           <span class="min-w-0">
             <span class="home-label"><LineIcon name="goal" />Upcoming competition</span>
-            <span class="block font-display text-2xl leading-tight">{{ competition.title }}</span>
+            <span class="block font-display text-xl leading-tight">{{ competition.title }}</span>
             <span class="block text-sm">{{ formatDate(competition.date!) }}</span>
           </span>
           <span class="shrink-0 text-center">
-            <span class="block font-display leading-none" :class="competition.days === 0 ? 'text-2xl' : 'text-5xl'">{{ competition.days === 0 ? 'Today' : competition.days }}</span>
+            <span class="block font-display leading-none" :class="competition.days === 0 ? 'text-xl' : 'text-3xl'">{{ competition.days === 0 ? 'Today' : competition.days }}</span>
             <span v-if="competition.days > 0" class="text-sm">{{ competition.days === 1 ? 'day' : 'days' }} to go</span>
           </span>
         </span>
       </button>
       <button v-else-if="suggestion" class="home-card min-h-0 w-full" @click="emit('show', 'profile')">
         <span class="home-label"><LineIcon name="goal" />Upcoming competition</span>
-        <span class="font-display text-2xl leading-tight">{{ suggestion.session }}</span>
+        <span class="font-display text-xl leading-tight">{{ suggestion.session }}</span>
         <span class="text-sm">It is in your program. Add it?</span>
       </button>
 
       <button v-if="log" class="home-card min-h-0 w-full" @click="emit('show', 'profile')">
         <span class="home-label"><LineIcon name="status" />Goals</span>
         <template v-if="goals.length === 0">
-          <span class="font-display text-2xl leading-tight">Set a goal</span>
+          <span class="font-display text-xl leading-tight">Set a goal</span>
           <span class="text-sm">A lift, a run, or anything else to train for.</span>
         </template>
         <span v-for="{ goal, progress } in goals.slice(0, GOALS_SHOWN)" :key="goal.id" class="mt-2 block w-full">
@@ -147,7 +147,7 @@ const training = computed(() => {
     <div class="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-3">
       <button class="home-card" @click="emit('show', 'history')">
         <span class="home-label"><LineIcon name="streak" />Day streak</span>
-        <span class="font-display text-5xl leading-none">{{ log ? streak.current : '–' }}</span>
+        <span class="font-display text-3xl leading-none">{{ log ? streak.current : '–' }}</span>
         <span v-if="log" class="text-sm">{{ streak.current === 1 ? 'day' : 'days' }} in a row<template v-if="streak.best > streak.current">, best {{ streak.best }}</template></span>
         <span class="mt-auto flex gap-1 pt-2" aria-hidden="true">
           <span v-for="(done, index) in lately" :key="index" class="h-2.5 flex-1 rounded-full" :class="done ? 'bg-accent' : 'bg-line'" />
@@ -155,39 +155,39 @@ const training = computed(() => {
       </button>
       <button class="home-card" @click="log && log.nights.size === 0 ? emit('show', 'settings') : emit('show', 'recovery')">
         <span class="home-label"><LineIcon name="sleep" />Sleep</span>
-        <span class="font-display text-2xl leading-tight">{{ sleep.value }}</span>
+        <span class="font-display text-xl leading-tight">{{ sleep.value }}</span>
         <span class="text-sm">{{ sleep.text }}</span>
         <span v-if="sleep.more" class="mt-auto pt-2 text-sm text-muted">{{ sleep.more }}</span>
       </button>
       <button class="home-card" @click="emit('show', 'training')">
         <span class="home-label"><LineIcon name="status" />Training status</span>
-        <span class="font-display text-2xl leading-tight">{{ training.value }}</span>
+        <span class="font-display text-xl leading-tight">{{ training.value }}</span>
         <span class="text-sm">{{ training.text }}</span>
       </button>
       <button class="home-card" @click="emit('show', 'training')">
         <span class="home-label"><LineIcon name="week" />Time trained</span>
-        <span class="font-display text-2xl leading-tight">{{ log ? short(minutesText(minutesIn(week))) : '–' }}</span>
+        <span class="font-display text-xl leading-tight">{{ log ? short(minutesText(minutesIn(week))) : '–' }}</span>
         <span v-if="log" class="text-sm">this week, on {{ trained }} {{ trained === 1 ? 'day' : 'days' }}</span>
       </button>
       <button class="home-card" @click="emit('show', steps.isMissing ? 'settings' : 'training')">
         <span class="home-label"><LineIcon name="steps" />Steps</span>
-        <span class="font-display text-2xl leading-tight">{{ steps.value }}</span>
+        <span class="font-display text-xl leading-tight">{{ steps.value }}</span>
         <span class="text-sm">{{ steps.text }}</span>
         <span v-if="steps.more" class="mt-auto pt-2 text-sm text-muted">{{ steps.more }}</span>
       </button>
       <button v-if="battery" class="home-card" @click="emit('show', 'recovery')">
         <span class="home-label"><LineIcon name="battery" />Body Battery</span>
-        <span class="font-display text-2xl leading-tight">{{ battery.value }}</span>
+        <span class="font-display text-xl leading-tight">{{ battery.value }}</span>
         <span class="text-sm">{{ battery.text }}</span>
       </button>
       <button v-if="vo2Max" class="home-card" @click="emit('show', 'running')">
         <span class="home-label"><LineIcon name="vo2" />VO2 max</span>
-        <span class="font-display text-2xl leading-tight">{{ vo2Max.value }}</span>
+        <span class="font-display text-xl leading-tight">{{ vo2Max.value }}</span>
         <span class="text-sm">{{ vo2Max.text }}</span>
       </button>
       <button v-for="card in measured" :key="card.title" class="home-card" @click="emit('show', 'body')">
         <span class="home-label"><LineIcon :name="card.icon" />{{ card.title }}</span>
-        <span class="font-display text-2xl leading-tight">{{ card.value }}</span>
+        <span class="font-display text-xl leading-tight">{{ card.value }}</span>
         <span class="text-sm">{{ card.text }}</span>
         <span v-if="card.more" class="mt-auto pt-2 text-sm text-muted">{{ card.more }}</span>
       </button>

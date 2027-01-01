@@ -34,7 +34,7 @@ const watchName = settings.watch.name
       <dl class="mt-3 flex flex-wrap gap-x-6 gap-y-3">
         <div v-for="{ label, value, unit } in summaryStats(entry)" :key="label" class="flex flex-col-reverse">
           <dt class="text-sm">{{ label }}</dt>
-          <dd class="font-display text-3xl leading-none">{{ value }}<span v-if="unit" class="ml-1 text-base">{{ unit }}</span></dd>
+          <dd class="font-display text-xl leading-none">{{ value }}<span v-if="unit" class="ml-1 text-sm">{{ unit }}</span></dd>
         </div>
       </dl>
       <p v-if="entry.exercise && formatFeel(entry.exercise)" class="log-text mt-3">{{ formatFeel(entry.exercise) }}</p>

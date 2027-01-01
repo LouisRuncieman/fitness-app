@@ -27,14 +27,14 @@ function summary(list: CheckedGoal[]): string {
     <p v-if="log && years.length === 0" class="panel">No goals yet. Set one on the Profile page, and it is kept here for good.</p>
     <section v-for="{ year, list } in years" :key="year ?? 'none'" class="space-y-3">
       <div class="px-2">
-        <h2 class="font-display text-4xl leading-none">{{ year ?? 'No date' }}</h2>
+        <h2 class="font-display text-2xl leading-none">{{ year ?? 'No date' }}</h2>
         <p class="mt-1">{{ summary(list) }}</p>
       </div>
       <ul class="space-y-3">
         <li v-for="item in list" :key="item.goal.id" class="relative overflow-hidden" :class="type(item) ? `poster rounded-[1.75rem] px-5 py-4 type-${type(item)}` : 'panel'">
           <TypePattern v-if="type(item)" :type="type(item)!" />
           <div class="relative flex items-start justify-between gap-3">
-            <h3 class="min-w-0 font-display text-2xl leading-tight">{{ item.goal.title }}</h3>
+            <h3 class="min-w-0 font-display text-xl leading-tight">{{ item.goal.title }}</h3>
             <svg v-if="item.isReached" class="mt-1 size-7 shrink-0 fill-none stroke-current stroke-[4]" viewBox="0 0 24 24" role="img" aria-label="Reached"><path d="M4 13l5 5L20 6" /></svg>
           </div>
           <div class="relative mt-1 text-sm">

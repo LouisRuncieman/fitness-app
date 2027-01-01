@@ -130,7 +130,7 @@ function step(by: number) {
     <figcaption class="font-semibold">{{ title }}</figcaption>
     <template v-if="current">
       <p class="flex flex-wrap items-baseline gap-x-2" aria-hidden="true">
-        <span class="headline font-display text-3xl">{{ headline }}</span>
+        <span class="headline font-display text-2xl">{{ headline }}</span>
         <span class="text-sm text-muted">{{ summary ?? 'average' }}</span>
       </p>
       <div class="mt-14 flex gap-2">

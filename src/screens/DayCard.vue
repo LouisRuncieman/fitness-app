@@ -11,6 +11,7 @@ import { titleSize } from '../titleSize'
 import { blend, dayActivity, typesOf } from '../watch/activity'
 import { readMinimumMode } from '../log/minimumMode'
 import { dayProgress } from '../watch/workout'
+import DoneTick from './DoneTick.vue'
 import GarminMark from './GarminMark.vue'
 import LineIcon from './LineIcon.vue'
 import LineText from './LineText.vue'
@@ -29,17 +30,17 @@ const activity = computed(() => day.value.main)
 const line = computed(() => (props.date <= props.today ? dayLine(props.date) : undefined))
 /** One line on how far the day got. Nothing for a day to come. */
 const state = computed(() => {
-  if (!props.entries || props.date > props.today) return { text: '', isTicked: false }
+  if (!props.entries || props.date > props.today) return { text: '', isTicked: false, isFull: false }
   const { minutes } = progress.value
-  const reached = [...(isDone.value ? ['minimum'] : []), ...(programProgress(plan.value?.exercises ?? [], props.entries).done ? ['program'] : [])]
-  const done = reached.length > 0 ? `${reached.join(' and ')} done` : ''
+  const isFull = programProgress(plan.value?.exercises ?? [], props.entries).done
+  const done = isFull ? 'done' : isDone.value ? 'minimum done' : ''
   const isToday = props.date === props.today
   const { missing } = progress.value
   // Minutes to go are the minimum's business, and today that is not the goal unless asked for.
   const counting = isToday && (!plan.value || readMinimumMode(props.date))
   const short = missing ? `${minutes} min, ${missing.toLowerCase()} not logged` : minutes ? (counting ? `${settings.minimumMinutes - minutes} min to go` : `${minutes} min`) : done ? '' : isToday ? 'Not done yet' : 'Not done'
   const text = [done, isDone.value ? '' : short].filter(Boolean).join(', ')
-  return { text: text.charAt(0).toUpperCase() + text.slice(1), isTicked: done !== '' }
+  return { text: text.charAt(0).toUpperCase() + text.slice(1), isTicked: done !== '', isFull }
 })
 /** A workout on this day came from the watch. */
 const fromWatch = computed(() => props.entries?.some(({ watch }) => watch) ?? false)
@@ -55,9 +56,11 @@ const title = computed(() => activity.value?.label ?? (programError.value ? 'No 
       <span class="relative mt-4 flex min-h-5 flex-wrap items-center gap-x-1.5 text-sm font-semibold"><template v-for="type in typesOf(day)" :key="type"><LineIcon :name="type" /><span class="mr-2 first-letter:uppercase">{{ typeName(type) }}</span></template></span>
       <component :is="opens ? 'span' : 'h1'" class="relative block font-display leading-none" :style="{ fontSize: titleSize(title) }">{{ title }}</component>
       <span class="relative mt-2 flex min-h-6 items-center gap-1.5 font-medium">
-        <svg v-if="state.isTicked" class="size-5 shrink-0 fill-none stroke-current stroke-[4]" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 5L20 6" /></svg>{{ state.text }}<GarminMark v-if="fromWatch" class="ml-auto" />
+        <DoneTick v-if="state.isTicked" class="size-5 shrink-0" :full="state.isFull" />{{ state.text }}<GarminMark v-if="fromWatch" class="ml-auto" />
       </span>
     </component>
     <LineText v-if="line" class="today-line relative mx-5 border-t-2 border-current pt-3 pb-4" quote-class="font-display text-base leading-snug" :line="line" :on-colour="!!activity" />
+    <!-- What the day's page adds about the session belongs to its card. -->
+    <slot />
   </div>
 </template>
