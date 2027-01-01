@@ -9,6 +9,10 @@ Read this before changing anything on screen. When a change settles a design que
 - **Keep context.** Something small, like the More menu, opens over the page (a drawer from the right), not as a new screen.
 - **Group by what the user is doing**, not by how it works inside: one *Connected apps* card, one choice of source.
 
+## Program setup
+- Everything that feeds a program is one page with three tabs: About you, Basics, New program.
+- With an empty profile, New program points to About you first.
+
 ## Cards
 - Anything that opens a page looks like a link. In a group of such cards (Analytics), all of them have the outline, with or without a training colour.
 - A training type's card has its colour and pattern.

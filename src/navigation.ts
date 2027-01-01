@@ -1,6 +1,6 @@
 import { nextTick, ref } from 'vue'
 
-export type View = 'home' | 'day' | 'all' | 'analytics' | Category | 'program' | 'tools' | 'profile' | 'goals' | 'settings' | 'about' | 'debug'
+export type View = 'home' | 'day' | 'all' | 'analytics' | Category | 'program' | 'tools' | 'profile' | 'basics' | 'goals' | 'settings' | 'about' | 'debug'
 
 /** The pages behind the Analytics overview. */
 export const CATEGORIES = { training: 'Training', running: 'Running', strength: 'Strength', recovery: 'Recovery', body: 'Body', records: 'Personal bests' }
@@ -25,6 +25,13 @@ export function useNavigation(today: string) {
     visited.push({ view: view.value, date: date.value, scroll: window.scrollY })
     view.value = target
     date.value = day
+    scrollBack = undefined
+    window.scrollTo(0, 0)
+  }
+
+  /** Another tab of the same page, so Back does not step through them. */
+  function swap(target: View) {
+    view.value = target
     scrollBack = undefined
     window.scrollTo(0, 0)
   }
@@ -70,5 +77,5 @@ export function useNavigation(today: string) {
       // Damaged, so Home.
     }
   }
-  return { view, date, go, back, onPageReady, startAt, remember, recall }
+  return { view, date, go, swap, back, onPageReady, startAt, remember, recall }
 }

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { describe } from '../describe'
+import { loaded, profile } from '../profile/profile'
 import { log } from '../log/current'
 import settings from '../settings.json'
 import { isDayDone } from '../watch/workout'
@@ -13,6 +14,10 @@ import ProgramPack from './ProgramPack.vue'
 import { useAction } from './useAction'
 
 const props = defineProps<{ today: string }>()
+const emit = defineEmits<{ profile: [] }>()
+
+/** Nothing about you yet, so a program could not be made to fit. */
+const isProfileEmpty = computed(() => loaded.value && !profile.value.targets?.length && Object.values(profile.value).every((value) => typeof value !== 'string' || !value.trim()))
 
 const SHOWN = 14
 const pasted = ref('')
@@ -123,6 +128,10 @@ async function share() {
     </div>
 
     <template v-else>
+    <div v-if="isProfileEmpty" class="panel space-y-3 border-2 border-accent">
+      <p>Your profile is empty. Fill it in first, so the program fits you.</p>
+      <button class="button" @click="emit('profile')">Fill in About you</button>
+    </div>
     <ProgramPack :today="today" />
     <div class="panel space-y-3">
       <h2 class="font-display text-xl">Import a program</h2>

@@ -9,9 +9,14 @@ const HEADER = 'Date,Day,Session,Goal session,15-minute minimum,Type,Effort'
 const stored = (path: string) => phone.files.get(path) ?? ''
 const main = () => document.querySelector('main')!.textContent!
 const widget = () => JSON.parse((callsOf('TrainingWidget', 'update').at(-1) as { data: string }).data)
-async function open(page: string) {
+async function open(page: string): Promise<void> {
   const isInBar = ['Home', 'Program', 'Tools', 'Analytics'].includes(page)
   if (isInBar) return press(page)
+  const tab = { Profile: 'About you', 'New program': 'New program' }[page]
+  if (tab) {
+    await open('Program setup')
+    return press(tab)
+  }
   await press('More')
   ;[...document.querySelectorAll<HTMLElement>('[role=dialog] li button')].find((item) => item.textContent!.trim().startsWith(page))!.click()
   await settle()
