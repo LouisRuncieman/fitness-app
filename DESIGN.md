@@ -18,7 +18,7 @@ Read this before changing anything on screen. When a change settles a design que
 - The program is what was done in it.
 
 ## Weight moved
-- The weight written is one dumbbell and the reps are one side. Both are added up for the weight moved, by a rule on the name that Settings can change per exercise. Best lifts use the weight as written.
+- The weight written is one dumbbell and the reps are one side. Settings has one switch for each of those, never one per exercise, and says which exercises it is about. Which those are goes by the name. Best lifts use the weight as written.
 
 ## Connected apps
 - App names are set smaller than the card's title, each with a small icon.

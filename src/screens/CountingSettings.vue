@@ -1,41 +1,34 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { choices, countingOf, setCounting, setCountsBoth, timesMoved } from '../log/counting'
-import type { LogEntry } from '../log/log'
-import { liftNames, liftsIn } from '../progress/lifts'
+import { choices, countingOf, setCounting } from '../log/counting'
 
-/** Which exercises are written per dumbbell or per side, for the weight moved. */
-const props = defineProps<{ entries: LogEntry[] }>()
+/** How what is written for an exercise adds up to the weight moved. One switch for each kind, not one per exercise. */
+const props = defineProps<{ names: string[] }>()
 
-const names = computed(() => liftNames(liftsIn(props.entries)).map(({ name }) => name).sort())
-const LABELS = { two: '2 weights', sides: 'Each side' } as const
-const FIELDS = ['two', 'sides'] as const
+const QUESTIONS = [
+  { field: 'two', label: 'Log the weight of one dumbbell', about: 'With a dumbbell in each hand, write one of them. 20 kg for curls counts as 40 kg.' },
+  { field: 'sides', label: 'Log the reps of one arm or leg', about: 'For one side at a time, write one side. 3×10 lunges counts as 10 on each leg.' },
+] as const
+
+const applies = computed(() => {
+  const all = [...new Set(props.names)].sort((a, b) => a.localeCompare(b))
+  return { two: all.filter((name) => countingOf(name).two), sides: all.filter((name) => countingOf(name).sides) }
+})
 </script>
 
 <template>
-  <details class="panel">
-    <summary class="min-h-11 content-center font-display text-xl">Weight moved</summary>
-    <div class="mt-2 space-y-3">
-      <p class="text-sm text-muted">Write the weight of one dumbbell, and the reps of one side. These add up the rest.</p>
+  <section class="panel space-y-4">
+    <h2 class="font-display text-xl">Exercise settings</h2>
+    <div v-for="{ field, label, about } in QUESTIONS" :key="field">
       <label class="flex min-h-12 items-center justify-between gap-3 font-semibold">
-        Count both
-        <input type="checkbox" class="size-6 accent-[var(--accent)]" :checked="!choices.off" @change="setCountsBoth(($event.target as HTMLInputElement).checked)" />
+        {{ label }}
+        <input type="checkbox" class="size-6 shrink-0 accent-[var(--accent)]" :checked="choices[field] !== false" @change="setCounting({ [field]: ($event.target as HTMLInputElement).checked })" />
       </label>
-      <p v-if="names.length === 0" class="text-sm text-muted">Exercises you log with a weight show up here.</p>
-      <ul v-else-if="!choices.off" class="divide-y divide-line">
-        <li v-for="name in names" :key="name" class="space-y-2 py-3">
-          <p class="flex justify-between gap-3 font-semibold wrap-anywhere">
-            <span class="min-w-0">{{ name }}</span>
-            <span class="text-muted">×{{ timesMoved(name) }}</span>
-          </p>
-          <div class="flex flex-wrap gap-2" role="group" :aria-label="name">
-            <label v-for="field in FIELDS" :key="field" class="choice day-choice press relative flex min-h-11 items-center rounded-full px-4 text-sm font-semibold">
-              <input type="checkbox" class="sr-only" :checked="countingOf(name)[field]" @change="setCounting(name, { ...countingOf(name), [field]: !countingOf(name)[field] })" />
-              {{ LABELS[field] }}
-            </label>
-          </div>
-        </li>
-      </ul>
+      <p class="text-sm text-muted">{{ about }}</p>
+      <details class="text-sm">
+        <summary class="min-h-11 content-center font-semibold">Which exercises</summary>
+        <p>{{ applies[field].join(', ') || 'None in your log or program yet.' }}</p>
+      </details>
     </div>
-  </details>
+  </section>
 </template>

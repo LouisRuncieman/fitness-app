@@ -1,20 +1,21 @@
 // @vitest-environment happy-dom
 import { afterEach, expect, it } from 'vitest'
-import { choices, setCounting, setCountsBoth, timesMoved } from './counting'
+import { choices, setCounting, timesMoved } from './counting'
 
 afterEach(() => {
   localStorage.clear()
-  choices.value = { byName: {} }
+  choices.value = {}
 })
 
-it('goes by the name: two dumbbells, each side, or both', () => {
-  const names = ['Back Squat', 'Dumbbell Bench Press', 'Dumbbell Lunge', 'Single-leg Extension', 'Single-arm Dumbbell Row', 'Goblet Squat', 'Lunge']
-  expect(names.map(timesMoved)).toEqual([1, 2, 4, 2, 2, 1, 2])
+const names = ['Back Squat', 'Dumbbell Bench Press', 'Dumbbell Lunge', 'Barbell Lunge', 'Single-arm Dumbbell Row', 'Goblet Squat']
+
+it('doubles for two dumbbells, for each side, or both', () => {
+  expect(names.map(timesMoved)).toEqual([1, 2, 4, 2, 2, 1])
 })
 
-it('takes the owner’s word, and can count only what is written', () => {
-  setCounting('Lunges', { two: true, sides: true })
-  expect(timesMoved('lunge')).toBe(4)
-  setCountsBoth(false)
-  expect(timesMoved('lunge')).toBe(1)
+it('has one switch for each', () => {
+  setCounting({ two: false })
+  expect(names.map(timesMoved)).toEqual([1, 1, 2, 2, 2, 1])
+  setCounting({ two: true, sides: false })
+  expect(names.map(timesMoved)).toEqual([1, 2, 2, 1, 1, 1])
 })
