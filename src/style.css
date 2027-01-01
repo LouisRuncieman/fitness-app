@@ -172,8 +172,8 @@
   /* The ink of this character is only the top third of its line, so the box is made as high as that. */
   .quote-mark {
     flex-shrink: 0;
-    height: 2rem;
-    font-size: 5.5rem;
+    height: 1.5rem;
+    font-size: 4rem;
     line-height: 0.8;
     user-select: none;
   }
