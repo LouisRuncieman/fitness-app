@@ -129,6 +129,9 @@ export async function refreshList(): Promise<void> {
   }
 }
 
+/** Whether the latest list has this as an exercise in itself, and not as another word for one. */
+export const isListed = (name: string) => list.value.byName.has(matchKey(name))
+
 /** What the list says about how an exercise is counted. Nothing for one of the owner's own. */
 export const listedCounting = (name: string) => current().counting.get(libraryName(name) ?? '')
 

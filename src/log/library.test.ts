@@ -80,6 +80,15 @@ it('takes a newer list from online, and keeps the one it has if that is broken',
   await refreshList()
   expect(libraryName('Front Squat')).toBe('Squat')
   const { renamed } = await import('./rename')
-  expect(renamed([{ id: 'a', date: '2026-12-01', logged_at: '', raw_text: 'Front Squat 5×5 60kg', exercise: { name: 'Front Squat', sets: '5', reps: '5', weight: '60' } }])).toEqual([])
+  const front = { id: 'a', date: '2026-12-01', logged_at: '', raw_text: 'Front Squat 5×5 60kg', exercise: { name: 'Front Squat', sets: '5', reps: '5', weight: '60' } }
+  expect(renamed([front])).toEqual([])
+  // Nor by changing its weight.
+  const { editEntry } = await import('./log')
+  expect(editEntry(front, { ...front.exercise, weight: '65' }).exercise!.name).toBe('Front Squat')
+  // An other name that has become an exercise of its own is left alone too.
+  answer(`${bundled.replace('military press', 'army press').trim()}\nMilitary Press,Overhead press,,,\n`)
+  localStorage.clear()
+  await refreshList()
+  expect(renamed([{ ...front, exercise: { ...front.exercise, name: 'Military Press' } }])).toEqual([])
   vi.unstubAllGlobals()
 })

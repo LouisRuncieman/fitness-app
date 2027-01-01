@@ -1,6 +1,6 @@
 import { formatExercise } from './exercise'
 import { exerciseOf } from './history'
-import { asShipped, curatedName, libraryName } from './library'
+import { asShipped, curatedName, isListed, libraryName, matchKey } from './library'
 import { isExercise, type LogEntry } from './log'
 import { asStored, onMachine } from './units'
 
@@ -25,6 +25,8 @@ const rewritten = (entries: LogEntry[]): LogEntry[] =>
     if (!exercise) return []
     const next = asStored(exercise)
     if (!next.name || (entry.exercise && next.name === exercise.name && next.distance === exercise.distance)) return []
+    // "Strict Press" may since have become an exercise of its own, which this app does not ship yet.
+    if (matchKey(next.name) !== matchKey(exercise.name) && isListed(exercise.name)) return []
     return [{ ...entry, exercise: next, raw_text: formatExercise(next), ...(!entry.exercise && { fromWords: true as const }), original_text: entry.original_text ?? entry.raw_text }]
   })
 
