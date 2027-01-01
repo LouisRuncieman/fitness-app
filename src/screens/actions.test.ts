@@ -136,8 +136,9 @@ it('shows on the day itself what was logged, and tells the widget when the day c
   phone.files.set('log.jsonl', `${JSON.stringify({ id: 'a', date: TODAY, logged_at: '', raw_text: 'Yoga', watch: { kind: 'yoga', seconds: 1800 } })}\n`)
   await startApp()
   await openToday()
-  // Beside the run that was planned.
-  expect(document.querySelector('main .extra')?.textContent).toBe('+ Yoga')
+  // The card says what was done, as on Home, and the plan keeps the run's name.
+  expect(document.querySelector('main h1')?.textContent).toBe('Yoga')
+  expect(main()).toContain('Planned: Easy run')
   vi.setSystemTime(new Date(2026, 11, 31, 0, 5))
   document.dispatchEvent(new Event('visibilitychange'))
   await settle()

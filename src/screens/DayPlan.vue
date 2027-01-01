@@ -3,15 +3,18 @@ import { computed, ref } from 'vue'
 import { dayPlans, plansLoaded, programError, schedule } from '../program/current'
 import { EFFORT_LABELS, formatDate, lookUp } from '../program/program'
 import type { LogEntry } from '../log/log'
+import settings from '../settings.json'
 import { dayActivity } from '../watch/activity'
+import { dayProgress } from '../watch/workout'
 import DayCard from './DayCard.vue'
 import PlanEditor, { readPlanDraft } from './PlanEditor.vue'
 
-const props = defineProps<{ date: string; today: string; entries: LogEntry[] }>()
+/** `entries` is undefined until the log has been read. */
+const props = defineProps<{ date: string; today: string; entries?: LogEntry[] }>()
 
 const result = computed(() => lookUp(schedule.value, props.date))
 const plan = computed(() => (result.value.kind === 'session' ? result.value.day : undefined))
-const activity = computed(() => dayActivity(plan.value, props.entries, props.date < props.today))
+const activity = computed(() => dayActivity(plan.value, props.entries ?? [], props.date < props.today || dayProgress(props.entries ?? [], settings.minimumMinutes).done === 1))
 
 // A day to come belongs to the program, which is only changed by importing one.
 const canEdit = computed(() => props.date <= props.today && plansLoaded.value && !programError.value)
