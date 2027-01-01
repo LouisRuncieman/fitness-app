@@ -105,3 +105,7 @@ Read this before changing anything on screen. When a change settles a design que
 ## Units
 - Cardio machines are kept in metres and running in km, however they are typed. Calories stay calories.
 - The volume of pull-ups and dips counts your bodyweight (the latest from your scales, or else About you) plus what was added. Bests and estimates go by the added weight alone.
+
+## The minimum
+- Done means the minutes and the work: the day's minimum exercise in the log. Runs and yoga count as the watch has them; every named lift must be logged; of a light circuit or metcon, one move is enough. A tick overrides.
+- With the time but not the work, the ring stays three quarters full and says what is not logged.
