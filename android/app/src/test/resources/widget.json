@@ -5,28 +5,28 @@
       "date": "2026-12-30",
       "title": "Easy run",
       "type": "running",
-      "label": "Running · easy day",
+      "label": "Running",
       "goal": "15–20 min relaxed conversational jog."
     },
     {
       "date": "2026-12-31",
       "title": "Upper + core",
       "type": "powerlifting",
-      "label": "Weight training · easy day",
+      "label": "Weight training",
       "goal": "15–20 min upper body and core circuit."
     },
     {
       "date": "2027-01-01",
       "title": "S2OH technique + upper",
       "type": "powerlifting",
-      "label": "Weight training · solid day",
+      "label": "Weight training",
       "goal": "5 min split jerk drills, S2OH 5×3 at RPE 6–7, DB bench 2×8 easy."
     },
     {
       "date": "2027-01-02",
       "title": "Metcon familiarisation",
       "type": "conditioning",
-      "label": "Conditioning · solid day",
+      "label": "Conditioning",
       "goal": "practise the exact competition sequence and male weights, but cap at 15 min. Row 45 cal, then continue through the movements in order. Stop at 15 min, record where you got to. Do not sprint."
     }
   ],
@@ -180,222 +180,224 @@
   "quotes": [
     {
       "date": "2026-12-31",
-      "text": "We suffer more often in imagination than in reality.",
-      "by": "Seneca"
+      "text": "Men are disturbed not by the things which happen, but by the opinions about the things.",
+      "by": "Epictetus"
     },
     {
       "date": "2027-01-01",
-      "text": "When thou hast failed, return back again.",
+      "text": "If a thing is difficult to be accomplished by thyself, do not think that it is impossible for man.",
       "by": "Marcus Aurelius"
     },
     {
       "date": "2027-01-02",
-      "text": "You only have to win the next few minutes."
-    },
-    {
-      "date": "2027-01-03",
-      "text": "Lay hold of to-day’s task, and you will not need to depend so much upon to-morrow’s.",
+      "text": "The greater part of progress is the desire to progress.",
       "by": "Seneca"
     },
     {
+      "date": "2027-01-03",
+      "text": "A little, often, adds up to a lot."
+    },
+    {
       "date": "2027-01-04",
-      "text": "If you would make anything a habit, do it.",
-      "by": "Epictetus"
+      "text": "Therefore let us press on and persevere.",
+      "by": "Seneca"
     },
     {
       "date": "2027-01-05",
-      "text": "Do not act as if thou wert going to live ten thousand years.",
-      "by": "Marcus Aurelius"
+      "text": "Nothing great is produced suddenly, since not even the grape or the fig is.",
+      "by": "Epictetus"
     },
     {
       "date": "2027-01-06",
-      "text": "The first minute is the hardest one. Get it over with."
+      "text": "No longer talk at all about the kind of man that a good man ought to be, but be such.",
+      "by": "Marcus Aurelius"
     },
     {
       "date": "2027-01-07",
-      "text": "Now there are short and simple exercises which tire the body rapidly, and so save our time.",
+      "text": "While we are postponing, life speeds by.",
       "by": "Seneca"
     },
     {
       "date": "2027-01-08",
-      "text": "Men are disturbed not by the things which happen, but by the opinions about the things.",
-      "by": "Epictetus"
+      "text": "Do not disturb thyself by thinking of the whole of thy life.",
+      "by": "Marcus Aurelius"
     },
     {
       "date": "2027-01-09",
-      "text": "If a thing is difficult to be accomplished by thyself, do not think that it is impossible for man.",
+      "text": "The art of life is more like the wrestler's art than the dancer's, in respect of this, that it should stand ready and firm to meet onsets which are sudden and unexpected.",
       "by": "Marcus Aurelius"
     },
     {
       "date": "2027-01-10",
-      "text": "The greater part of progress is the desire to progress.",
-      "by": "Seneca"
+      "text": "Tired is fine. Start anyway."
     },
     {
       "date": "2027-01-11",
-      "text": "A little, often, adds up to a lot."
+      "text": "It is more important for you to keep the resolutions you have already made than to go on and make noble ones.",
+      "by": "Seneca"
     },
     {
       "date": "2027-01-12",
-      "text": "Nothing great is produced suddenly, since not even the grape or the fig is.",
+      "text": "On the occasion of every accident (event) that befalls you, remember to turn to yourself and inquire what power you have for turning it to use.",
       "by": "Epictetus"
     },
     {
       "date": "2027-01-13",
-      "text": "No longer talk at all about the kind of man that a good man ought to be, but be such.",
+      "text": "Practise thyself even in the things which thou despairest of accomplishing.",
       "by": "Marcus Aurelius"
     },
     {
       "date": "2027-01-14",
-      "text": "While we are postponing, life speeds by.",
-      "by": "Seneca"
-    },
-    {
-      "date": "2027-01-15",
-      "text": "Do not disturb thyself by thinking of the whole of thy life.",
-      "by": "Marcus Aurelius"
-    },
-    {
-      "date": "2027-01-16",
-      "text": "Tired is fine. Start anyway."
-    },
-    {
-      "date": "2027-01-17",
-      "text": "It is more important for you to keep the resolutions you have already made than to go on and make noble ones.",
-      "by": "Seneca"
-    },
-    {
-      "date": "2027-01-18",
-      "text": "On the occasion of every accident (event) that befalls you, remember to turn to yourself and inquire what power you have for turning it to use.",
-      "by": "Epictetus"
-    },
-    {
-      "date": "2027-01-19",
-      "text": "Practise thyself even in the things which thou despairest of accomplishing.",
-      "by": "Marcus Aurelius"
-    },
-    {
-      "date": "2027-01-20",
       "text": "In the morning when thou risest unwillingly, let this thought be present, I am rising to the work of a human being.",
       "by": "Marcus Aurelius"
     },
     {
-      "date": "2027-01-21",
+      "date": "2027-01-15",
       "text": "Short today. Not soft today."
     },
     {
-      "date": "2027-01-22",
+      "date": "2027-01-16",
       "text": "Every habit and faculty is maintained and increased by the corresponding actions: the habit of walking by walking, the habit of running by running.",
       "by": "Epictetus"
     },
     {
-      "date": "2027-01-23",
+      "date": "2027-01-17",
+      "text": "It is circumstances (difficulties) which show what men are.",
+      "by": "Epictetus"
+    },
+    {
+      "date": "2027-01-18",
       "text": "We suffer more often in imagination than in reality.",
       "by": "Seneca"
     },
     {
-      "date": "2027-01-24",
+      "date": "2027-01-19",
       "text": "When thou hast failed, return back again.",
       "by": "Marcus Aurelius"
     },
     {
-      "date": "2027-01-25",
+      "date": "2027-01-20",
       "text": "You only have to win the next few minutes."
     },
     {
-      "date": "2027-01-26",
+      "date": "2027-01-21",
       "text": "Lay hold of to-day’s task, and you will not need to depend so much upon to-morrow’s.",
       "by": "Seneca"
     },
     {
-      "date": "2027-01-27",
+      "date": "2027-01-22",
+      "text": "Our lack of confidence is not the result of difficulty; the difficulty comes from our lack of confidence.",
+      "by": "Seneca"
+    },
+    {
+      "date": "2027-01-23",
       "text": "If you would make anything a habit, do it.",
       "by": "Epictetus"
     },
     {
-      "date": "2027-01-28",
+      "date": "2027-01-24",
       "text": "Do not act as if thou wert going to live ten thousand years.",
       "by": "Marcus Aurelius"
     },
     {
-      "date": "2027-01-29",
+      "date": "2027-01-25",
       "text": "The first minute is the hardest one. Get it over with."
     },
     {
-      "date": "2027-01-30",
+      "date": "2027-01-26",
       "text": "Now there are short and simple exercises which tire the body rapidly, and so save our time.",
       "by": "Seneca"
     },
     {
-      "date": "2027-01-31",
+      "date": "2027-01-27",
+      "text": "The mind converts and changes every hindrance to its activity into an aid.",
+      "by": "Marcus Aurelius"
+    },
+    {
+      "date": "2027-01-28",
       "text": "Men are disturbed not by the things which happen, but by the opinions about the things.",
       "by": "Epictetus"
     },
     {
-      "date": "2027-02-01",
+      "date": "2027-01-29",
       "text": "If a thing is difficult to be accomplished by thyself, do not think that it is impossible for man.",
       "by": "Marcus Aurelius"
     },
     {
-      "date": "2027-02-02",
+      "date": "2027-01-30",
       "text": "The greater part of progress is the desire to progress.",
       "by": "Seneca"
     },
     {
-      "date": "2027-02-03",
+      "date": "2027-01-31",
       "text": "A little, often, adds up to a lot."
     },
     {
-      "date": "2027-02-04",
+      "date": "2027-02-01",
+      "text": "Therefore let us press on and persevere.",
+      "by": "Seneca"
+    },
+    {
+      "date": "2027-02-02",
       "text": "Nothing great is produced suddenly, since not even the grape or the fig is.",
       "by": "Epictetus"
     },
     {
-      "date": "2027-02-05",
+      "date": "2027-02-03",
       "text": "No longer talk at all about the kind of man that a good man ought to be, but be such.",
       "by": "Marcus Aurelius"
     },
     {
-      "date": "2027-02-06",
+      "date": "2027-02-04",
       "text": "While we are postponing, life speeds by.",
       "by": "Seneca"
     },
     {
-      "date": "2027-02-07",
+      "date": "2027-02-05",
       "text": "Do not disturb thyself by thinking of the whole of thy life.",
       "by": "Marcus Aurelius"
     },
     {
-      "date": "2027-02-08",
+      "date": "2027-02-06",
+      "text": "The art of life is more like the wrestler's art than the dancer's, in respect of this, that it should stand ready and firm to meet onsets which are sudden and unexpected.",
+      "by": "Marcus Aurelius"
+    },
+    {
+      "date": "2027-02-07",
       "text": "Tired is fine. Start anyway."
     },
     {
-      "date": "2027-02-09",
+      "date": "2027-02-08",
       "text": "It is more important for you to keep the resolutions you have already made than to go on and make noble ones.",
       "by": "Seneca"
     },
     {
-      "date": "2027-02-10",
+      "date": "2027-02-09",
       "text": "On the occasion of every accident (event) that befalls you, remember to turn to yourself and inquire what power you have for turning it to use.",
       "by": "Epictetus"
     },
     {
-      "date": "2027-02-11",
+      "date": "2027-02-10",
       "text": "Practise thyself even in the things which thou despairest of accomplishing.",
       "by": "Marcus Aurelius"
     },
     {
-      "date": "2027-02-12",
+      "date": "2027-02-11",
       "text": "In the morning when thou risest unwillingly, let this thought be present, I am rising to the work of a human being.",
       "by": "Marcus Aurelius"
     },
     {
-      "date": "2027-02-13",
+      "date": "2027-02-12",
       "text": "Short today. Not soft today."
     },
     {
-      "date": "2027-02-14",
+      "date": "2027-02-13",
       "text": "Every habit and faculty is maintained and increased by the corresponding actions: the habit of walking by walking, the habit of running by running.",
+      "by": "Epictetus"
+    },
+    {
+      "date": "2027-02-14",
+      "text": "It is circumstances (difficulties) which show what men are.",
       "by": "Epictetus"
     },
     {
@@ -419,51 +421,51 @@
     },
     {
       "date": "2027-02-19",
+      "text": "Our lack of confidence is not the result of difficulty; the difficulty comes from our lack of confidence.",
+      "by": "Seneca"
+    },
+    {
+      "date": "2027-02-20",
       "text": "If you would make anything a habit, do it.",
       "by": "Epictetus"
     },
     {
-      "date": "2027-02-20",
+      "date": "2027-02-21",
       "text": "Do not act as if thou wert going to live ten thousand years.",
       "by": "Marcus Aurelius"
     },
     {
-      "date": "2027-02-21",
+      "date": "2027-02-22",
       "text": "The first minute is the hardest one. Get it over with."
     },
     {
-      "date": "2027-02-22",
+      "date": "2027-02-23",
       "text": "Now there are short and simple exercises which tire the body rapidly, and so save our time.",
       "by": "Seneca"
     },
     {
-      "date": "2027-02-23",
-      "text": "Men are disturbed not by the things which happen, but by the opinions about the things.",
-      "by": "Epictetus"
-    },
-    {
       "date": "2027-02-24",
-      "text": "If a thing is difficult to be accomplished by thyself, do not think that it is impossible for man.",
+      "text": "The mind converts and changes every hindrance to its activity into an aid.",
       "by": "Marcus Aurelius"
     },
     {
       "date": "2027-02-25",
+      "text": "Men are disturbed not by the things which happen, but by the opinions about the things.",
+      "by": "Epictetus"
+    },
+    {
+      "date": "2027-02-26",
+      "text": "If a thing is difficult to be accomplished by thyself, do not think that it is impossible for man.",
+      "by": "Marcus Aurelius"
+    },
+    {
+      "date": "2027-02-27",
       "text": "The greater part of progress is the desire to progress.",
       "by": "Seneca"
     },
     {
-      "date": "2027-02-26",
-      "text": "A little, often, adds up to a lot."
-    },
-    {
-      "date": "2027-02-27",
-      "text": "Nothing great is produced suddenly, since not even the grape or the fig is.",
-      "by": "Epictetus"
-    },
-    {
       "date": "2027-02-28",
-      "text": "No longer talk at all about the kind of man that a good man ought to be, but be such.",
-      "by": "Marcus Aurelius"
+      "text": "A little, often, adds up to a lot."
     }
   ]
 }

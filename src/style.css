@@ -612,8 +612,7 @@
     hyphens: auto;
   }
   /* A day with nothing planned or done only marks its place. */
-  .tile.effort-0 {
-    flex: 1 1 20%;
+  .tile.is-empty {
     min-height: 3.5rem;
   }
   /* Something done besides the plan, in its own colour. */
@@ -624,18 +623,16 @@
     font-size: 0.8125rem;
     font-weight: 700;
   }
-  .tile.effort-2 {
-    flex: 1.7 1 46%;
-    min-height: 8rem;
+  .tile.half {
+    flex-basis: 46%;
   }
-  .tile.effort-2 .title {
-    font-size: 1.25rem;
-  }
-  .tile.effort-3 {
+  .tile.wide {
     flex-basis: 100%;
-    min-height: 11.5rem;
   }
-  .tile.effort-3 .title {
+  .tile.wide:not(.is-empty) {
+    min-height: 9rem;
+  }
+  .tile.wide .title {
     font-size: 2.25rem;
     font-stretch: 118%;
     hyphens: manual;

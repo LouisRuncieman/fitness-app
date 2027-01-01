@@ -42,3 +42,9 @@ it('refuses what cannot be used', () => {
   expect(preview(`${HEADER}\n2026-12-29,Tue,Squat,g,m,yoga,1`)).toThrow('in the past')
   expect(preview(`${HEADER}\n2027-01-01,Fri,Squat 3\uFFFD5,g,m,yoga,1`)).toThrow('UTF-8')
 })
+
+it('sees no change in a day that an older version stored with how hard it is', () => {
+  const text = `${HEADER}\n2027-01-05,Tue,Yoga,g,m,yoga,1`
+  const old = previewProgram('a', text, [], '2027-01-01', false).days.map((day) => ({ ...day, effort: 1 }))
+  expect(previewProgram('a', text, old, '2027-01-01', false).changes).toEqual([])
+})

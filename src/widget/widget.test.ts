@@ -13,7 +13,7 @@ it('knows the plan from today on, and that nothing is done yet', () => {
     date: TODAY,
     title: 'Easy run',
     type: 'running',
-    label: 'Running · easy day',
+    label: 'Running',
     goal: '15–20 min relaxed conversational jog.',
   })
   expect(days[2]!.title).toBe('Upper + core')

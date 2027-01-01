@@ -73,7 +73,7 @@ async function finish() {
 const onOneLine = (notes: string) => notes.trim().replace(/\s*\n\s*/g, ', ').replace(/\s*;\s*/g, ', ')
 const sorted = (exercise: Exercise) => JSON.stringify(Object.entries(tidy(exercise)).sort())
 const isSamePlan = (a: ProgramDay, b: ProgramDay) => {
-  const text = (day: ProgramDay) => JSON.stringify([day.session, day.type, day.effort, day.goal, day.minimum, day.minimumExercise ?? '', day.exercises.map(sorted)])
+  const text = (day: ProgramDay) => JSON.stringify([day.session, day.type, day.goal, day.minimum, day.minimumExercise ?? '', day.exercises.map(sorted)])
   return text(a) === text(b)
 }
 let saving: Promise<void> = Promise.resolve()

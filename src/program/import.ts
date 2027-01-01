@@ -25,6 +25,9 @@ export function cleanCsv(text: string): string {
   return table.slice(0, end?.index).trim() + '\n'
 }
 
+/** Days stored by older versions still say how hard they are, which is no change. */
+const asText = (day: ProgramDay | undefined) => JSON.stringify(day, (key, value: unknown) => (key === 'effort' ? undefined : value))
+
 /**
  * Checks a new program and says what it would change. Throws with the reason if it cannot be used.
  * If it starts later, the days until then stay as they are now, or as in `kept`.
@@ -45,6 +48,6 @@ export function previewProgram(name: string, text: string, current: ProgramDay[]
   const changes = [...new Set([...before.keys(), ...after.keys()])]
     .sort()
     .map((date): Change => ({ date, before: before.get(date), after: after.get(date) }))
-    .filter((change) => JSON.stringify(change.before) !== JSON.stringify(change.after))
+    .filter((change) => asText(change.before) !== asText(change.after))
   return { source: { name, csv, ...(until.length > 0 && { kept: until }) }, days, changes }
 }

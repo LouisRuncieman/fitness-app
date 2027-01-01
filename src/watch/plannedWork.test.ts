@@ -3,7 +3,7 @@ import type { LogEntry } from '../log/log'
 import type { ProgramDay } from '../program/program'
 import { doneByWatch } from './plannedWork'
 
-const plan = (type: ProgramDay['type'], goal: string, date = '2027-01-13'): ProgramDay => ({ date, session: 'Run', goal, minimum: '', type, effort: 1, exercises: [] })
+const plan = (type: ProgramDay['type'], goal: string, date = '2027-01-13'): ProgramDay => ({ date, session: 'Run', goal, minimum: '', type, exercises: [] })
 const watch = (kind: string, seconds: number, metres?: number): LogEntry => ({ id: `${kind}${seconds}`, date: '2027-01-13', logged_at: '', raw_text: '', watch: { kind, seconds, ...(metres && { metres }) } })
 
 it('counts a run that reaches the planned distance or time', () => {

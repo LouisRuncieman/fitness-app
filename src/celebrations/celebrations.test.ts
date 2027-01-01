@@ -56,7 +56,7 @@ it('celebrates a goal the log shows was reached, once, and while it is news', ()
 })
 
 it('celebrates the whole program first, and then not the minimum for the same day', () => {
-  const schedule = Array.from({ length: 7 }, (_, i) => ({ date: addDays(TODAY, -i), session: 'x', goal: '', minimum: '', type: 'running' as const, effort: 1 as const, exercises: [] }))
+  const schedule = Array.from({ length: 7 }, (_, i) => ({ date: addDays(TODAY, -i), session: 'x', goal: '', minimum: '', type: 'running' as const, exercises: [] }))
   const ticks = (days: number) => schedule.slice(0, days).map(({ date }) => ({ id: `program-${date}`, date, logged_at: '', raw_text: 'Whole program done', program: true as const }))
   const due = (entries: Parameters<typeof celebrationDue>[0], seen: string[] = []) => {
     const found = celebrationDue(entries, TODAY, seen, schedule)

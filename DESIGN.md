@@ -89,6 +89,10 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 - More is a button at the top right. Its drawer closes with a tap beside it or a drag to the right. No swipe from the edge to open it, because Android uses that for Back.
 - A day's plan is one line until tapped.
 
+## All days
+- Every day's tile is the same, three in a row. Today and competitions have a row of their own, and the rest before them goes two in a row, so nothing else is as wide.
+- How hard a day is has no words or size: its exercises say it.
+
 ## Days to come
 - A day that has not come has no circles for goals or RPE, because there is nothing to do yet. Its Log shows what is planned, with the numbers of last time.
 - *Edit* changes that plan in the same way as a log, for that day only, and *Back to the program's plan* undoes it. Nothing can be ticked off. A day changed by hand stays so when a new program is imported.

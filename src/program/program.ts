@@ -18,10 +18,6 @@ const typeFrom = (text = '') => {
   return TRAINING_TYPES.find((known) => known === name)
 }
 
-/** How hard the goal session is: 1 easy, 2 solid, 3 big. Bigger days get bigger tiles. */
-export type Effort = 1 | 2 | 3
-export const EFFORT_LABELS: Record<Effort, string> = { 1: 'easy day', 2: 'solid day', 3: 'big day' }
-
 export interface ProgramDay {
   /** YYYY-MM-DD */
   date: string
@@ -29,7 +25,6 @@ export interface ProgramDay {
   goal: string
   minimum: string
   type: TrainingType
-  effort: Effort
   /** The one thing to do in the minimum, such as "Jog". Programs made before this have none. */
   minimumExercise?: string
   /** The exact prescription, where there is one. */
@@ -50,7 +45,6 @@ const COLUMNS = {
   goal: 'Goal session',
   minimum: '15-minute minimum',
   type: 'Type',
-  effort: 'Effort',
 } as const
 
 export function parseProgram(csv: string): ProgramDay[] {
@@ -70,7 +64,6 @@ export function parseProgram(csv: string): ProgramDay[] {
     goal: index(COLUMNS.goal),
     minimum: index(COLUMNS.minimum),
     type: index(COLUMNS.type),
-    effort: index(COLUMNS.effort),
   }
   // Optional: a loose program only has goals.
   const exercises = header.indexOf('exercises')
@@ -92,8 +85,6 @@ export function parseProgram(csv: string): ProgramDay[] {
       if (!row[at.session]?.trim()) throw new Error(`The program has no session name on ${date}`)
       const type = typeFrom(row[at.type])
       if (!type) throw new Error(`The program has an unknown type on ${date}: "${row[at.type] ?? ''}"`)
-      const effort = ([1, 2, 3] as const).find((known) => String(known) === row[at.effort]?.trim())
-      if (!effort) throw new Error(`The program needs an effort of 1, 2 or 3 on ${date}`)
       return {
         date,
         session: row[at.session]!.trim(),
@@ -102,7 +93,6 @@ export function parseProgram(csv: string): ProgramDay[] {
         minimum: (row[at.minimum] ?? '').replace(/^Minimum:\s*/, ''),
         ...(bare !== -1 && { minimumExercise: (row[bare] ?? '').trim() }),
         type,
-        effort,
         exercises: (row[exercises] ?? '')
           .split(/[;\n]/)
           .filter((line) => line.trim() !== '')
@@ -125,7 +115,6 @@ export function isProgramDay(value: unknown): value is ProgramDay {
   return (
     [day?.date, day?.session, day?.goal, day?.minimum].every((field) => typeof field === 'string') &&
     TRAINING_TYPES.includes(day!.type!) &&
-    [1, 2, 3].includes(day!.effort!) &&
     Array.isArray(day!.exercises) &&
     day!.exercises.every((exercise) => typeof exercise?.name === 'string')
   )

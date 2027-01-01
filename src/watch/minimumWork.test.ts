@@ -4,7 +4,7 @@ import type { ProgramDay } from '../program/program'
 import { minimumMissing } from './minimumWork'
 
 const plan = (minimumExercise: string, type: ProgramDay['type'] = 'powerlifting', exercises: string[] = [], date = '2027-01-04'): ProgramDay => ({
-  date, session: 'x', goal: '', minimum: '', minimumExercise, type, effort: 2, exercises: exercises.map((name) => ({ name })),
+  date, session: 'x', goal: '', minimum: '', minimumExercise, type, exercises: exercises.map((name) => ({ name })),
 })
 const did = (name: string) => createEntry(name, '2027-01-04', new Date(), { name })
 const watch = (kind: string): LogEntry => ({ id: kind, date: '2027-01-04', logged_at: '', raw_text: kind, watch: { kind, seconds: 900 } })

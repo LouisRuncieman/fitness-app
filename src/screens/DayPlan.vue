@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { dayPlans, loadProgram, plansLoaded, program, programError, schedule } from '../program/current'
-import { EFFORT_LABELS, formatDate, lookUp, type ProgramDay } from '../program/program'
+import { formatDate, lookUp, type ProgramDay } from '../program/program'
 import { savePlan } from '../log/storage'
 import { bareExercise } from '../program/bare'
 import { profile } from '../profile/profile'
@@ -64,10 +64,6 @@ const pick = (session: ProgramDay) =>
           <h2 class="font-display text-lg">The minimum</h2>
           <p v-if="bare" class="mt-1 font-semibold">{{ bare }}, {{ settings.minimumMinutes }} min</p>
           <p v-for="(sentence, index) in sentences(plan.minimum)" :key="index" class="mt-1 wrap-anywhere first-letter:uppercase">{{ sentence }}</p>
-        </div>
-        <div>
-          <h2 class="font-display text-lg">How hard</h2>
-          <p class="mt-1 first-letter:uppercase">{{ EFFORT_LABELS[plan.effort] }}</p>
         </div>
       </template>
       <div v-else>

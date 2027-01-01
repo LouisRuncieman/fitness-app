@@ -33,10 +33,10 @@ public class TrainingWidgetTest {
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 30);
     private static final String DAYS =
         "'minimumMinutes':15,'days':[" +
-        "{'date':'2026-12-29','title':'Squat','type':'powerlifting','label':'Powerlifting · big day'}," +
-        "{'date':'2026-12-30','title':'Easy run','type':'running','label':'Running · easy day'}," +
-        "{'date':'2026-12-31','title':'Upper + core','type':'calisthenics','label':'Calisthenics · easy day'}," +
-        "{'date':'2027-01-01','title':'S2OH technique + upper','type':'powerlifting','label':'Powerlifting · solid day'}]";
+        "{'date':'2026-12-29','title':'Squat','type':'powerlifting','label':'Powerlifting'}," +
+        "{'date':'2026-12-30','title':'Easy run','type':'running','label':'Running'}," +
+        "{'date':'2026-12-31','title':'Upper + core','type':'calisthenics','label':'Calisthenics'}," +
+        "{'date':'2027-01-01','title':'S2OH technique + upper','type':'powerlifting','label':'Powerlifting'}]";
     private static final String YESTERDAY = "{'date':'2026-12-29','done':1,'minutes':42,'type':'powerlifting','title':'Strength','stats':[],'lines':[]}";
     private static final String TODO = "{" + DAYS + ",'logs':[" + YESTERDAY + ",{'date':'2026-12-30','done':0,'title':'Easy run','stats':[],'lines':[]}]}";
     private static final String PART = "{" + DAYS + ",'logs':[" + YESTERDAY + ",{'date':'2026-12-30','done':0.6,'minutes':9,'title':'Run','stats':[],'lines':[]}]}";
@@ -79,7 +79,7 @@ public class TrainingWidgetTest {
 
     @Test
     public void showsTheWorkoutOnATallCard() throws Exception {
-        String data = TODO.replace("'label':'Running · easy day'", "'label':'Running · easy day','goal':'15–20 min relaxed conversational jog.'");
+        String data = TODO.replace("'label':'Running'", "'label':'Running','goal':'15–20 min relaxed conversational jog.'");
         View quoted = full("full-tall", "{" + QUOTE + data.substring(1), 360, 400);
         assertEquals(View.VISIBLE, quoted.findViewById(R.id.plan).getVisibility());
         assertEquals("15–20 min relaxed conversational jog.", text(quoted, R.id.plan));
@@ -132,9 +132,9 @@ public class TrainingWidgetTest {
         assertEquals("Easy run. 15 min to do", tiny.findViewById(R.id.ring).getContentDescription());
         View small = show("todo-3x1", TODO, TODAY, 203, 102);
         assertEquals("Easy run", text(small, R.id.title));
-        assertEquals("Running · easy day", text(small, R.id.detail));
+        assertEquals("Running", text(small, R.id.detail));
         View medium = show("todo-4x2", TODO, TODAY, 276, 220);
-        assertEquals("Running · easy day", text(medium, R.id.label));
+        assertEquals("Running", text(medium, R.id.label));
         assertNull(medium.findViewById(R.id.widget_tomorrow));
         for (int[] size : new int[][] { { 360, 160 }, { 360, 220 }, { 130, 456 } }) {
             View large = show("todo-large-" + size[0] + "x" + size[1], TODO, TODAY, size[0], size[1]);

@@ -56,8 +56,8 @@ it('counts down to the next competition only, and shows how goals are going', as
 
 it('sums today up in a line, and shows tomorrow right below it', () => {
   program.value = [
-    { date: TODAY, session: 'Easy run', type: 'running', effort: 1, goal: '', minimum: '', exercises: [{ name: 'Plank', time: '1:00' }] },
-    { date: addDays(TODAY, 1), session: 'Upper + core', type: 'calisthenics', effort: 2, goal: '', minimum: '', exercises: [] },
+    { date: TODAY, session: 'Easy run', type: 'running', goal: '', minimum: '', exercises: [{ name: 'Plank', time: '1:00' }] },
+    { date: addDays(TODAY, 1), session: 'Upper + core', type: 'calisthenics', goal: '', minimum: '', exercises: [] },
   ] as unknown as ProgramDay[]
   const run: LogEntry = { id: 'a', date: TODAY, logged_at: '', raw_text: 'Run', watch: { kind: 'running', seconds: 1651, metres: 5020, heartRate: 152 } }
   const cards = (...entries: LogEntry[]) => mount(HomeScreen, { props: { today: TODAY, log: { ...log(0), entries } } }).findAll('button').map((button) => button.text())
