@@ -92,11 +92,12 @@ it('asks before it deletes, and keeps the entry if the answer is no', async () =
   const answer = vi.fn(() => false)
   window.confirm = answer
   await press('Edit the log')
-  await press('Delete Squat 3×5')
+  await press('Edit Squat 3×5')
+  await press('Delete Squat')
   expect(answer).toHaveBeenCalledOnce()
   expect(stored('log.jsonl')).not.toContain('deleted')
   answer.mockReturnValue(true)
-  await press('Delete Squat 3×5')
+  await press('Delete Squat')
   expect(stored('log.jsonl')).toContain('"deleted":"a"')
 })
 

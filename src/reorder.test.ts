@@ -24,9 +24,9 @@ async function drag(held: number, wander = 0) {
   Element.prototype.getBoundingClientRect = function () {
     return { top: this.textContent!.includes('Squat') ? 0 : 100, height: 100 } as DOMRect
   }
-  const reorder = vi.fn(async () => {})
+  const place = vi.fn(async (_: { lines: { id: string }[] }[]) => {})
   const entries = ['Squat', 'Plank'].map((raw_text) => ({ id: raw_text, date: '2026-12-31', logged_at: '', raw_text }))
-  const wrapper = mount(LoggedList, { props: { entries, disabled: false, editing: false, locked: false, reorder } })
+  const wrapper = mount(LoggedList, { props: { entries, disabled: false, editing: false, locked: false, place } })
   const event = (type: string, clientY: number) => Object.assign(new Event(type), { pointerId: 1, button: 0, clientX: 0, clientY })
   wrapper.find('[aria-label^=Move]').element.dispatchEvent(event('pointerdown', 20))
   if (wander) window.dispatchEvent(event('pointermove', 20 + wander))
@@ -38,11 +38,11 @@ async function drag(held: number, wander = 0) {
   wrapper.find('[aria-label^=Move]').element.dispatchEvent(move)
   window.dispatchEvent(event('pointerup', 150))
   wrapper.unmount()
-  return { isLoose, isPageHeld: move.defaultPrevented, moves: reorder.mock.calls }
+  return { isLoose, isPageHeld: move.defaultPrevented, moves: place.mock.calls.map(([places]) => places.map(({ lines }) => lines[0]!.id)) }
 }
 
 it('moves an item only after its handle was held', async () => {
-  expect(await drag(HOLD_MS, 4)).toEqual({ isLoose: true, isPageHeld: true, moves: [[0, 1]] })
+  expect(await drag(HOLD_MS, 4)).toEqual({ isLoose: true, isPageHeld: true, moves: [['Plank', 'Squat']] })
   const nothing = { isLoose: false, isPageHeld: false, moves: [] }
   expect(await drag(HOLD_MS - 50)).toEqual(nothing)
   // Scrolling the page with a finger that landed on the handle.

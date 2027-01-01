@@ -13,12 +13,11 @@ import { schedule } from '../program/current'
 import { addDays, formatDate } from '../program/program'
 import { rpeSoFar } from '../progress/days'
 import settings from '../settings.json'
-import { moved } from '../reorder'
 import { readMinimumMode, writeMinimumMode } from '../log/minimumMode'
 import { minimumMoves } from '../watch/minimumWork'
 import { dayProgress } from '../watch/workout'
 import MinimumList from './MinimumList.vue'
-import { byRound, heirOf, joined, linesOf, nextValue, roundsOf, takenOut, together, withRounds, withRpe, type Lines } from '../log/circuit'
+import { asOne, byRound, heirOf, inPlaces, nextValue, roundsOf, together, withRounds, withRpe, type Lines, type Place } from '../log/circuit'
 import DayGoals from './DayGoals.vue'
 import EntryEditor from './EntryEditor.vue'
 import HeartRate from './HeartRate.vue'
@@ -99,6 +98,10 @@ const editorEvents = {
   change: (exercise: Exercise) => void setEditor({ ...editor.value!, exercise }),
   save: () => void saveEditor(editor.value!),
   cancel: () => void setEditor(undefined),
+  remove: () => {
+    const entry = entries.value.find(({ id }) => id === editor.value!.id)
+    if (entry) void remove(entry)
+  },
 }
 
 async function openEditor(next: Editor) {
@@ -282,6 +285,7 @@ const remove = (entry: LogEntry) =>
     const heir = heirOf(entry, exercises.value)
     if (heir) await addEntries([heir])
     await deleteEntry(entry.id)
+    if (editor.value?.id === entry.id) await setEditor(undefined)
     await loadLog()
   }, 'Not deleted.')
 
@@ -332,7 +336,7 @@ const more = (entry: LogEntry) =>
     const line = { ...createEntry(newId(), now!.date, new Date(), { ...numbers, sets: '1' }), extra: true as const }
     return { lines: [line], order: replaced([now!], [now!, line]) }
   })
-const vary = (entry: LogEntry) =>
+const split = (entry: LogEntry) =>
   change([entry], ([now]) => {
     const lines = byRound(now!, roundsOf(inCircuit(now!.circuit!)), newId)
     return { lines, order: replaced([now!], lines) }
@@ -344,21 +348,39 @@ const changeRounds = (circuit: string, by: number) =>
     if (gone.length > 0 && !confirm(`Delete the last round: ${gone.map(({ raw_text }) => `"${raw_text}"`).join(', ')}?`)) return undefined
     return { lines, order: replaced(before, lines), gone }
   })
-const join = (above: Lines, lines: Lines) =>
-  change([...above, ...lines], (now) => {
-    const isAbove = ({ id }: LogEntry) => above.some((entry) => entry.id === id)
-    return { lines: joined(now.filter(isAbove), now.filter((entry) => !isAbove(entry)), exercises.value, newId), order: exercises.value }
+const merge = (lines: Lines) =>
+  change(lines, (now) => {
+    const line = asOne(now)
+    return line && { lines: [line], gone: now.slice(1) }
   })
-const takeOut = (lines: Lines) => change(lines, (now) => ({ lines: takenOut(now, exercises.value), order: exercises.value }))
-const rateLines = (lines: LogEntry[], value: number | undefined) => change(lines, (now) => ({ lines: now.map((entry) => withRpe(entry, value)) }))
 
-const reorder = (from: number, to: number) => {
-  const { date } = props
-  const ids = moved(linesOf(exercises.value), from, to).flat().map(({ id }) => id)
-  return run(async () => {
-    await saveOrder(date, ids)
+/** Where exercises were dragged to, and the circuits that makes. */
+const place = (places: Place[]) =>
+  run(async () => {
+    await refreshLog()
+    const now = new Map(exercises.value.map((entry) => [entry.id, entry]))
+    const next = inPlaces(places.map(({ lines, circuit }) => ({ lines: lines.flatMap(({ id }) => now.get(id) ?? []), ...(circuit && { circuit }) })))
+    const changed = next.filter((entry) => now.get(entry.id) !== entry)
+    if (changed.length > 0) await addEntries(changed)
+    await saveOrder(props.date, next.map(({ id }) => id))
     await loadLog()
   }, 'The new order was not saved.')
+
+/** One tap on an RPE, for all the lines it belongs to. By 0 starts it, where most work is. */
+async function changeRpe(lines: LogEntry[], by: number | undefined) {
+  actionError.value = ''
+  try {
+    await addChosen(({ entries: all }) => {
+      const now = all.filter(({ id }) => lines.some((entry) => entry.id === id))
+      const rated = now.flatMap((entry) => parseFloat(exerciseOf(entry)?.rpe?.replace(',', '.') ?? '') || [])
+      const before = rated.reduce((sum, value) => sum + value, 0) / rated.length
+      const next = by === undefined ? undefined : rated.length === 0 ? settings.logging.firstRpe : Math.min(10, Math.max(1, Math.round(before) + by))
+      return now.map((entry) => withRpe(entry, next))
+    })
+    await loadLog()
+  } catch (cause) {
+    actionError.value = `Not saved. ${describe(cause)}`
+  }
 }
 
 /** Goes up to draw the choice afresh when it was not stored. */
@@ -502,15 +524,14 @@ onMounted(load)
         :disabled="busy"
         :editing="!!editor"
         :editor-for="typeof editorPlace === 'string' ? editorPlace : undefined"
-        :reorder="reorder"
+        :place="place"
         :locked="!isEditing"
         @step="step"
         @more="more"
-        @vary="vary"
+        @split="split"
+        @merge="merge"
         @rounds="changeRounds"
-        @rate="rateLines"
-        @join="join"
-        @take-out="takeOut"
+        @rpe="changeRpe"
         @edit="edit"
         @remove="remove"
       >

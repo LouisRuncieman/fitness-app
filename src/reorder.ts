@@ -175,6 +175,8 @@ export function useReorder(list: Ref<HTMLElement | undefined>, drop: (from: numb
     cancel,
     onKey,
     dragged: computed(() => drag.value?.from),
+    /** Where it would land. */
+    target: computed(() => drag.value?.to),
     styleOf: (index: number) => (drag.value ? { transform: `translateY(${offset(index)}px)` } : undefined),
   }
 }

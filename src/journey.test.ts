@@ -107,6 +107,7 @@ it('is not alarmed by a deletion, and starts even if no copy can be made', async
   await log('Zercher squat')
   await startApp()
   await press('Edit the log')
+  await press('Edit Zercher Squat')
   await press('Delete Zercher Squat')
   vi.setSystemTime(new Date(2026, 11, 31, 7, 0))
   phone.isBroken = (operation, path) => operation === 'write' && path.startsWith('safety')

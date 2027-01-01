@@ -65,8 +65,8 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 
 ## Circuits
 - A circuit is set in, with one line down its side and no box. The line stops where it ends, so two in a row are told apart.
-- It has one number of rounds and one RPE, at its top. Its exercises show reps and weight only, unless one differs by round (*Vary rounds*), which gets a line for each: R1, R2, R3.
-- There is one *+ Add*. What was added is joined with *Circuit with above*, and leaves with *Take out*.
+- It has one number of rounds and one RPE, at its top. Its exercises show reps and weight only, with *×3* beside them. A tap on that gives each round a line of its own: R1, R2, R3.
+- The round-and-round icon starts a circuit with one exercise. Others are dragged in and out by their handle, and set in while they are over it. The same icon at the top ends the circuit. No words for any of this.
 
 ## Bests
 - All-time bests are filled in from the log. A typed one stands, marked as typed, until something logged later beats it. A new best set today gets the celebration sheet; a first time does not.
@@ -110,9 +110,9 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 - A form with Save has Cancel beside it.
 
 ## Entering numbers
-- The log looks the same read and edited. Each number is a small box with no border round the exercise; *Edit* only adds − and + inside the boxes and a row of buttons under them. *+ Add* is only there while editing, or when there is nothing in the log or the plan.
-- A tap on a number while editing opens the form, to type one that is many steps away. Another set of the same exercise is another line under its name (*+ Add set*).
-- RPE is a small pill beside the name, from green through yellow and orange to red, and the same colours for the session's. Most exercises go without.
+- The log looks the same read and edited. Each number is a small box with no border round the exercise; *Edit* adds − and + inside the boxes, a handle, and *+ Add set*. *+ Add* is only there while editing, or when there is nothing in the log or the plan.
+- A tap on a name or number while editing opens the form, for a number many steps away, for notes, and to delete. A minus from the last set deletes that line, after asking.
+- RPE is a small coloured box beside the name. *+ RPE* starts it at 7 (`firstRpe` in the settings), with − and + in the box, and a tap on it takes it away. Most exercises go without.
 - Times step by 15 seconds with − and +. Tapping the time opens a number pad for any other, filled from the right as on Android's timer (87 gives 1:27).
 
 ## Widgets

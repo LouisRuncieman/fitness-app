@@ -138,6 +138,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 128. Run and yoga days are done in full from the watch.
 129. The log looks the same read and edited, with circuits along one line and coloured RPE.
 130. A theme in DESIGN.md, a dotted or solid circle for done, softer effort colours, and yoga for its planned time.
+131. Exercises are dragged into and out of a circuit, RPE steps in place, and the log has far fewer buttons.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.

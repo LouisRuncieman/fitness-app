@@ -65,11 +65,35 @@ export function withRounds(entries: LogEntry[], rounds: number, newId: () => str
 export const byRound = (entry: LogEntry, rounds: number, newId: () => string): Lines =>
   Array.from({ length: setsOf(entry) || rounds }, (_, index) => withSets(index === 0 ? entry : copyOf(entry, newId()), 1))
 
-/** The lines made part of the circuit of those above them, or of a new one with them. Returns all that changed. */
-export function joined(above: Lines, lines: Lines, all: LogEntry[], newId: () => string): LogEntry[] {
-  const circuit = above[0]!.circuit ?? newId()
-  const rounds = roundsOf([...(above[0]!.circuit ? all.filter((entry) => entry.circuit === circuit) : above), ...lines])
-  return [...(above[0]!.circuit ? [] : above), ...lines].map((entry) => ({ ...(exerciseOf(entry)?.sets ? entry : withSets(entry, rounds)), circuit }))
+/** One line again, for rounds that were all the same. Undefined if they were not. */
+export function asOne(lines: Lines): LogEntry | undefined {
+  const [first, ...others] = lines
+  return others.every((entry) => entry.raw_text === first!.raw_text) ? withSets(first!, sumOf(lines)) : undefined
+}
+
+/** An exercise and the circuit it stands in, if any. */
+export interface Place {
+  lines: Lines
+  circuit?: string
+}
+
+/**
+ * The entries as they stand in these places. In a circuit, one without sets gets its rounds. Sets that were
+ * logged stay as they were.
+ */
+export function inPlaces(places: Place[]): LogEntry[] {
+  const roundsIn = (circuit: string) => {
+    const inside = places.filter((place) => place.circuit === circuit).flatMap(({ lines }) => lines)
+    const before = inside.filter((entry) => entry.circuit === circuit)
+    return roundsOf(before.length > 0 ? before : inside)
+  }
+  return places.flatMap(({ lines, circuit }) =>
+    lines.map((entry) => {
+      if (entry.circuit === circuit) return entry
+      const { circuit: _, ...rest } = entry
+      return circuit ? { ...(exerciseOf(entry)?.sets ? rest : withSets(rest, roundsIn(circuit))), circuit } : rest
+    }),
+  )
 }
 
 /** The line that stands for the plan once this one is deleted: the next round of the same exercise. Other sets are not what was planned. */
@@ -79,12 +103,6 @@ export function heirOf(entry: LogEntry, all: LogEntry[]): LogEntry | undefined {
   if (!isRound || entry.extra || !others[0] || others.some(({ extra }) => !extra)) return undefined
   const { extra: _, ...next } = others[0]
   return { ...next, ...(entry.planned && { planned: entry.planned }) }
-}
-
-/** The lines on their own again. Of a circuit of two, the other one is as well. */
-export function takenOut(lines: Lines, all: LogEntry[]): LogEntry[] {
-  const others = all.filter((entry) => entry.circuit === lines[0]!.circuit && !lines.some(({ id }) => id === entry.id))
-  return [...lines, ...(linesOf(others).length === 1 ? others : [])].map(({ circuit: _, ...entry }) => entry)
 }
 
 export const withRpe = (entry: LogEntry, rpe: number | undefined) => editEntry(entry, { ...exerciseOf(entry)!, rpe: rpe === undefined ? '' : String(rpe) })
