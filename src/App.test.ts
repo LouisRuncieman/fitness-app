@@ -248,7 +248,7 @@ describe('Home', () => {
     expect(card('Time trained').text()).toContain('this week, on 1 day')
     expect(card('Sleep').text()).toContain('No data yet')
     expect([await tap('Easy run'), await tap('Tomorrow'), await tap('Day streak'), await tap('Training status'), await tap('Sleep')]).toEqual([
-      'Easy run', 'Upper + core', 'Program', 'Training', 'Settings',
+      'Easy run', 'Upper + core', 'Days trained', 'Training', 'Settings',
     ])
   })
 })
@@ -323,7 +323,7 @@ describe('moving between days', () => {
     await press('ATHX competition')
     expect(heading()).toBe('ATHX competition')
     expect(app.find('nav[aria-label="Main"] [aria-current=page]').text()).toBe('Program')
-    await press('All days')
+    await press('Program')
     expect(heading()).toBe('Program')
   })
 
@@ -345,7 +345,7 @@ describe('moving between days', () => {
     await press('ATHX competition')
     expect(await times(native.back)).toBe(0)
     await press('ATHX competition')
-    expect(await times(() => press('All days'))).toBe(1)
+    expect(await times(() => press('Program'))).toBe(1)
   })
 
   it('goes back page by page, then leaves the app', async () => {

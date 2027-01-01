@@ -145,7 +145,7 @@ const training = computed(() => {
     </template>
 
     <div class="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-3">
-      <button class="home-card" @click="emit('show', 'all')">
+      <button class="home-card" @click="emit('show', 'history')">
         <span class="home-label"><LineIcon name="streak" />Day streak</span>
         <span class="font-display text-5xl leading-none">{{ log ? streak.current : '–' }}</span>
         <span v-if="log" class="text-sm">{{ streak.current === 1 ? 'day' : 'days' }} in a row<template v-if="streak.best > streak.current">, best {{ streak.best }}</template></span>

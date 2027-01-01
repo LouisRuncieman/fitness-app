@@ -1,6 +1,6 @@
 import { nextTick, ref } from 'vue'
 
-export type View = 'home' | 'day' | 'all' | 'analytics' | Category | 'program' | 'tools' | 'profile' | 'basics' | 'goals' | 'settings' | 'about' | 'debug'
+export type View = 'home' | 'day' | 'all' | 'analytics' | Category | 'program' | 'tools' | 'profile' | 'basics' | 'history' | 'goals' | 'settings' | 'about' | 'debug'
 
 /** The pages behind the Analytics overview. */
 export const CATEGORIES = { training: 'Training', running: 'Running', strength: 'Strength', recovery: 'Recovery', body: 'Body', records: 'Personal bests' }

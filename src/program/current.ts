@@ -138,10 +138,12 @@ function startOfProgram(): string {
   return earlier < first ? earlier : first
 }
 
+/** The first and last day of the program in use. */
+export const programSpan = () => ({ first: startOfProgram(), last: endOf(source.value) ?? '' })
+
 /** Every day of the program in use, the past ones as the log has them. */
 export function wholeProgram(): ProgramDay[] {
-  const first = startOfProgram()
-  const last = endOf(source.value) ?? ''
+  const { first, last } = programSpan()
   return mergePlans(allRows(source.value), dayPlans.value).filter(({ date }) => date >= first && date <= last)
 }
 
