@@ -168,7 +168,7 @@ public class TrainingWidget extends AppWidgetProvider {
         String[] names = { "Yesterday", "Today", "Tomorrow" };
         int size = 40;
         // The label and the ring are above the title.
-        int titleHeight = height - 24 - Math.round(20 * fontScale(context)) - 46 - 4;
+        int titleHeight = height - 24 - 20 - 46 - 4;
         for (int i = 0; i < 3; i++) size = Math.min(size, titleSize(shownOn(data, today, i - 1).title, width - 16, titleHeight, 40, 11));
         for (int i = 0; i < 3; i++) {
             LocalDate date = today.plusDays(i - 1);
@@ -257,24 +257,38 @@ public class TrainingWidget extends AppWidgetProvider {
         paintCard(context, views, look, shown.type, width, height);
         String status = done >= 1 ? "Minimum done" + (log.has("minutes") ? ", " + log.getInt("minutes") + " min" : "")
             : done > 0 ? (minimum - log.optInt("minutes")) + " min to go" : minimum + " min to do";
-        String label = plan == null ? "" : plan.getString("label");
+        // The plan's name says its type, so not once something else was done.
+        String label = plan == null || !shown.type.equals(plan.getString("type")) ? "" : plan.getString("label");
         views.setTextViewText(R.id.label, label.isEmpty() ? "Today" : "Today · " + label);
         views.setTextViewText(R.id.title, shown.title);
-        views.setTextViewTextSize(R.id.title, TypedValue.COMPLEX_UNIT_DIP, titleSize(shown.title, width - 28, height < 200 ? 34 : 60, 34, 18));
         views.setTextViewText(R.id.status, status);
         for (int id : new int[] { R.id.label, R.id.title, R.id.status, R.id.mark, R.id.quote, R.id.by }) views.setTextColor(id, look.text);
         showRing(context, views, log, minimum, 34, look);
 
         JSONObject quote = data.has("quotes") ? find(data.getJSONArray("quotes"), today) : null;
-        if (quote == null) {
-            views.setViewVisibility(R.id.rule, View.GONE);
-            views.setViewVisibility(R.id.line, View.GONE);
-        } else {
+        // The quote's room comes first: at least three small lines, or else there is none. Who said it goes before that.
+        float scale = fontScale(context);
+        int free = height - 28 - Math.max(34, Math.round(18 * scale)) - Math.round(20 * scale) - 16;
+        int quoteHeight = Math.round(40 * scale);
+        int byHeight = quote != null && quote.has("by") ? Math.round(16 * scale) : 0;
+        boolean hasQuote = quote != null && free - quoteHeight >= 22;
+        boolean hasBy = hasQuote && byHeight > 0 && free - quoteHeight - byHeight >= 22;
+        int titleHeight = !hasQuote ? free + 16 : Math.min(60, free - quoteHeight - (hasBy ? byHeight : 0));
+        int size = titleSize(shown.title, width - 28, titleHeight, 34, 18);
+        views.setTextViewTextSize(R.id.title, TypedValue.COMPLEX_UNIT_DIP, size);
+        views.setInt(R.id.title, "setMaxLines", Math.max(1, Math.min(2, (int) (titleHeight / (size * 1.17f)))));
+        if (hasQuote) {
             views.setInt(R.id.rule, "setBackgroundColor", look.text);
             views.setTextViewText(R.id.quote, quote.getString("text"));
+            // So that one that is still too long ends in dots.
+            int room = free - titleHeight - (hasBy ? byHeight : 0);
+            views.setInt(R.id.quote, "setMaxLines", Math.max(1, (int) (room / (13.5f * scale))));
             views.setTextViewText(R.id.by, quote.optString("by"));
-            views.setViewVisibility(R.id.by, quote.has("by") ? View.VISIBLE : View.GONE);
+        } else {
+            views.setViewVisibility(R.id.rule, View.GONE);
+            views.setViewVisibility(R.id.line, View.GONE);
         }
+        views.setViewVisibility(R.id.by, hasBy ? View.VISIBLE : View.GONE);
         views.setOnClickPendingIntent(R.id.card, open(context, today));
         return views;
     }

@@ -24,7 +24,7 @@
             android:layout_height="wrap_content"
             android:fontFamily="sans-serif-medium"
             android:maxLines="1"
-            android:textSize="14sp" />
+            android:textSize="13dp" />
 
         <ImageView
             android:id="@+id/ring"

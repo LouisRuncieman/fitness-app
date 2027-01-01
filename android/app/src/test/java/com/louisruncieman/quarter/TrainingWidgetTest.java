@@ -3,6 +3,7 @@ package com.louisruncieman.quarter;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
 import android.graphics.Bitmap;
@@ -65,6 +66,10 @@ public class TrainingWidgetTest {
         assertEquals("Minimum done, 27 min", text(done, R.id.status));
         assertEquals("Minimum done", done.findViewById(R.id.ring).getContentDescription());
         assertEquals(View.GONE, full("full-no-quote", TODO, 360, 230).findViewById(R.id.line).getVisibility());
+        // Low, the quote still has room to be read, or is left out.
+        View low = full("full-low", data, 300, 190);
+        assertTrue(low.findViewById(R.id.quote).getHeight() >= 2 * 36);
+        assertEquals(View.GONE, full("full-lower", data, 300, 150).findViewById(R.id.line).getVisibility());
         // Too small for the quote.
         assertNull(full("full-small", data, 150, 100).findViewById(R.id.quote));
     }

@@ -128,9 +128,13 @@ async function sync(): Promise<BodyResult> {
       if (foundNights.length > 0) added += await saveGarminNights(new Map(foundNights))
       if (foundWorkouts.length > 0) added += await saveWorkouts(foundWorkouts, today)
       // Not today, or days the watch sends later would be passed over.
-      // A kind with nothing at all is not asked for all the way back every time.
-      const latest = [connection.read?.[name] ?? '', ...found.map(([date]) => date)].sort().at(-1)! || addDays(today, -NEVER_HAD_DAYS)
-      connection = { ...connection, read: { ...connection.read, [name]: latest < today ? latest : today } }
+      // Not today, or days the watch sends later would be passed over. A kind with nothing ever is not
+      // asked for all the way back every time, so its day moves along until something comes.
+      const before = connection.never?.includes(name) ? undefined : connection.read?.[name]
+      const isNever = !before && found.length === 0
+      const latest = isNever ? addDays(today, -NEVER_HAD_DAYS) : [before ?? '', ...found.map(([date]) => date)].sort().at(-1)!
+      const never = (connection.never ?? []).filter((other) => other !== name)
+      connection = { ...connection, never: isNever ? [...never, name] : never, read: { ...connection.read, [name]: latest < today ? latest : today } }
     } catch (cause) {
       if (cause instanceof GarminError && cause.refusal !== 'other') {
         // The rest would be refused as well.
@@ -175,8 +179,8 @@ export const connect = (text: string): Promise<void> =>
     if (!key) throw new GarminError('key', 'Paste the key first.')
     const token = await fetchToken(key)
     // What was read with an older key is still in the log.
-    const read = await readConnection().then((old) => old?.read, () => undefined)
-    await writeConnection({ key, ...token, ...(read && { read }) })
+    const old = await readConnection().catch(() => undefined)
+    await writeConnection({ key, ...token, ...(old?.read && { read: old.read, never: old.never }) })
     askedAt = -Infinity
   })
 
@@ -184,7 +188,7 @@ export const connect = (text: string): Promise<void> =>
 export const readAgain = (): Promise<void> =>
   inTurn(async () => {
     const saved = await readConnection()
-    if (saved) await writeConnection({ ...saved, read: {} })
+    if (saved) await writeConnection({ ...saved, read: {}, never: [] })
     askedAt = -Infinity
   })
 

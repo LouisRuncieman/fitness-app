@@ -14,6 +14,8 @@ export interface Connection {
   until?: number
   /** Up to which day each kind of number was read. */
   read?: Record<string, string>
+  /** The kinds Garmin has never had anything for, whose day in `read` therefore moves along. */
+  never?: string[]
 }
 
 const Secrets = registerPlugin<{ read(): Promise<{ text?: string }>; write(options: { text?: string }): Promise<void> }>('Secrets')
