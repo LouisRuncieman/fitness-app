@@ -39,20 +39,19 @@ const years = computed(() => [...new Set(everything.value.map(({ date }) => date
 const year = computed(() => period.value.slice(0, 4))
 const months = computed(() => [...new Set(everything.value.filter(({ date }) => date.startsWith(year.value)).map(({ date }) => date.slice(0, 7)))])
 const monthName = (month: string) => new Date(`${month}-01T12:00:00`).toLocaleDateString('en-GB', { month: 'short' })
+const isFilterOpen = ref(false)
+const shownPeriod = computed(() => (period.value === '' ? 'Everything' : period.value.length === 4 ? period.value : `${monthName(period.value)} ${year.value}`))
+/** A year stays open, to pick one of its months. */
+function pick(next: string, keepOpen: boolean) {
+  period.value = next
+  isFilterOpen.value = keepOpen
+}
 const dateOf = (date: string) => (date.slice(0, 4) === props.today.slice(0, 4) ? formatShortDate(date) : `${formatShortDate(date)} ${date.slice(0, 4)}`)
 type Tile = (typeof days.value)[number]
 
 const list = ref<HTMLElement>()
 const showToday = () => list.value?.querySelector('[aria-current=date]')?.scrollIntoView({ block: 'center' })
-/** A tap on Program asks for today, so a choice without it gives way. */
-async function goToToday() {
-  if (!days.value.some(({ date }) => date === props.today)) {
-    isAllTime.value = false
-    await nextTick()
-  }
-  showToday()
-}
-defineExpose({ showToday, goToToday })
+defineExpose({ showToday })
 
 // Today, or where the page was, can only be found once it is all there.
 watch(
@@ -91,23 +90,32 @@ function describeDay(day: Tile) {
     <p v-if="logProblem" class="mb-3" role="alert">{{ logProblem }}</p>
 
     <!-- Stays under the header, however far down the list is. -->
-    <div class="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-10 -mx-1 grid grid-cols-2 gap-2 bg-page px-1 py-2" role="radiogroup" aria-label="Which days">
-      <label v-for="all in [false, true]" :key="String(all)" class="choice range-choice press relative flex min-h-12 items-center justify-center rounded-full px-2 text-center font-semibold">
-        <input class="sr-only" type="radio" name="scope" :checked="isAllTime === all" @change="isAllTime = all" />
-        {{ all ? 'All time' : 'Current program' }}
-      </label>
-    </div>
-    <div v-if="isAllTime" class="mb-3 space-y-2">
-      <div class="flex flex-wrap gap-2" role="group" aria-label="Year">
-        <button v-for="of in ['', ...years]" :key="of" class="press min-h-11 rounded-full px-4 text-sm font-semibold" :class="of === year ? 'bg-ink text-page' : 'bg-card'" :aria-pressed="of === year" @click="period = of">
-          {{ of || 'Everything' }}
-        </button>
+    <div class="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-10 -mx-1 mb-1 space-y-2 bg-page px-1 py-2">
+      <div class="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Which days">
+        <label v-for="all in [false, true]" :key="String(all)" class="choice range-choice press relative flex min-h-12 items-center justify-center rounded-full px-2 text-center font-semibold">
+          <input class="sr-only" type="radio" name="scope" :checked="isAllTime === all" @change="isAllTime = all" />
+          {{ all ? 'All time' : 'Current program' }}
+        </label>
       </div>
-      <div v-if="year" class="grid grid-cols-4 gap-1.5" role="group" aria-label="Month">
-        <button v-for="of in months" :key="of" class="press min-h-11 rounded-2xl text-sm font-semibold" :class="of === period ? 'bg-ink text-page' : 'bg-card'" :aria-pressed="of === period" @click="period = of === period ? year : of">
-          {{ monthName(of) }}
+      <!-- One line until asked for, so that it hides little of the list. -->
+      <template v-if="isAllTime">
+        <button class="press flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-card px-4 text-sm font-semibold" :aria-expanded="isFilterOpen" @click="isFilterOpen = !isFilterOpen">
+          {{ shownPeriod }}
+          <svg class="size-4 fill-none stroke-current stroke-[2.6]" :class="{ 'rotate-180': isFilterOpen }" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" /></svg>
         </button>
-      </div>
+        <div v-if="isFilterOpen" class="max-h-[45vh] space-y-2 overflow-y-auto">
+          <div class="flex flex-wrap gap-2" role="group" aria-label="Year">
+            <button v-for="of in ['', ...years]" :key="of" class="press min-h-11 rounded-full px-4 text-sm font-semibold" :class="of === year ? 'bg-ink text-page' : 'bg-card'" :aria-pressed="of === year" @click="pick(of, !!of)">
+              {{ of || 'Everything' }}
+            </button>
+          </div>
+          <div v-if="year" class="grid grid-cols-4 gap-1.5" role="group" aria-label="Month">
+            <button v-for="of in months" :key="of" class="press min-h-11 rounded-2xl text-sm font-semibold" :class="of === period ? 'bg-ink text-page' : 'bg-card'" :aria-pressed="of === period" @click="pick(of === period ? year : of, false)">
+              {{ monthName(of) }}
+            </button>
+          </div>
+        </div>
+      </template>
     </div>
 
     <p v-if="!isAllTime && span.last < today" class="panel mb-3">This program has finished. Set up the next one under More, Program setup.</p>

@@ -124,14 +124,14 @@ async function showFromMore(target: View) {
   pageTitle.value?.focus({ preventScroll: true })
 }
 
-/** A tap on the page that is already open goes back to its top, or to today on the program. */
+/** Program opens on today. A tap on the page that is already open goes back to its top. */
 function choose(target: View) {
   // Under the drawer, a tap on the open page only closes it.
   const wasMoreOpen = isMoreOpen.value
   isMoreOpen.value = false
   if (wasMoreOpen && target === view.value) return
-  if (target !== view.value) show(target)
-  else if (target === 'all') void allDays.value?.goToToday()
+  if (target === 'all' && !onToday.value) show('day')
+  else if (target !== view.value && target !== 'all') show(target)
   else window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
@@ -219,15 +219,15 @@ onUnmounted(() => {
     class="sticky top-0 z-10 bg-page pt-[calc(0.25rem+env(safe-area-inset-top))] pr-[calc(0.5rem+env(safe-area-inset-right))] pb-1 pl-[calc(1.25rem+env(safe-area-inset-left))]"
   >
     <div class="flex min-h-12 items-center">
-      <button v-if="view === 'day'" ref="pageTitle" class="press -ml-1.5 flex min-h-12 items-center gap-1 pr-3 font-display text-[min(1.25rem,6.5vw)]" @click="show('all')">
-        <svg class="size-6 shrink-0 fill-none stroke-current stroke-[2.6]" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
-        {{ title }}
-      </button>
-      <span v-else ref="pageTitle" class="min-w-0 truncate font-display text-[min(1.25rem,6.5vw)] outline-none" tabindex="-1">{{ title }}</span>
+      <span ref="pageTitle" class="min-w-0 truncate font-display text-[min(1.25rem,6.5vw)] outline-none" tabindex="-1">{{ title }}</span>
       <!-- The quick way back after going through the days. -->
       <button v-if="view === 'day' && date !== today" class="press ml-auto min-h-10 rounded-full bg-ink px-4 text-sm font-semibold text-page" @click="date = today">Today</button>
+      <button v-if="view === 'day'" class="press flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-card px-3 text-sm font-semibold" :class="date === today ? 'ml-auto' : 'ml-2'" @click="show('all')">
+        <svg class="size-5 fill-none stroke-current stroke-2" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v16H3zM3 10.5h18M8 2v5M16 2v5" /></svg>
+        All days
+      </button>
       <!-- Opens over the page from the side it is on. -->
-      <button ref="moreButton" class="press grid size-12 shrink-0 place-items-center" :class="{ 'ml-auto': !(view === 'day' && date !== today) }" aria-haspopup="dialog" :aria-expanded="isMoreOpen" @click="isMoreOpen = !isMoreOpen">
+      <button ref="moreButton" class="press grid size-12 shrink-0 place-items-center" :class="{ 'ml-auto': view !== 'day' }" aria-haspopup="dialog" :aria-expanded="isMoreOpen" @click="isMoreOpen = !isMoreOpen">
         <svg class="size-6 fill-none stroke-current stroke-[2.4] [stroke-linecap:round]" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16" /></svg>
         <span class="sr-only">More</span>
       </button>

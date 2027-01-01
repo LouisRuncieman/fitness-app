@@ -48,7 +48,7 @@ Read this before changing anything on screen. When a change settles a design que
 - A day's plan is one line until tapped.
 
 ## Finding a day
-- Program opens on the current program, from its first day to its last. A pill that stays in view switches to All time, which shows everything and can be narrowed to a year or a month.
+- Program opens on today. *All days*, at the top, shows the current program from its first day to its last. A pill that stays in view switches to All time; its year and month filter stays there too, folded to one line.
 - All days ever are under Analytics (the streak on Home leads there): pick a year to see all of it small, or a month.
 - A trained day has its training type's colour (an outline if the minimum was not reached), and keeps its date with the tick.
 - What was picked on an analytics page is still picked on coming back.
