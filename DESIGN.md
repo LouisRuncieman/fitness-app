@@ -38,8 +38,10 @@ Read this before changing anything on screen. When a change settles a design que
 - Reaching the minimum gets a thumbs up and a line, nothing bigger, and the rest of the session comes back for whoever is up to it.
 - Days gone by show both goals.
 
-## Circuits and supersets
-- A box in the log, filled one exercise at a time. Each is kept as an exercise with the rounds as its sets, so its history and bests count it. Two are a superset.
+## Circuits
+- A circuit is set in, with one line down its side and no box. The line stops where it ends, so two in a row are told apart.
+- It has one number of rounds and one RPE, at its top. Its exercises show reps and weight only, unless one differs by round (*Vary rounds*), which gets a line for each: R1, R2, R3.
+- There is one *+ Add*. What was added is joined with *Circuit with above*, and leaves with *Take out*.
 
 ## Bests
 - All-time bests are filled in from the log. A typed one stands, marked as typed, until something logged later beats it. A new best set today gets the celebration sheet; a first time does not.
@@ -83,9 +85,9 @@ Read this before changing anything on screen. When a change settles a design que
 - A form with Save has Cancel beside it.
 
 ## Entering numbers
-- Under the log, *+ Add* and *+ Circuit* look the same and are slim. A circuit is a box set in from the rest, with its own *+ Add* at its foot. There are no rounds to fill in first: its exercises are added one by one, and their sets are its rounds.
-- In the log, the exercise's name stands on its own line. Sets, reps and weight each have a value with − and + under it. Other numbers for the same exercise are another line under the same name ("+ Different sets").
-- Today is changed in place. A day that is over, or whose program is done, only reads, with *Edit* to open it.
+- The log looks the same read and edited. Each number is a small box with no border round the exercise; *Edit* only adds − and + inside the boxes and a row of buttons under them. *+ Add* is only there while editing, or when there is nothing in the log or the plan.
+- A tap on a number while editing opens the form, to type one that is many steps away. Another set of the same exercise is another line under its name (*+ Add set*).
+- RPE is a small pill beside the name, from green through yellow and orange to red, and the same colours for the session's. Most exercises go without.
 - Times step by 15 seconds with − and +. Tapping the time opens a number pad for any other, filled from the right as on Android's timer (87 gives 1:27).
 
 ## Widgets

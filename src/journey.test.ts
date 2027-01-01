@@ -11,6 +11,7 @@ const home = () => document.querySelector('main')!.textContent!
 const widget = () => JSON.parse((callsOf('TrainingWidget', 'update').at(-1) as { data: string }).data)
 
 async function log(words: string) {
+  if (document.querySelector('[aria-label="Edit the log"]')) await press('Edit the log')
   if (!document.querySelector('[aria-label="New exercise"]')) await press('Add: log an exercise')
   const input = document.querySelector<HTMLInputElement>('[aria-label="New exercise"] input')!
   input.value = words
@@ -105,6 +106,7 @@ it('is not alarmed by a deletion, and starts even if no copy can be made', async
   await startApp()
   await log('Zercher squat')
   await startApp()
+  await press('Edit the log')
   await press('Delete Zercher Squat')
   vi.setSystemTime(new Date(2026, 11, 31, 7, 0))
   phone.isBroken = (operation, path) => operation === 'write' && path.startsWith('safety')

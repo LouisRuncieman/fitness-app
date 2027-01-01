@@ -15,7 +15,7 @@ export const workoutsFrom = (answer: unknown): WatchWorkout[] =>
     const date = String(startTimeLocal).slice(0, 10)
     const seconds = positive(duration)
     // A calisthenics activity of one's own has no kind of its own, only its name.
-    const kind = /calisthenic/i.test(String(activityName)) ? 'calisthenics' : Object.hasOwn(kinds, key) ? kinds[key]! : undefined
+    const kind = /calisthenic/i.test(String(activityName)) && !/run|walk|hik|yoga|cycl|bik|swim/i.test(key) ? 'calisthenics' : Object.hasOwn(kinds, key) ? kinds[key]! : undefined
     if (!kind || !start || !seconds) return []
     const [metres, heartRate, highest] = [positive(distance), positive(averageHR), positive(maxHR)]
     return { kind, source: 'garmin', start, ...(isDate(date) && { date }), seconds, ...(metres && { metres }), ...(heartRate && { heartRate }), ...(highest && { maxHeartRate: Math.round(highest) }) }

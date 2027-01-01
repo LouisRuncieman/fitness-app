@@ -25,7 +25,7 @@ const WORDS = ['Very easy', 'Very easy', 'Easy', 'Easy', 'Moderate', 'Moderate',
       <legend class="sr-only">Session RPE, from 1 to 10</legend>
       <div class="mt-3 grid grid-cols-5 gap-2">
         <!-- A click, because tapping the number it already has should close the box too. -->
-        <label v-for="(name, index) in WORDS" :key="index" class="day-choice choice press relative grid min-h-12 place-items-center rounded-2xl font-display text-[min(1.25rem,6vw)]">
+        <label v-for="(name, index) in WORDS" :key="index" class="rpe press relative grid outline-ink has-checked:outline-3 min-h-12 place-items-center rounded-2xl font-display text-[min(1.25rem,6vw)] has-focus-visible:outline-3" :style="{ '--rpe': index + 1 }">
           <input class="sr-only" type="radio" name="session-rpe" :aria-label="`${index + 1}, ${name}`" :checked="rpe === index + 1" @click="emit('rate', index + 1)" />{{ index + 1 }}
         </label>
       </div>

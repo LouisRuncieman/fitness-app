@@ -136,6 +136,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 126. Weight training replaces powerlifting and bodybuilding; Garmin's calisthenics counts.
 127. One circle for done, quieter sizes, and the session's plan inside its card.
 128. Run and yoga days are done in full from the watch.
+129. The log looks the same read and edited, with circuits along one line and coloured RPE.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.

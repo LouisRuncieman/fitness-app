@@ -99,7 +99,7 @@ const heading = computed(() => {
       </div>
       <!-- Not a goal but a measure, so it has no ring. -->
       <div v-if="date <= today" class="goal flex flex-col items-center text-center">
-        <p class="grid size-18 shrink-0 place-content-center rounded-full bg-page font-display text-xl" :class="{ 'text-muted': rated === undefined }">
+        <p class="grid size-18 shrink-0 place-content-center rounded-full font-display text-xl" :class="rated === undefined ? 'bg-page text-muted' : 'rpe'" :style="{ '--rpe': rated }">
           {{ rated === undefined ? '–' : tidyRpe(rated) }}
         </p>
         <h2 class="my-2 font-display leading-tight"><abbr class="no-underline" title="How hard the session was, from 1 to 10">RPE</abbr></h2>

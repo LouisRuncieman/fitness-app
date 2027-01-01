@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { LogEntry } from '../log/log'
-import { axisDate, pointDate } from '../program/program'
+import { axisDate, pointDate, typeName, type TrainingType } from '../program/program'
 import { byWeekday, LEAST_KNOWN_DAYS, loads, loadStatus, minutesByEffort, minutesByType, minutesIn, minutesText, planKept, settled, toWeeks, type TrainedDay } from '../progress/days'
 import settings from '../settings.json'
 import HeartCharts from './HeartCharts.vue'
@@ -56,7 +56,7 @@ const isStale = computed(() => hasLoad.value && loadPoints.value.at(-1)!.value =
 /** Of the last seven days. */
 const unrated = computed(() => settled(props.all, props.today).slice(-7).filter(({ load }) => load === undefined).length)
 
-const name = (type: string) => type.charAt(0).toUpperCase() + type.slice(1)
+const name = (type: TrainingType) => typeName(type).charAt(0).toUpperCase() + typeName(type).slice(1)
 const typeRows = computed(() => {
   const rows = minutesByType(days.value)
   return rows.map(({ type, minutes }) => ({ label: name(type), text: minutesText(minutes), share: minutes / rows[0]!.minutes, color: `var(--${type})` }))

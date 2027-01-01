@@ -229,6 +229,24 @@
   :is(.button, .button-quiet):disabled {
     opacity: 0.45;
   }
+  /* A small one, in a row under what it is about. */
+  .pill-button {
+    min-height: 2.25rem;
+    border: 2px solid color-mix(in srgb, currentcolor 16%, transparent);
+    border-radius: 99px;
+    padding: 0 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .pill-button:disabled {
+    opacity: 0.45;
+  }
+  /* Effort from 1 to 10: green through yellow and orange to red. Alike in light and dark. */
+  .rpe {
+    background: hsl(calc(135 - (var(--rpe) - 1) * 14.4) 78% 62%);
+    color: var(--on-type);
+  }
   /* A round button with only an icon. */
   /* Only the icon shows. The space around it is for the finger. */
   .icon-button {

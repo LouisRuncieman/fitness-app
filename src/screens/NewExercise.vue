@@ -17,7 +17,7 @@ defineExpose({ focus: () => title.value?.focus() })
 
 <template>
   <form aria-label="New exercise" class="mt-4 space-y-3 border-t border-line pt-4" @submit.prevent="emit('save')">
-    <h3 ref="title" class="font-semibold outline-none" tabindex="-1">{{ draft.circuit ? 'Add to the circuit' : 'Log an exercise' }}</h3>
+    <h3 ref="title" class="font-semibold outline-none" tabindex="-1">Log an exercise</h3>
     <div v-if="quick.length > 0 && isBlank(draft)" class="flex flex-wrap gap-2" role="group" aria-label="Often logged">
       <button v-for="name in quick" :key="name" type="button" class="button-quiet min-h-11 px-4" :disabled="disabled" @click="emit('quick', name)">{{ name }}</button>
     </div>

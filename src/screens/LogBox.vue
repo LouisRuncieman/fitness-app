@@ -3,8 +3,8 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { describe } from '../describe'
 import { successBuzz } from '../haptics'
 import { createDraft, draftEntry, editDraft, isBlank, type Editor } from '../log/draft'
-import { exerciseKey, formatExercise, isExact, startFromPlan, stepped, type Exercise } from '../log/exercise'
-import { exerciseOf, isSame, lastTimes, mostLogged, programProgress, stillToDo } from '../log/history'
+import { exerciseKey, formatExercise, isExact, startFromPlan, type Exercise } from '../log/exercise'
+import { exerciseOf, isSame, lastTimes, mostLogged, stillToDo } from '../log/history'
 import { createEntry, editEntry, isExercise, isWhole, type LogEntry } from '../log/log'
 import { log, logProblem, refreshLog } from '../log/current'
 import { addChosen, addEntries, deleteEntry, saveEffort, saveOrder, saveSkipped, updateEntry } from '../log/storage'
@@ -18,7 +18,7 @@ import { readMinimumMode, writeMinimumMode } from '../log/minimumMode'
 import { minimumMoves } from '../watch/minimumWork'
 import { dayProgress } from '../watch/workout'
 import MinimumList from './MinimumList.vue'
-import { readCircuit, writeCircuit, type EmptyCircuit } from '../log/circuit'
+import { byRound, heirOf, joined, linesOf, nextValue, roundsOf, takenOut, together, withRounds, withRpe, type Lines } from '../log/circuit'
 import DayGoals from './DayGoals.vue'
 import EntryEditor from './EntryEditor.vue'
 import HeartRate from './HeartRate.vue'
@@ -43,7 +43,7 @@ const { busy, message, error: actionError, run } = useAction()
 
 const shown = computed(() => entries.value.filter((entry) => entry.date === props.date))
 const summaries = computed(() => shown.value.filter(isWhole))
-const exercises = computed(() => shown.value.filter(isExercise))
+const exercises = computed(() => together(shown.value.filter(isExercise)))
 const remaining = computed(() => {
   const plans = schedule.value.find((day) => day.date === props.date)?.exercises ?? []
   // Before the log is read, everything would wrongly look undone. Without the program, it would look like a rest day.
@@ -57,13 +57,10 @@ const isOtherDay = computed(() => !isBlank(draft.value) && draft.value.date !== 
 /** Once the workout is in, there is mostly nothing left to type. */
 const adding = ref(false)
 const form = ref<InstanceType<typeof NewExercise>>()
-async function type(circuit?: string) {
+async function type() {
   adding.value = true
-  if (draft.value.circuit !== circuit) {
-    const { batch, date, exercise } = draft.value
-    // What was typed goes along to where it is now being added.
-    void setDraft({ batch, date: isBlank(draft.value) ? props.date : date, exercise, ...(circuit && { circuit }) })
-  }
+  // More is likely to follow.
+  isEditing.value = true
   // The button is gone, so a screen reader would lose its place.
   await nextTick()
   form.value?.focus()
@@ -112,28 +109,10 @@ async function openEditor(next: Editor) {
   section.value?.querySelector('.editor')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
 }
 
-const emptyBox = ref(readCircuit())
-function setEmptyBox(next: EmptyCircuit | undefined) {
-  emptyBox.value = next
-  writeCircuit(next)
-}
-/** A circuit with nothing in it yet, on the day on screen. */
-const box = computed(() => (emptyBox.value?.date === props.date && !exercises.value.some(({ circuit }) => circuit === emptyBox.value!.id) ? emptyBox.value.id : undefined))
-/** The circuit the form stands in, if that one is on screen. */
-const addingTo = computed(() => {
-  const { circuit } = draft.value
-  return circuit && (circuit === box.value || exercises.value.some((entry) => entry.circuit === circuit)) ? circuit : undefined
-})
-function removeBox() {
-  // What is being typed elsewhere stays.
-  if (draft.value.circuit === box.value) cancelNew()
-  setEmptyBox(undefined)
-}
-
 /** Puts the form away, and what was in it. */
 function cancelNew() {
   adding.value = false
-  if (!isBlank(draft.value) || draft.value.circuit) void setDraft(createDraft(props.date, { name: '' }))
+  if (!isBlank(draft.value)) void setDraft(createDraft(props.date, { name: '' }))
 }
 
 const onDraftChange = (exercise: Exercise) => {
@@ -169,19 +148,8 @@ const load = () =>
 
 const save = () =>
   run(async () => {
-    const { date, circuit } = draft.value
-    const entry = draftEntry(draft.value, new Date())
-    const others = entries.value.filter((other) => other.date === date && isExercise(other))
-    const last = circuit ? others.map((other) => other.circuit).lastIndexOf(circuit) : -1
-    // Its rounds are the circuit's, unless others were typed.
-    const rounds = others.find((other) => circuit && other.circuit === circuit)?.exercise?.sets
-    await addEntries([rounds && !entry.exercise!.sets ? { ...createEntry(entry.id, date, new Date(), { ...entry.exercise!, sets: rounds }), circuit: circuit! } : entry])
-    // In with the rest of its circuit, not at the end of the day.
-    if (last !== -1) {
-      const ids = others.map(({ id }) => id)
-      ids.splice(last + 1, 0, entry.id)
-      await saveOrder(date, ids)
-    }
+    const { date } = draft.value
+    await addEntries([draftEntry(draft.value, new Date())])
     successBuzz()
     if (date !== props.date) message.value = `Saved for ${formatDate(date)}.`
     await setDraft(createDraft(props.date))
@@ -262,8 +230,6 @@ const quick = computed(() => {
 })
 const pickQuick = (name: string) => {
   const { rpe: _, notes: __, ...numbers } = last(name)?.exercises[0] ?? { name }
-  // In a circuit the rounds are the circuit's, not those of last time.
-  if (draft.value.circuit) delete numbers.sets
   onDraftChange({ ...numbers, name })
 }
 
@@ -313,30 +279,26 @@ const saveEditor = (entry: Editor) => {
 const remove = (entry: LogEntry) =>
   run(async () => {
     if (!confirm(`Delete "${entry.raw_text}"?`)) return
+    const heir = heirOf(entry, exercises.value)
+    if (heir) await addEntries([heir])
     await deleteEntry(entry.id)
     await loadLog()
   }, 'Not deleted.')
 
-// A day that is over, or done as planned, is only read until asked.
+// The log is only read until asked.
 const isEditing = ref(false)
-const isDone = computed(() => programProgress(schedule.value.find((day) => day.date === props.date), shown.value).done)
-const locked = computed(() => !isEditing.value && (props.date !== props.today || isDone.value))
-const canLock = computed(() => props.date !== props.today || isDone.value)
+/** An empty card is there to add to. */
+const canAdd = computed(() => isEditing.value || (exercises.value.length === 0 && planned.value.length === 0))
 
 /** One tap on a plus or minus. Taps are written in turn, so none is lost to another. */
 async function step(entry: LogEntry, key: 'sets' | 'reps' | 'weight', by: number) {
   actionError.value = ''
   try {
-    // Rounds belong to the whole circuit.
-    const isRounds = key === 'sets' && !!entry.circuit && !entry.extra
     await addChosen(({ entries: all }) => {
       const tapped = all.find(({ id }) => id === entry.id)
       const before = tapped && exerciseOf(tapped)
-      // A minus from the last step empties the box, which is the way back from a plus by mistake.
-      const next = before && (stepped(before[key], undefined, by) ?? (by < 0 && stepped(before[key], undefined, 0) ? '' : undefined))
-      if (next === undefined) return []
-      const together = isRounds ? all.filter((other) => other.date === entry.date && other.circuit === entry.circuit && !other.extra) : [tapped!]
-      return together.map((old) => editEntry(old, { ...exerciseOf(old)!, [key]: next }))
+      const next = before && nextValue(before[key], by)
+      return next === undefined ? [] : [editEntry(tapped!, { ...before!, [key]: next })]
     })
     await loadLog()
   } catch (cause) {
@@ -344,21 +306,55 @@ async function step(entry: LogEntry, key: 'sets' | 'reps' | 'weight', by: number
   }
 }
 
-/** Another line of the same exercise, for sets with other numbers. It starts as a copy. */
-const more = (entry: LogEntry) =>
+/** The day's exercises with some of them replaced by others. */
+const replaced = (old: LogEntry[], lines: LogEntry[]) => exercises.value.flatMap((entry) => (entry.id === old[0]!.id ? lines : old.some(({ id }) => id === entry.id) ? [] : entry))
+/**
+ * Writes what becomes of some lines, and then where the new ones stand. A tap on a plus may still have been
+ * on its way, so they are read again first.
+ */
+const change = (tapped: LogEntry[], become: (lines: LogEntry[]) => { lines: LogEntry[]; order?: LogEntry[]; gone?: LogEntry[] } | undefined) =>
   run(async () => {
-    const { rpe: _, notes: __, ...numbers } = exerciseOf(entry)!
-    const id = newId()
-    const ids = exercises.value.map((other) => other.id)
-    ids.splice(ids.indexOf(entry.id) + 1, 0, id)
-    await addEntries([{ ...createEntry(id, entry.date, new Date(), numbers), extra: true as const, ...(entry.circuit && { circuit: entry.circuit }) }])
-    await saveOrder(entry.date, ids)
+    await refreshLog()
+    const now = exercises.value.filter(({ id }) => tapped.some((entry) => entry.id === id))
+    const next = now.length > 0 ? become(now) : undefined
+    if (!next) return
+    await addEntries(next.lines)
+    if (next.order) await saveOrder(now[0]!.date, next.order.map(({ id }) => id))
+    for (const { id } of next.gone ?? []) await deleteEntry(id)
     await loadLog()
   }, 'Not saved.')
+const inCircuit = (circuit: string) => exercises.value.filter((entry) => entry.circuit === circuit)
+
+/** Another line of the same exercise, for a set with other numbers. It starts as a copy. */
+const more = (entry: LogEntry) =>
+  change([entry], ([now]) => {
+    const { rpe: _, notes: __, ...numbers } = exerciseOf(now!)!
+    const line = { ...createEntry(newId(), now!.date, new Date(), { ...numbers, sets: '1' }), extra: true as const }
+    return { lines: [line], order: replaced([now!], [now!, line]) }
+  })
+const vary = (entry: LogEntry) =>
+  change([entry], ([now]) => {
+    const lines = byRound(now!, roundsOf(inCircuit(now!.circuit!)), newId)
+    return { lines, order: replaced([now!], lines) }
+  })
+const changeRounds = (circuit: string, by: number) =>
+  change(inCircuit(circuit), (before) => {
+    const lines = withRounds(before, roundsOf(before) + by, newId)
+    const gone = before.filter(({ id }) => !lines.some((entry) => entry.id === id))
+    if (gone.length > 0 && !confirm(`Delete the last round: ${gone.map(({ raw_text }) => `"${raw_text}"`).join(', ')}?`)) return undefined
+    return { lines, order: replaced(before, lines), gone }
+  })
+const join = (above: Lines, lines: Lines) =>
+  change([...above, ...lines], (now) => {
+    const isAbove = ({ id }: LogEntry) => above.some((entry) => entry.id === id)
+    return { lines: joined(now.filter(isAbove), now.filter((entry) => !isAbove(entry)), exercises.value, newId), order: exercises.value }
+  })
+const takeOut = (lines: Lines) => change(lines, (now) => ({ lines: takenOut(now, exercises.value), order: exercises.value }))
+const rateLines = (lines: LogEntry[], value: number | undefined) => change(lines, (now) => ({ lines: now.map((entry) => withRpe(entry, value)) }))
 
 const reorder = (from: number, to: number) => {
   const { date } = props
-  const ids = moved(exercises.value, from, to).map(({ id }) => id)
+  const ids = moved(linesOf(exercises.value), from, to).flat().map(({ id }) => id)
   return run(async () => {
     await saveOrder(date, ids)
     await loadLog()
@@ -498,7 +494,7 @@ onMounted(load)
     <div v-if="exercises.length > 0 || planned.length > 0 || !editor" class="panel">
       <div class="flex items-center justify-between gap-3">
         <h2 class="font-display text-xl">Log</h2>
-        <button v-if="canLock && exercises.length > 0" type="button" class="press -my-2 min-h-12 px-2 text-sm font-semibold underline" :aria-label="isEditing ? 'Finish editing the log' : 'Edit the log'" @click="isEditing = !isEditing">{{ isEditing ? 'Done' : 'Edit' }}</button>
+        <button v-if="exercises.length > 0 || planned.length > 0" type="button" class="press -my-2 min-h-12 px-2 text-sm font-semibold underline" :aria-label="isEditing ? 'Finish editing the log' : 'Edit the log'" @click="isEditing = !isEditing">{{ isEditing ? 'Done' : 'Edit' }}</button>
       </div>
       <LoggedList
         v-if="exercises.length > 0"
@@ -507,28 +503,19 @@ onMounted(load)
         :editing="!!editor"
         :editor-for="typeof editorPlace === 'string' ? editorPlace : undefined"
         :reorder="reorder"
-        :locked="locked"
-        :adding-to="addingTo"
-        :adding="formOpen"
-        @add="type"
+        :locked="!isEditing"
         @step="step"
         @more="more"
+        @vary="vary"
+        @rounds="changeRounds"
+        @rate="rateLines"
+        @join="join"
+        @take-out="takeOut"
         @edit="edit"
         @remove="remove"
       >
         <template #editor><EntryEditor v-if="editorProps" v-bind="editorProps" v-on="editorEvents" /></template>
-        <template #form><NewExercise v-if="!editor && formOpen" ref="form" v-bind="formProps" v-on="formEvents" /></template>
       </LoggedList>
-
-      <div v-if="box" class="mt-2 rounded-2xl border-2 border-line p-3" role="group" aria-label="New circuit">
-        <p class="text-sm font-semibold text-muted">Circuit</p>
-        <NewExercise v-if="!editor && formOpen && addingTo === box" ref="form" v-bind="formProps" v-on="formEvents" />
-        <div v-else-if="!editor" class="mt-2 flex gap-2">
-          <button type="button" class="button-quiet min-h-11 flex-1 py-1" aria-label="Add to the circuit" @click="type(box)">+ Add</button>
-          <button type="button" class="press min-h-11 px-3 text-sm" aria-label="Remove the empty circuit" @click="removeBox">Remove</button>
-        </div>
-      </div>
-
 
       <!-- An editor open in a planned line stays in sight. -->
       <MinimumList v-if="focus === 'minimum' && typeof editorPlace !== 'object'" :moves="moves" :any-one="/^(light|metcon)/i.test(bareExercise(plan) ?? '')" :disabled="busy || !!editor" @did="didMove" />
@@ -551,16 +538,10 @@ onMounted(load)
         <template #editor><EntryEditor v-if="editorProps" class="w-full" v-bind="editorProps" v-on="editorEvents" /></template>
       </PlannedList>
 
-      <!-- Words that were not logged yet stay in sight, also next to an unfinished form. -->
-      <div v-if="!editor && (!formOpen || (settings.ai && words))" class="mt-3 grid grid-cols-2 gap-2">
-        <!-- With AI off, words kept from before wait, and are in nobody's way. -->
-        <template v-if="!formOpen && (!settings.ai || !words)">
-          <button type="button" class="button-quiet min-h-11 py-1" aria-label="Add: log an exercise" @click="type()">+ Add</button>
-          <button type="button" class="button-quiet min-h-11 py-1" aria-label="Add a circuit or superset" :disabled="!!box" @click="setEmptyBox({ id: newId(), date })">+ Circuit</button>
-        </template>
-        <SpokenLog v-if="settings.ai && log" class="col-span-full" :date="date" :names="names" :disabled="busy" :seen-ids="log.seenIds" @save="saveSpoken" />
-      </div>
-      <NewExercise v-if="!editor && formOpen && !addingTo" ref="form" v-bind="formProps" v-on="formEvents" />
+      <button v-if="!editor && canAdd && !formOpen && (!settings.ai || !words)" type="button" class="button-quiet mt-3 min-h-11 w-full py-1" aria-label="Add: log an exercise" @click="type()">+ Add</button>
+      <!-- Words that were not logged yet stay in sight, also next to an unfinished form. With AI off, they wait. -->
+      <SpokenLog v-if="settings.ai && log && !editor && (words || (canAdd && !formOpen))" class="mt-3" :date="date" :names="names" :disabled="busy" :seen-ids="log.seenIds" @save="saveSpoken" />
+      <NewExercise v-if="!editor && formOpen" ref="form" v-bind="formProps" v-on="formEvents" />
     </div>
 
     <HeartRate v-for="entry in summaries.filter(({ watch }) => watch?.curve)" :key="entry.id" :entry="entry" :entries="entries" />
