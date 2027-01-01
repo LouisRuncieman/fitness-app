@@ -27,12 +27,14 @@ const liftsIn = (text: string) =>
 /** The planned exercises that make up the minimum, for minimum mode. None for a run or yoga. */
 export function minimumMoves(plan: ProgramDay): Exercise[] {
   const text = textOf(plan)
-  if (!text || plan.type === 'running' || plan.type === 'yoga') return []
-  if (isOneOf(text)) return plan.exercises
-  return liftsIn(text).flatMap((needed) => {
+  if (plan.type === 'running' || plan.type === 'yoga') return []
+  if (!text || isOneOf(text)) return plan.exercises
+  const moves = liftsIn(text).flatMap((needed): Exercise | Exercise[] => {
     if (!needed) return []
     return plan.exercises.find(({ name }) => sameExercise(name, needed)) ?? plan.exercises.find(({ name }) => covers(needed, name)) ?? { name: needed }
   })
+  // A wording the app does not know leaves the session's own moves to choose from.
+  return moves.length > 0 ? moves : plan.exercises
 }
 
 /**
