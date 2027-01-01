@@ -161,6 +161,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 151. Tiles are sized by session RPE, upcoming ones all alike, and Current program ends with its own last day.
 152. A tapped chart point that is a day's workout has a button that opens that day.
 153. A tile's width follows its RPE only, and never stretches.
+154. The days of each program added are kept, so Current program is always just the one today is in.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.

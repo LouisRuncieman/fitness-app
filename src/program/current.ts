@@ -14,16 +14,21 @@ import { addDays, isProgramDay, localDate, parseProgram, type ProgramDay } from 
  * edited. So a new program only changes the days that are still open.
  */
 
+export interface Span {
+  first: string
+  last: string
+}
+
 export interface Source {
   name: string
   csv: string
   /** Days of the program before it, up to the first day of this one. */
   kept?: ProgramDay[]
-  /** The program's first day, once it has been adjusted and its rows start later. */
+  /** The days of each program followed, oldest first, without overlaps. The last one is this one. */
+  spans?: Span[]
+  /** As written before `spans`: where this one began once adjusted, and where the one still followed began. */
   start?: string
-  /** Where the program still being followed began, while this one has not. */
   lead?: string
-  /** Where that one ends, if this is a next program and not that one adjusted. */
   upto?: string
 }
 interface Stored {
@@ -129,38 +134,51 @@ const endOf = (next: Source) => allRows(next).at(-1)?.date
 /** Its own first day, not one of the days kept from the program before it. */
 const ownFirst = ({ csv }: Source) => parseProgram(csv)[0]?.date ?? ''
 
-/** Where the program in use began. One that ends on the same day as the one before is that one, adjusted. */
-function startOfProgram(): string {
-  const own = source.value
-  if (own.lead && ownFirst(own) > localDate(new Date())) return own.lead
-  const first = own.start ?? ownFirst(own)
-  const before = previous.value
-  if (own.start || !before || endOf(before) !== endOf(own)) return first
-  const earlier = before.start ?? ownFirst(before)
-  return earlier < first ? earlier : first
+const earliest = (...dates: string[]) => dates.sort()[0]!
+
+/** The programs followed, for one stored before they were written down. */
+function spansOf(own: Source, before: Source | undefined): Span[] {
+  if (own.spans) return own.spans
+  const last = endOf(own) ?? ''
+  const begins = own.start ?? ownFirst(own)
+  if (own.start) return [{ first: begins, last }]
+  if (own.upto && own.lead) return [{ first: own.lead, last: own.upto }, { first: begins, last }]
+  // A next program corrected before it began, from before where the other ends was written down.
+  if (own.lead && own.lead < begins && before?.lead && endOf(before) === last) {
+    const ended = own.kept?.filter(({ date }) => date < begins).at(-1)?.date ?? addDays(begins, -1)
+    return [{ first: own.lead, last: ended }, { first: begins, last }]
+  }
+  // One that ends on the same day as the one before is that one, adjusted.
+  if (before && endOf(before) === last) return [{ first: earliest(before.start ?? ownFirst(before), begins), last }]
+  if (!own.lead || own.lead >= begins) return [{ first: begins, last }]
+  const ended = earliest((before && endOf(before)) ?? begins, addDays(begins, -1))
+  return [{ first: own.lead, last: ended }, { first: begins, last }]
 }
 
-/** The first and last day of the program in use. */
-export const programSpan = () => ({ first: startOfProgram(), last: endOf(source.value) ?? '' })
-
-/** Where the program being followed ends, while the next one has been imported and has not begun. */
-function followedUpto(today: string) {
-  const { lead, upto } = source.value
-  const begins = ownFirst(source.value)
-  if (begins <= today) return undefined
-  // A next program imported before this was recorded starts after the one before it has ended.
-  const before = lead && previous.value ? endOf(previous.value) : undefined
-  return upto ?? (before && before < begins ? before : undefined)
-}
-
-/** What Current program shows: one program, never that and the next one together. */
-export function shownSpan() {
-  const { first, last } = programSpan()
+/** What Current program shows: the program today is in, or else the next one, or else the last. */
+export function shownSpan(): Span {
+  const spans = spansOf(source.value, previous.value)
   const today = localDate(new Date())
-  const upto = followedUpto(today)
-  if (!upto) return { first, last }
-  // Between the two, the next one is the only one left.
-  return today > upto ? { first: ownFirst(source.value), last } : { first, last: upto }
+  return spans.find(({ last }) => today <= last) ?? spans.at(-1)!
+}
+
+/** From the first day of the program shown to the last day of any that has been added. */
+export const programSpan = (): Span => ({ first: shownSpan().first, last: endOf(source.value) ?? '' })
+
+/**
+ * The programs followed once `next` is added. With the same last day as one of them, it is that one adjusted or
+ * corrected, and begins no later. Whatever began on or after its first day is replaced by it.
+ */
+function spansWith(next: Source, before: Span[]): Span[] {
+  const last = endOf(next) ?? ''
+  // Going back to the last one brings back where that began.
+  const known = next.csv === previous.value?.csv ? [...before, ...spansOf(previous.value, undefined)] : before
+  const same = known.filter((span) => span.last === last)
+  // An export taken while the next one waits has both in it. They stay two programs.
+  const isBoth = before.some((span) => same.some((other) => span.last < other.first) && ownFirst(next) <= span.first)
+  const first = earliest(...(isBoth ? [] : [ownFirst(next)]), ...same.map((span) => span.first))
+  const earlier = before.filter((span) => span.first < first).map((span) => (span.last < first ? span : { ...span, last: addDays(first, -1) }))
+  return [...earlier, { first, last }]
 }
 
 /** Every day of the program in use, the past ones as the log has them. */
@@ -177,18 +195,9 @@ export async function changeProgram(next: Source): Promise<void> {
   const days = rowsFrom(next, from)
   // First, so the old plan of a past day is never lost. If this fails, nothing has changed.
   const { plans } = await (isLost ? readLog() : keepPlans(program.value, from))
-  // Going back to the last one, which still starts where it did.
-  if (next.csv === previous.value?.csv) next = { ...next, start: next.start ?? previous.value.start }
-  // A next program leaves the one being followed in place until it begins. With the same last day, it is that one adjusted.
-  const pending = followedUpto(from)
-  const followed = pending ?? endOf(source.value) ?? ''
-  const begins = ownFirst(next)
-  const isNext = !isLost && begins > from && (pending !== undefined || followed >= from) && endOf(next) !== followed
-  next = { ...next, upto: isNext ? (followed < begins ? followed : addDays(begins, -1)) : undefined }
-  // Until a later one begins, Export has the one being followed too.
-  if (!isLost && (next.kept?.length || next.upto) && begins > from) next = { ...next, lead: startOfProgram() }
-  // With the same last day, and no later start than tomorrow, it is the same program adjusted.
-  if (!isLost && endOf(next) === followed && ownFirst(next) <= addDays(from, 1)) next = { ...next, start: startOfProgram() }
+  const { name, csv, kept } = next
+  const own: Source = { name, csv, ...(kept && { kept }) }
+  next = { ...own, spans: spansWith(own, isLost ? [] : spansOf(source.value, previous.value)) }
   const stored: Stored = { current: next, previous: isLost ? BUNDLED : source.value, from }
   if (storedText !== undefined) await Filesystem.writeFile({ ...BACKUP, data: storedText })
   const data = JSON.stringify(stored)
