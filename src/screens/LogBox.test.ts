@@ -490,6 +490,23 @@ describe('LogBox', () => {
     expect(app.wrapper.find('[aria-label="From the watch"]').exists()).toBe(false)
   })
 
+  it('still brings back an exercise after a note on a run is saved', async () => {
+    const run = { id: 'watch-1', date: '2026-12-30', logged_at: '', raw_text: 'Run', watch: { kind: 'running', seconds: 1200 } }
+    files.set('log.jsonl', [run, { id: 'a', date: '2026-12-30', logged_at: '', raw_text: 'Squat 3×5' }].map((line) => JSON.stringify(line)).join('\n') + '\n')
+    const app = await open('2026-12-30', false)
+    await app.press('Edit the log')
+    await app.press('Add a note on Run')
+    await app.menu('Squat')
+    await app.press('Delete Squat')
+    const note = app.wrapper.get('[aria-label="Note on Run"]')
+    await note.setValue('windy')
+    await note.trigger('blur')
+    await flushPromises()
+    await app.press('Undo')
+    expect(app.list()).toEqual(['Squat 3×5'])
+    expect(app.entries().find(({ id }) => id === 'watch-1')).toMatchObject({ exercise: { notes: 'windy' } })
+  })
+
   it('shows a run from the watch in the log, where only its note can be changed', async () => {
     const run = { id: 'watch-1', date: '2026-12-30', logged_at: '', raw_text: 'Run 5.02 km · 30:00', watch: { kind: 'running', seconds: 1800, metres: 5020 }, exercise: { name: '', rpe: '6' } }
     files.set('log.jsonl', JSON.stringify(run))

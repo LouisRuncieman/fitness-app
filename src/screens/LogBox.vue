@@ -371,7 +371,7 @@ const set = (entry: LogEntry, key: keyof Exercise, value: string) => {
 /** All that can be changed of a workout from the watch. */
 async function noteWatched({ id }: LogEntry, notes: string) {
   actionError.value = ''
-  offerUndo(undefined)
+  // What was just deleted can still be brought back, also by the tap that ends the typing.
   try {
     await addChosen(({ entries: all }) => all.filter((entry) => entry.id === id).map((entry) => editEntry(entry, { name: '', ...entry.exercise, notes })))
     await loadLog()
@@ -602,7 +602,7 @@ onMounted(load)
         <button v-if="isEditing || watched.length > 0 || exercises.length > 0 || planned.length > 0" type="button" class="press -my-2 min-h-12 px-2 text-sm font-semibold underline" :aria-label="isEditing ? 'Finish editing the log' : 'Edit the log'" @click="isEditing ? finish() : (isEditing = true)">{{ isEditing ? 'Done' : 'Edit' }}</button>
       </div>
       <ul v-if="watched.length > 0" aria-label="From the watch">
-        <WatchRow v-for="entry in watched" :key="entry.id" :entry="entry" :locked="!isEditing" :disabled="busy" @note="noteWatched(entry, $event)" />
+        <WatchRow v-for="entry in watched" :key="entry.id" :entry="entry" :locked="!isEditing" :disabled="busy || editor?.id === entry.id" @note="noteWatched(entry, $event)" />
       </ul>
       <LoggedList
         v-if="exercises.length > 0"
