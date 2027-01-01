@@ -1,4 +1,4 @@
-import { exerciseKey, stepped } from './exercise'
+import { exerciseKey, parseExercise, stepped } from './exercise'
 import { exerciseOf } from './history'
 import { editEntry, type LogEntry } from './log'
 
@@ -99,7 +99,9 @@ export function inPlaces(places: Place[]): LogEntry[] {
 /** The line that stands for the plan once this one is deleted: the next round of the same exercise. Other sets are not what was planned. */
 export function heirOf(entry: LogEntry, all: LogEntry[]): LogEntry | undefined {
   const others = linesOf(all).find((lines) => lines.some(({ id }) => id === entry.id))?.filter(({ id }) => id !== entry.id) ?? []
-  const isRound = !!entry.circuit && [entry, ...others].every((line) => setsOf(line) === 1)
+  // Rounds stay rounds when their circuit has ended, where the plan had more than one set.
+  const wasRound = entry.circuit || Number(parseExercise(entry.planned ?? '').sets ?? 1) > 1
+  const isRound = !!wasRound && [entry, ...others].every((line) => setsOf(line) === 1)
   if (!isRound || entry.extra || !others[0] || others.some(({ extra }) => !extra)) return undefined
   const { extra: _, ...next } = others[0]
   return { ...next, ...(entry.planned && { planned: entry.planned }) }

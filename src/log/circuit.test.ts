@@ -70,6 +70,10 @@ it('lets the next line stand for the plan when the first is deleted', () => {
   const [first, second] = byRound({ ...raise, planned: 'Lateral Raise 3×10' }, 3, newId)
   expect(heirOf(first!, [first!, second!])).toMatchObject({ id: second!.id, planned: 'Lateral Raise 3×10' })
   expect(heirOf(first!, [first!, second!])).not.toHaveProperty('extra')
+  const [alone, next] = [first!, second!].map(({ circuit: _, ...rest }) => rest)
+  expect(heirOf(alone!, [alone!, next!])).toMatchObject({ id: second!.id, planned: 'Lateral Raise 3×10' })
+  const single = { ...alone!, planned: 'Lateral Raise 1×10' }
+  expect(heirOf(single, [single, next!])).toBeUndefined()
   expect([heirOf(second!, [first!, second!]), heirOf(first!, [first!])]).toEqual([undefined, undefined])
 })
 

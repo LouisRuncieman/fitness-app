@@ -38,3 +38,12 @@ it('reads the time of yoga however it is written, and never guesses', () => {
   for (const goal of ['20-minute yoga', '20’ yoga', '20min flow']) expect([after(goal, 900), after(goal, 1200)]).toEqual([false, true])
   expect([after('1hr yoga', 3000), after('Yoga, lesson 12', 3600), after('Focused yoga', 870)]).toEqual([false, false, false])
 })
+
+it('reads marks for minutes and seconds, and takes no heart rate or target for time', () => {
+  // The fewest minutes that do, for a run that is far enough.
+  const needs = (goal: string, metres = 50_000) => [...Array(200).keys()].find((minutes) => doneByWatch(plan('running', goal), [watch('running', minutes * 60 + 1, metres)]))
+  expect(['30 min easy run, zone 2 HR.', '30 min easy at 130–140 HR', '5 km in zone 2 HR', 'HR 140, 1 hr easy'].map((goal) => needs(goal))).toEqual([30, 30, 0, 60])
+  expect(['3 km in under 15’', '15 min jog, then 3×20’’ strides', "15 min jog, then 3×20'' strides", '6×400 m at 90’’, 2’ rest'].map((goal) => needs(goal))).toEqual([0, 15, 15, 0])
+  expect(['20’–30’ easy jog', '20 min–30 min jog', '5×2’ with 1’ rest', '30’ at 5’30/km', '30 min at 5’30”/km', '30’ at 5’–6’/km'].map((goal) => needs(goal))).toEqual([20, 20, 10, 30, 30, 30])
+  expect([needs('1,500 m easy', 500), needs('1,500 m easy', 1500)]).toEqual([undefined, 0])
+})

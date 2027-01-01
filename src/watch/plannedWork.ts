@@ -6,19 +6,26 @@ import settings from '../settings.json'
 const FROM = '2027-01-01'
 
 const MINUTES = '(?:min|mins|minutes?)'
-const RANGE = String.raw`(?:\s*(?:[–-]|to)\s*\d+(?:\.\d+)?)?`
+/** One way of writing it: 1500 m, 20 min for 20’, no seconds, and a heart rate that is no hours. */
+const PLAIN: [RegExp, string][] = [
+  [/(\d),(?=\d{3}\b)/g, '$1'],
+  [/\bHR\b/g, 'heart rate'],
+  [/(?:\d+['’]\d*\s*[–-]\s*)?\d+['’]\d*\s*(?:["”]|['’]{2})?\s*(?:\/|per )\s*km\b/gi, ''],
+  [/(?:\d+\s*[×x]\s*)?\d+\s*(?:["”]|['’]{2})/gi, ''],
+  [/(\d)\s*['’](?!\d)/g, '$1 min'],
+]
 /** A pace, a rest and a time to beat are not work to be done. */
 const NOT_WORK = [
-  /\d+['’]\d*\s*(?:\/|per )\s*km\b/gi,
-  /\d[\d:.]*\s*(?:min|km)?\s*(?:\/|per )\s*(?:km|h)\b/gi,
+  /\d[\d:.]*\s*(?:min|km)?(?:\s*[–-]\s*\d[\d:.]*\s*(?:min|km)?)?\s*(?:\/|per )\s*(?:km|h)\b/gi,
   new RegExp(String.raw`\brest\s+(?:of\s+)?[\d–-]+\s*${MINUTES}\b|[\d–-]+\s*${MINUTES}\s+(?:of\s+)?rest\b`, 'gi'),
   new RegExp(String.raw`\b(?:in|under|sub|within)[\s-]+[\d–-]+\s*${MINUTES}\b`, 'gi'),
 ]
 
 /** What a goal asks for in one unit, added up, with the lower end of a range. "5×2 min" is ten. */
 function asked(goal: string, unit: string): number {
-  const work = NOT_WORK.reduce((text, pattern) => text.replace(pattern, ''), goal).replace(/(\d)\s*['’]/g, '$1 min')
-  const amount = new RegExp(String.raw`(?:(\d+)\s*[×x]\s*)?(\d+(?:\.\d+)?)${RANGE}[\s-]*${unit}\b`, 'gi')
+  const plain = PLAIN.reduce((text, [pattern, by]) => text.replace(pattern, by), goal)
+  const work = NOT_WORK.reduce((text, pattern) => text.replace(pattern, ''), plain)
+  const amount = new RegExp(String.raw`(?:(\d+)\s*[×x]\s*)?(\d+(?:\.\d+)?)(?:\s*(?:${unit})?\s*(?:[–-]|to)\s*\d+(?:\.\d+)?)?[\s-]*${unit}\b`, 'gi')
   return [...work.matchAll(amount)].reduce((total, [, times, from]) => total + Number(times ?? 1) * Number(from), 0)
 }
 
