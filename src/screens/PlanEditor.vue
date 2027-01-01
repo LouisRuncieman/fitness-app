@@ -6,6 +6,7 @@ interface PlanDraft {
   effort: string
   goal: string
   minimum: string
+  minimumExercise?: string
   exercises: string
 }
 const key = (date: string) => `plan-draft-${date}`
@@ -26,6 +27,7 @@ export function readPlanDraft(date: string): PlanDraft | undefined {
 import { computed, ref } from 'vue'
 import { formatExercise, parseExercise } from '../log/exercise'
 import { savePlan } from '../log/storage'
+import { bareExercise } from '../program/bare'
 import { dayPlans, loadProgram, program } from '../program/current'
 import { EFFORT_LABELS, TRAINING_TYPES, type Effort, type ProgramDay, type TrainingType } from '../program/program'
 import { useAction } from './useAction'
@@ -42,6 +44,7 @@ const draft = ref<PlanDraft>(
     effort: String(props.plan?.effort ?? 1),
     goal: props.plan?.goal ?? '',
     minimum: props.plan?.minimum ?? '',
+    minimumExercise: bareExercise(props.plan) ?? '',
     exercises: (props.plan?.exercises ?? []).map(formatExercise).join('\n'),
   },
 )
@@ -77,7 +80,7 @@ const save = (edited?: ProgramDay) =>
   }, 'Not saved.')
 
 function submit() {
-  const { session, type, effort, goal, minimum, exercises } = draft.value
+  const { session, type, effort, goal, minimum, minimumExercise, exercises } = draft.value
   // Lines left alone keep their fields exactly, whatever reading them again would give.
   const known = new Map((props.plan?.exercises ?? []).map((exercise) => [formatExercise(exercise), exercise]))
   void save({
@@ -87,6 +90,7 @@ function submit() {
     effort: Number(effort) as Effort,
     goal: goal.trim(),
     minimum: minimum.trim(),
+    minimumExercise: (minimumExercise ?? bareExercise(props.plan) ?? '').trim(),
     exercises: exercises
       .split('\n')
       .map((line) => line.trim())
@@ -119,6 +123,7 @@ function cancel() {
       </label>
     </div>
     <label class="field-label">Goal<textarea class="field field-sizing-content resize-none py-3" rows="2" :value="draft.goal" @input="set('goal', $event)" /></label>
+    <label class="field-label">Exercise for the minimum<input class="field" type="text" autocomplete="off" placeholder="Jog" :value="draft.minimumExercise ?? bareExercise(plan)" @input="set('minimumExercise', $event)" /></label>
     <label class="field-label">Minimum<textarea class="field field-sizing-content resize-none py-3" rows="2" :value="draft.minimum" @input="set('minimum', $event)" /></label>
     <label class="field-label">Exercises, one on each line<textarea class="field field-sizing-content resize-none py-3" rows="3" placeholder="Squat 3×5 95kg" :value="draft.exercises" @input="set('exercises', $event)" /></label>
     <p class="text-sm">This changes only this day in your log, not the program.</p>

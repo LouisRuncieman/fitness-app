@@ -17,6 +17,8 @@ export interface ProgramDay {
   minimum: string
   type: TrainingType
   effort: Effort
+  /** The one thing to do in the minimum, such as "Jog". Programs made before this have none. */
+  minimumExercise?: string
   /** The exact prescription, where there is one. */
   exercises: Exercise[]
 }
@@ -60,6 +62,7 @@ export function parseProgram(csv: string): ProgramDay[] {
   // Optional: a loose program only has goals.
   const exercises = header.indexOf('exercises')
   const weekday = header.indexOf('day')
+  const bare = header.indexOf('minimum exercise')
   const seen = new Set<string>()
   return rows
     .filter((row) => row.some((cell) => cell.trim() !== ''))
@@ -84,6 +87,7 @@ export function parseProgram(csv: string): ProgramDay[] {
         // The screen has its own labels, so drop the ones written in the file.
         goal: (row[at.goal] ?? '').replace(/^Goal:\s*/, ''),
         minimum: (row[at.minimum] ?? '').replace(/^Minimum:\s*/, ''),
+        ...(bare !== -1 && { minimumExercise: (row[bare] ?? '').trim() }),
         type,
         effort,
         exercises: (row[exercises] ?? '')
