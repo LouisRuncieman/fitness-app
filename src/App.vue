@@ -87,7 +87,8 @@ const checkedGoals = computed(() => (log.value ? check(profile.value.targets ?? 
 const celebration = computed(() => {
   if (forcedCelebration.value) return forcedCelebration.value
   if (!onDays.value || isTiming.value || morningLine.value) return undefined
-  const bests = bestDays.value.get(today.value) ?? []
+  // A first time has its medal, without the fuss.
+  const bests = (bestDays.value.get(today.value) ?? []).filter(({ first }) => !first)
   return goalDue(checkedGoals.value, today.value, seenCelebrations.value) ?? bestDue(bests, seenCelebrations.value) ?? celebrationDue(entries.value, today.value, seenCelebrations.value, schedule.value)
 })
 const title = computed(() => {

@@ -162,6 +162,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 152. A tapped chart point that is a day's workout has a button that opens that day.
 153. A tile's width follows its RPE only, and never stretches.
 154. The days of each program added are kept, so Current program is always just the one today is in.
+155. A first time is a personal best, each logged line is checked, and the most in one set is one too.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.
