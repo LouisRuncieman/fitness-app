@@ -285,8 +285,10 @@ public class TrainingWidget extends AppWidgetProvider {
         int side = Math.round(padding * density);
         views.setViewPadding(R.id.content, side, side, side, side);
         // What is left over once the quote has its share goes to the workout.
+        // Gone first, because what is set later wins.
+        views.setViewVisibility(R.id.plan, View.GONE);
         String goal = label.isEmpty() ? "" : plan.optString("goal");
-        int spare = free - titleHeight - (hasBy ? byHeight : 0) - (hasQuote ? Math.round(60 * scale) : 0) - 6;
+        int spare = free - (hasQuote ? titleHeight : Math.min(60, free)) - (hasBy ? byHeight : 0) - (hasQuote ? Math.round(60 * scale) : 0) - 6;
         int planLines = goal.isEmpty() ? 0 : Math.min(8, spare / Math.round(18 * scale));
         int planHeight = 0;
         if (planLines >= 2) {
@@ -298,7 +300,6 @@ public class TrainingWidget extends AppWidgetProvider {
         }
         // Both ways, because a resize can draw onto what is there.
         views.setViewVisibility(R.id.status, isTight ? View.GONE : View.VISIBLE);
-        views.setViewVisibility(R.id.plan, View.GONE);
         views.setViewVisibility(R.id.rule, hasQuote ? View.VISIBLE : View.GONE);
         views.setViewVisibility(R.id.line, hasQuote ? View.VISIBLE : View.GONE);
         if (hasQuote) {

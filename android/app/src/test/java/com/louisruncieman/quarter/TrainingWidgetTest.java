@@ -78,6 +78,16 @@ public class TrainingWidgetTest {
     }
 
     @Test
+    public void showsTheWorkoutOnATallCard() throws Exception {
+        String data = TODO.replace("'label':'Running · easy day'", "'label':'Running · easy day','goal':'15–20 min relaxed conversational jog.'");
+        View quoted = full("full-tall", "{" + QUOTE + data.substring(1), 360, 400);
+        assertEquals(View.VISIBLE, quoted.findViewById(R.id.plan).getVisibility());
+        assertEquals("15–20 min relaxed conversational jog.", text(quoted, R.id.plan));
+        assertEquals(View.VISIBLE, full("full-tall-no-quote", data, 360, 400).findViewById(R.id.plan).getVisibility());
+        assertEquals(View.GONE, full("full-not-tall", "{" + QUOTE + data.substring(1), 300, 190).findViewById(R.id.plan).getVisibility());
+    }
+
+    @Test
     public void givesTheThreeDaysOneTextSize() throws Exception {
         View wide = show("three", TODO, TODAY, 360, 200);
         float size = ((TextView) wide.findViewById(R.id.widget_today).findViewById(R.id.title)).getTextSize();
