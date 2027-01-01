@@ -69,8 +69,36 @@ export const typesOf = ({ main, extras }: Pick<DayActivity, 'main' | 'extras'>):
     // The two old names for weight training are named once.
     .filter((type, index, found) => found.findIndex((other) => typeName(other) === typeName(type)) === index)
 
-/** Their colours run into each other, over `length` if that is not the whole box. Undefined for one type, which has its own colour. */
-export const blend = (day: Pick<DayActivity, 'main' | 'extras'>, length?: string) => blendOf(typesOf(day), length)
-export function blendOf(types: TrainingType[], length?: string): string | undefined {
-  return types.length > 1 ? `linear-gradient(115deg, ${types.map((type, index) => `var(--${type})${length ? ` calc(${length} * ${index / (types.length - 1)})` : ''}`).join(', ')})` : undefined
+/** How far a column leans to the right for its height: as much as the lines of running and calisthenics do. */
+export const LEAN = 54 / 140
+const ANGLE = Math.PI / 2 + Math.atan(LEAN)
+const DEGREES = `${((ANGLE * 180) / Math.PI).toFixed(2)}deg`
+/** All the way across the closed card (see .pattern-box), so that it stays where it is when the card opens. */
+const LENGTH = `(${(Math.sin(ANGLE) * 100).toFixed(2)}cqw + ${(-Math.cos(ANGLE) * 100).toFixed(2)}cqh)`
+/** How much of a column's width runs into the next. */
+const SOFT = 0.85
+const STEPS = 8
+const range = Array.from({ length: STEPS + 1 }, (_, step) => step / STEPS)
+const ease = (part: number) => part * part * (3 - 2 * part)
+/** Where a part of the change is that comes after so many columns. */
+const stop = (after: number, part: number, columns: number) => `calc(${LENGTH} * ${((after - SOFT / 2 + SOFT * part) / columns).toFixed(4)})`
+
+/** Between two colours the straight way goes grey and the way round the colour circle adds a third one, so it is some of both, and a little lighter. */
+function between(from: string, to: string, part: number): string {
+  const share = `${(ease(part) * 100).toFixed(1)}%`
+  const mixed = `color-mix(in oklab, color-mix(in oklab, var(--${from}), var(--${to}) ${share}), color-mix(in oklch, var(--${from}), var(--${to}) ${share}) 30%)`
+  return `oklab(from ${mixed} calc(l + ${(0.04 * Math.sin(part * Math.PI)).toFixed(4)}) a b)`
+}
+
+/** The colours of a day with several types run into each other. Undefined for one type, which has its own colour. */
+export function blendOf(types: TrainingType[]): string | undefined {
+  if (types.length < 2) return undefined
+  const stops = types.slice(1).flatMap((type, index) => range.map((part) => `${between(types[index]!, type, part)} ${stop(index + 1, part, types.length)}`))
+  return `linear-gradient(${DEGREES}, ${stops.join(', ')})`
+}
+
+/** What shows of the lines of one column, as a mask: they fade where its colour does. */
+export function zoneOf(index: number, columns: number): string {
+  const edge = (after: number, isIn: boolean) => range.map((part) => `rgb(0 0 0 / ${(isIn ? ease(part) : 1 - ease(part)).toFixed(3)}) ${stop(after, part, columns)}`)
+  return `linear-gradient(${DEGREES}, ${[...(index > 0 ? edge(index, true) : ['#000 0%']), ...(index < columns - 1 ? edge(index + 1, false) : ['#000 100%'])].join(', ')})`
 }

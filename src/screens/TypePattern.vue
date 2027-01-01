@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { TrainingType } from '../program/program'
+import { FLOWER } from './flower'
 
 defineProps<{ type: TrainingType }>()
 
@@ -19,15 +20,19 @@ const paths: Record<TrainingType, string> = {
   calisthenics: lanes((x, y) => `M${x} ${y}`, (x, y) => `L${x + 54} ${y - 140}`),
   // The old name for the same.
   bodybuilding: [22, 46, 70, 94, 118].map((r) => `M${180 - r} 10a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`).join(''),
-  // Nested petals.
-  yoga: [36, 66, 96, 126, 156].map((h) => `M140 130c${-0.49 * h} ${-0.29 * h} ${-0.44 * h} ${-0.68 * h} 0 ${-h}c${0.44 * h} ${0.32 * h} ${0.49 * h} ${0.71 * h} 0 ${h}`).join(''),
+  // A flower has a size of its own, below.
+  yoga: '',
   // Zigzags.
   conditioning: range(32).map((i) => `M70 ${i * 26}l24 -24l24 24l24 -24l24 24l24 -24l24 24`).join(''),
 }
 </script>
 
 <template>
+  <div v-if="type === 'yoga'" class="pattern flower-box pointer-events-none absolute inset-0" aria-hidden="true">
+    <svg class="pattern-middle is-flower"><path :d="FLOWER" /></svg>
+  </div>
   <svg
+    v-else
     class="pattern pointer-events-none absolute inset-0 size-full fill-none stroke-[10]"
     viewBox="0 0 200 120"
     preserveAspectRatio="xMaxYMin slice"
