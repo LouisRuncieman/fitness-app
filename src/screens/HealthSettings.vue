@@ -99,6 +99,7 @@ async function run(before?: () => Promise<void>): Promise<number> {
       if (granted.length === 0) return 0
       const isGarmin = sources.value.body === 'garmin' && (await isConnected())
       measures.value = await syncMeasures(isGarmin ? granted.filter((type) => ONLY_HEALTH.includes(type)) : granted)
+      if (measures.value.problem) errors.value.push(`Not everything could be read. ${measures.value.problem}`)
       return measures.value.added
     }),
   ])

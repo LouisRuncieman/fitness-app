@@ -40,6 +40,7 @@ it('keeps what could be read when one kind fails', async () => {
     if (dataType === 'weight') throw new Error('rate limited')
     return { samples: [{ startDate: at(0), value: 21 }] }
   })
-  await expect(syncMeasures(['weight', 'bodyFat'])).rejects.toThrow('rate limited')
+  const result = await syncMeasures(['weight', 'bodyFat'])
+  expect(result).toMatchObject({ added: 1, problem: expect.stringContaining('rate limited') })
   expect(body.get(today)).toEqual({ bodyFat: 21 })
 })

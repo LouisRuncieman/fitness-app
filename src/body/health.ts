@@ -1,5 +1,6 @@
 import { Health, type HealthDataType, type HealthSample } from '@capgo/capacitor-health'
 import { Capacitor } from '@capacitor/core'
+import { describe } from '../describe'
 import type { BodyDay } from '../log/log'
 import { readLog, saveBody } from '../log/storage'
 import { addDays, localDate } from '../program/program'
@@ -62,6 +63,8 @@ export interface MeasureResult {
   added: number
   /** On how many of the days checked there is each. */
   found: Partial<Record<MeasureKey, number>>
+  /** Why one kind could not be read. The others were still read and saved. */
+  problem?: string
 }
 
 const midnight = (date: string) => new Date(`${date}T00:00:00`)
@@ -93,7 +96,7 @@ async function sync(types: HealthDataType[]): Promise<MeasureResult> {
   for (const { type, keys, read, isOccasional } of READINGS) {
     if (!types.includes(type)) continue
     await attempt(async () => {
-      const first = from(keys[0], isOccasional ? daysBack(MEASURED_DAYS + 1) : days)
+      const first = from(keys[0], isOccasional ? daysBack(MEASURED_DAYS) : days)
       const { samples } = await Health.readSamples({ dataType: type, startDate: midnight(first).toISOString(), endDate: now.toISOString(), limit: ALL, ascending: true })
       const byDay = new Map<string, HealthSample[]>()
       for (const sample of samples) {
@@ -114,13 +117,12 @@ async function sync(types: HealthDataType[]): Promise<MeasureResult> {
     })
   }
   const added = await saveBody(found)
-  if (failure) throw failure.cause
   const known = (await readLog()).body
   // Only what was read here: the log also has what came from Garmin.
   const read = READINGS.filter(({ type }) => types.includes(type)).flatMap(({ keys }) => keys)
   if (types.includes('calories')) read.push('calories')
   const counted = MEASURE_KEYS.filter((key) => read.includes(key)).map((key) => [key, days.filter((date) => known.get(date)?.[key] !== undefined).length] as const)
-  return { added, found: Object.fromEntries(counted.filter(([, count]) => count > 0)) }
+  return { added, found: Object.fromEntries(counted.filter(([, count]) => count > 0)), ...(failure && { problem: describe(failure.cause) }) }
 }
 
 const inTurn = createQueue()
