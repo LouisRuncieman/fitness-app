@@ -122,6 +122,10 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 ## Days with no program
 - The day's Plan offers the owner's saved sessions as buttons. Picking one makes it that day's plan.
 
+## Old workouts
+- What comes from outside is looked through first: how much, which days, what is left out and why. If a row is wrong, nothing is added, and the list of what is wrong can be copied back to the AI that made it.
+- It can be taken out again in one go.
+
 ## Exercise names
 - The name is the movement (a pull squat is not a squat). How it is done (tempo, drop set, superset) is not part of the name.
 - Each exercise has one name, from the library (`src/log/library.ts`). Typing searches it in a list to tap.

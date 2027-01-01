@@ -102,7 +102,7 @@ export function parseProgram(csv: string): ProgramDay[] {
     .sort((a, b) => a.date.localeCompare(b.date))
 }
 
-function isDate(date: string): boolean {
+export function isDate(date: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false
   // 31 February would quietly become a day in March.
   const parsed = new Date(`${date}T00:00:00Z`)
