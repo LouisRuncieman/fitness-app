@@ -26,11 +26,15 @@ const wishes = ref('')
 const { busy, message, error, run } = useAction()
 const pack = ref('')
 
-const from = computed(() => (kind.value === 'next' && hasDaysLeft.value ? addDays(lastDay.value, 1) : firstOpen.value))
+// A new program follows on, unless a later day is chosen.
+const followsOn = computed(() => (hasDaysLeft.value ? addDays(lastDay.value, 1) : firstOpen.value))
+const chosen = ref('')
+const start = computed(() => (chosen.value >= firstOpen.value ? chosen.value : followsOn.value))
+const from = computed(() => (kind.value === 'next' ? start.value : firstOpen.value))
 const to = computed(() => (kind.value === 'rest' ? lastDay.value : addDays(from.value, weeks.value * 7 - 1)))
 
 // It would no longer be what is copied.
-watch([kind, weeks, wishes], () => (pack.value = ''))
+watch([kind, weeks, wishes, chosen], () => (pack.value = ''))
 
 async function create(): Promise<string> {
   await loadProfile()
@@ -81,6 +85,10 @@ const see = () =>
         {{ option.label }}
       </label>
     </div>
+    <label v-if="kind === 'next'" class="field-label">
+      Starts
+      <input class="field min-h-12" type="date" :min="firstOpen" :value="start" @input="chosen = ($event.target as HTMLInputElement).value" />
+    </label>
     <div v-if="kind === 'next'" class="flex flex-wrap items-center justify-between gap-2">
       <span class="font-semibold">Weeks</span>
       <div class="-mx-2 flex flex-wrap items-center gap-1">
