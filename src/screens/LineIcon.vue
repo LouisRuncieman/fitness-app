@@ -14,7 +14,7 @@ const ICONS: Record<TrainingType | 'goal' | 'streak' | 'sleep' | 'status' | 'wee
   // Straight bars.
   calisthenics: 'M2 21L9 3M9 21L16 3M16 21L23 3',
   // Stacked chevrons.
-  bodybuilding: 'M3 10l9-7 9 7M3 16l9-7 9 7M3 22l9-7 9 7',
+  bodybuilding: 'M2.5 12a9.5 9.5 0 1 0 19 0a9.5 9.5 0 1 0-19 0M7 12a5 5 0 1 0 10 0a5 5 0 1 0-10 0',
   // Nested petals.
   yoga: 'M12 22C2 16 3 8 12 1.5 21 8 22 16 12 22zM12 22C7 17 8 12 12 8.5 16 12 17 17 12 22z',
   // Zigzags.

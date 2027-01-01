@@ -9,14 +9,16 @@ const kinds = settings.garmin.kinds as Record<string, string>
 
 /** Kinds that are not listed, such as walking, are left out. */
 export const workoutsFrom = (answer: unknown): WatchWorkout[] =>
-  list(answer).flatMap(({ activityType, beginTimestamp, startTimeGMT, startTimeLocal, duration, distance, averageHR, maxHR }) => {
+  list(answer).flatMap(({ activityName, activityType, beginTimestamp, startTimeGMT, startTimeLocal, duration, distance, averageHR, maxHR }) => {
     const key = String(object(activityType).typeKey)
     const start = positive(beginTimestamp) ? new Date(beginTimestamp as number).toISOString() : time(startTimeGMT)
     const date = String(startTimeLocal).slice(0, 10)
     const seconds = positive(duration)
-    if (!Object.hasOwn(kinds, key) || !start || !seconds) return []
+    // A calisthenics activity of one's own has no kind of its own, only its name.
+    const kind = /calisthenic/i.test(String(activityName)) ? 'calisthenics' : Object.hasOwn(kinds, key) ? kinds[key]! : undefined
+    if (!kind || !start || !seconds) return []
     const [metres, heartRate, highest] = [positive(distance), positive(averageHR), positive(maxHR)]
-    return { kind: kinds[key]!, source: 'garmin', start, ...(isDate(date) && { date }), seconds, ...(metres && { metres }), ...(heartRate && { heartRate }), ...(highest && { maxHeartRate: Math.round(highest) }) }
+    return { kind, source: 'garmin', start, ...(isDate(date) && { date }), seconds, ...(metres && { metres }), ...(heartRate && { heartRate }), ...(highest && { maxHeartRate: Math.round(highest) }) }
   })
 
 export type FoundNights = Map<string, Partial<Night>>

@@ -9,7 +9,7 @@ import { check, competitionsAhead, TERMS, type Goal } from '../profile/goals'
 import { counts } from '../watch/activity'
 import { isDayDone } from '../watch/workout'
 import settings from '../settings.json'
-import { addDays, EFFORT_LABELS, formatShortDate, TRAINING_TYPES, type ProgramDay } from './program'
+import { addDays, EFFORT_LABELS, formatShortDate, CHOOSABLE_TYPES, typeName, type ProgramDay } from './program'
 
 /** What to ask for: a new program, or better numbers for the days that are left. */
 export interface Request {
@@ -56,7 +56,7 @@ const flat = (text: string) => text.replace(/\s*\n\s*/g, ' / ').trim()
 
 function describePlan(plan: ProgramDay): string {
   const exercises = plan.exercises.map(formatExercise).join('; ')
-  return flat([`${plan.session} (${plan.type}, ${EFFORT_LABELS[plan.effort]})`, plan.goal, exercises && `Exercises: ${exercises}`, `Minimum: ${[bareExercise(plan), plan.minimum].filter(Boolean).join(', ')}`]
+  return flat([`${plan.session} (${typeName(plan.type)}, ${EFFORT_LABELS[plan.effort]})`, plan.goal, exercises && `Exercises: ${exercises}`, `Minimum: ${[bareExercise(plan), plan.minimum].filter(Boolean).join(', ')}`]
     .filter(Boolean)
     // The program's own full stops.
     .map((part) => String(part).replace(/\.$/, ''))
@@ -90,7 +90,7 @@ const toRow = (plan: ProgramDay) => [
   plan.goal,
   plan.minimum,
   bareExercise(plan) ?? '',
-  plan.type,
+  typeName(plan.type),
   String(plan.effort),
   plan.exercises.map(formatExercise).join('; '),
 ]
@@ -125,7 +125,7 @@ export function createPack(data: PackData, { kind, from, to, wishes }: Request):
   const left = program.filter(({ date }) => date > data.today || (isTodayOpen && date === data.today))
   const minimum = settings.minimumMinutes
   const example = [
-    ['2027-02-01', 'Mon', 'Squat', 'Squat 3×5 at 95kg, RPE 7. Rest 3 min.', `${minimum} min: warm up, then 1–2 sets of 5 at 95kg.`, 'Squat technique, 1–2 work sets', 'powerlifting', '3', 'Squat 3×5 95kg RPE 7; Plank 0:45'],
+    ['2027-02-01', 'Mon', 'Squat', 'Squat 3×5 at 95kg, RPE 7. Rest 3 min.', `${minimum} min: warm up, then 1–2 sets of 5 at 95kg.`, 'Squat technique, 1–2 work sets', 'weight training', '3', 'Squat 3×5 95kg RPE 7; Plank 0:45'],
     ['2027-02-02', 'Tue', 'Easy run', '30 min easy, able to talk.', `${minimum} min jog. No walking.`, 'Jog', 'running', '1', ''],
   ]
   return `${kind === 'next' ? 'Write my next training program.' : 'Adjust the days that are left of my training program to what I have really been doing.'}
@@ -161,7 +161,7 @@ First say in a few lines what you changed and why. Then give the whole program a
 - The first line is exactly: ${HEADER.join(',')}
 - Date is YYYY-MM-DD, and Day is its weekday: Mon, Tue, Wed, Thu, Fri, Sat or Sun.
 - Session is a short name, at most 25 characters.
-- Type is one of: ${TRAINING_TYPES.join(', ')}. Use conditioning for metcons, rowing and competitions.
+- Type is one of: ${CHOOSABLE_TYPES.map(typeName).join(', ')}. Use conditioning for metcons, rowing and competitions.
 - Effort is 1 (easy), 2 (solid) or 3 (big).
 - An exercise name is the movement, spelled as before. Tempo, drop sets and the like go after the numbers, not in the name.
 - Exercises has each exercise with its numbers, separated by semicolons, such as Squat 3×5 95kg RPE 7; Row 1500 m; Plank 0:30. Leave it empty for runs and yoga, which my watch logs.

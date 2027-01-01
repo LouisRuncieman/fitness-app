@@ -12,8 +12,8 @@ const paths: Record<TrainingType, string> = {
   powerlifting: [22, 46, 70, 94, 118].map((r) => `M${180 - r} 10a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`).join(''),
   // Straight bars.
   calisthenics: range(6).map((i) => `M${60 + i * 27} 130L${114 + i * 27} -10`).join(''),
-  // Stacked chevrons.
-  bodybuilding: range(6).map((i) => `M80 ${20 + i * 26}l60 -47l60 47`).join(''),
+  // The old name for the same.
+  bodybuilding: [22, 46, 70, 94, 118].map((r) => `M${180 - r} 10a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`).join(''),
   // Nested petals.
   yoga: [36, 66, 96, 126, 156].map((h) => `M140 130c${-0.49 * h} ${-0.29 * h} ${-0.44 * h} ${-0.68 * h} 0 ${-h}c${0.44 * h} ${0.32 * h} ${0.49 * h} ${0.71 * h} 0 ${h}`).join(''),
   // Zigzags.

@@ -26,7 +26,7 @@ it('puts what was done next to what was planned', () => {
   expect(text).toMatch(/windy\n- How hard the whole session was: RPE 6\n/)
   expect(text).toContain('- What I want: More / running')
   expect(text).toContain('- Competition: ATHX (on 2027-03-06 Sat). Team of two\n- Goal: Squat 100 kg (short term, best so far: 90 kg, Tue 29 Dec)\n- What I want from training: Total 500 kg / by June\n- Best squat: 140 kg\n- Injuries or limits: Left knee')
-  expect(text).toMatch(/2026-12-29 Tue\n- Planned: Squat \(powerlifting, big day\).*Exercises: Squat 3×5 90–100kg · RPE 6\. Minimum: .*\n- I changed it to: Light squat.*\n- Done: Squat 3×5 90kg · RPE 8/)
+  expect(text).toMatch(/2026-12-29 Tue\n- Planned: Squat \(weight training, big day\).*Exercises: Squat 3×5 90–100kg · RPE 6\. Minimum: .*\n- I changed it to: Light squat.*\n- Done: Squat 3×5 90kg · RPE 8/)
   expect(text).toContain('- Done: Run 5.02 km · 27:31 · RPE 6 · windy')
   // Today is not over.
   expect(text).not.toContain('2026-12-31 Thu\n')

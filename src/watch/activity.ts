@@ -1,6 +1,6 @@
 import { exerciseOf } from '../log/history'
 import type { LogEntry } from '../log/log'
-import { TRAINING_TYPES, type ProgramDay, type TrainingType } from '../program/program'
+import { TRAINING_TYPES, typeName, type ProgramDay, type TrainingType } from '../program/program'
 import settings from '../settings.json'
 import type { Counts } from './workout'
 
@@ -63,6 +63,8 @@ export function dayActivity(plan: ProgramDay | undefined, entries: LogEntry[], i
 /** The types of a day, always in the same order, whichever came first. */
 export const typesOf = ({ main, extras }: Pick<DayActivity, 'main' | 'extras'>): TrainingType[] =>
   TRAINING_TYPES.filter((type) => [main, ...extras].some((activity) => activity?.type === type))
+    // The two old names for weight training are named once.
+    .filter((type, index, found) => found.findIndex((other) => typeName(other) === typeName(type)) === index)
 
 /** Their colours run into each other. Undefined for one type, which has its own colour. */
 export function blend(day: Pick<DayActivity, 'main' | 'extras'>): string | undefined {
