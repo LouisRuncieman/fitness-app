@@ -36,8 +36,7 @@ export const matchKey = (name: string) =>
     .split(/[^\p{L}\p{N}]+/u)
     .map((word) => SHORT[word] ?? word)
     .join('')
-    // Not "press".
-    .replace(/(?<!s)s$/, '')
+    .replace(/s$/, '')
 
 /** Other words for the same thing. */
 const SAME: [name: string, ...others: string[]][] = [
