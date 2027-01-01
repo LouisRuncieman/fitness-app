@@ -13,7 +13,7 @@ async function open(page: string) {
   const isInBar = ['Home', 'Program', 'Tools', 'Analytics'].includes(page)
   if (isInBar) return press(page)
   await press('More')
-  ;[...document.querySelectorAll<HTMLElement>('main li button')].find((item) => item.textContent!.trim().startsWith(page))!.click()
+  ;[...document.querySelectorAll<HTMLElement>('[role=dialog] li button')].find((item) => item.textContent!.trim().startsWith(page))!.click()
   await settle()
 }
 async function fill(label: string, value: string) {

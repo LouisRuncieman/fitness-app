@@ -72,7 +72,7 @@ const choose = async (item: string) => {
     await flushPromises()
   }
   if (!BAR.includes(item)) await tap('More', 'nav[aria-label="Main"]')
-  await tap(item, BAR.includes(item) ? 'nav[aria-label="Main"]' : 'main')
+  await tap(item, BAR.includes(item) ? 'nav[aria-label="Main"]' : '[role=dialog]')
 }
 const step = async (days: 1 | -1) => {
   await app.findAll('nav[aria-label="Days"] button')[days === 1 ? 2 : 0]!.trigger('click')
@@ -327,8 +327,8 @@ describe('moving between days', () => {
     await press('ATHX competition')
     await choose('About')
     await choose('About')
-    expect([await back(), await back(), await back()]).toEqual(['More', 'About', 'More'])
-    expect([await back(), await back(), await back(), await back()]).toEqual(['ATHX competition', 'All days', 'More', 'Easy run'])
+    // About twice is one page.
+    expect([await back(), await back(), await back()]).toEqual(['ATHX competition', 'All days', 'Easy run'])
     expect(await back()).toBe('Home')
     expect(native.minimizeApp).not.toHaveBeenCalled()
     await back()
@@ -356,11 +356,50 @@ describe('moving between days', () => {
   })
 })
 
-describe('export', () => {
-  it('is behind More, and says when there is nothing to export', async () => {
-    await choose('More')
+describe('the More drawer', () => {
+  const drawer = () => app.find('[role=dialog]')
+  const more = () => app.find('nav [aria-haspopup=dialog]')
+  const tapMore = async () => {
+    await more().trigger('click')
+    await flushPromises()
+  }
+  const back = async () => {
+    native.back()
+    await flushPromises()
+  }
+
+  it('opens over the page, and closes with More, a tap outside, Escape or Back', async () => {
+    await choose('Program')
+    for (const close of [tapMore, () => app.find('.drawer-backdrop').trigger('click'), () => drawer().trigger('keydown', { key: 'Escape' }), back]) {
+      await tapMore()
+      expect([drawer().exists(), heading(), more().attributes('aria-expanded'), app.find('main').attributes('inert')]).toEqual([true, 'Easy run', 'true', ''])
+      await close()
+      expect([drawer().exists(), heading(), more().attributes('aria-expanded'), app.find('main').attributes('inert')]).toEqual([false, 'Easy run', 'false', undefined])
+    }
+    expect(native.minimizeApp).not.toHaveBeenCalled()
+  })
+
+  it('closes when a page is chosen, and Back goes to the page that was under it', async () => {
+    await choose('Program')
+    await choose('About')
+    expect([drawer().exists(), heading()]).toEqual([false, 'About'])
+    await back()
+    expect([drawer().exists(), heading()]).toEqual([false, 'Easy run'])
+  })
+
+  it('only closes on a tap on the page that is under it, and goes to another one', async () => {
+    await tapMore()
+    await choose('Home')
+    expect([drawer().exists(), heading()]).toEqual([false, 'Home'])
+    await tapMore()
+    await choose('Analytics')
+    expect([drawer().exists(), heading()]).toEqual([false, 'Analytics'])
+  })
+
+  it('says when there is nothing to export', async () => {
+    await tapMore()
     await press('Export log')
-    expect(app.find('main [role=status], main [role=alert]').exists()).toBe(true)
+    expect(drawer().find('[role=status], [role=alert]').exists()).toBe(true)
   })
 })
 

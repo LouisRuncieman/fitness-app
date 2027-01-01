@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { App as NativeApp } from '@capacitor/app'
 import { Capacitor, type PluginListenerHandle } from '@capacitor/core'
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { celebrationDue, goalDue } from './celebrations/celebrations'
 import { closeCelebration, forcedCelebration, seenCelebrations } from './celebrations/shown'
 import { CATEGORIES, isCategory, useNavigation, type View } from './navigation'
@@ -26,7 +26,7 @@ import GoalHistory from './screens/GoalHistory.vue'
 import HomeScreen from './screens/HomeScreen.vue'
 import LineSheet from './screens/LineSheet.vue'
 import LogBox from './screens/LogBox.vue'
-import MoreScreen from './screens/MoreScreen.vue'
+import MoreDrawer from './screens/MoreDrawer.vue'
 import NotificationSettings from './screens/NotificationSettings.vue'
 import ProgramScreen from './screens/ProgramScreen.vue'
 import ProfileScreen from './screens/ProfileScreen.vue'
@@ -77,7 +77,7 @@ const celebration = computed(() => {
 })
 const title = computed(() => {
   if (view.value === 'day') return 'Program'
-  return { home: 'Home', all: 'All days', analytics: 'Analytics', ...CATEGORIES, program: 'New program', tools: 'Tools', profile: 'Profile', goals: 'Goals by year', settings: 'Settings', about: 'About', debug: 'Debug', more: 'More' }[view.value]
+  return { home: 'Home', all: 'All days', analytics: 'Analytics', ...CATEGORIES, program: 'New program', tools: 'Tools', profile: 'Profile', goals: 'Goals by year', settings: 'Settings', about: 'About', debug: 'Debug' }[view.value]
 })
 const planned = computed(() => schedule.value.map((day) => day.date))
 const first = computed(() => [today.value, earliestLogged.value ?? today.value, ...planned.value].sort()[0]!)
@@ -94,8 +94,33 @@ function show(target: View) {
   go(target, target === 'day' ? today.value : date.value)
 }
 
+const isMoreOpen = ref(false)
+const bottomBar = ref<InstanceType<typeof BottomBar>>()
+
+/** Closes the drawer without going anywhere, and hands the focus back to More. */
+function closeMore() {
+  isMoreOpen.value = false
+  bottomBar.value?.focusMore()
+}
+
+async function showFromMore(target: View) {
+  isMoreOpen.value = false
+  show(target)
+  await nextTick()
+  pageTitle.value?.focus({ preventScroll: true })
+}
+
 /** A tap on the page that is already open goes back to its top. */
-function choose(target: View) {
+function choose(target: View | 'more') {
+  if (target === 'more') {
+    if (isMoreOpen.value) closeMore()
+    else isMoreOpen.value = true
+    return
+  }
+  // Under the drawer, a tap on the open page only closes it.
+  const wasMoreOpen = isMoreOpen.value
+  isMoreOpen.value = false
+  if (wasMoreOpen && target === view.value) return
   if (target === view.value && (target !== 'day' || onToday.value)) window.scrollTo({ top: 0, behavior: 'smooth' })
   else show(target)
 }
@@ -103,11 +128,13 @@ function choose(target: View) {
 function back() {
   if (morningLine.value) markSeen()
   else if (celebration.value) closeCelebration(celebration.value)
+  else if (isMoreOpen.value) closeMore()
   else if (!goBack()) void NativeApp.minimizeApp()
 }
 
 /** A new day, a tapped notification or widget starts afresh, as if the app was just opened. */
 function restart(target: View, day = today.value) {
+  isMoreOpen.value = false
   startAt(target, day)
 }
 
@@ -174,6 +201,7 @@ onUnmounted(() => {
 
 <template>
   <header
+    :inert="isMoreOpen"
     class="sticky top-0 z-10 flex min-h-14 items-center gap-1 bg-page pt-[calc(0.25rem+env(safe-area-inset-top))] pr-[calc(0.5rem+env(safe-area-inset-right))] pb-1 pl-[calc(1.25rem+env(safe-area-inset-left))]"
   >
     <span ref="pageTitle" class="min-w-0 truncate font-display text-[min(1.25rem,6.5vw)] outline-none" tabindex="-1">{{ title }}</span>
@@ -191,6 +219,7 @@ onUnmounted(() => {
   <CelebrationSheet :celebration="celebration" @close="closeCelebration" />
 
   <main
+    :inert="isMoreOpen"
     class="flex-1 pt-1 pr-[calc(0.75rem+env(safe-area-inset-right))] pb-[calc(6rem+env(safe-area-inset-bottom))] pl-[calc(0.75rem+env(safe-area-inset-left))]"
     :class="{ 'has-clock': clock && view !== 'tools' }"
   >
@@ -224,8 +253,6 @@ onUnmounted(() => {
     <ProfileScreen v-else-if="view === 'profile'" class="enter" :today="today" :log="log" @history="show('goals')" />
     <GoalHistory v-else-if="view === 'goals'" class="enter" :today="today" :log="log" />
     <AboutScreen v-else-if="view === 'about'" class="enter px-2" />
-
-    <MoreScreen v-else-if="view === 'more'" class="enter" @show="show" />
     <DebugScreen v-else-if="view === 'debug'" class="enter" />
 
     <!-- These stay alive while hidden: the log box may be saving, and the settings schedule the notifications and log watch workouts. -->
@@ -244,6 +271,7 @@ onUnmounted(() => {
   <!-- The clock carries on while the workout is on screen. -->
   <button
     v-if="clock && view !== 'tools'"
+    :inert="isMoreOpen"
     class="press fixed right-[calc(0.75rem+env(safe-area-inset-right))] bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-10 min-h-12 rounded-full bg-ink px-5 font-display text-xl text-page"
     aria-label="Back to the clock"
     @click="show('tools')"
@@ -251,5 +279,8 @@ onUnmounted(() => {
     {{ moment.done ? 'Time!' : isRunning ? shown : `Paused ${shown}` }}
   </button>
 
-  <BottomBar :current="view" @choose="choose" />
+  <Transition name="drawer">
+    <MoreDrawer v-if="isMoreOpen" @show="showFromMore" @close="closeMore" />
+  </Transition>
+  <BottomBar ref="bottomBar" :current="view" :more-open="isMoreOpen" @choose="choose" />
 </template>

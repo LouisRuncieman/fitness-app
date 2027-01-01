@@ -524,6 +524,10 @@
   .sheet::backdrop {
     background: rgb(0 0 0 / 55%);
   }
+  /* The page behind the drawer stays where it is. */
+  :root:has(.drawer) {
+    overflow: hidden;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -541,6 +545,19 @@
   }
   .ring {
     transition: stroke-dasharray 700ms ease-out;
+  }
+  .drawer-enter-active,
+  .drawer-leave-active,
+  :is(.drawer-enter-active, .drawer-leave-active) .drawer-panel {
+    transition:
+      opacity 200ms ease-out,
+      translate 200ms ease-out;
+  }
+  :is(.drawer-enter-from, .drawer-leave-to) {
+    opacity: 0;
+  }
+  :is(.drawer-enter-from, .drawer-leave-to) .drawer-panel {
+    translate: 100% 0;
   }
 }
 @keyframes enter {

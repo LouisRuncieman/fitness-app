@@ -118,7 +118,7 @@ A goal is chosen from lists (`src/profile/targets.ts`), so the log can always te
 
 ## Getting around
 
-The bar at the bottom (`BottomBar.vue`) has Home, Program, Tools, Analytics and More. Everything else is behind More (`MoreScreen.vue`). The arrows at the top of Program go to the day before and after. Android's Back goes through the pages in the order they were opened (`navigation.ts`).
+The bar at the bottom (`BottomBar.vue`) has Home, Program, Tools, Analytics and More. Everything else is behind More, which opens a drawer from the right over the current page (`MoreDrawer.vue`). A tap outside it, More again or Back closes it. The arrows at the top of Program go to the day before and after. Android's Back goes through the pages in the order they were opened (`navigation.ts`).
 
 ## Home
 
