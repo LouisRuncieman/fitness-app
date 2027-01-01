@@ -1,6 +1,6 @@
 import { formatExercise } from './exercise'
 import { exerciseOf } from './history'
-import { curatedName, libraryName } from './library'
+import { bodyIn, curatedName, libraryName } from './library'
 import { isExercise, type LogEntry } from './log'
 import { asStored, onMachine } from './units'
 
@@ -22,13 +22,13 @@ export const renamed = (entries: LogEntry[]): LogEntry[] =>
     const exercise = entry.exercise ?? readText(entry)
     if (!exercise) return []
     const next = asStored(exercise)
-    if (!next.name || (entry.exercise && next.name === exercise.name && next.distance === exercise.distance)) return []
+    if (!next.name || (entry.exercise && next.name === exercise.name && next.distance === exercise.distance && next.weight === exercise.weight)) return []
     return [{ ...entry, exercise: next, raw_text: formatExercise(next), ...(!entry.exercise && { fromWords: true as const }), original_text: entry.original_text ?? entry.raw_text }]
   })
 
 /** Those that only the owner can say the exercise of: not in the list, or with more words than a name and numbers. The latest first. */
 export const unclear = (entries: LogEntry[]): { date: string; text: string }[] =>
   entries
-    .filter((entry) => isExercise(entry) && (entry.exercise ? !libraryName(entry.exercise.name) : !readText(entry)))
+    .filter((entry) => isExercise(entry) && (entry.exercise ? !libraryName(entry.exercise.name) || bodyIn(entry.exercise.name, entry.exercise.weight) === 'ask' : !readText(entry)))
     .map(({ date, raw_text }) => ({ date, text: raw_text }))
     .sort((a, b) => b.date.localeCompare(a.date))

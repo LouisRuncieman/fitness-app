@@ -167,8 +167,10 @@ export function createEntry(id: string, date: string, now: Date, typed: Exercise
 export function editEntry(entry: LogEntry, typed: Exercise): LogEntry {
   const exercise = written(typed)
   if (entry.watch) return { ...entry, exercise }
-  const { fromWords: _, ...rest } = entry
-  const edited = { ...rest, exercise, raw_text: formatExercise(exercise) }
+  const { fromWords, ...rest } = entry
+  // Choosing the right name says nothing new about how long it took.
+  const sameTime = (exercise.time ?? '') === ((entry.exercise ?? written(parseExercise(entry.raw_text))).time ?? '')
+  const edited: LogEntry = { ...rest, ...((fromWords || !entry.exercise) && sameTime && { fromWords: true as const }), exercise, raw_text: formatExercise(exercise) }
   // Turned into another exercise, it is no longer more sets of the line above.
   if (entry.extra && entry.exercise?.name !== exercise.name) delete edited.extra
   if (entry.exercise) return edited
