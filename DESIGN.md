@@ -17,6 +17,9 @@ Read this before changing anything on screen. When a change settles a design que
 - They are separate. The 15 minutes is time spent: from the watch, a time typed for a whole workout, or the owner's tick. Never guessed from exercises.
 - The program is what was done in it.
 
+## AI
+- Nothing that needs AI shows until it is on (`ai` in `src/settings.json`). The spoken log is one: free speech cannot be put into the boxes reliably without it.
+
 ## Menu and plan
 - More is a button at the top right. Its drawer closes with a tap beside it or a drag to the right. No swipe from the edge to open it, because Android uses that for Back.
 - A day's plan is one line until tapped.

@@ -108,7 +108,7 @@ Tools: for time (a stopwatch with an optional cap), AMRAP, EMOM and intervals, a
 
 A day has one Log card: what was logged, then the planned exercises that are not, then the ways to add more. The tick logs a planned exercise with its numbers. Where the plan gives a range or no weight, the form opens with last time's. The pencil opens the form to change them first. The cross takes it off that day's list, with *Undo*. It does not count as done, and the program stays as it is. One button logs all planned exercises that need no numbers. The form has steps up and down for sets, reps and weight, and exercises logged often are one tap (`logging` in `src/settings.json`).
 
-*Say it* opens the phone's own speech window (`SpeechPlugin.java`), so the app needs no microphone permission. `src/log/speech.ts` turns the words into exercises with plain rules, no AI, and shows them before anything is saved. The words are kept with each entry (`spoken`). Google may do the listening on its servers, depending on the phone.
+Off until AI is on (`ai` in `src/settings.json`). *Say it* opens the phone's own speech window (`SpeechPlugin.java`), so the app needs no microphone permission. `src/log/speech.ts` turns the words into exercises with plain rules, no AI, and shows them before anything is saved. The words are kept with each entry (`spoken`). Google may do the listening on its servers, depending on the phone.
 
 ## Goals
 

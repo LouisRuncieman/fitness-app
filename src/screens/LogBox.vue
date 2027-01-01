@@ -393,7 +393,7 @@ onMounted(load)
           <svg class="size-5 fill-none stroke-current stroke-[2.4]" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19zM13.5 7l3.5 3.5" /></svg>
           Type it
         </button>
-        <SpokenLog v-if="log" :date="date" :names="names" :disabled="busy" :seen-ids="log.seenIds" @save="saveSpoken" />
+        <SpokenLog v-if="settings.ai && log" :date="date" :names="names" :disabled="busy" :seen-ids="log.seenIds" @save="saveSpoken" />
       </div>
       <form v-if="!editor && formOpen" aria-label="New exercise" class="mt-4 space-y-3 border-t border-line pt-4" @submit.prevent="save">
         <h3 ref="formTitle" class="font-semibold outline-none" tabindex="-1">Log an exercise</h3>
