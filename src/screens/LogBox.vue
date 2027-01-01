@@ -2,7 +2,7 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { successBuzz } from '../haptics'
 import { createDraft, draftEntry, editDraft, isBlank, type Editor } from '../log/draft'
-import { exerciseKey, formatExercise, isExact, startFromPlan, type Exercise, cleanName } from '../log/exercise'
+import { exerciseKey, formatExercise, isExact, startFromPlan, type Exercise } from '../log/exercise'
 import { exerciseOf, lastTimes, mostLogged, stillToDo } from '../log/history'
 import { createEntry, editEntry, isExercise, isWhole, type LogEntry } from '../log/log'
 import { log, logProblem, refreshLog } from '../log/current'
@@ -20,7 +20,7 @@ import LoggedList from './LoggedList.vue'
 import PlannedList from './PlannedList.vue'
 import { words } from '../log/words'
 import SpokenLog from './SpokenLog.vue'
-import library from '../log/library.json'
+import { libraryNames } from '../log/library'
 import { useAction } from './useAction'
 import { useForms } from './useForms'
 import WorkoutSummary from './WorkoutSummary.vue'
@@ -57,12 +57,8 @@ async function type() {
   formTitle.value?.focus()
 }
 const formOpen = computed(() => adding.value || !isBlank(draft.value) || draftError.value !== '')
-const names = computed(() => {
-  const known = [...schedule.value.flatMap((day) => day.exercises), ...entries.value.flatMap((entry) => entry.exercise ?? [])]
-  // Yours first, then the usual ones. One of each, however it was written.
-  const found = [...known.map(({ name }) => cleanName(name)), ...library].filter(Boolean)
-  return [...new Map(found.reverse().map((name) => [exerciseKey(name), name])).values()].sort()
-})
+// The library, and nothing else: what is not in it is asked about.
+const names = computed(libraryNames)
 
 const findLast = computed(() => lastTimes(entries.value))
 const last = (name: string, before = props.date) => findLast.value(name, before)
