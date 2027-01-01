@@ -57,19 +57,13 @@ class TypePattern {
                 }
                 break;
             case "powerlifting":
+            case "bodybuilding":
                 for (int radius = 22; radius <= 118; radius += 24) path.addCircle(180, 10, radius, Path.Direction.CW);
                 break;
             case "calisthenics":
                 for (int x = 60; x <= 195; x += 27) {
                     path.moveTo(x, 130);
                     path.lineTo(x + 54, -10);
-                }
-                break;
-            case "bodybuilding":
-                for (int y = 20; y <= 150; y += 26) {
-                    path.moveTo(80, y);
-                    path.lineTo(140, y - 47);
-                    path.lineTo(200, y);
                 }
                 break;
             case "yoga":

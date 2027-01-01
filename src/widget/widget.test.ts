@@ -33,8 +33,8 @@ it('shows the longest workout of the day', () => {
 it('keeps the colour of the plan, unless something else was done', () => {
   const colour = (date: string, kind: string) =>
     widgetData(program, [entry('a', { date, watch: { kind, seconds: 1800 } })], date).logs[1]!.type
-  // Upper + core is calisthenics, and Garmin calls it strength.
-  expect(colour('2026-12-31', 'strengthTraining')).toBe('calisthenics')
+  // Upper + core is weight training, and Garmin calls it strength.
+  expect(colour('2026-12-31', 'strengthTraining')).toBe('powerlifting')
   expect(colour('2026-12-31', 'running')).toBe('running')
   expect(colour('2027-02-01', 'strengthTraining')).toBe('powerlifting')
   // A run was planned, and the longest of the others gives both the title and the colour.

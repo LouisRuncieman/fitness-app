@@ -8,7 +8,7 @@ import TypePattern from './TypePattern.vue'
 const props = defineProps<{ celebration?: Celebration }>()
 const emit = defineEmits<{ close: [celebration: Celebration] }>()
 
-const LOOKS = { program: 'powerlifting', streak: 'conditioning', again: 'calisthenics', back: 'bodybuilding', goal: 'powerlifting', best: 'powerlifting' } as const
+const LOOKS = { program: 'powerlifting', streak: 'conditioning', again: 'calisthenics', back: 'yoga', goal: 'powerlifting', best: 'powerlifting' } as const
 /** A goal looks like the training it was for. */
 const look = computed(() => props.celebration && (props.celebration.type ?? LOOKS[props.celebration.kind]))
 const COLOURS = ['running', 'yoga', 'calisthenics', 'conditioning', 'powerlifting']

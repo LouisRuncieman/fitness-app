@@ -8,7 +8,7 @@ const draft = ref<ReturnType<typeof empty>>()
 import { computed, ref } from 'vue'
 import { formatExercise, parseExercise } from '../log/exercise'
 import { editProfile, loaded, loadError, loadProfile, profile, saveError } from '../profile/profile'
-import { TRAINING_TYPES, type TrainingType } from '../program/program'
+import { CHOOSABLE_TYPES, typeName, type TrainingType } from '../program/program'
 
 /** Sessions to pick from on a day with no program. */
 const sessions = computed(() => profile.value.sessions ?? [])
@@ -49,7 +49,7 @@ const remove = (index: number) => void editProfile('sessions', sessions.value.fi
       <label class="field-label">
         Type
         <select class="field" :value="draft.type" @change="draft.type = typed($event) as TrainingType">
-          <option v-for="type in TRAINING_TYPES" :key="type" :value="type">{{ type[0]!.toUpperCase() + type.slice(1) }}</option>
+          <option v-for="type in CHOOSABLE_TYPES" :key="type" :value="type">{{ typeName(type)[0]!.toUpperCase() + typeName(type).slice(1) }}</option>
         </select>
       </label>
       <label class="field-label">15-minute minimum<textarea class="field field-sizing-content resize-none py-3" rows="2" :value="draft.minimum" @input="draft.minimum = typed($event)" /></label>

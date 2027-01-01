@@ -29,7 +29,7 @@ import { formatExercise, parseExercise } from '../log/exercise'
 import { savePlan } from '../log/storage'
 import { bareExercise } from '../program/bare'
 import { dayPlans, loadProgram, program } from '../program/current'
-import { EFFORT_LABELS, TRAINING_TYPES, type Effort, type ProgramDay, type TrainingType } from '../program/program'
+import { EFFORT_LABELS, CHOOSABLE_TYPES, typeName, type Effort, type ProgramDay, type TrainingType } from '../program/program'
 import { useAction } from './useAction'
 
 /** Changes the log's copy of one day's plan. The program stays as it was imported. */
@@ -40,7 +40,7 @@ const draft = ref<PlanDraft>(
   readPlanDraft(props.date) ?? {
     date: props.date,
     session: props.plan?.session ?? '',
-    type: props.plan?.type ?? 'conditioning',
+    type: props.plan?.type === 'bodybuilding' ? 'powerlifting' : (props.plan?.type ?? 'conditioning'),
     effort: String(props.plan?.effort ?? 1),
     goal: props.plan?.goal ?? '',
     minimum: props.plan?.minimum ?? '',
@@ -112,7 +112,7 @@ function cancel() {
       <label class="field-label">
         Type
         <select class="field" :value="draft.type" @change="set('type', $event)">
-          <option v-for="type in TRAINING_TYPES" :key="type" :value="type">{{ type[0]!.toUpperCase() + type.slice(1) }}</option>
+          <option v-for="type in CHOOSABLE_TYPES" :key="type" :value="type">{{ typeName(type)[0]!.toUpperCase() + typeName(type).slice(1) }}</option>
         </select>
       </label>
       <label class="field-label">

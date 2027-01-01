@@ -5,6 +5,19 @@ import { plannedExercise, type Exercise } from '../log/exercise'
 export const TRAINING_TYPES = ['running', 'powerlifting', 'calisthenics', 'bodybuilding', 'yoga', 'conditioning'] as const
 export type TrainingType = (typeof TRAINING_TYPES)[number]
 
+/*
+ * All gym lifting is weight training. It is still stored as "powerlifting", which is what the log and
+ * programs of before hold, and "bodybuilding" from then is the same thing.
+ */
+export const typeName = (type: TrainingType) => (type === 'powerlifting' || type === 'bodybuilding' ? 'weight training' : type)
+/** Those to choose from. */
+export const CHOOSABLE_TYPES: TrainingType[] = ['running', 'powerlifting', 'calisthenics', 'yoga', 'conditioning']
+const typeFrom = (text = '') => {
+  const name = text.trim().toLowerCase()
+  if (/^(weight ?training|weights|weightlifting|bodybuilding)$/.test(name)) return 'powerlifting' as const
+  return TRAINING_TYPES.find((known) => known === name)
+}
+
 /** How hard the goal session is: 1 easy, 2 solid, 3 big. Bigger days get bigger tiles. */
 export type Effort = 1 | 2 | 3
 export const EFFORT_LABELS: Record<Effort, string> = { 1: 'easy day', 2: 'solid day', 3: 'big day' }
@@ -77,7 +90,7 @@ export function parseProgram(csv: string): ProgramDay[] {
       const actual = formatShortDate(date).slice(0, 3)
       if (named && named !== actual.toLowerCase()) throw new Error(`The program says ${date} is ${row[weekday]}, but it is ${actual}`)
       if (!row[at.session]?.trim()) throw new Error(`The program has no session name on ${date}`)
-      const type = TRAINING_TYPES.find((known) => known === row[at.type]?.trim().toLowerCase())
+      const type = typeFrom(row[at.type])
       if (!type) throw new Error(`The program has an unknown type on ${date}: "${row[at.type] ?? ''}"`)
       const effort = ([1, 2, 3] as const).find((known) => String(known) === row[at.effort]?.trim())
       if (!effort) throw new Error(`The program needs an effort of 1, 2 or 3 on ${date}`)
