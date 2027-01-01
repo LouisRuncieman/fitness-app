@@ -135,5 +135,19 @@ export function nextValue(key: 'sets' | 'reps' | 'weight', value: string | undef
   return next ?? (key === 'weight' && by < 0 && stepped(value, undefined, 0) ? '' : undefined)
 }
 
+/** The exercise after one tap on a − or + of it. Undefined if there is no such step. */
+export function withStep(exercise: Exercise, key: 'sets' | 'reps' | 'weight', by: number): Exercise | undefined {
+  const next = nextValue(key, key === 'sets' ? setsShown(exercise) : exercise[key], by)
+  return next === undefined ? undefined : { ...exercise, [key]: next }
+}
+/** The exercise with its RPE changed. Undefined if what was typed is none. */
+export function withRpe(exercise: Exercise, change: RpeChange): Exercise | undefined {
+  const before = parseFloat(exercise.rpe?.replace(',', '.') ?? '')
+  const next = 'by' in change ? nextRpe(Number.isNaN(before) ? undefined : before, change.by) : typedRpe(change.to)
+  return next === null ? undefined : { ...exercise, rpe: next === undefined ? '' : String(next) }
+}
+/** One more set of it, to be given other numbers. */
+export const oneMore = ({ rpe: _, notes: __, ...numbers }: Exercise): Exercise => ({ ...numbers, ...(numbers.sets && { sets: '1' }) })
+
 /** Numbers without sets are one set. Only a name says nothing of how much. */
 export const setsShown = ({ sets, reps, weight, time, distance }: Exercise) => sets ?? (reps || weight || time || distance ? '1' : undefined)

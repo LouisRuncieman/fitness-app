@@ -20,7 +20,7 @@ const result = computed(() => lookUp(schedule.value, props.date))
 const plan = computed(() => (result.value.kind === 'session' ? result.value.day : undefined))
 const activity = computed(() => dayActivity(plan.value, props.entries ?? [], props.date < props.today || dayProgress(props.entries ?? [], settings.minimumMinutes).done === 1))
 
-// A day to come belongs to the program, which is only changed by importing one.
+// Of a day to come, only the exercises are changed, in its log.
 const canEdit = computed(() => props.date <= props.today && plansLoaded.value && !programError.value)
 /** Open again if the app closed halfway through a change to this day. */
 const editing = ref(!!readPlanDraft(props.date))

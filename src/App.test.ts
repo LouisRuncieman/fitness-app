@@ -259,7 +259,9 @@ describe('moving between days', () => {
   it('goes to a future plan and to a past day with its log', async () => {
     expect([heading(), logBoxShown()]).toEqual(['Easy run', true])
     await step(1)
-    expect([heading(), logBoxShown()]).toEqual(['Upper + core', false])
+    // No goals yet, only what is planned.
+    expect([heading(), (app.find('[aria-label=Goals]').element.parentElement as HTMLElement).style.display]).toEqual(['Upper + core', 'none'])
+    expect(app.find('[aria-label="Planned, not done yet"]').text()).toContain('Push-up')
     await step(-1)
     await step(-1)
     expect([heading(), logBoxShown()]).toEqual(['Squat', true])
