@@ -17,6 +17,9 @@ Read this before changing anything on screen. When a change settles a design que
 - They are separate. The 15 minutes is time spent: from the watch, a time typed for a whole workout, or the owner's tick. Never guessed from exercises.
 - The program is what was done in it.
 
+## Weight moved
+- The weight written is one dumbbell and the reps are one side. Both are added up for the weight moved, by a rule on the name that Settings can change per exercise. Best lifts use the weight as written.
+
 ## AI
 - Nothing that needs AI shows until it is on (`ai` in `src/settings.json`). The spoken log is one: free speech cannot be put into the boxes reliably without it.
 

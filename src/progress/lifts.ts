@@ -1,3 +1,4 @@
+import { timesMoved } from '../log/counting'
 import { exerciseKey } from '../log/exercise'
 import { exerciseOf } from '../log/history'
 import type { LogEntry } from '../log/log'
@@ -12,7 +13,7 @@ export interface Lift {
   /** In the best set. */
   reps: number
   sets: number
-  /** All kilos moved. */
+  /** All kilos moved, counting both dumbbells and both sides. */
   volume: number
   /** Estimated one-rep max. Missing for sets too long to say. */
   max?: number
@@ -55,7 +56,7 @@ export function liftsIn(entries: LogEntry[]): Lift[] {
     const { reps, listed } = found
     const isList = listed.length > 0
     const sets = isList ? listed.length : (numbersIn(exercise.sets)[0] ?? 1)
-    const volume = weight * (isList ? listed.reduce((total, count) => total + count, 0) : sets * reps)
+    const volume = weight * timesMoved(exercise.name) * (isList ? listed.reduce((total, count) => total + count, 0) : sets * reps)
     const max = estimateMax(weight, reps, rpeOf(entry))
     return [{ date: entry.date, key: exerciseKey(exercise.name), name: exercise.name, weight, reps, sets, volume, ...(max && { max }) }]
   })
