@@ -241,7 +241,7 @@ public class TrainingWidget extends AppWidgetProvider {
 
     private static RemoteViews full(Context context, JSONObject data, LocalDate today, int width, int height) throws JSONException {
         // Too small for a quote, so it is the usual small card.
-        if (width < 200 || height < 150) {
+        if (width < 180 || height < 120) {
             RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_one);
             put(views, R.id.widget_today, day(context, data, today, true, width, height));
             views.setOnClickPendingIntent(R.id.widget_today, open(context, today));
@@ -266,23 +266,35 @@ public class TrainingWidget extends AppWidgetProvider {
         showRing(context, views, log, minimum, 34, look);
 
         JSONObject quote = data.has("quotes") ? find(data.getJSONArray("quotes"), today) : null;
-        // The quote's room comes first: at least three small lines, or else there is none. Who said it goes before that.
+        // The quote's room comes first. On a short card the minutes to do give way to it, and the title keeps to one line.
         float scale = fontScale(context);
-        int free = height - 28 - Math.max(34, Math.round(18 * scale)) - Math.round(20 * scale) - 16;
-        int quoteHeight = Math.round(40 * scale);
+        boolean isTight = height < 160 * scale;
+        int padding = isTight ? 10 : 14;
+        int free = height - 2 * padding - Math.max(34, Math.round(18 * scale)) - (isTight ? 0 : Math.round(20 * scale)) - 16;
         int byHeight = quote != null && quote.has("by") ? Math.round(16 * scale) : 0;
-        boolean hasQuote = quote != null && free - quoteHeight >= 22;
-        boolean hasBy = hasQuote && byHeight > 0 && free - quoteHeight - byHeight >= 22;
-        int titleHeight = !hasQuote ? free + 16 : Math.min(60, free - quoteHeight - (hasBy ? byHeight : 0));
-        int size = titleSize(shown.title, width - 28, titleHeight, 34, 18);
+        // Two small lines at the least.
+        int least = Math.round(27 * scale);
+        int leastTitle = Math.round(22 * scale);
+        boolean hasQuote = quote != null && free - leastTitle >= least;
+        boolean hasBy = hasQuote && byHeight > 0 && free - leastTitle - byHeight >= least;
+        int titleHeight = !hasQuote ? free + 16 : isTight ? leastTitle : Math.max(leastTitle, Math.min(60, free - Math.round(40 * scale) - (hasBy ? byHeight : 0)));
+        int size = titleSize(shown.title, width - 28, titleHeight, isTight ? 22 : 34, isTight ? 16 : 18);
         views.setTextViewTextSize(R.id.title, TypedValue.COMPLEX_UNIT_DIP, size);
         views.setInt(R.id.title, "setMaxLines", Math.max(1, Math.min(2, (int) (titleHeight / (size * 1.17f)))));
+        float density = context.getResources().getDisplayMetrics().density;
+        int side = Math.round(padding * density);
+        views.setViewPadding(R.id.content, side, side, side, side);
+        if (isTight) views.setViewVisibility(R.id.status, View.GONE);
         if (hasQuote) {
             views.setInt(R.id.rule, "setBackgroundColor", look.text);
-            views.setTextViewText(R.id.quote, quote.getString("text"));
-            // So that one that is still too long ends in dots.
+            String text = quote.getString("text");
+            views.setTextViewText(R.id.quote, text);
+            // Beside the mark.
             int room = free - titleHeight - (hasBy ? byHeight : 0);
-            views.setInt(R.id.quote, "setMaxLines", Math.max(1, (int) (room / (13.5f * scale))));
+            int textSize = titleSize(text, width - 2 * padding - 36, room, 18, 10);
+            views.setTextViewTextSize(R.id.quote, TypedValue.COMPLEX_UNIT_DIP, textSize);
+            // So that one that is still too long ends in dots.
+            views.setInt(R.id.quote, "setMaxLines", Math.max(1, (int) (room / (textSize * 1.25f))));
             views.setTextViewText(R.id.by, quote.optString("by"));
         } else {
             views.setViewVisibility(R.id.rule, View.GONE);
