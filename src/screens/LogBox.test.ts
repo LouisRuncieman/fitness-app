@@ -144,6 +144,20 @@ describe('LogBox', () => {
     expect((await open()).list()).toEqual(app.list())
   })
 
+  it('empties a box with a minus from its last step, and extra sets tick nothing off the plan', async () => {
+    seed()
+    const app = await open()
+    const tap = async (label: string) => {
+      await app.wrapper.get(`[aria-label="${label}"]`).trigger('click')
+      await flushPromises()
+    }
+    await tap('Weight up: Plank')
+    await tap('Weight down: Plank 2.5kg')
+    await tap('Add different sets of Squat')
+    expect(app.list()).toEqual(['Squat 2×8 60kg', 'Squat 2×8 60kg', 'Plank'])
+    expect(app.entries()).toContainEqual(expect.objectContaining({ extra: true }))
+  })
+
   it('only reads a day that is over until asked to edit it', async () => {
     seed()
     const app = await open('2026-12-30')

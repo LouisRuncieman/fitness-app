@@ -96,7 +96,7 @@ watch(() => props.entries.map(({ id }) => id).join(), cancel)
                 :key="change"
                 type="button"
                 class="press min-h-11 flex-1 text-2xl disabled:opacity-30"
-                :disabled="disabled || stepped(entry.exercise![key], undefined, change) === undefined"
+                :disabled="disabled || stepped(entry.exercise![key], undefined, change < 0 ? 0 : change) === undefined"
                 :aria-label="`${label === 'kg' ? 'Weight' : label} ${change > 0 ? 'up' : 'down'}: ${entry.raw_text}`"
                 @click="emit('step', entry, key, change)"
               >

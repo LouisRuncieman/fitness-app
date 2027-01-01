@@ -34,6 +34,8 @@ export interface LogEntry {
   exercise?: Exercise
   /** Everything that was said, if it was logged by voice. */
   spoken?: string
+  /** More sets of the line above, so it stands for no other line of the plan. */
+  extra?: true
   /** Shared by the moves of one circuit or superset. */
   circuit?: string
   /** The planned exercise this was logged from, as one line. */

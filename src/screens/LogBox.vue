@@ -286,7 +286,8 @@ async function step(entry: LogEntry, key: 'sets' | 'reps' | 'weight', by: number
   try {
     await updateEntry(entry.id, (old) => {
       const exercise = exerciseOf(old)
-      const next = exercise && stepped(exercise[key], undefined, by)
+      // A minus from the last step empties the box, which is the way back from a plus by mistake.
+      const next = exercise && (stepped(exercise[key], undefined, by) ?? (by < 0 && stepped(exercise[key], undefined, 0) ? '' : undefined))
       return next === undefined ? old : editEntry(old, { ...exercise!, [key]: next })
     })
     await loadLog()
@@ -302,7 +303,7 @@ const more = (entry: LogEntry) =>
     const id = newId()
     const ids = exercises.value.map((other) => other.id)
     ids.splice(ids.indexOf(entry.id) + 1, 0, id)
-    await addEntries([{ ...createEntry(id, entry.date, new Date(), numbers), ...(entry.circuit && { circuit: entry.circuit }) }])
+    await addEntries([{ ...createEntry(id, entry.date, new Date(), numbers), extra: true as const, ...(entry.circuit && { circuit: entry.circuit }) }])
     await saveOrder(entry.date, ids)
     await loadLog()
   }, 'Not saved.')

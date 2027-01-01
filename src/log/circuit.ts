@@ -54,5 +54,5 @@ export function circuitEntries({ id, date, rounds, moves }: Circuit, now: Date):
 /** "Superset" of two, "Circuit" of more, and the rounds, for the entries of one. */
 export function circuitTitle(entries: LogEntry[]): string {
   const rounds = entries[0]?.exercise?.sets
-  return [entries.length === 2 ? 'Superset' : 'Circuit', rounds && `${rounds} ${rounds === '1' ? 'round' : 'rounds'}`].filter(Boolean).join(' · ')
+  return [new Set(entries.map(({ exercise }) => exercise?.name)).size === 2 ? 'Superset' : 'Circuit', rounds && `${rounds} ${rounds === '1' ? 'round' : 'rounds'}`].filter(Boolean).join(' · ')
 }
