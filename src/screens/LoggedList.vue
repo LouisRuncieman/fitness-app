@@ -135,8 +135,6 @@ function cardOf(lines: Lines) {
         exercise: did,
         /** "×3" is the same every round. */
         round: isByRound ? `R${index + 1}` : isInRounds && rounds! > 1 ? `×${rounds}` : undefined,
-        /** Only from before it came into the circuit, where there is no box for it. */
-        rated: circuit && did?.rpe ? `RPE ${did.rpe}` : undefined,
         notes: did?.notes,
       }
     }),
@@ -383,7 +381,7 @@ const canStep = (exercise: Exercise, key: Column, sign: 1 | -1) => sizeOf(key) >
             <span v-if="!row.circuit" class="col-[-2/-1]">RPE</span>
           </div>
         </div>
-        <div v-for="{ entry, exercise, round, rated, notes } in row.lines" :key="entry.id" :data-id="entry.id" :data-text="entry.raw_text">
+        <div v-for="{ entry, exercise, round, notes } in row.lines" :key="entry.id" :data-id="entry.id" :data-text="entry.raw_text">
           <div v-if="row.columns.length > 0 || round || (!row.circuit && exercise?.rpe)" class="relative mt-1 flex items-center gap-1.5" @pointerdown="startHold($event, entry.id)" @pointermove="moveHold" @pointerup="stopHold" @pointercancel="stopHold" @contextmenu="!fixed && $event.preventDefault()">
             <!-- A tap on "×3" gives each round its own line, and back while they are still alike. -->
             <component
@@ -421,7 +419,6 @@ const canStep = (exercise: Exercise, key: Column, sign: 1 | -1) => sizeOf(key) >
               <button type="button" role="menuitem" class="icon-button" :disabled="disabled" :aria-label="`Delete the line ${entry.raw_text}`" @click="remove([entry])"><LineIcon name="bin" /></button>
             </div>
           </div>
-          <p v-if="rated" class="log-text mt-2 text-sm text-muted">{{ rated }}</p>
           <NoteBox v-if="isOpen('note', entry.id)" :text="notes ?? ''" :label="`Note on ${row.name}`" @save="emit('note', entry, $event)" @close="isOpen('note', entry.id) && close()" />
           <component :is="fixed ? 'p' : 'button'" v-else-if="notes" :type="fixed ? undefined : 'button'" class="log-text mt-2 block text-left text-sm text-muted" :class="{ 'min-h-9': !fixed }" :aria-label="fixed ? undefined : `Change the note on ${row.name}: ${notes}`" @click="!fixed && writeNote(entry.id)">{{ notes }}</component>
         </div>

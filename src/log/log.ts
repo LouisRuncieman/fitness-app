@@ -246,6 +246,8 @@ export function decodeLog(text: string): LogContents {
     if (line.trim() === '') continue
     const value = parseLine(line)
     if (isEntry(value)) {
+      // A circuit has no RPE. One saved on a move from before is not kept.
+      if (value.circuit) delete value.exercise?.rpe
       entries.set(value.id, value)
       seenIds.add(value.id)
     } else if (typeof value?.deleted === 'string') entries.delete(value.deleted)
