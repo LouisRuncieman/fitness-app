@@ -157,6 +157,20 @@
     /* Fades out towards the text, which starts at the left and ends at the bottom. */
     mask-image: linear-gradient(to top right, transparent 36%, #000 66%);
   }
+  /* On a card that opens, the pattern and its fade keep the size they had. The fade is the one above, measured from the top right corner. */
+  .pattern-box {
+    position: absolute;
+    inset: 0;
+    container-type: size;
+  }
+  .pattern-below {
+    --tilt: atan2(100cqh, 100cqw);
+    --length: calc(100cqw * sin(var(--tilt)) + 100cqh * cos(var(--tilt)));
+    position: absolute;
+    inset: 0 0 -150rem;
+    pointer-events: none;
+    mask-image: linear-gradient(calc(180deg + var(--tilt)), #000 calc(var(--length) * 0.34), transparent calc(var(--length) * 0.64));
+  }
   .garmin-mark {
     display: inline-flex;
     border-radius: 99px;

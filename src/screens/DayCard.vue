@@ -50,7 +50,9 @@ const title = computed(() => activity.value?.label ?? (programError.value ? 'No 
 <template>
   <!-- Where the card opens its day, the button covers all of it, so a tap on the line does too. -->
   <div class="day-card poster @container relative overflow-hidden rounded-[1.75rem]" :class="[activity ? `type-${activity.type}` : 'is-empty', { press: opens }]" :style="{ background: blend(day) }">
-    <TypePattern v-if="activity" :type="activity.type" />
+    <!-- The pattern is as large as this part, whatever opens under it, and only carries on below. -->
+    <div class="relative">
+    <div v-if="activity" class="pattern-box"><div class="pattern-below"><TypePattern :type="activity.type" class="h-[100cqh]! overflow-visible [mask-image:none]" /></div></div>
     <component :is="opens ? 'button' : 'div'" class="block w-full px-5 py-4 text-left" :class="{ 'after:absolute after:inset-0 after:z-[1]': opens }" @click="opens && emit('open')">
       <span class="relative block text-sm font-semibold">{{ fromToday(date, today) }}, {{ formatDate(date) }}</span>
       <span class="relative mt-4 flex min-h-5 flex-wrap items-center gap-x-1.5 text-sm font-semibold"><template v-for="type in typesOf(day)" :key="type"><LineIcon :name="type" /><span class="mr-2 first-letter:uppercase">{{ typeName(type) }}</span></template></span>
@@ -62,5 +64,7 @@ const title = computed(() => activity.value?.label ?? (programError.value ? 'No 
     <LineText v-if="line" class="today-line relative mx-5 border-t-2 border-current pt-3 pb-4" quote-class="font-display text-base leading-snug" :line="line" :on-colour="!!activity" />
     <!-- What the day's page adds about the session belongs to its card. -->
     <slot />
+    </div>
+    <slot name="more" />
   </div>
 </template>
