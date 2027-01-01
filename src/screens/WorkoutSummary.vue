@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import healthConnect from '../assets/health-connect.png'
 import { formatFeel } from '../log/exercise'
 import type { LogEntry } from '../log/log'
 import settings from '../settings.json'
@@ -27,7 +28,7 @@ const watchName = settings.watch.name
         <!-- Health Connect is only read for what Garmin's app wrote there, so both came from Garmin. -->
         <p class="text-sm">
           <template v-if="!entry.watch">Added by hand</template>
-          <template v-else><GarminMark /><span v-if="entry.watch.source !== 'garmin'" class="ml-2">via Health Connect</span></template>
+          <template v-else><GarminMark /><span v-if="entry.watch.source !== 'garmin'" class="ml-2 inline-flex items-center gap-1.5 align-middle">via <img class="brand-icon" :src="healthConnect" alt="" />Health Connect</span></template>
         </p>
       </div>
       <dl class="mt-3 flex flex-wrap gap-x-6 gap-y-3">

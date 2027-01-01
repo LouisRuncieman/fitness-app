@@ -7,6 +7,7 @@ import { connect, disconnect, isConnected, readAgain, syncBody } from '../garmin
 import { formatDate, localDate } from '../program/program'
 import settings from '../settings.json'
 import { chooseSource, settleSources, type Source } from '../watch/sources'
+import GarminMark from './GarminMark.vue'
 
 // This also does the reading, so keep it mounted even while its screen is hidden.
 const emit = defineEmits<{ logged: []; problem: [text: string]; connected: [isOn: boolean] }>()
@@ -138,7 +139,7 @@ onUnmounted(() => document.removeEventListener('visibilitychange', onVisible))
 
 <template>
   <div class="space-y-3">
-    <h3 class="font-display text-lg">Garmin</h3>
+    <h3><GarminMark /></h3>
     <template v-if="isOn && !isRefused">
       <p>Connected, and read when you open the app, at most every {{ settings.garmin.minutesBetween }} minutes. Body Battery, stress, sleep score, VO2 max and Garmin’s training load only come from here.</p>
       <button class="button-quiet w-full" :disabled="busy" @click="run(() => read(true))">{{ busy ? 'Refreshing…' : 'Refresh' }}</button>

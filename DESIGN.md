@@ -32,4 +32,5 @@ Read this before changing anything on screen. When a change settles a design que
 - Colours come from `src/style.css`, never typed into a screen.
 
 ## Other brands
-- Data from Garmin is marked with a small blue triangle and the word Garmin. Don't redraw anyone's logo.
+- Data from Garmin is marked with Garmin's logo on a white pill; Health Connect has its own icon beside its name.
+- Use the maker's real logo from their download page or Simple Icons, never a redrawn one.
