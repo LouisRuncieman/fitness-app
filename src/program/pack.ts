@@ -156,6 +156,7 @@ First say in a few lines what you changed and why. Then give the whole program a
 - Session is a short name, at most 25 characters.
 - Type is one of: ${TRAINING_TYPES.join(', ')}. Use conditioning for metcons, rowing and competitions.
 - Effort is 1 (easy), 2 (solid) or 3 (big).
+- An exercise name is the movement, spelled as before. Tempo, drop sets and the like go after the numbers, not in the name.
 - Exercises has each exercise with its numbers, separated by semicolons, such as Squat 3×5 95kg RPE 7; Row 1500 m; Plank 0:30. Leave it empty for runs and yoga, which my watch logs.
 - Put any text with a comma in double quotes. Never use a double quote inside the text.
 

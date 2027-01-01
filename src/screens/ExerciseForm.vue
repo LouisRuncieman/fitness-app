@@ -41,15 +41,24 @@ function copyLast(from: Exercise) {
   for (const field of LOAD_FIELDS) copy[field] = from[field] ?? ''
   emit('change', copy)
 }
+
+const matches = computed(() => {
+  const typed = props.exercise.name.trim().toLowerCase()
+  if (props.only || !typed || props.names.some((name) => name.toLowerCase() === typed)) return []
+  return props.names.filter((name) => name.toLowerCase().includes(typed)).slice(0, 6)
+})
 </script>
 
 <template>
   <div class="space-y-3">
     <label v-if="!only" class="field-label">
       Exercise
-      <input class="field" :value="exercise.name" :readonly="disabled" :list="`${id}-names`" autocapitalize="sentences" autocomplete="off" placeholder="Squat, row, yoga…" @input="set('name', $event)" />
-      <datalist :id="`${id}-names`"><option v-for="name in names" :key="name" :value="name" /></datalist>
+      <input class="field" :value="exercise.name" :readonly="disabled" autocapitalize="sentences" autocomplete="off" placeholder="Squat, row, yoga…" @input="set('name', $event)" />
     </label>
+    <!-- Typing narrows the known names down. Anything else typed is a new one. -->
+    <div v-if="matches.length > 0" class="flex flex-wrap gap-2" role="group" aria-label="Known exercises">
+      <button v-for="name in matches" :key="name" type="button" class="press min-h-12 rounded-full border-2 border-line px-4 text-sm font-semibold" :disabled="disabled" @click="emit('change', { ...exercise, name })">{{ name }}</button>
+    </div>
     <div v-if="last" class="rounded-2xl border-2 border-line p-3">
       <p class="text-sm text-muted">Last time, {{ formatDate(last.date) }}</p>
       <div v-for="(done, index) in last.exercises" :key="index" class="flex flex-wrap items-center justify-between gap-x-3">
