@@ -84,7 +84,7 @@ const openAll = async () => {
   await choose('Program')
   await press('All days')
 }
-const logBoxShown = () => (app.find('[aria-label="Add: log an exercise"]').element.closest('section') as HTMLElement).style.display !== 'none'
+const logBoxShown = () => (app.findAll('h2').find((item) => item.text() === 'Log')!.element.closest('section') as HTMLElement).style.display !== 'none'
 
 beforeEach(async () => {
   vi.useFakeTimers({ now: new Date(2026, 11, 30, 12, 0), toFake: ['Date'] })
