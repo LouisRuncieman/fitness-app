@@ -3,7 +3,6 @@ interface PlanDraft {
   date: string
   session: string
   type: string
-  effort: string
   goal: string
   minimum: string
   minimumExercise?: string
@@ -15,7 +14,7 @@ const key = (date: string) => `plan-draft-${date}`
 export function readPlanDraft(date: string): PlanDraft | undefined {
   try {
     const draft = JSON.parse(localStorage.getItem(key(date)) ?? 'null') as PlanDraft | null
-    const fields = ['date', 'session', 'type', 'effort', 'goal', 'minimum', 'exercises'] as const
+    const fields = ['date', 'session', 'type', 'goal', 'minimum', 'exercises'] as const
     return draft && fields.every((field) => typeof draft[field] === 'string') ? draft : undefined
   } catch {
     return undefined
@@ -29,7 +28,7 @@ import { formatExercise, parseExercise } from '../log/exercise'
 import { savePlan } from '../log/storage'
 import { bareExercise } from '../program/bare'
 import { dayPlans, loadProgram, program } from '../program/current'
-import { EFFORT_LABELS, CHOOSABLE_TYPES, typeName, type Effort, type ProgramDay, type TrainingType } from '../program/program'
+import { CHOOSABLE_TYPES, typeName, type ProgramDay, type TrainingType } from '../program/program'
 import { useAction } from './useAction'
 
 /** Changes the log's copy of one day's plan. The program stays as it was imported. */
@@ -41,7 +40,6 @@ const draft = ref<PlanDraft>(
     date: props.date,
     session: props.plan?.session ?? '',
     type: props.plan?.type === 'bodybuilding' ? 'powerlifting' : (props.plan?.type ?? 'conditioning'),
-    effort: String(props.plan?.effort ?? 1),
     goal: props.plan?.goal ?? '',
     minimum: props.plan?.minimum ?? '',
     minimumExercise: bareExercise(props.plan) ?? '',
@@ -80,14 +78,13 @@ const save = (edited?: ProgramDay) =>
   }, 'Not saved.')
 
 function submit() {
-  const { session, type, effort, goal, minimum, minimumExercise, exercises } = draft.value
+  const { session, type, goal, minimum, minimumExercise, exercises } = draft.value
   // Lines left alone keep their fields exactly, whatever reading them again would give.
   const known = new Map((props.plan?.exercises ?? []).map((exercise) => [formatExercise(exercise), exercise]))
   void save({
     date: props.date,
     session: session.trim(),
     type: type as TrainingType,
-    effort: Number(effort) as Effort,
     goal: goal.trim(),
     minimum: minimum.trim(),
     minimumExercise: (minimumExercise ?? bareExercise(props.plan) ?? '').trim(),
@@ -113,12 +110,6 @@ function cancel() {
         Type
         <select class="field" :value="draft.type" @change="set('type', $event)">
           <option v-for="type in CHOOSABLE_TYPES" :key="type" :value="type">{{ typeName(type)[0]!.toUpperCase() + typeName(type).slice(1) }}</option>
-        </select>
-      </label>
-      <label class="field-label">
-        Effort
-        <select class="field" :value="draft.effort" @change="set('effort', $event)">
-          <option v-for="(label, effort) in EFFORT_LABELS" :key="effort" :value="String(effort)">{{ label[0]!.toUpperCase() + label.slice(1) }}</option>
         </select>
       </label>
     </div>

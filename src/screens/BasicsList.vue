@@ -17,7 +17,7 @@ const typed = (event: Event) => (event.target as HTMLInputElement).value
 function save() {
   const { session, type, minimum, exercises } = draft.value!
   const lines = exercises.split('\n').map((line) => line.trim()).filter(Boolean)
-  void editProfile('sessions', [...sessions.value, { date: '', session: session.trim(), type, effort: 1, goal: '', minimum: minimum.trim(), exercises: lines.map(parseExercise) }])
+  void editProfile('sessions', [...sessions.value, { date: '', session: session.trim(), type, goal: '', minimum: minimum.trim(), exercises: lines.map(parseExercise) }])
   draft.value = undefined
 }
 

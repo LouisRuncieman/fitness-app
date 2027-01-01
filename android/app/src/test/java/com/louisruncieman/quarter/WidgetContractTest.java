@@ -52,7 +52,7 @@ public class WidgetContractTest {
         assertEquals("Run. Minimum done, 27 minutes", says(view(TrainingWidget.build(context, data, TODAY, 57, 102)), R.id.ring));
         // The day after, from the plan alone.
         View next = view(TrainingWidget.build(context, data, TODAY.plusDays(1), 276, 220));
-        assertEquals("Weight training · solid day", ((TextView) next.findViewById(R.id.label)).getText().toString());
+        assertEquals("Weight training", ((TextView) next.findViewById(R.id.label)).getText().toString());
     }
 
     @Test

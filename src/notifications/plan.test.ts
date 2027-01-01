@@ -14,7 +14,7 @@ describe('planNotifications', () => {
     expect(planned).toHaveLength(27)
     expect(planned[0]).toEqual({
       id: 20261231,
-      title: 'Upper + core · easy day',
+      title: 'Upper + core',
       body: '15–20 min upper body and core circuit.',
       at: new Date(2026, 11, 31, 7, 30),
     })
@@ -43,8 +43,8 @@ describe('planNotifications', () => {
     const withGap = program.filter(({ date }) => date !== '2027-01-21')
     const now = new Date(2027, 0, 20, 8, 0)
     const titles = (restDays: boolean) => planNotifications(withGap, { ...daily, restDays }, now).map(({ title }) => title)
-    expect(titles(false)).toEqual(['Upper + core · easy day', 'ATHX competition · big day'])
-    expect(titles(true).slice(0, 4)).toEqual(['Rest day', 'Upper + core · easy day', 'ATHX competition · big day', 'Time to train'])
+    expect(titles(false)).toEqual(['Upper + core', 'ATHX competition'])
+    expect(titles(true).slice(0, 4)).toEqual(['Rest day', 'Upper + core', 'ATHX competition', 'Time to train'])
   })
 
   it('is never empty when a session has no goal', () => {
@@ -58,16 +58,14 @@ describe('planNotifications', () => {
     const suits = (body: string | undefined, kind: LineKind) => lines[kind].some(({ text }) => body!.includes(text))
     expect(bodies.join('')).not.toMatch(/\n|15 min/)
     expect(suits(bodies[0], 'rest')).toBe(true)
-    expect(suits(bodies[2], 'big')).toBe(true)
-    expect(suits(bodies[2], 'any')).toBe(false)
+    expect(suits(bodies[2], 'any')).toBe(true)
   })
 
-  it('gives big days different lines in turn, and never changes a line later', () => {
+  it('gives days different lines in turn, and never changes a line later', () => {
     const plan = (now: Date) => planNotifications(program, { ...daily, lines: true }, now)
     const first = plan(new Date(2026, 11, 29, 6, 0))
-    const bigDays = first.filter(({ id }) => program.some(({ date, effort }) => effort === 3 && Number(date.replace(/-/g, '')) === id))
-    const quotes = bigDays.map(({ body }) => body)
-    expect(new Set(quotes.slice(0, lines.big.length)).size).toBe(Math.min(quotes.length, lines.big.length))
+    const week = first.slice(0, 7).map(({ body }) => body)
+    expect(new Set(week).size).toBe(7)
     const later = plan(new Date(2027, 0, 9, 6, 0))
     expect(later[0]).toEqual(first.find(({ id }) => id === later[0]!.id))
   })

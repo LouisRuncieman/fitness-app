@@ -5,7 +5,7 @@ import { byWeekday, loads, loadStatus, rpeOf, rpeSoFar, minutesByEffort, minutes
 import { scaleFor } from './scale'
 
 const entry = (date: string, more: Partial<LogEntry>): LogEntry => ({ id: `${date}${JSON.stringify(more)}`, date, logged_at: '', raw_text: '', ...more })
-const plan = (date: string, type: ProgramDay['type']): ProgramDay => ({ date, session: type, goal: '', minimum: '', type, effort: 1, exercises: [] })
+const plan = (date: string, type: ProgramDay['type']): ProgramDay => ({ date, session: type, goal: '', minimum: '', type, exercises: [] })
 const watch = (kind: string, minutes: number) => ({ kind, seconds: minutes * 60 })
 
 it('measures every day since the first', () => {

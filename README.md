@@ -40,12 +40,11 @@ What the app knows is in modules that load it once and are shared: `program/curr
 4. Ideas: voice logging, web version for other people, dismissible swipe cards suggesting what to do (bonus, for fun).
 
 ## Program file
-`program.csv` columns: Date, Day, Session, Goal session, 15-minute minimum, Minimum exercise (optional, such as "Jog"), Type, Effort, Exercises.
+`program.csv` columns: Date, Day, Session, Goal session, 15-minute minimum, Minimum exercise (optional, such as "Jog"), Type, Exercises. Others, such as the Effort of older files, are left alone.
 
 `Exercises` is optional: the exact prescription, one per exercise, separated by `;`, such as `Squat 3×5 95kg RPE 7; Row 1500 m; Plank 0:30; Dips 3×10 bodyweight`. These appear in the Log card as "Not done yet", each with a tick, a cross and a pencil. If there is a weight, time or distance and no range, one tap logs it. Otherwise it goes into the log to fill in the real numbers there. A planned RPE is never logged as the actual one. Runs and yoga are left out, because they arrive from Garmin.
 
 - Type sets the colour and pattern: `running` (red, waves), `weight training` (circles; all gym lifting, stored as `powerlifting`), `calisthenics` (straight lines), `yoga` (green, petals) or `conditioning` (zigzags, for metcons, circuits, other mixed work and competitions).
-- Effort sets the tile size on Program and the label in the notification: `1` easy (easy runs, yoga, core circuits, primers), `2` solid (lighter lifting, intervals, partial metcons) or `3` big (heavy lifting, full metcons, competitions).
 
 Colours are set in `src/style.css`, and again for the widgets in `colors.xml`. Each type has a second colour for its pattern, and a small icon made of the same lines (`LineIcon.vue`). Light, dark or following the phone is chosen in Settings.
 

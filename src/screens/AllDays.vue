@@ -8,12 +8,14 @@ const period = ref('')
 </script>
 
 <script setup lang="ts">
-import { computed, nextTick, watch } from 'vue'
+import { computed, nextTick, onMounted, watch } from 'vue'
 import { programProgress } from '../log/history'
 import { log, logProblem } from '../log/current'
+import { loadProfile, profile } from '../profile/profile'
 import { programSpan, schedule } from '../program/current'
+import { tileSizes } from '../program/tiles'
 import { listDays } from '../program/days'
-import { EFFORT_LABELS, formatDate } from '../program/program'
+import { formatDate } from '../program/program'
 import settings from '../settings.json'
 import { blend, dayActivity } from '../watch/activity'
 import { dayProgress } from '../watch/workout'
@@ -23,6 +25,7 @@ import TypePattern from './TypePattern.vue'
 const props = defineProps<{ today: string }>()
 const emit = defineEmits<{ open: [date: string]; ready: [] }>()
 
+onMounted(loadProfile)
 const entries = computed(() => log.value?.entries ?? [])
 
 const span = computed(programSpan)
@@ -36,6 +39,9 @@ const days = computed(() =>
       ...dayActivity(day.plan, day.entries, day.date < props.today),
     })),
 )
+const competitions = computed(() => new Set((profile.value.targets ?? []).flatMap(({ isCompetition, date }) => (isCompetition && date ? [date] : []))))
+/** All the same, apart from the days to find at once: today and competitions. */
+const sizes = computed(() => tileSizes(days.value.map(({ date, main }) => !!main && (date === props.today || competitions.value.has(date)))))
 const years = computed(() => [...new Set(everything.value.map(({ date }) => date.slice(0, 4)))])
 const year = computed(() => period.value.slice(0, 4))
 const months = computed(() => [...new Set(everything.value.filter(({ date }) => date.startsWith(year.value)).map(({ date }) => date.slice(0, 7)))])
@@ -74,7 +80,7 @@ const programDone = (day: Tile) => !!day.plan && !day.replaced && programProgres
 
 function describeDay(day: Tile) {
   const names = [day.main?.label ?? 'nothing planned', ...day.extras.map(({ label }) => label)].join(' and ')
-  const parts = [day.plan && !day.replaced ? `${names}, ${EFFORT_LABELS[day.plan.effort]}` : names]
+  const parts = [names]
   if (day.replaced) parts.push(`instead of ${day.plan!.session}`)
   if (day.date === props.today) parts.push('today')
   if (programDone(day)) parts.push('program done')
@@ -121,13 +127,13 @@ function describeDay(day: Tile) {
     </div>
 
     <p v-if="!isAllTime && span.last < today" class="panel mb-3">This program has finished. Set up the next one under More, Program setup.</p>
-    <!-- Tiles share each row in proportion to their effort, so the order never changes and no gaps appear. -->
+    <!-- Always in order, and without gaps. -->
     <ol ref="list" class="flex flex-wrap gap-2">
       <li
-        v-for="day in days"
+        v-for="(day, index) in days"
         :key="day.date"
         class="tile flex"
-        :class="`effort-${day.replaced ? 1 : (day.plan?.effort ?? (day.main ? 1 : 0))}`"
+        :class="[sizes[index], { 'is-empty': !day.main }]"
         :aria-current="day.date === today ? 'date' : undefined"
       >
         <button

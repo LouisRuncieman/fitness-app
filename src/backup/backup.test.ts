@@ -34,7 +34,7 @@ vi.mock('@capacitor/filesystem', () => ({
 
 const HEADER = 'Date,Day,Session,Goal session,15-minute minimum,Type,Effort'
 const entry = (id: string, more: Partial<LogEntry> = {}): LogEntry => ({ id, date: '2026-12-30', logged_at: '', raw_text: id, ...more })
-const day = (date: string, session: string): ProgramDay => ({ date, session, goal: 'g', minimum: 'm', type: 'yoga', effort: 1, exercises: [] })
+const day = (date: string, session: string): ProgramDay => ({ date, session, goal: 'g', minimum: 'm', type: 'yoga', exercises: [] })
 
 /** As after the app has been closed. */
 async function open() {

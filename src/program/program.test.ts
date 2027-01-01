@@ -35,7 +35,6 @@ describe('the bundled program', () => {
       minimum: '15 min: warm up with light squats, then 1–2 sets of 5 at 90kg.',
       minimumExercise: 'Squat technique, 1–2 work sets',
       type: 'powerlifting',
-      effort: 3,
       exercises: [{ name: 'Squat', sets: '3', reps: '5', weight: '90–100', rpe: '6' }],
     })
   })
@@ -46,7 +45,8 @@ describe('parseProgram', () => {
     expect(() => parseProgram('Date,Session\n2026-12-29,Squat')).toThrow('Goal session')
     expect(() => parseProgram(`${HEADER}\n29/12/2026,Tue,Squat,g,m,yoga,1`)).toThrow('29/12/2026')
     expect(() => parseProgram(`${HEADER}\n2026-12-29,Tue,Squat,g,m,golf,1`)).toThrow('golf')
-    expect(() => parseProgram(`${HEADER}\n2026-12-29,Tue,Squat,g,m,yoga,4`)).toThrow('effort')
+    // Older files have a column for how hard a day is, which is not used any more.
+    expect(parseProgram(`${HEADER}\n2026-12-29,Tue,Squat,g,m,yoga,3`)).toEqual(parseProgram(`${HEADER.replace(',Effort', '')}\n2026-12-29,Tue,Squat,g,m,yoga`))
   })
 
   it('explains the mistakes a written program is likely to have', () => {
@@ -63,7 +63,7 @@ describe('parseProgram', () => {
     expect(row('2026-12-29,Tue,A,g,m,yoga,1\n,,,,,,\n  \n')()).toHaveLength(1)
     expect(parseProgram(`${HEADER.replaceAll(',', ';')}\n2026-12-29;Tue;A;g, h;m;yoga;1`)).toMatchObject([{ goal: 'g, h' }])
     expect(parseProgram(`${HEADER},Exercises\n2026-12-29,Tue,A,g,m,yoga,1,"Squat 3x5\nPlank"`)[0]!.exercises).toHaveLength(2)
-    expect(row('2026-12-29, Tuesday ,A,g,m, Yoga , 1 ')()).toMatchObject([{ type: 'yoga', effort: 1 }])
+    expect(row('2026-12-29, Tuesday ,A,g,m, Yoga , 1 ')()).toMatchObject([{ type: 'yoga' }])
   })
 })
 

@@ -50,7 +50,7 @@ describe('the log file', () => {
 })
 
 describe('the plan of each day', () => {
-  const day = (date: string, session = 'Squat'): ProgramDay => ({ date, session, goal: 'g', minimum: 'm', type: 'yoga', effort: 1, exercises: [] })
+  const day = (date: string, session = 'Squat'): ProgramDay => ({ date, session, goal: 'g', minimum: 'm', type: 'yoga', exercises: [] })
 
   it('is kept once the day has passed, or something is logged today', () => {
     const program = [day('2026-12-29'), day('2026-12-30'), day('2026-12-31')]

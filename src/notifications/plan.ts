@@ -1,4 +1,4 @@
-import { addDays, EFFORT_LABELS, localDate, type ProgramDay } from '../program/program'
+import { addDays, localDate, type ProgramDay } from '../program/program'
 import settings from '../settings.json'
 import { asText, lineAt, type Line, type LineKind } from './lines'
 import { isTime, type NotificationChoices } from './choices'
@@ -18,11 +18,10 @@ const DAYS_AHEAD = 28
 /** The date as a number, e.g. 20270101, so rescheduling a day replaces it. */
 const dayId = (date: string) => Number(date.replace(/-/g, ''))
 
-/** Big days and rest days count their own kind, or a regular pattern could give each the same line. */
+/** Rest days count their own kind, or a regular pattern could give each the same line. */
 function linePosition(program: ProgramDay[], date: string, kind: LineKind): number {
   const dayNumber = (day: string) => Math.round(Date.parse(`${day}T00:00:00Z`) / 86_400_000)
   const before = program.filter((day) => day.date < date)
-  if (kind === 'big') return before.filter(({ effort }) => effort === 3).length
   if (kind === 'rest' && before.length > 0) return dayNumber(date) - dayNumber(before[0]!.date) - before.length
   return dayNumber(date)
 }
@@ -36,7 +35,7 @@ function isRest(program: ProgramDay[], date: string): boolean {
 
 /** The line that belongs to a day, in its notification and in the app. */
 export function lineFor(program: ProgramDay[], date: string): Line {
-  const kind = isRest(program, date) ? 'rest' : program.find((day) => day.date === date)?.effort === 3 ? 'big' : 'any'
+  const kind = isRest(program, date) ? 'rest' : 'any'
   return lineAt(kind, linePosition(program, date, kind))
 }
 
@@ -45,7 +44,7 @@ export function notificationText(program: ProgramDay[], date: string, lines: boo
   const day = program.find((candidate) => candidate.date === date)
   const what = (day?.goal.trim() || day?.minimum.trim()) || `At least ${settings.minimumMinutes} minutes.`
   return {
-    title: day ? `${day.session} · ${EFFORT_LABELS[day.effort]}` : isRest(program, date) ? 'Rest day' : 'Time to train',
+    title: day ? day.session : isRest(program, date) ? 'Rest day' : 'Time to train',
     body: lines ? asText(lineFor(program, date)) : what,
   }
 }

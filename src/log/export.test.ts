@@ -43,7 +43,7 @@ describe('logToCsv', () => {
 })
 
 it('puts what was prescribed next to each entry, even if the day was changed later', () => {
-  const day = { date: '2026-12-30', session: 'Squat', goal: '3×5', minimum: '', type: 'powerlifting' as const, effort: 3 as const, exercises: [{ name: 'Squat', sets: '3', reps: '5', weight: '95' }] }
+  const day = { date: '2026-12-30', session: 'Squat', goal: '3×5', minimum: '', type: 'powerlifting' as const, exercises: [{ name: 'Squat', sets: '3', reps: '5', weight: '95' }] }
   const plans = new Map([['2026-12-30', { day, edited: { ...day, session: 'Run' } }]])
   expect(parseCsv(logToCsv([entry('x')], plans, new Map([['2026-12-30', 7]])))[1]!.slice(-4)).toEqual(['Squat: 3×5; Squat 3×5 95kg', 'Run: 3×5; Squat 3×5 95kg', '7', ''])
 })

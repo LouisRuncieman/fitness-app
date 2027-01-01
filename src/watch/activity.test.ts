@@ -3,7 +3,7 @@ import type { LogEntry } from '../log/log'
 import { TRAINING_TYPES, type ProgramDay } from '../program/program'
 import { blend, counts, dayActivity } from './activity'
 
-const plan: ProgramDay = { date: '', session: 'Squat', goal: '', minimum: '', type: 'powerlifting', effort: 3, exercises: [] }
+const plan: ProgramDay = { date: '', session: 'Squat', goal: '', minimum: '', type: 'powerlifting', exercises: [] }
 const typed = (raw_text: string, more: Partial<LogEntry> = {}): LogEntry => ({ id: raw_text, date: '', logged_at: '', raw_text, ...more })
 const watch = (kind: string) => typed(kind, { watch: { kind, seconds: 1200 } })
 const names = (day: ReturnType<typeof dayActivity>) => [day.main?.label, ...day.extras.map(({ label }) => label)]
