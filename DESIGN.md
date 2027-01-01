@@ -137,7 +137,8 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 - The range buttons count for every chart on the page, and stay in view while it scrolls.
 - Under a chart, a date has no weekday. It has its year when that is not this one. A tapped point says its day.
 - The number above a chart is about the whole chart (average, latest or highest, and says which). A tap never changes it.
-- A tapped bar or dot shows its value and date in a small label just above it. Tapping it again puts it away.
+- A tapped bar or dot shows its value and date in a small label just above it. Tapping it again puts it away. Only a tap picks: a finger that scrolls or slides over a chart changes nothing.
+- Time in heart rate zones has no outline round its bars: the zones are shades of one colour, each with its name and number. The bars in the colours of the training types keep theirs.
 
 ## Buttons and icons
 - Icons are small, calm, line-based and match the patterns (`LineIcon.vue`).

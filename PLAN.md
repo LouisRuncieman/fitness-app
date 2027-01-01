@@ -146,6 +146,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 136. Only exercises from the curated list are suggested, and planks and plain pull-ups have no kg.
 137. Each row of the log has its own RPE, as its last column, with quieter − and +.
 138. Old entries take the names of the curated list, and the unclear ones are listed on Debug.
+139. Only a tap picks a point on a chart, never a scroll, and the heart rate zones lose their outline.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.
