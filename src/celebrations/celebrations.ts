@@ -1,15 +1,16 @@
+import { programProgress } from '../log/history'
 import { byDate, type LogEntry } from '../log/log'
 import type { CheckedGoal, Goal } from '../profile/goals'
 import { LOOKS, titleOf, type Target } from '../profile/targets'
-import { addDays, type TrainingType } from '../program/program'
+import { addDays, type ProgramDay, type TrainingType } from '../program/program'
 import settings from '../settings.json'
 import { dayProgress } from '../watch/workout'
 
 export interface Celebration {
   /** The same for the same length of the same streak, whatever is filled in before it later. */
   id: string
-  /** A run of days, back after one missed day, or back after a rough patch. */
-  kind: 'streak' | 'again' | 'back' | 'goal' | 'best'
+  /** Days of the whole program, days of at least the minimum, back after one missed day, or after a rough patch. */
+  kind: 'program' | 'streak' | 'again' | 'back' | 'goal' | 'best'
   days: number
   /** What the days add up to, such as "a week", or the title of the goal. */
   name?: string
@@ -18,7 +19,18 @@ export interface Celebration {
   big: boolean
 }
 
-const { streaks, again, back } = settings.celebrations
+const { program, streaks, again, back } = settings.celebrations
+
+/** What the days of the whole program in a row that end on this day have reached on exactly this day. */
+export function programCelebrationOn(entries: LogEntry[], schedule: ProgramDay[], date: string): Celebration | undefined {
+  const byDay = byDate(entries)
+  const plans = new Map(schedule.map((day) => [day.date, day.exercises]))
+  const isFull = (day: string) => plans.has(day) && programProgress(plans.get(day)!, byDay.get(day) ?? []).done
+  let days = 0
+  while (isFull(addDays(date, -days))) days++
+  const streak = program.find((item) => item.days === days)
+  return streak && { id: `program-${days}-${addDays(date, 1 - days)}`, kind: 'program', days, name: streak.name, big: true }
+}
 
 /** What the streak that ends on this day has reached on exactly this day. */
 export function celebrationOn(entries: LogEntry[], date: string): Celebration | undefined {
@@ -41,12 +53,20 @@ export function celebrationOn(entries: LogEntry[], date: string): Celebration | 
   if (isRough && days === back.days) return { id: `${days}-${start}`, kind: 'back', days, big: true }
   if (!isRough && missed > 0 && days === again.days) return { id: `${days}-${start}`, kind: 'again', days, big: false }
   const streak = streaks.find((item) => item.days === days)
-  return streak && { id: `${days}-${start}`, kind: 'streak', days, name: streak.name, big: streak !== streaks[0] }
+  // Keeping at it gets a well done, without the fuss kept for the whole program.
+  return streak && { id: `${days}-${start}`, kind: 'streak', days, name: streak.name, big: false }
 }
 
-/** Today's, or yesterday's if the watch was late. */
-export const celebrationDue = (entries: LogEntry[], today: string, seen: readonly string[]): Celebration | undefined =>
-  [today, addDays(today, -1)].flatMap((date) => celebrationOn(entries, date) ?? []).find(({ id }) => !seen.includes(id))
+/**
+ * Today's, or yesterday's if the watch was late. The whole program comes first, and a day that has its
+ * celebration for that gets none for the minimum as well.
+ */
+export function celebrationDue(entries: LogEntry[], today: string, seen: readonly string[], schedule: ProgramDay[] = []): Celebration | undefined {
+  const dates = [today, addDays(today, -1)]
+  const full = dates.map((date) => programCelebrationOn(entries, schedule, date))
+  const least = dates.flatMap((date, index) => (full[index] ? [] : (celebrationOn(entries, date) ?? [])))
+  return [...full.flatMap((item) => item ?? []), ...least].find(({ id }) => !seen.includes(id))
+}
 
 /** Later than this it is old news, such as after a restore. */
 const GOAL_DAYS = 7
@@ -68,9 +88,13 @@ export function bestDue(bests: { id: string; name: string }[], seen: readonly st
 
 /** One of each kind, for the Debug page. */
 export const examples: { label: string; celebration: Celebration }[] = [
-  ...streaks.map(({ days, name }, index) => ({
+  ...program.map(({ days, name }) => ({
+    label: `${days} days of the whole program`,
+    celebration: { id: '', kind: 'program' as const, days, name, big: true },
+  })),
+  ...streaks.map(({ days, name }) => ({
     label: `${days} days in a row`,
-    celebration: { id: '', kind: 'streak' as const, days, name, big: index > 0 },
+    celebration: { id: '', kind: 'streak' as const, days, name, big: false },
   })),
   { label: 'New best', celebration: { id: '', kind: 'best', days: 0, name: 'Deadlift 200 kg', type: 'powerlifting', big: true } },
   { label: 'Back after one missed day', celebration: { id: '', kind: 'again', days: again.days, big: false } },

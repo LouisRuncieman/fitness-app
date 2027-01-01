@@ -12,6 +12,15 @@
   "notificationTime": "07:30",
   "morningFrom": 4,
   "celebrations": {
+    "program": [
+      { "days": 3, "name": "3 days" },
+      { "days": 7, "name": "A week" },
+      { "days": 30, "name": "A month" },
+      { "days": 91, "name": "3 months" },
+      { "days": 182, "name": "6 months" },
+      { "days": 273, "name": "9 months" },
+      { "days": 365, "name": "A year" }
+    ],
     "streaks": [
       { "days": 7, "name": "A week" },
       { "days": 30, "name": "A month" },

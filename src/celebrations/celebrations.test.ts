@@ -54,3 +54,18 @@ it('celebrates a goal the log shows was reached, once, and while it is news', ()
   expect(goalDue(reached('2026-12-01'), '2026-12-31', [])).toBeUndefined()
   expect(goalDue(reached('2026-12-30', { isDone: true }), '2026-12-31', [])).toBeUndefined()
 })
+
+it('celebrates the whole program first, and then not the minimum for the same day', () => {
+  const schedule = Array.from({ length: 7 }, (_, i) => ({ date: addDays(TODAY, -i), session: 'x', goal: '', minimum: '', type: 'running' as const, effort: 1 as const, exercises: [] }))
+  const ticks = (days: number) => schedule.slice(0, days).map(({ date }) => ({ id: `program-${date}`, date, logged_at: '', raw_text: 'Whole program done', program: true as const }))
+  const due = (entries: Parameters<typeof celebrationDue>[0], seen: string[] = []) => {
+    const found = celebrationDue(entries, TODAY, seen, schedule)
+    return found && `${found.kind} ${found.days} ${found.big}`
+  }
+  expect(due(ticks(3))).toBe('program 3 true')
+  expect(due(ticks(2))).toBeUndefined()
+  const week = [...log(x(7)), ...ticks(7)]
+  expect(due(week)).toBe('program 7 true')
+  expect(due(week, [`program-7-${addDays(TODAY, -6)}`])).not.toBe('streak 7 false')
+  expect(due(log(x(7)))).toBe('streak 7 false')
+})

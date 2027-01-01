@@ -8,7 +8,7 @@ import TypePattern from './TypePattern.vue'
 const props = defineProps<{ celebration?: Celebration }>()
 const emit = defineEmits<{ close: [celebration: Celebration] }>()
 
-const LOOKS = { streak: 'powerlifting', again: 'calisthenics', back: 'bodybuilding', goal: 'powerlifting', best: 'powerlifting' } as const
+const LOOKS = { program: 'powerlifting', streak: 'conditioning', again: 'calisthenics', back: 'bodybuilding', goal: 'powerlifting', best: 'powerlifting' } as const
 /** A goal looks like the training it was for. */
 const look = computed(() => props.celebration && (props.celebration.type ?? LOOKS[props.celebration.kind]))
 const COLOURS = ['running', 'yoga', 'calisthenics', 'conditioning', 'powerlifting']
@@ -30,8 +30,9 @@ const words = computed(() => {
   if (kind === 'best') return { title: name!, text: 'The best you have ever logged. Well done.' }
   if (kind === 'goal') return { title: name!, text: 'You set it, you trained for it, and your log says you did it. Well done.' }
   if (kind === 'back') return { title: 'You’re back on track', text: `After some missed days you trained ${days} in a row. That is the hard part. Well done.` }
+  if (kind === 'program') return { title: `${name} of the whole program`, text: 'Every session, all of it. That’s the real thing. Brilliant work.' }
   if (kind === 'again') return { title: 'Straight back to it', text: `One missed day, then ${days} in a row. Well done.` }
-  return { title: `${name} in a row`, text: 'You trained every single day. Well done.' }
+  return { title: `${name} in a row`, text: 'You’re keeping at it. Good work.' }
 })
 
 const dialog = ref<HTMLDialogElement>()
