@@ -140,6 +140,17 @@ it('goes on from where Garmin stopped a long first read, and reads all again fro
   expect(asked('dailysummaries')[0]!.url).toContain('startDate=2026-01-01')
 })
 
+it('goes on after being cut short, without starting again each time', async () => {
+  await sync.connect('key')
+  native.text = JSON.stringify({ ...saved(), since: '2026-01-01', partial: { variability: { to: '2026-09-09' } } })
+  await sync.syncBody()
+  expect(asked('hrv/daily')[0]!.url).toContain('/2026-09-06/')
+  expect(saved().partial).toEqual({})
+  native.request.mockClear()
+  await sync.syncBody(true)
+  expect(asked('hrv/daily')).toHaveLength(1)
+})
+
 it('asks again for days the watch had not sent yet', async () => {
   pages.dailysummaries = { data: [{ calendarDate: '2026-12-20', stress: { avgLevel: 30 } }] }
   await sync.connect('key')
@@ -190,6 +201,15 @@ it('fills in old days only if nothing was logged there, and leaves a deleted wor
   await sync.connect('key')
   await sync.syncBody()
   expect((await log()).entries.map(({ id }) => id)).toEqual(['typed', 'watch-2026-11-01T10:00:00.000Z'])
+})
+
+it('does not log an old run twice because the two sources disagree about when it started', async () => {
+  native.file = watch('2026-11-02', '10:00:00', { kind: 'running' }) + watch('2026-11-03', '10:00:00', { kind: 'running' }) + line({ deleted: 'watch-2026-11-03T10:00:00.000Z' })
+  const run = (when: string) => activity(when, { activityType: { typeKey: 'running' }, distance: 5000 })
+  pages['activities/search'] = [run('2026-11-02 10:06:00'), run('2026-11-03 09:52:00'), run('2026-11-02 18:00:00')]
+  await sync.connect('key')
+  await sync.syncBody()
+  expect((await log()).entries.map(({ id }) => id)).toEqual(['watch-2026-11-02T10:00:00.000Z', 'watch-2026-11-02T18:00:00.000Z'])
 })
 
 const NIGHT = { calendarDate: '2026-12-31', sleepTimeSeconds: 25200, sleepStartTimestampGMT: '2026-12-30T23:00:00.0', sleepEndTimestampGMT: '2026-12-31T06:30:00.0', deepSleepSeconds: 3600, remSleepSeconds: 5400, awakeSleepSeconds: 1800 }

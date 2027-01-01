@@ -1,4 +1,4 @@
-import type { BodyDay, Night } from '../log/log'
+import type { BodyDay, LogEntry, Night } from '../log/log'
 import { addChosen, saveBody, saveGarminNights } from '../log/storage'
 import { addDays, localDate } from '../program/program'
 import { createQueue } from '../queue'
@@ -50,8 +50,12 @@ export interface BodyResult {
 }
 
 const HOUR = 3_600_000
+/** A deleted workout's length is not kept, so one that started a little earlier counts as the same. */
+const DELETED_NEAR = 15 * 60_000
 /** How long a watch may take to send a first number of a kind Garmin has never had anything for. */
 const NEVER_HAD_DAYS = 14
+/** A kind that has stopped coming is not asked for further back than this every time. */
+const STALE_DAYS = 84
 
 async function withToken(connection: Connection, isFresh = false): Promise<Connection & { token: string }> {
   const { token, until = 0 } = connection
@@ -74,14 +78,26 @@ function* spans(readTo: string | undefined, today: string, chunk = chunkDays): G
 /**
  * Adds and corrects workouts. From before the days Health Connect is checked for, a new one is only
  * added to a day without a log, because on the others it was probably typed in. Runs are always added:
- * the numbers count a typed run on the same day only once.
+ * the numbers count a typed run on the same day only once. On those days, one at the same time as a
+ * workout that is logged or was deleted is that one, even if the two disagree about when it started.
  */
 function saveWorkouts(found: WatchWorkout[], today: string): Promise<number> {
   const recent = addDays(today, 1 - settings.watch.daysToCheck)
   const read = found.flatMap((workout) => workoutEntry(workout, counts, new Date()) ?? [])
   return addChosen((contents) => {
     const isLogged = (key: 'id' | 'date', value: string) => contents.entries.some((entry) => entry[key] === value)
-    return newEntries(withKnownIds(read, contents.seenIds).filter(({ id, date, watch }) => date >= recent || watch!.kind.startsWith('running') || isLogged('id', id) || !isLogged('date', date)), contents)
+    const startOf = (id: string) => Date.parse(id.slice('watch-'.length))
+    const logged = new Map(contents.entries.flatMap((entry) => (entry.watch ? [[entry.id, entry.watch.seconds] as const] : [])))
+    const deleted = [...contents.seenIds].filter((id) => id.startsWith('watch-') && !logged.has(id))
+    const isSameTime = ({ id, watch }: LogEntry) => {
+      const [from, to] = [startOf(id), startOf(id) + watch!.seconds * 1000]
+      return (
+        [...logged].some(([other, seconds]) => startOf(other) < to && startOf(other) + seconds * 1000 > from) ||
+        deleted.some((other) => startOf(other) >= from - DELETED_NEAR && startOf(other) < to)
+      )
+    }
+    const known = withKnownIds(read, contents.seenIds).filter((entry) => entry.date >= recent || isLogged('id', entry.id) || !isSameTime(entry))
+    return newEntries(known.filter(({ id, date, watch }) => date >= recent || watch!.kind.startsWith('running') || isLogged('id', id) || !isLogged('date', date)), contents)
   })
 }
 
@@ -92,7 +108,7 @@ async function sync(): Promise<BodyResult> {
   const saved = await readConnection()
   if (!saved) return { added: 0, problems: [] }
   let connection = await withToken(saved)
-  if (connection.since !== historyFrom) connection = { ...connection, since: historyFrom, read: {}, never: [] }
+  if (connection.since !== historyFrom) connection = { ...connection, since: historyFrom, read: {}, never: [], partial: {} }
   const ask = async (path: string) => {
     try {
       return await fetchJson(path, connection.token)
@@ -116,24 +132,30 @@ async function sync(): Promise<BodyResult> {
   for (const { name, path, read, nights, workouts, isNeeded, chunk } of REQUESTS) {
     if (isNeeded && !isNeeded()) continue
     const before = connection.never?.includes(name) ? undefined : connection.read?.[name]
+    const cut = connection.partial?.[name]
     try {
-      const found: [string, BodyDay][] = []
-      for (const [from, to] of spans(connection.read?.[name], today, chunk)) {
+      let had = cut?.latest
+      for (const [from, to] of spans(cut?.to ?? connection.read?.[name], today, chunk)) {
         const answer = await get(path(from, to))
         const days = read(answer)
-        found.push(...days)
-        // Saved as it comes, so a long first read that Garmin stops goes on from there.
+        had = [had ?? '', ...Array.from(days, ([date]) => date)].sort().at(-1) || undefined
+        // Saved as it comes, and noted, so a long first read goes on from where it was cut short.
         added += await saveBody(new Map(days))
         if (nights && fromGarmin()) added += await saveGarminNights(new Map(nights(answer)))
         if (workouts && fromGarmin()) added += await saveWorkouts(workouts(answer), today)
-        if (to < today) connection = { ...connection, read: { ...connection.read, [name]: to } }
+        if (to < today) {
+          connection = { ...connection, partial: { ...connection.partial, [name]: { to, ...(had && { latest: had }) } } }
+          await writeConnection(connection)
+        }
       }
-      // Not today, or days the watch sends later would be passed over. A kind with nothing ever is not
-      // asked for all the way back every time, so its day moves along until something comes.
-      const isNever = !before && found.length === 0
-      const latest = isNever ? addDays(today, -NEVER_HAD_DAYS) : [before ?? '', ...found.map(([date]) => date)].sort().at(-1)!
+      // Not today, or days the watch sends later would be passed over. A kind with nothing ever, or
+      // nothing for long, is not asked for all the way back every time.
+      const isNever = !before && !had
+      const oldest = addDays(today, -(isNever ? NEVER_HAD_DAYS : STALE_DAYS))
+      const latest = [before ?? '', had ?? '', oldest].sort().at(-1)!
       const never = (connection.never ?? []).filter((other) => other !== name)
-      connection = { ...connection, never: isNever ? [...never, name] : never, read: { ...connection.read, [name]: latest < today ? latest : today } }
+      const { [name]: _, ...partial } = connection.partial ?? {}
+      connection = { ...connection, partial, never: isNever ? [...never, name] : never, read: { ...connection.read, [name]: latest < today ? latest : today } }
     } catch (cause) {
       if (cause instanceof GarminError && cause.refusal !== 'other') {
         // The rest would be refused as well.
@@ -179,7 +201,7 @@ export const connect = (text: string): Promise<void> =>
     const token = await fetchToken(key)
     // What was read with an older key is still in the log.
     const old = await readConnection().catch(() => undefined)
-    await writeConnection({ key, ...token, ...(old?.read && { read: old.read, never: old.never, since: old.since }) })
+    await writeConnection({ key, ...token, ...(old && { read: old.read, never: old.never, since: old.since, partial: old.partial }) })
     askedAt = -Infinity
   })
 
@@ -187,7 +209,7 @@ export const connect = (text: string): Promise<void> =>
 export const readAgain = (): Promise<void> =>
   inTurn(async () => {
     const saved = await readConnection()
-    if (saved) await writeConnection({ ...saved, read: {}, never: [] })
+    if (saved) await writeConnection({ ...saved, read: {}, never: [], partial: {} })
     askedAt = -Infinity
   })
 
