@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { asOne, linesOf, nextValue, roundsOf, type Lines, type Place } from '../log/circuit'
 import { formatLoad, tidyRpe } from '../log/exercise'
+import { exerciseOf } from '../log/history'
 import type { LogEntry } from '../log/log'
 import { isOwnWeight } from '../progress/lifts'
 import { moved, useReorder } from '../reorder'
@@ -51,7 +52,7 @@ const fixed = computed(() => props.locked || props.editing)
 
 /** A circuit has one RPE, which each of its exercises keeps. Older ones were rated one by one. */
 function rpeOf(entries: LogEntry[]): string | undefined {
-  const found = entries.flatMap(({ exercise }) => exercise?.rpe ?? [])
+  const found = entries.flatMap((entry) => exerciseOf(entry)?.rpe ?? [])
   if (new Set(found).size < 2) return found[0]
   const numbers = found.map((rpe) => parseFloat(rpe.replace(',', '.'))).filter((rpe) => !Number.isNaN(rpe))
   return tidyRpe(numbers.reduce((sum, rpe) => sum + rpe, 0) / numbers.length)

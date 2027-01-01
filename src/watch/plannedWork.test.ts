@@ -32,3 +32,9 @@ it('counts yoga that lasts as long as planned, and at least the minimum', () => 
   expect(doneByWatch(yoga, [watch('running', 3600, 9000)])).toBe(false)
   expect(doneByWatch(plan('yoga', 'Yoga.', '2026-12-27'), [watch('yoga', 1800)])).toBe(false)
 })
+
+it('reads the time of yoga however it is written, and never guesses', () => {
+  const after = (goal: string, seconds: number) => doneByWatch(plan('yoga', goal), [watch('yoga', seconds)])
+  for (const goal of ['20-minute yoga', '20’ yoga', '20min flow']) expect([after(goal, 900), after(goal, 1200)]).toEqual([false, true])
+  expect([after('1hr yoga', 3000), after('Yoga, lesson 12', 3600), after('Focused yoga', 870)]).toEqual([false, false, false])
+})

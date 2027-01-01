@@ -167,6 +167,25 @@ describe('LogBox', () => {
     expect((await open('2026-12-30', false)).list()).toEqual(app.list())
   })
 
+  it('keeps the sets when minus is tapped twice before the first is saved', async () => {
+    seed()
+    const app = await open('2026-12-30', false)
+    await app.press('Edit the log')
+    const minus = app.wrapper.get('[aria-label="Sets down: Squat 2×8 60kg"]')
+    void minus.trigger('click')
+    void minus.trigger('click')
+    await flushPromises()
+    expect(app.list()).toEqual(['Squat 1×8 60kg', 'Plank'])
+  })
+
+  it('steps an RPE written by hand, from a half to the next whole number', async () => {
+    files.set('log.jsonl', JSON.stringify({ id: '0', date: '2026-12-30', logged_at: '', raw_text: 'Squat 3×5 90kg RPE 7.5' }) + '\n')
+    const app = await open('2026-12-30', false)
+    await app.press('Edit the log')
+    await app.press('RPE up: Squat 3×5 90kg RPE 7.5')
+    expect(app.wrapper.find('[aria-label="RPE 8 of Squat: take it away"]').exists()).toBe(true)
+  })
+
   it('takes the last set away with its line, and deletes from the form', async () => {
     seed()
     const app = await open('2026-12-30', false)

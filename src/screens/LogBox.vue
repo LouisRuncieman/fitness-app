@@ -42,7 +42,8 @@ const { busy, message, error: actionError, run } = useAction()
 
 const shown = computed(() => entries.value.filter((entry) => entry.date === props.date))
 const summaries = computed(() => shown.value.filter(isWhole))
-const exercises = computed(() => together(shown.value.filter(isExercise)))
+const exercisesOn = (date: string) => together(entries.value.filter((entry) => entry.date === date && isExercise(entry)))
+const exercises = computed(() => exercisesOn(props.date))
 const remaining = computed(() => {
   const plans = schedule.value.find((day) => day.date === props.date)?.exercises ?? []
   // Before the log is read, everything would wrongly look undone. Without the program, it would look like a rest day.
@@ -282,7 +283,7 @@ const saveEditor = (entry: Editor) => {
 const remove = (entry: LogEntry) =>
   run(async () => {
     if (!confirm(`Delete "${entry.raw_text}"?`)) return
-    const heir = heirOf(entry, exercises.value)
+    const heir = heirOf(entry, exercisesOn(entry.date))
     if (heir) await addEntries([heir])
     await deleteEntry(entry.id)
     if (editor.value?.id === entry.id) await setEditor(undefined)
@@ -302,7 +303,8 @@ async function step(entry: LogEntry, key: 'sets' | 'reps' | 'weight', by: number
       const tapped = all.find(({ id }) => id === entry.id)
       const before = tapped && exerciseOf(tapped)
       const next = before && nextValue(before[key], by)
-      return next === undefined ? [] : [editEntry(tapped!, { ...before!, [key]: next })]
+      // The last set goes with its line, which is asked first. A second quick tap must not get round that.
+      return next === undefined || (key === 'sets' && next === '') ? [] : [editEntry(tapped!, { ...before!, [key]: next })]
     })
     await loadLog()
   } catch (cause) {
@@ -355,16 +357,20 @@ const merge = (lines: Lines) =>
   })
 
 /** Where exercises were dragged to, and the circuits that makes. */
-const place = (places: Place[]) =>
-  run(async () => {
+const place = (places: Place[]) => {
+  // The day on screen can change while it is being saved.
+  const { date } = props
+  return run(async () => {
     await refreshLog()
-    const now = new Map(exercises.value.map((entry) => [entry.id, entry]))
+    const now = new Map(exercisesOn(date).map((entry) => [entry.id, entry]))
     const next = inPlaces(places.map(({ lines, circuit }) => ({ lines: lines.flatMap(({ id }) => now.get(id) ?? []), ...(circuit && { circuit }) })))
+    if (next.length === 0) return
     const changed = next.filter((entry) => now.get(entry.id) !== entry)
     if (changed.length > 0) await addEntries(changed)
-    await saveOrder(props.date, next.map(({ id }) => id))
+    await saveOrder(date, next.map(({ id }) => id))
     await loadLog()
   }, 'The new order was not saved.')
+}
 
 /** One tap on an RPE, for all the lines it belongs to. By 0 starts it, where most work is. */
 async function changeRpe(lines: LogEntry[], by: number | undefined) {
@@ -374,7 +380,7 @@ async function changeRpe(lines: LogEntry[], by: number | undefined) {
       const now = all.filter(({ id }) => lines.some((entry) => entry.id === id))
       const rated = now.flatMap((entry) => parseFloat(exerciseOf(entry)?.rpe?.replace(',', '.') ?? '') || [])
       const before = rated.reduce((sum, value) => sum + value, 0) / rated.length
-      const next = by === undefined ? undefined : rated.length === 0 ? settings.logging.firstRpe : Math.min(10, Math.max(1, Math.round(before) + by))
+      const next = by === undefined ? undefined : rated.length === 0 ? settings.logging.firstRpe : Math.min(10, Math.max(1, by < 0 ? Math.ceil(before) + by : Math.floor(before) + by))
       return now.map((entry) => withRpe(entry, next))
     })
     await loadLog()
