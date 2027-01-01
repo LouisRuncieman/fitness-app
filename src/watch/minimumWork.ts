@@ -1,4 +1,4 @@
-import { sameExercise } from '../log/exercise'
+import { sameExercise, type Exercise } from '../log/exercise'
 import { exerciseOf, programProgress } from '../log/history'
 import { libraryName } from '../log/library'
 import type { LogEntry } from '../log/log'
@@ -15,30 +15,49 @@ const ALSO: Record<string, string[]> = {
 }
 const covers = (needed: string, done: string) => [needed, ...(ALSO[needed] ?? [])].some((name) => sameExercise(name, done))
 
+const textOf = (plan: ProgramDay) => bareExercise(plan)?.split(',')[0]!.trim() ?? ''
+const isOneOf = (text: string) => /^(light|metcon)\b/i.test(text)
+/** The lifts a wording names, undefined for one the app does not know. */
+const liftsIn = (text: string) =>
+  text
+    .replace(/\btechnique\b/i, '')
+    .split(/\s+and\s+/i)
+    .map((part) => libraryName(part.trim()))
+
+/** The planned exercises that make up the minimum, for minimum mode. None for a run or yoga. */
+export function minimumMoves(plan: ProgramDay): Exercise[] {
+  const text = textOf(plan)
+  if (plan.type === 'running' || plan.type === 'yoga') return []
+  if (!text || isOneOf(text)) return plan.exercises
+  const moves = liftsIn(text).flatMap((needed): Exercise | Exercise[] => {
+    if (!needed) return []
+    return plan.exercises.find(({ name }) => sameExercise(name, needed)) ?? plan.exercises.find(({ name }) => covers(needed, name)) ?? { name: needed }
+  })
+  // A wording the app does not know leaves the session's own moves to choose from.
+  return moves.length > 0 ? moves : plan.exercises
+}
+
 /**
  * What of the day's minimum exercise is not in the log yet, as words for "… not logged". Nothing for a
  * day without one. Runs and yoga count as the watch has them. Lifts have to be logged, every one that is
  * named; of light circuits and metcons, one of the moves is enough.
  */
 export function minimumMissing(plan: ProgramDay | undefined, entries: LogEntry[]): string | undefined {
-  const text = plan && plan.date >= FROM && bareExercise(plan)?.split(',')[0]!.trim()
+  const text = plan && plan.date >= FROM && textOf(plan)
   if (!text || programProgress(plan.exercises, entries).done) return undefined
   const names = entries.flatMap((entry) => (entry.watch ? [] : (exerciseOf(entry)?.name ?? [])))
   // A time added by hand says nothing about what it was, so on a run or yoga day it is taken for that.
   const byHand = entries.some(({ summary }) => summary)
   if (plan.type === 'running') return byHand || entries.some(({ watch }) => watch?.kind.startsWith('running')) || names.some(isRun) ? undefined : 'Run'
   if (plan.type === 'yoga') return byHand || entries.some(({ watch }) => watch?.kind === 'yoga') || names.some((name) => /\byoga\b/i.test(name)) ? undefined : 'Yoga'
-  if (/^(light|metcon)\b/i.test(text)) {
+  if (isOneOf(text)) {
     // "Core" stands for whatever core move was done.
     const isOpen = plan.exercises.length === 0 || plan.exercises.some(({ name }) => /^core$/i.test(name.trim()))
     if (!isOpen) return plan.exercises.some(({ name }) => names.some((done) => sameExercise(name, done))) ? undefined : 'Exercises'
     // No move is named, so any will do, also a circuit the watch recorded.
     return names.length > 0 || entries.some(({ watch }) => watch?.kind === 'crossTraining') ? undefined : 'Exercises'
   }
-  const needed = text
-    .replace(/\btechnique\b/i, '')
-    .split(/\s+and\s+/i)
-    .map((part) => libraryName(part.trim()))
+  const needed = liftsIn(text)
   // A wording the app does not know: anything logged will do.
   if (needed.some((name) => !name)) return names.length > 0 ? undefined : 'Exercises'
   const missing = (needed as string[]).filter((name) => !names.some((done) => covers(name, done)))

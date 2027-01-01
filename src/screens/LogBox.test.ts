@@ -29,12 +29,12 @@ vi.mock('@capacitor/filesystem', () => ({
 /** Opens the app afresh, as after Android has closed it. */
 /** The spoken log waits for AI, and is tested as it will be then. */
 let isAiOn = true
-async function open(date = '2026-12-30', isTyping = true) {
+async function open(date = '2026-12-30', isTyping = true, today = date) {
   vi.resetModules()
   ;(await import('../settings.json')).default.ai = isAiOn
   const { default: LogBox } = await import('./LogBox.vue')
   const { log, refreshLog } = await import('../log/current')
-  const wrapper = mount(LogBox, { props: { date, today: date } })
+  const wrapper = mount(LogBox, { props: { date, today } })
   await flushPromises()
   const press = async (label: string) => {
     await wrapper.findAll('button').find((button) => button.text() === label || button.attributes('aria-label') === label)!.trigger('click')
@@ -345,7 +345,7 @@ describe('LogBox', () => {
   })
 
   it('rates the whole session once something is logged, and can take it back', async () => {
-    let app = await open()
+    let app = await open('2026-12-30', true, '2026-12-31')
     const box = () => app.goals().text()
     const rate = async (rpe: number) => {
       await app.wrapper.findAll('[name=session-rpe]')[rpe - 1]!.trigger('click')
@@ -357,7 +357,7 @@ describe('LogBox', () => {
     await app.save()
     expect(box()).toContain('average of your exercises counts: 8.')
     await rate(6)
-    app = await open()
+    app = await open('2026-12-30', true, '2026-12-31')
     // One line, until it is opened again.
     expect([box().endsWith('6RPEEdit'), box().includes('How hard'), app.list()]).toEqual([true, false, ['Squat · RPE 8']])
     const editRpe = () => app.wrapper.find('[aria-label="Edit session RPE"]').trigger('click')
@@ -370,14 +370,14 @@ describe('LogBox', () => {
     await editRpe()
     await app.press('Clear')
     expect(box()).toContain('How hard was it?')
-    app = await open()
+    app = await open('2026-12-30', true, '2026-12-31')
     expect(box()).toContain('How hard was it?')
   })
 
   it('shows only times and ratings that belong to what was done', async () => {
     const run = { id: 'watch-1', date: '2026-12-30', logged_at: '', raw_text: 'Run', watch: { kind: 'running', seconds: 720 } }
     files.set('log.jsonl', [run, { effort: '2026-12-30', rpe: 7 }].map((line) => JSON.stringify(line)).join('\n') + '\n')
-    const app = await open()
+    const app = await open('2026-12-30', true, '2026-12-31')
     app.goals().vm.$emit('tick', 'minimum')
     await flushPromises()
     expect(app.goals().text()).toMatch(/^12minMinimum done.*7RPE/)
@@ -389,6 +389,26 @@ describe('LogBox', () => {
     await flushPromises()
     later.mockRestore()
     expect(app.goals().text()).toMatch(/–RPE$|–RPE(?!Edit)/)
+  })
+
+  it('puts the minimum in the session’s place when exhausted, and gives the session back once done', async () => {
+    const run = { id: 'watch-1', date: '2027-01-04', logged_at: '', raw_text: 'Strength', watch: { kind: 'strengthTraining', seconds: 960 } }
+    files.set('log.jsonl', JSON.stringify(run) + '\n')
+    const app = await open('2027-01-04', false)
+    const moves = () => app.wrapper.findAll('[aria-label^="Did Squat"], [aria-label^="Did Deadlift"]')
+    expect(app.goals().text()).not.toContain('Tick it off')
+    await app.press('Exhausted? Just the minimum')
+    expect([app.goals().text().includes('Did it all'), moves().length, app.wrapper.text().includes('Not done yet')]).toEqual([false, 2, false])
+    const now = vi.spyOn(performance, 'now')
+    for (const index of [1, 2]) {
+      now.mockReturnValue(index * 10_000)
+      await moves()[0]!.trigger('click')
+      await flushPromises()
+    }
+    now.mockRestore()
+    expect(app.goals().text()).toContain('Minimum done, good work')
+    expect(app.wrapper.text()).toContain('Not done yet')
+    expect(app.entries().filter((entry: { extra?: boolean }) => entry.extra)).toHaveLength(2)
   })
 
   it('opens the form only when asked, and never folds it away with something in it', async () => {
