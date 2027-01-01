@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BasicsList from './screens/BasicsList.vue'
+import SetupTabs from './screens/SetupTabs.vue'
 import { App as NativeApp } from '@capacitor/app'
 import { Capacitor, type PluginListenerHandle } from '@capacitor/core'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
@@ -9,7 +11,7 @@ import { onNotificationTap } from './notifications/notifications'
 import { checkTime, dayLine, isLineDue, isLineForced, isMorning, markSeen } from './notifications/today'
 import { choices } from './notifications/choices'
 import { check } from './profile/goals'
-import { loadProfile, profile } from './profile/profile'
+import { loadProfile, profile, loaded } from './profile/profile'
 import { programError, schedule } from './program/current'
 import { addWords } from './log/words'
 import { log, logProblem, refreshLog } from './log/current'
@@ -42,7 +44,7 @@ import { dayActivity } from './watch/activity'
 import { isRunning, isTiming, moment, run as clock, shown } from './tools/runner'
 
 const today = ref(localDate(new Date()))
-const { view, date, go, back: goBack, onPageReady, startAt, remember, recall } = useNavigation(today.value)
+const { view, date, go, swap, back: goBack, onPageReady, startAt, remember, recall } = useNavigation(today.value)
 recall()
 const rememberOnLeaving = () => void (document.visibilityState === 'hidden' && remember())
 const notificationProblem = ref(false)
@@ -81,7 +83,7 @@ const celebration = computed(() => {
 const title = computed(() => {
   // On a day, the way back to all of them takes its place.
   if (view.value === 'day') return 'All days'
-  return { home: 'Home', all: 'Program', analytics: 'Analytics', ...CATEGORIES, program: 'New program', tools: 'Tools', profile: 'Profile', goals: 'Goals by year', settings: 'Settings', about: 'About', debug: 'Debug' }[view.value]
+  return { home: 'Home', all: 'Program', analytics: 'Analytics', ...CATEGORIES, program: 'Program setup', tools: 'Tools', profile: 'Program setup', basics: 'Program setup', goals: 'Goals by year', settings: 'Settings', about: 'About', debug: 'Debug' }[view.value]
 })
 const planned = computed(() => schedule.value.map((day) => day.date))
 const first = computed(() => [today.value, earliestLogged.value ?? today.value, ...planned.value].sort()[0]!)
@@ -243,6 +245,7 @@ onUnmounted(() => {
     class="flex-1 pt-1 pr-[calc(0.75rem+env(safe-area-inset-right))] pb-[calc(6rem+env(safe-area-inset-bottom))] pl-[calc(0.75rem+env(safe-area-inset-left))]"
     :class="{ 'has-clock': clock && view !== 'tools' }"
   >
+    <SetupTabs v-if="view === 'profile' || view === 'basics' || view === 'program'" :current="view" @choose="swap" />
     <template v-if="onDays">
       <div v-if="notificationProblem" class="warning panel mb-3 space-y-3 border-2 border-accent" role="alert">
         <p>Your morning notifications need attention.</p>
@@ -250,7 +253,7 @@ onUnmounted(() => {
       </div>
       <div v-if="programError" class="warning panel mb-3 space-y-3 border-2 border-accent" role="alert">
         <p>Your program could not be read, so it is not shown. {{ programError }}</p>
-        <button class="button-quiet" @click="show('program')">Open New program</button>
+        <button class="button-quiet" @click="show('program')">Open Program setup</button>
       </div>
       <template v-if="view === 'home'">
         <SafetyCard class="mb-3" />
@@ -268,9 +271,10 @@ onUnmounted(() => {
       <p v-if="logProblem" class="panel" role="alert">{{ logProblem }}</p>
       <AnalyticsScreen v-else-if="log" :key="view" class="enter" :page="view" :log="log" :today="today" @open="open" @show="show" />
     </template>
-    <ProgramScreen v-else-if="view === 'program'" class="enter" :today="today" />
+    <ProgramScreen v-else-if="view === 'program'" class="enter" :today="today" @profile="swap('profile')" />
     <ToolsScreen v-else-if="view === 'tools'" @leave="show('day')" />
     <ProfileScreen v-else-if="view === 'profile'" class="enter" :today="today" :log="log" @history="show('goals')" />
+    <BasicsList v-else-if="view === 'basics' && loaded" class="enter" />
     <GoalHistory v-else-if="view === 'goals'" class="enter" :today="today" :log="log" />
     <AboutScreen v-else-if="view === 'about'" class="enter px-2" />
     <DebugScreen v-else-if="view === 'debug'" class="enter" />

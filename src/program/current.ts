@@ -111,7 +111,7 @@ async function load() {
     use(found.stored, found.days)
     storedText = JSON.stringify(found.stored)
   } else if (failure) throw failure
-  else if (texts.some((text) => text !== undefined)) throw new Error('The imported program is damaged. Import it again on the New program page.')
+  else if (texts.some((text) => text !== undefined)) throw new Error('The imported program is damaged. Import it again under Program setup.')
   else {
     program.value = bundled
     storedText = JSON.stringify({ current: BUNDLED, from: '' } satisfies Stored)
