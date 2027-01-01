@@ -40,7 +40,7 @@ What the app knows is in modules that load it once and are shared: `program/curr
 4. Ideas: voice logging, web version for other people, dismissible swipe cards suggesting what to do (bonus, for fun).
 
 ## Program file
-`program.csv` columns: Date, Day, Session, Goal session, 15-minute minimum, Type, Effort, Exercises.
+`program.csv` columns: Date, Day, Session, Goal session, 15-minute minimum, Minimum exercise (optional, such as "Jog"), Type, Effort, Exercises.
 
 `Exercises` is optional: the exact prescription, one per exercise, separated by `;`, such as `Squat 3×5 95kg RPE 7; Row 1500 m; Plank 0:30; Dips 3×10 bodyweight`. These appear in the Log card as "Not done yet", each with a tick, a cross and a pencil. If there is a weight, time or distance and no range, one tap logs it. Otherwise the form opens for the real numbers. A planned RPE is never logged as the actual one. Runs and yoga are left out, because they arrive from Garmin.
 

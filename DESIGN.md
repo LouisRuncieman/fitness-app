@@ -14,6 +14,7 @@ Read this before changing anything on screen. When a change settles a design que
 - With an empty profile, New program points to About you first.
 
 ## The 15 minutes and the program
+- The minimum names its exercise ("Jog, 15 min"), and the fuller words come under it. Each program day carries the exercise.
 - They are separate. The 15 minutes is time spent: from the watch, a time typed for a whole workout, or the owner's tick. Never guessed from exercises.
 - The program is what was done in it.
 

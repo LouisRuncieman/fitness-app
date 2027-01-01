@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { tidyRpe } from '../log/exercise'
 import { programProgress } from '../log/history'
 import type { LogEntry } from '../log/log'
+import { bareExercise } from '../program/bare'
 import { schedule } from '../program/current'
 import { lookUp } from '../program/program'
 import settings from '../settings.json'
@@ -42,6 +43,7 @@ const plan = computed(() => {
   return result.kind === 'session' ? result.day : undefined
 })
 const minimum = computed(() => plan.value?.minimum ?? `Train for at least ${settings.minimumMinutes} minutes, and make it hard.`)
+const bare = computed(() => bareExercise(plan.value))
 // Not on competition day, whose minimum asks for no extra training.
 const showMinutes = computed(() => new RegExp(`\\b${settings.minimumMinutes} min`).test(minimum.value))
 
@@ -93,7 +95,10 @@ const heading = computed(() => {
       </div>
     </div>
     <!-- It has served its purpose once either goal is reached. -->
-    <p v-if="!whole.done && (progress.done < 1 || !showMinutes)" class="mt-4 border-t border-line px-2 pt-3 text-sm"><span class="font-semibold">The minimum:</span> {{ minimum }}</p>
+    <div v-if="!whole.done && (progress.done < 1 || !showMinutes)" class="mt-4 border-t border-line px-2 pt-3 text-sm">
+      <p v-if="bare"><span class="font-semibold">The minimum: {{ bare }}, {{ settings.minimumMinutes }} min</span><span class="mt-1 block text-muted">{{ minimum }}</span></p>
+      <p v-else><span class="font-semibold">The minimum:</span> {{ minimum }}</p>
+    </div>
     <SessionEffort v-if="scaleOpen" class="mt-4 border-t border-line px-2 pt-4" :rpe="rpe" :can-clear="!!canClear" :fallback="fallback" :disabled="!!disabled" @rate="rate" @cancel="editing = false" />
   </section>
 </template>

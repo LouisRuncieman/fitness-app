@@ -33,6 +33,7 @@ describe('the bundled program', () => {
       session: 'Squat',
       goal: 'squat 3×5 at 90–100kg, RPE 6. If tired, use 90kg. Rest 2–3 min.',
       minimum: '15 min total. Warm up, then 3×5 light squats at RPE 5–6.',
+      minimumExercise: 'Light squats',
       type: 'powerlifting',
       effort: 3,
       exercises: [{ name: 'Squat', sets: '3', reps: '5', weight: '90–100', rpe: '6' }],
