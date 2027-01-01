@@ -7,7 +7,7 @@ import { exerciseKey, formatExercise, isExact, startFromPlan, stepped, type Exer
 import { exerciseOf, isSame, lastTimes, mostLogged, programProgress, stillToDo } from '../log/history'
 import { createEntry, editEntry, isExercise, isWhole, type LogEntry } from '../log/log'
 import { log, logProblem, refreshLog } from '../log/current'
-import { addEntries, deleteEntry, saveEffort, saveOrder, saveSkipped, updateEntry } from '../log/storage'
+import { addChosen, addEntries, deleteEntry, saveEffort, saveOrder, saveSkipped, updateEntry } from '../log/storage'
 import { schedule } from '../program/current'
 import { addDays, formatDate } from '../program/program'
 import { rpeSoFar } from '../progress/days'
@@ -120,8 +120,9 @@ const addingTo = computed(() => {
   return circuit && (circuit === box.value || exercises.value.some((entry) => entry.circuit === circuit)) ? circuit : undefined
 })
 function removeBox() {
+  // What is being typed elsewhere stays.
+  if (draft.value.circuit === box.value) cancelNew()
   setEmptyBox(undefined)
-  cancelNew()
 }
 
 /** Puts the form away, and what was in it. */
@@ -255,6 +256,8 @@ const quick = computed(() => {
 })
 const pickQuick = (name: string) => {
   const { rpe: _, notes: __, ...numbers } = last(name)?.exercises[0] ?? { name }
+  // In a circuit the rounds are the circuit's, not those of last time.
+  if (draft.value.circuit) delete numbers.sets
   onDraftChange({ ...numbers, name })
 }
 
@@ -318,11 +321,16 @@ const canLock = computed(() => props.date !== props.today || isDone.value)
 async function step(entry: LogEntry, key: 'sets' | 'reps' | 'weight', by: number) {
   actionError.value = ''
   try {
-    await updateEntry(entry.id, (old) => {
-      const exercise = exerciseOf(old)
+    // Rounds belong to the whole circuit.
+    const isRounds = key === 'sets' && !!entry.circuit && !entry.extra
+    await addChosen(({ entries: all }) => {
+      const tapped = all.find(({ id }) => id === entry.id)
+      const before = tapped && exerciseOf(tapped)
       // A minus from the last step empties the box, which is the way back from a plus by mistake.
-      const next = exercise && (stepped(exercise[key], undefined, by) ?? (by < 0 && stepped(exercise[key], undefined, 0) ? '' : undefined))
-      return next === undefined ? old : editEntry(old, { ...exercise!, [key]: next })
+      const next = before && (stepped(before[key], undefined, by) ?? (by < 0 && stepped(before[key], undefined, 0) ? '' : undefined))
+      if (next === undefined) return []
+      const together = isRounds ? all.filter((other) => other.date === entry.date && other.circuit === entry.circuit && !other.extra) : [tapped!]
+      return together.map((old) => editEntry(old, { ...exerciseOf(old)!, [key]: next }))
     })
     await loadLog()
   } catch (cause) {

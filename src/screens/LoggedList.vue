@@ -51,6 +51,8 @@ const rows = computed(() =>
       isLast: !isSameAs(props.entries[index + 1]),
       opensBox: !!circuit && props.entries[index - 1]?.circuit !== circuit,
       closesBox: !!circuit && props.entries[index + 1]?.circuit !== circuit,
+      // Moved apart, a circuit has two boxes, and only the last one is added to.
+      endsCircuit: !!circuit && props.entries.map((other) => other.circuit).lastIndexOf(circuit) === index,
     }
   }),
 )
@@ -63,7 +65,7 @@ watch(() => props.entries.map(({ id }) => id).join(), cancel)
 <template>
   <ul ref="list" aria-label="Logged">
     <li
-      v-for="({ entry, name, load, rest, isLifted, isFirst, isLast, opensBox, closesBox }, index) in rows"
+      v-for="({ entry, name, load, rest, isLifted, isFirst, isLast, opensBox, closesBox, endsCircuit }, index) in rows"
       :key="entry.id"
       class="relative bg-card py-2"
       :class="{
@@ -126,7 +128,8 @@ watch(() => props.entries.map(({ id }) => id).join(), cancel)
           <button v-if="isLifted && isLast" class="press ml-auto min-h-12 pl-2 font-semibold underline" :disabled="disabled" :aria-label="`Add different sets of ${name}`" @click="emit('more', entry)">+ Different sets</button>
         </div>
       </template>
-      <template v-if="closesBox && !locked && !editing">
+      <!-- Also on a day that is only read, as under the log. -->
+      <template v-if="endsCircuit && !editing">
         <slot v-if="addingTo === entry.circuit" name="form" />
         <button v-else-if="!adding" type="button" class="button-quiet mb-1 min-h-11 w-full py-1" aria-label="Add to the circuit" @click="emit('add', entry.circuit!)">+ Add</button>
       </template>
