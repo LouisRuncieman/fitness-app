@@ -432,8 +432,10 @@ const didMove = (move: Exercise) => {
   if (performance.now() - lastDone < DOUBLE_TAP_MS) return
   const { date } = props
   return run(async () => {
-    const { rpe: _, notes: __, ...numbers } = startFromPlan(move, lastDid(move))
-    await addEntries([{ ...createEntry(newId(), date, new Date(), { ...numbers, sets: '1' }), extra: true as const }])
+    const { rpe: _, notes: _notes, ...numbers } = startFromPlan(move, lastDid(move))
+    // "1 sets" on its own says nothing.
+    const { sets: __, ...rest } = numbers
+    await addEntries([{ ...createEntry(newId(), date, new Date(), { ...rest, ...(rest.reps && { sets: '1' }) }), extra: true as const }])
     lastDone = performance.now()
     successBuzz()
     await loadLog()
@@ -526,7 +528,8 @@ onMounted(load)
       </div>
 
 
-      <MinimumList v-if="focus === 'minimum'" :moves="moves" :any-one="/^(light|metcon)/i.test(bareExercise(plan) ?? '')" :disabled="busy || !!editor" @did="didMove" />
+      <!-- An editor open in a planned line stays in sight. -->
+      <MinimumList v-if="focus === 'minimum' && typeof editorPlace !== 'object'" :moves="moves" :any-one="/^(light|metcon)/i.test(bareExercise(plan) ?? '')" :disabled="busy || !!editor" @did="didMove" />
       <PlannedList
         v-else-if="planned.length > 0 || remaining.skipped.length > 0"
         :class="exercises.length > 0 ? 'border-t border-line pt-3' : 'mt-3'"

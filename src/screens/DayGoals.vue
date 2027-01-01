@@ -67,7 +67,8 @@ const heading = computed(() => {
   <section class="panel px-3" aria-label="Goals">
     <!-- Fewer beside each other only if large text leaves no room. -->
     <div class="grid grid-cols-[repeat(auto-fit,minmax(min(5.5rem,100%),1fr))] gap-x-2 gap-y-5">
-      <div v-if="show !== 'program'" class="goal flex flex-col items-center text-center">
+      <!-- With the program done and no time on record, the minimum still needs its tick. -->
+      <div v-if="show !== 'program' || (whole.done && progress.done < 1)" class="goal flex flex-col items-center text-center">
         <QuarterRing v-if="showMinutes" :done="progress.done">
           <!-- Done, but nothing says for how long. -->
           <svg v-if="progress.done === 1 && progress.minutes === undefined" class="size-9 fill-none stroke-current stroke-[3.5]" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 5L20 6" /></svg>
