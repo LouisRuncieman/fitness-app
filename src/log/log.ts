@@ -162,6 +162,8 @@ export function editEntry(entry: LogEntry, typed: Exercise): LogEntry {
   const exercise = tidy({ ...typed, name: properName(typed.name) })
   if (entry.watch) return { ...entry, exercise }
   const edited = { ...entry, exercise, raw_text: formatExercise(exercise) }
+  // Turned into another exercise, it is no longer more sets of the line above.
+  if (entry.extra && entry.exercise?.name !== exercise.name) delete edited.extra
   if (entry.exercise) return edited
   // Free text is only rewritten if something was changed, and is kept even then.
   if (edited.raw_text === formatExercise(parseExercise(entry.raw_text))) return entry
