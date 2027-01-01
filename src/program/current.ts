@@ -23,6 +23,8 @@ export interface Source {
   start?: string
   /** Where the program still being followed began, while this one has not. */
   lead?: string
+  /** Where that one ends, if this is a next program and not that one adjusted. */
+  upto?: string
 }
 interface Stored {
   current: Source
@@ -141,12 +143,17 @@ function startOfProgram(): string {
 /** The first and last day of the program in use. */
 export const programSpan = () => ({ first: startOfProgram(), last: endOf(source.value) ?? '' })
 
-/** The same, but ending where it does while the next one has been imported and has not begun. */
+/** Where the program being followed ends, while the next one has been imported and has not begun. */
+const followedUpto = (today: string) => (source.value.upto && ownFirst(source.value) > today ? source.value.upto : undefined)
+
+/** What Current program shows: one program, never that and the next one together. */
 export function shownSpan() {
   const { first, last } = programSpan()
-  const { kept, lead } = source.value
-  const isNext = lead && ownFirst(source.value) > localDate(new Date()) && previous.value && endOf(previous.value) !== last
-  return { first, last: (isNext && kept?.at(-1)?.date) || last }
+  const today = localDate(new Date())
+  const upto = followedUpto(today)
+  if (!upto) return { first, last }
+  // Between the two, the next one is the only one left.
+  return today > upto ? { first: ownFirst(source.value), last } : { first, last: upto }
 }
 
 /** Every day of the program in use, the past ones as the log has them. */
@@ -165,8 +172,13 @@ export async function changeProgram(next: Source): Promise<void> {
   const { plans } = await (isLost ? readLog() : keepPlans(program.value, from))
   // Going back to the last one, which still starts where it did.
   if (next.csv === previous.value?.csv) next = { ...next, start: next.start ?? previous.value.start }
+  // A next program leaves the one being followed in place until it begins. With the same last day, it is that one adjusted.
+  const followed = followedUpto(from) ?? endOf(source.value) ?? ''
+  const begins = ownFirst(next)
+  const isNext = !isLost && begins > from && followed >= from && endOf(next) !== followed
+  next = { ...next, upto: isNext ? (followed < begins ? followed : addDays(begins, -1)) : undefined }
   // Until a later one begins, Export has the one being followed too.
-  if (!isLost && next.kept?.length && ownFirst(next) > from) next = { ...next, lead: startOfProgram() }
+  if (!isLost && (next.kept?.length || next.upto) && begins > from) next = { ...next, lead: startOfProgram() }
   // With the same last day, and no later start than tomorrow, it is the same program adjusted.
   if (!isLost && endOf(next) === endOf(source.value) && ownFirst(next) <= addDays(from, 1)) next = { ...next, start: startOfProgram() }
   const stored: Stored = { current: next, previous: isLost ? BUNDLED : source.value, from }

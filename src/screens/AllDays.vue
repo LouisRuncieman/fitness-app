@@ -10,6 +10,7 @@ const period = ref('')
 <script setup lang="ts">
 import { computed, nextTick, onMounted, watch } from 'vue'
 import { programProgress } from '../log/history'
+import { rpeSoFar } from '../progress/days'
 import { log, logProblem } from '../log/current'
 import { competitionOn, eventsOf, typesFor } from '../profile/competitions'
 import { bestDays } from '../profile/bestDays'
@@ -76,7 +77,8 @@ type Tile = (typeof days.value)[number]
  */
 function sizeOf(day: Tile) {
   if ('competition' in day) return 'wide'
-  const rpe = log.value?.efforts.get(day.date)
+  // As the day's card has it. With nothing logged there is nothing rated.
+  const rpe = day.entries.length > 0 ? (log.value?.efforts.get(day.date) ?? rpeSoFar(day.entries).whole) : undefined
   if (rpe === undefined) return day.date < props.today ? '' : 'is-ahead'
   return rpe >= 8 ? 'high' : rpe >= 5 ? 'mid' : ''
 }

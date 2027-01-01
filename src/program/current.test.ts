@@ -126,6 +126,13 @@ it('exports the program being followed along with the one that comes after it', 
   expect([whole[0]!.date, whole.at(-1)!.date, whole.length]).toEqual([running[0]!.date, '2027-02-01', running.length + 1])
   // Until it begins, Current program ends where the one being followed does.
   expect(app.shownSpan()).toEqual({ first: running[0]!.date, last: running.at(-1)!.date })
+  // Also with a corrected copy of it, which ends the same day.
+  await app.changeProgram({ name: 'Later', csv: `${HEADER}\n2027-02-01,Mon,Swim,g,m,yoga,1`, kept })
+  expect(app.shownSpan().last).toBe(running.at(-1)!.date)
+  // Between the two, it is the next one that is shown.
+  vi.setSystemTime(new Date(2027, 0, 31, 12, 0))
+  expect(app.shownSpan()).toEqual({ first: '2027-02-01', last: '2027-02-01' })
+  vi.setSystemTime(new Date(2026, 11, 31, 12, 0))
   // Also after a corrected one is imported in its place.
   await app.changeProgram({ name: 'Later', csv: `${HEADER}\n2027-02-02,Tue,Yoga,g,m,yoga,1`, kept })
   expect(app.wholeProgram()[0]).toEqual(running[0])
