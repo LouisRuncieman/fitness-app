@@ -178,3 +178,7 @@ Never replace the key: Android refuses updates signed with a different one, and 
 
 ### Installing on the phone
 Open the repository's Releases page, tap the newest release, then `quarter.apk`. Allow installs from that app when Android asks.
+
+## AI
+
+Settings has three levels (`src/ai/level.ts`). Nothing calls an AI yet. Each call will go through `src/ai/spend.ts`, which keeps within the monthly limit for the level (`aiLevels` in `src/settings.json`). Haiku is counted at its dearer long-prompt rate. The count is on the phone, so also set a monthly spend limit in the Anthropic Console (Spend limits page). The API key is pasted into the app and encrypted on the phone.

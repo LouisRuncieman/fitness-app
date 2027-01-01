@@ -21,8 +21,8 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 
 /**
- * Keeps one secret text, encrypted with a key that never leaves this phone, in the folder that Android
- * leaves out of its backups. See src/garmin/secrets.ts.
+ * Keeps a secret text for Garmin and one for the AI, each encrypted with a key that never leaves this phone, in the folder that Android
+ * leaves out of its backups. See src/garmin/secrets.ts and src/ai/key.ts.
  */
 @CapacitorPlugin(name = "Secrets")
 public class SecretsPlugin extends Plugin {
@@ -33,7 +33,7 @@ public class SecretsPlugin extends Plugin {
     @PluginMethod
     public void read(PluginCall call) {
         JSObject result = new JSObject();
-        AtomicFile file = file();
+        AtomicFile file = file(call);
         try {
             // Also finds what a write that was cut short left behind.
             String[] parts = new String(file.readFully(), StandardCharsets.UTF_8).split(" ");
@@ -53,7 +53,7 @@ public class SecretsPlugin extends Plugin {
     @PluginMethod
     public void write(PluginCall call) {
         String text = call.getString("text");
-        AtomicFile file = file();
+        AtomicFile file = file(call);
         if (text == null) {
             file.delete();
             call.resolve();
@@ -75,8 +75,10 @@ public class SecretsPlugin extends Plugin {
         }
     }
 
-    private AtomicFile file() {
-        return new AtomicFile(new File(getContext().getNoBackupFilesDir(), "secrets"));
+    /** Garmin's has the file without a name, as it was there first. */
+    private AtomicFile file(PluginCall call) {
+        String name = "ai".equals(call.getString("name")) ? "secrets-ai" : "secrets";
+        return new AtomicFile(new File(getContext().getNoBackupFilesDir(), name));
     }
 
     private static SecretKey key() throws GeneralSecurityException, IOException {

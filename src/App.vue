@@ -20,6 +20,7 @@ import { programError, schedule } from './program/current'
 import { addWords } from './log/words'
 import { log, logProblem, refreshLog } from './log/current'
 import { addDays, formatDayTitle, formatShortDate, fromToday, localDate } from './program/program'
+import AiSettings from './screens/AiSettings.vue'
 import AboutScreen from './screens/AboutScreen.vue'
 import AnalyticsScreen from './screens/AnalyticsScreen.vue'
 import AllDays from './screens/AllDays.vue'
@@ -297,6 +298,7 @@ onUnmounted(() => {
       <h1 class="sr-only">Settings</h1>
       <ThemeSettings />
       <ConnectedApps @logged="refreshLog" @health-problem="healthProblem = $event" @garmin-problem="garminProblem = $event" />
+      <AiSettings />
       <NotificationSettings @problem="notificationProblem = $event" />
       <BackupSettings />
       <button class="button-quiet w-full" @click="show('debug')">Debug</button>

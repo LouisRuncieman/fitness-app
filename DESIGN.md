@@ -38,6 +38,7 @@ Read this before changing anything on screen. When a change settles a design que
 - A fresh start opens on Home. Only when Android closed the app to free memory does it come back to the page it was on.
 
 ## AI
+- Settings has Basic, Premium and Pro, the last two marked beta, with the month's spend against its limit.
 - Nothing that needs AI shows until it is on (`ai` in `src/settings.json`). The spoken log is one: free speech cannot be put into the boxes reliably without it.
 
 ## Menu and plan

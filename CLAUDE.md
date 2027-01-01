@@ -8,7 +8,7 @@ Morning notification time: 07:30, phone local time.
 - Owner's profile: train every day, at least 15 minutes, and the minimum must be genuinely hard.
 - Counts: running, focused yoga (about once a week), dumbbells, gym, push-ups, calisthenics. Walking does not count.
 - The app always prompts to train. Skipping is the user's choice. Missed days are not rescheduled.
-- No AI calls until the owner asks for them. No server.
+- AI has three levels: Basic (none), Premium and Pro. Every AI call goes through `spend` in `src/ai/spend.ts`, which holds the monthly limit set in `src/settings.json` ($2 and $5). The API key is typed into the app, never built in. No server.
 
 ## Engineering
 - Schedule local notifications a few weeks ahead and top up when the app opens.
