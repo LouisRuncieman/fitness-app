@@ -628,6 +628,8 @@
   }
   .tile.wide {
     flex-basis: 100%;
+  }
+  .tile.wide:not(.is-empty) {
     min-height: 9rem;
   }
   .tile.wide .title {

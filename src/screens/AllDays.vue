@@ -41,7 +41,7 @@ const days = computed(() =>
 )
 const competitions = computed(() => new Set((profile.value.targets ?? []).flatMap(({ isCompetition, date }) => (isCompetition && date ? [date] : []))))
 /** All the same, apart from the days to find at once: today and competitions. */
-const sizes = computed(() => tileSizes(days.value.map(({ date, main }) => !!main && (date === props.today || competitions.value.has(date)))))
+const sizes = computed(() => tileSizes(days.value.map(({ date, main }) => date === props.today || (!!main && competitions.value.has(date)))))
 const years = computed(() => [...new Set(everything.value.map(({ date }) => date.slice(0, 4)))])
 const year = computed(() => period.value.slice(0, 4))
 const months = computed(() => [...new Set(everything.value.filter(({ date }) => date.startsWith(year.value)).map(({ date }) => date.slice(0, 7)))])

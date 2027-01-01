@@ -5,7 +5,7 @@ import { isLogWhole } from './safety'
 
 const line = (value: unknown) => `\n${JSON.stringify(value)}`
 const DATES = ['2026-12-28', '2026-12-29', '2026-12-30']
-const plan = (session: string) => ({ session, type: 'running', effort: 'hard', goal: '', minimum: '', exercises: [] })
+const plan = (session: string) => ({ session, type: 'running', goal: '', minimum: '', exercises: [] })
 
 /** A log as the app could have written it, always the same for the same seed. */
 function randomLog(seed: number, start = ''): string {
