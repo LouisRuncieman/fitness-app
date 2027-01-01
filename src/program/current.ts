@@ -144,7 +144,14 @@ function startOfProgram(): string {
 export const programSpan = () => ({ first: startOfProgram(), last: endOf(source.value) ?? '' })
 
 /** Where the program being followed ends, while the next one has been imported and has not begun. */
-const followedUpto = (today: string) => (source.value.upto && ownFirst(source.value) > today ? source.value.upto : undefined)
+function followedUpto(today: string) {
+  const { lead, upto } = source.value
+  const begins = ownFirst(source.value)
+  if (begins <= today) return undefined
+  // A next program imported before this was recorded starts after the one before it has ended.
+  const before = lead && previous.value ? endOf(previous.value) : undefined
+  return upto ?? (before && before < begins ? before : undefined)
+}
 
 /** What Current program shows: one program, never that and the next one together. */
 export function shownSpan() {
