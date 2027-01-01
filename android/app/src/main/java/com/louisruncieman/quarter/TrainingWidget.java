@@ -285,8 +285,10 @@ public class TrainingWidget extends AppWidgetProvider {
         int side = Math.round(padding * density);
         views.setViewPadding(R.id.content, side, side, side, side);
         // What is left over once the quote has its share goes to the workout.
+        // Gone first, because what is set later wins.
+        views.setViewVisibility(R.id.plan, View.GONE);
         String goal = label.isEmpty() ? "" : plan.optString("goal");
-        int spare = free - titleHeight - (hasBy ? byHeight : 0) - (hasQuote ? Math.round(60 * scale) : 0) - 6;
+        int spare = free - (hasQuote ? titleHeight : Math.min(60, free)) - (hasBy ? byHeight : 0) - (hasQuote ? Math.round(60 * scale) : 0) - 6;
         int planLines = goal.isEmpty() ? 0 : Math.min(8, spare / Math.round(18 * scale));
         int planHeight = 0;
         if (planLines >= 2) {
@@ -296,21 +298,22 @@ public class TrainingWidget extends AppWidgetProvider {
             views.setTextColor(R.id.plan, look.text);
             views.setInt(R.id.plan, "setMaxLines", planLines);
         }
-        if (isTight) views.setViewVisibility(R.id.status, View.GONE);
+        // Both ways, because a resize can draw onto what is there.
+        views.setViewVisibility(R.id.status, isTight ? View.GONE : View.VISIBLE);
+        views.setViewVisibility(R.id.rule, hasQuote ? View.VISIBLE : View.GONE);
+        views.setViewVisibility(R.id.line, hasQuote ? View.VISIBLE : View.GONE);
         if (hasQuote) {
             views.setInt(R.id.rule, "setBackgroundColor", look.text);
             String text = quote.getString("text");
             views.setTextViewText(R.id.quote, text);
             // Beside the mark.
             int room = free - titleHeight - (hasBy ? byHeight : 0) - planHeight;
-            int textSize = titleSize(text, width - 2 * padding - 36, room, 18, 10);
-            views.setTextViewTextSize(R.id.quote, TypedValue.COMPLEX_UNIT_DIP, textSize);
+            // In sp, so it follows the phone's text size, and with as many lines as there is room for.
+            int textSize = titleSize(text, Math.round((width - 2 * padding - 36) / scale), Math.round(room / scale), 18, 10, 12);
+            views.setTextViewTextSize(R.id.quote, TypedValue.COMPLEX_UNIT_SP, textSize);
             // So that one that is still too long ends in dots.
-            views.setInt(R.id.quote, "setMaxLines", Math.max(1, (int) (room / (textSize * 1.25f))));
+            views.setInt(R.id.quote, "setMaxLines", Math.max(1, (int) (room / (textSize * scale * 1.25f))));
             views.setTextViewText(R.id.by, quote.optString("by"));
-        } else {
-            views.setViewVisibility(R.id.rule, View.GONE);
-            views.setViewVisibility(R.id.line, View.GONE);
         }
         views.setViewVisibility(R.id.by, hasBy ? View.VISIBLE : View.GONE);
         views.setOnClickPendingIntent(R.id.card, open(context, today));
@@ -434,6 +437,10 @@ public class TrainingWidget extends AppWidgetProvider {
 
     /** The biggest that fits without breaking a word, in dp, so a large text setting cannot push it out. */
     private static int titleSize(String title, int width, int height, int biggest, int smallest) {
+        return titleSize(title, width, height, biggest, smallest, 4);
+    }
+
+    private static int titleSize(String title, int width, int height, int biggest, int smallest, int lines) {
         TextPaint paint = new TextPaint();
         paint.setTypeface(Typeface.create("sans-serif-black", Typeface.NORMAL));
         for (int size = biggest; size > smallest; size--) {
@@ -441,7 +448,7 @@ public class TrainingWidget extends AppWidgetProvider {
             float widest = 0;
             for (String word : title.split(" ")) widest = Math.max(widest, paint.measureText(word));
             StaticLayout layout = StaticLayout.Builder.obtain(title, 0, title.length(), paint, Math.max(1, width)).setIncludePad(false).build();
-            if (widest <= width && layout.getHeight() <= height && layout.getLineCount() <= 4) return size;
+            if (widest <= width && layout.getHeight() <= height && layout.getLineCount() <= lines) return size;
         }
         return smallest;
     }

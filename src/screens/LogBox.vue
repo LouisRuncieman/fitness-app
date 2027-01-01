@@ -397,8 +397,9 @@ onMounted(load)
       </PlannedList>
 
       <!-- Words that were not logged yet stay in sight, also next to an unfinished form. -->
-      <div v-if="!editor && (!formOpen || words)" class="mt-3" :class="{ 'grid grid-cols-2 gap-3': !words }">
-        <button v-if="!words" class="button-quiet flex items-center justify-center gap-2" aria-label="Type it: log an exercise" @click="type">
+      <div v-if="!editor && (!formOpen || (settings.ai && words))" class="mt-3" :class="{ 'grid grid-cols-2 gap-3': settings.ai && !words }">
+        <!-- With AI off, words kept from before wait, and are in nobody's way. -->
+        <button v-if="!settings.ai || !words" :class="{ 'w-full': !settings.ai }" class="button-quiet flex items-center justify-center gap-2" aria-label="Type it: log an exercise" @click="type">
           <svg class="size-5 fill-none stroke-current stroke-[2.4]" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19zM13.5 7l3.5 3.5" /></svg>
           Type it
         </button>

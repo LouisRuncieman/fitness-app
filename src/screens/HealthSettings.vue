@@ -116,6 +116,9 @@ function stopAsking() {
   void report()
 }
 
+// Read again when more of it counts.
+defineExpose({ run })
+
 async function connect() {
   const wasOn = isOn.value || localStorage.getItem(WAS_ON) !== null
   await run(requestHealthAccess)

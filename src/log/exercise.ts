@@ -20,22 +20,33 @@ export const LOAD_FIELDS = ['sets', 'reps', 'weight', 'time', 'distance'] as con
 const isNumber = (value: string) => /^[\d.,–-]+$/.test(value)
 const isRange = (value: string) => /\d\s*[–-]\s*\d/.test(value)
 
-const SMALL_WORDS = new Set(['a', 'an', 'and', 'for', 'of', 'on', 'the', 'to', 'with'])
+/** Words that keep their small letter inside a name. */
+const SMALL_WORDS = new Set(['a', 'an', 'and', 'for', 'of', 'on', 'the', 'to', 'with', 'x', 'm', 'km', 'kg', 's', 'sec', 'min', 'cal'])
+const ABBREVIATIONS: Record<string, string> = { db: 'DB', kb: 'KB' }
 
 /** "jerk press," as "Jerk Press": each word with a capital, and no punctuation left over. */
 export const cleanName = (name: string) =>
   name
     .replace(/^[\s,;·:]+|[\s,;·:]+$/g, '')
     .split(/\s+/)
-    .map((word, index) => (index > 0 && SMALL_WORDS.has(word.toLowerCase()) ? word.toLowerCase() : word.replace(/^\p{Ll}/u, (letter) => letter.toUpperCase())))
+    .map((word, index) => {
+      const small = word.toLowerCase()
+      if (ABBREVIATIONS[small]) return ABBREVIATIONS[small]
+      return index > 0 && SMALL_WORDS.has(small) ? small : word.replace(/^\p{Ll}/u, (letter) => letter.toUpperCase())
+    })
     .join(' ')
 
-/** A line of a program, with its name written one way. What follows a comma says how, not what. */
+/** After a comma, these say how an exercise is done. Anything else may be the next part of a complex. */
+const HOW = /,\s+(?=(?:from|with|at|off|pause|paused|tempo|slow|controlled|each|per|light|heavy|easy|build|focus)\b)/i
+
+/** A line of a program, with its name written one way. How it is done, if it says so, is a note. */
 export function plannedExercise(line: string): Exercise {
   const exercise = parseExercise(line)
-  const [movement = exercise.name, ...how] = exercise.name.split(/,\s+/)
-  const notes = [...how, exercise.notes].filter(Boolean).join(' ')
-  return { ...exercise, name: cleanName(movement), ...(notes && { notes }) }
+  // Without numbers the line is one description, and stays whole.
+  const cut = LOAD_FIELDS.some((field) => exercise[field]) ? HOW.exec(exercise.name) : null
+  const name = cut ? exercise.name.slice(0, cut.index) : exercise.name
+  const notes = [cut && exercise.name.slice(cut.index + cut[0].length), exercise.notes].filter(Boolean).join(' ')
+  return { ...exercise, name: cleanName(name), ...(notes && { notes }) }
 }
 
 /** Drops empty fields and outer spaces. */
