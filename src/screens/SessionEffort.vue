@@ -9,7 +9,7 @@ defineProps<{
   fallback?: number
   disabled: boolean
 }>()
-const emit = defineEmits<{ rate: [rpe: number | undefined]; cancel: [] }>()
+const emit = defineEmits<{ rate: [rpe: number | undefined] }>()
 
 const WORDS = ['Very easy', 'Very easy', 'Easy', 'Easy', 'Moderate', 'Moderate', 'Hard', 'Hard', 'Very hard', 'All out']
 </script>
@@ -30,11 +30,10 @@ const WORDS = ['Very easy', 'Very easy', 'Easy', 'Easy', 'Moderate', 'Moderate',
         </label>
       </div>
     </fieldset>
-    <div v-if="rpe !== undefined" class="mt-2 flex justify-between text-sm">
-      <button type="button" class="press min-h-12 pr-2 font-semibold" @click="emit('cancel')">Cancel</button>
-      <button v-if="canClear" type="button" class="press min-h-12 pl-2" :disabled="disabled" @click="emit('rate', undefined)">Clear</button>
+    <div v-if="rpe !== undefined && canClear" class="mt-2 flex justify-end text-sm">
+      <button type="button" class="press min-h-12 pl-2" :disabled="disabled" @click="emit('rate', undefined)">Clear</button>
     </div>
-    <p v-else class="mt-3 text-sm text-muted">
+    <p v-if="rpe === undefined" class="mt-3 text-sm text-muted">
       Optional. Until you pick, {{ fallback === undefined ? 'this day is left out of your training load' : `the average of your exercises counts: ${tidyRpe(fallback)}` }}.
     </p>
   </section>

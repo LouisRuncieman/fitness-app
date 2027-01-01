@@ -504,9 +504,13 @@ describe('LogBox', () => {
     await rate(6)
     app = await open('2026-12-30', true, '2026-12-31')
     // One line, until it is opened again.
-    expect([box().endsWith('6RPEEdit'), box().includes('How hard'), app.list()]).toEqual([true, false, ['Squat · RPE 8']])
-    const editRpe = () => app.wrapper.find('[aria-label="Edit session RPE"]').trigger('click')
-    await editRpe()
+    expect([box().endsWith('6RPE'), box().includes('How hard'), app.list()]).toEqual([true, false, ['Squat · RPE 8']])
+    const editRpe = () => app.press('Session RPE 6: change')
+    // The circle opens the scale and closes it.
+    for (const isOpen of [true, false, true]) {
+      await editRpe()
+      expect(box().includes('How hard was it?')).toBe(isOpen)
+    }
     failOn('append', 'log')
     await rate(9)
     expect(app.alerts()).toContain('disk problem')
@@ -533,7 +537,7 @@ describe('LogBox', () => {
     app.goals().vm.$emit('untick', 'minimum')
     await flushPromises()
     later.mockRestore()
-    expect(app.goals().text()).toMatch(/–RPE$|–RPE(?!Edit)/)
+    expect(app.goals().text()).toMatch(/–RPE/)
   })
 
   it('puts the minimum in the session’s place when exhausted, and gives the session back once done', async () => {
@@ -560,7 +564,7 @@ describe('LogBox', () => {
     const run = { id: 'watch-1', date: '2026-12-30', logged_at: '', raw_text: 'Run', watch: { kind: 'running', seconds: 1200 }, exercise: { name: '', rpe: '6' } }
     files.set('log.jsonl', JSON.stringify(run))
     const app = await open()
-    await app.wrapper.get('[aria-label="Edit session RPE"]').trigger('click')
+    await app.press('Session RPE 6: change')
     expect(app.wrapper.get<HTMLInputElement>('[aria-label="6, Moderate"]').element.checked).toBe(true)
     // There is nothing to go back to.
     expect(app.goals().text()).not.toContain('Clear')
