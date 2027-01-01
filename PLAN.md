@@ -92,6 +92,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 82. If Android closes the app while you are away, it comes back to the same page.
 83. Update always gets the latest version, not the one seen first.
 84. Plan with AI: today is included until it is done.
+85. Export gives the whole program, also after the days left were changed.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.

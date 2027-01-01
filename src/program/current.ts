@@ -19,6 +19,8 @@ export interface Source {
   csv: string
   /** Days of the program before it, up to the first day of this one. */
   kept?: ProgramDay[]
+  /** The program's first day, once it has been adjusted and its rows start later. */
+  start?: string
 }
 interface Stored {
   current: Source
@@ -117,6 +119,26 @@ async function load() {
   programError.value = ''
 }
 
+const allRows = (next: Source) => rowsFrom(next, '')
+const endOf = (next: Source) => allRows(next).at(-1)?.date
+
+/** Where the program in use began. One that ends on the same day as the one before is that one, adjusted. */
+function startOfProgram(): string {
+  const own = source.value
+  const first = own.start ?? allRows(own)[0]?.date ?? ''
+  const before = previous.value
+  if (own.start || !before || endOf(before) !== endOf(own)) return first
+  const earlier = before.start ?? allRows(before)[0]?.date ?? first
+  return earlier < first ? earlier : first
+}
+
+/** Every day of the program in use, the past ones as the log has them. */
+export function wholeProgram(): ProgramDay[] {
+  const first = startOfProgram()
+  const last = endOf(source.value) ?? ''
+  return mergePlans(allRows(source.value), dayPlans.value).filter(({ date }) => date >= first && date <= last)
+}
+
 /** Replaces the program for the days that are still open. */
 export async function changeProgram(next: Source): Promise<void> {
   await loadProgram().catch(() => undefined)
@@ -125,6 +147,8 @@ export async function changeProgram(next: Source): Promise<void> {
   const days = rowsFrom(next, from)
   // First, so the old plan of a past day is never lost. If this fails, nothing has changed.
   const { plans } = await (isLost ? readLog() : keepPlans(program.value, from))
+  // With the same last day it is the same program, so it still starts where it did.
+  if (!isLost && endOf(next) === endOf(source.value)) next = { ...next, start: startOfProgram() }
   const stored: Stored = { current: next, previous: isLost ? BUNDLED : source.value, from }
   if (storedText !== undefined) await Filesystem.writeFile({ ...BACKUP, data: storedText })
   const data = JSON.stringify(stored)
