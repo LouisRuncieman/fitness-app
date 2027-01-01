@@ -7,6 +7,10 @@ export const CATEGORIES = { training: 'Training', running: 'Running', strength: 
 export type Category = keyof typeof CATEGORIES
 export const isCategory = (view: View): view is Category => Object.hasOwn(CATEGORIES, view)
 
+const PLACE = 'place'
+/** Longer away than this, and opening the app is a fresh start. */
+const KEPT_MS = 60 * 60_000
+
 /** Which page is open, for which day, and the way back. */
 export function useNavigation(today: string) {
   const view = ref<View>('home')
@@ -48,5 +52,23 @@ export function useNavigation(today: string) {
     go(target, day)
     visited = target === 'home' ? [] : [{ view: 'home', date: day, scroll: 0 }]
   }
-  return { view, date, go, back, onPageReady, startAt }
+  /** Android may close the app while it is out of sight, so the page is noted down on the way out. */
+  function remember() {
+    try {
+      localStorage.setItem(PLACE, JSON.stringify({ view: view.value, date: date.value, today, at: Date.now() }))
+    } catch {
+      // It opens on Home instead, which does no harm.
+    }
+  }
+
+  /** Back on that page, if the app was left only a while ago and it is still the same day. */
+  function recall() {
+    try {
+      const left = JSON.parse(localStorage.getItem(PLACE) ?? 'null') as { view: View; date: string; today: string; at: number } | null
+      if (left && left.today === today && Date.now() - left.at < KEPT_MS) startAt(left.view, left.date)
+    } catch {
+      // Damaged, so Home.
+    }
+  }
+  return { view, date, go, back, onPageReady, startAt, remember, recall }
 }

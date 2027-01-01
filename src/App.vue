@@ -42,7 +42,9 @@ import { dayActivity } from './watch/activity'
 import { isRunning, isTiming, moment, run as clock, shown } from './tools/runner'
 
 const today = ref(localDate(new Date()))
-const { view, date, go, back: goBack, onPageReady, startAt } = useNavigation(today.value)
+const { view, date, go, back: goBack, onPageReady, startAt, remember, recall } = useNavigation(today.value)
+recall()
+const rememberOnLeaving = () => void (document.visibilityState === 'hidden' && remember())
 const notificationProblem = ref(false)
 const pageTitle = ref<HTMLElement>()
 const allDays = ref<InstanceType<typeof AllDays>>()
@@ -164,6 +166,7 @@ let stopTaps: () => void
 onMounted(() => {
   // For the goals that were reached.
   void loadProfile()
+  document.addEventListener('visibilitychange', rememberOnLeaving)
   document.addEventListener('visibilitychange', refresh)
   document.addEventListener('visibilitychange', lookForUpdate)
   lookForUpdate()
@@ -194,6 +197,7 @@ onMounted(() => {
   }
 })
 onUnmounted(() => {
+  document.removeEventListener('visibilitychange', rememberOnLeaving)
   document.removeEventListener('visibilitychange', refresh)
   document.removeEventListener('visibilitychange', lookForUpdate)
   clearInterval(timer)
