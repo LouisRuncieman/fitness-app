@@ -116,6 +116,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 106. One-week charts show days instead of disappearing.
 107. Exercise settings: two switches instead of one setting per exercise.
 108. Short date on a day, "Motivating quote", export log moved to Settings.
+109. Program: Current program or All time, by year and month.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.

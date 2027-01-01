@@ -1,5 +1,14 @@
+<script lang="ts">
+import { ref } from 'vue'
+
+/** Kept until the app is closed, so Back finds the list as it was. */
+const isAllTime = ref(false)
+/** Everything (""), a year ("2026") or a month ("2026-12"). */
+const period = ref('')
+</script>
+
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, watch } from 'vue'
 import { programProgress } from '../log/history'
 import { log, logProblem } from '../log/current'
 import { programSpan, schedule } from '../program/current'
@@ -15,17 +24,22 @@ const emit = defineEmits<{ open: [date: string]; ready: [] }>()
 
 const entries = computed(() => log.value?.entries ?? [])
 
-// Only the program being worked on. Older days are behind the streak on Home.
 const span = computed(programSpan)
+const everything = computed(() => listDays(schedule.value, entries.value, props.today))
 const days = computed(() =>
-  listDays(schedule.value, entries.value, props.today)
-    // Today too, so there is always a way to it.
-    .filter(({ date }) => date === props.today || (date >= span.value.first && date <= span.value.last))
+  everything.value
+    // The program being worked on has today too, so there is always a way to it.
+    .filter(({ date }) => (isAllTime.value ? date.startsWith(period.value) : date === props.today || (date >= span.value.first && date <= span.value.last)))
     .map((day) => ({
       ...day,
       ...dayActivity(day.plan, day.entries, day.date < props.today),
     })),
 )
+const years = computed(() => [...new Set(everything.value.map(({ date }) => date.slice(0, 4)))])
+const year = computed(() => period.value.slice(0, 4))
+const months = computed(() => [...new Set(everything.value.filter(({ date }) => date.startsWith(year.value)).map(({ date }) => date.slice(0, 7)))])
+const monthName = (month: string) => new Date(`${month}-01T12:00:00`).toLocaleDateString('en-GB', { month: 'short' })
+const dateOf = (date: string) => (date.slice(0, 4) === props.today.slice(0, 4) ? formatShortDate(date) : `${formatShortDate(date)} ${date.slice(0, 4)}`)
 type Tile = (typeof days.value)[number]
 
 const list = ref<HTMLElement>()
@@ -68,7 +82,27 @@ function describeDay(day: Tile) {
     <h1 class="sr-only">Program</h1>
     <p v-if="logProblem" class="mb-3" role="alert">{{ logProblem }}</p>
 
-    <p v-if="span.last < today" class="panel mb-3">This program has finished. Set up the next one under More, Program setup.</p>
+    <!-- Stays under the header, however far down the list is. -->
+    <div class="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-10 -mx-1 grid grid-cols-2 gap-2 bg-page px-1 py-2" role="radiogroup" aria-label="Which days">
+      <label v-for="all in [false, true]" :key="String(all)" class="choice range-choice press relative flex min-h-12 items-center justify-center rounded-full px-2 text-center font-semibold">
+        <input class="sr-only" type="radio" name="scope" :checked="isAllTime === all" @change="isAllTime = all" />
+        {{ all ? 'All time' : 'Current program' }}
+      </label>
+    </div>
+    <div v-if="isAllTime" class="mb-3 space-y-2">
+      <div class="flex flex-wrap gap-2" role="group" aria-label="Year">
+        <button v-for="of in ['', ...years]" :key="of" class="press min-h-11 rounded-full px-4 text-sm font-semibold" :class="of === year ? 'bg-ink text-page' : 'bg-card'" :aria-pressed="of === year" @click="period = of">
+          {{ of || 'Everything' }}
+        </button>
+      </div>
+      <div v-if="year" class="grid grid-cols-4 gap-1.5" role="group" aria-label="Month">
+        <button v-for="of in months" :key="of" class="press min-h-11 rounded-2xl text-sm font-semibold" :class="of === period ? 'bg-ink text-page' : 'bg-card'" :aria-pressed="of === period" @click="period = of === period ? year : of">
+          {{ monthName(of) }}
+        </button>
+      </div>
+    </div>
+
+    <p v-if="!isAllTime && span.last < today" class="panel mb-3">This program has finished. Set up the next one under More, Program setup.</p>
     <!-- Tiles share each row in proportion to their effort, so the order never changes and no gaps appear. -->
     <ol ref="list" class="flex flex-wrap gap-2">
       <li
@@ -89,7 +123,7 @@ function describeDay(day: Tile) {
         >
           <TypePattern v-if="day.main" :type="day.main.type" />
           <span class="relative flex w-full justify-between gap-1 text-[0.8125rem] leading-tight font-semibold">
-            <span :class="{ 'is-today': day.date === today && day.main }">{{ day.date === today ? 'Today' : formatShortDate(day.date) }}</span>
+            <span :class="{ 'is-today': day.date === today && day.main }">{{ day.date === today ? 'Today' : dateOf(day.date) }}</span>
             <!-- One tick for the minimum, two for the whole program. -->
             <svg v-if="minimumDone(day) || programDone(day)" class="h-5 shrink-0 fill-none stroke-current stroke-[3.5]" :viewBox="programDone(day) ? '0 0 33 24' : '0 0 24 24'">
               <path d="M4 13l5 5L20 6" /><path v-if="programDone(day)" d="M17 17l1 1L29 6" />
