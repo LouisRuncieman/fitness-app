@@ -130,6 +130,12 @@ function startOfProgram(): string {
   const own = source.value
   const first = own.start ?? ownFirst(own)
   const before = previous.value
+  // Until it begins, the one before is still being followed, so that is part of it too.
+  const held = own.kept?.[0]?.date
+  if (held && first > localDate(new Date())) {
+    const running = before ? (before.start ?? ownFirst(before)) : held
+    return running < held ? running : held
+  }
   if (own.start || !before || endOf(before) !== endOf(own)) return first
   const earlier = before.start ?? ownFirst(before)
   return earlier < first ? earlier : first

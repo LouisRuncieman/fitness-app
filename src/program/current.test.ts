@@ -110,7 +110,20 @@ it('exports the whole program after the days left were changed', async () => {
 it('exports a later program from its own first day', async () => {
   const app = await open()
   await app.changeProgram({ name: 'Later', csv: `${HEADER}\n2027-01-05,Tue,Yoga,g,m,yoga,1`, kept: [...(await app.loadProgram(), app.program.value.filter(({ date }) => date < '2027-01-05'))] })
+  // Once it has begun, it is the whole of it.
+  vi.setSystemTime(new Date(2027, 0, 5, 12, 0))
   expect(app.wholeProgram().map(({ date }) => date)).toEqual(['2027-01-05'])
+})
+
+it('exports the program being followed along with the one that comes after it', async () => {
+  const app = await open()
+  await app.loadProgram()
+  const running = app.program.value
+  app.dayPlans.value = (await app.keepPlans(running, '2026-12-31')).plans
+  const kept = running.filter(({ date }) => date >= '2026-12-31')
+  await app.changeProgram({ name: 'Later', csv: `${HEADER}\n2027-02-01,Mon,Yoga,g,m,yoga,1`, kept })
+  const whole = app.wholeProgram()
+  expect([whole[0]!.date, whole.at(-1)!.date, whole.length]).toEqual([running[0]!.date, '2027-02-01', running.length + 1])
 })
 
 it('keeps an edited day through a new program, and can undo the edit', async () => {
