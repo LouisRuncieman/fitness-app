@@ -178,7 +178,7 @@ describe('LogBox', () => {
     await app.type('Squats')
     expect((await open()).box()).toBe('Squats')
     await app.save()
-    expect([app.box(), (await open()).list()]).toEqual(['', ['Squats']])
+    expect([app.box(), (await open()).list()]).toEqual(['', ['Squat']])
   })
 
   it('does not offer saved text again if closed before the box was cleared', async () => {
@@ -386,21 +386,21 @@ describe('LogBox', () => {
 
   it('logs an exact plan with one tap, once each', async () => {
     const app = await open('2027-01-09')
-    await app.press('Did it: Row')
+    await app.press('Did it: Rowing Machine')
     // The next exercise is now under the finger.
     await app.press(app.wrapper.get('[aria-label^="Did it: "]').attributes('aria-label')!)
-    expect(app.list()).toEqual(['Row 45 cal'])
+    expect(app.list()).toEqual(['Rowing Machine 45 cal'])
     expect(app.planned()).toHaveLength(6)
-    expect(app.planned().at(-1)).toBe('Row 45 cal')
+    expect(app.planned().at(-1)).toBe('Rowing Machine 45 cal')
   })
 
   it('logs everything that needs no numbers in one tap, or changes one first', async () => {
     const app = await open('2027-01-09')
-    await app.wrapper.find('[aria-label="Change: Row"]').trigger('click')
+    await app.wrapper.find('[aria-label="Change: Rowing Machine"]').trigger('click')
     await flushPromises()
     await app.wrapper.find('[aria-label="Sets up"]').trigger('click')
     await app.press('Save')
-    expect(app.list()).toEqual(['Row 1 sets 45 cal'])
+    expect(app.list()).toEqual(['Rowing Machine 1 sets 45 cal'])
     const before = app.planned().length
     const all = async () => {
       await app.wrapper.findAll('button').find((button) => /as planned/.test(button.text()))!.trigger('click')
@@ -422,22 +422,22 @@ describe('LogBox', () => {
     const before = app.planned()
     const program = () => app.goals().text().match(/\d+\/\d+/)?.[0]
     const progress = program()
-    await app.press('Not doing: Row')
+    await app.press('Not doing: Rowing Machine')
     // A double tap would cross off the next one too.
     await app.press(app.wrapper.get('[aria-label^="Not doing: "]').attributes('aria-label')!)
     app = await open('2027-01-09')
     // Only one of the rows, and nothing is logged.
     expect([app.planned(), app.list(), app.entries()]).toEqual([before.slice(1), [], []])
     expect(program()).toBe(progress)
-    expect(app.wrapper.get('[aria-label="Not doing"]').text()).toContain('Row 45 cal')
-    await app.press('Undo not doing: Row')
+    expect(app.wrapper.get('[aria-label="Not doing"]').text()).toContain('Rowing Machine 45 cal')
+    await app.press('Undo not doing: Rowing Machine')
     app = await open('2027-01-09')
     expect([app.planned().length, app.wrapper.find('[aria-label="Not doing"]').exists()]).toEqual([before.length, false])
   })
 
   it('leaves a crossed off exercise out of Did all, and keeps the program open', async () => {
     const app = await open('2027-01-09')
-    await app.press('Not doing: Row')
+    await app.press('Not doing: Rowing Machine')
     const later = vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 1000)
     await app.wrapper.findAll('button').find((button) => /as planned/.test(button.text()))!.trigger('click')
     await flushPromises()
@@ -448,7 +448,7 @@ describe('LogBox', () => {
 
   it('has the logged and the planned in one card', async () => {
     const app = await open('2027-01-09', false)
-    await app.press('Did it: Row')
+    await app.press('Did it: Rowing Machine')
     const cards = app.wrapper.findAll('.panel').filter((panel) => panel.find('[aria-label=Logged], [aria-label^=Planned]').exists())
     expect(cards).toHaveLength(1)
     expect(cards[0]!.find('h2').text()).toBe('Log')
@@ -516,25 +516,25 @@ describe('LogBox', () => {
 
   it('keeps the order that exercises are moved to', async () => {
     const app = await open()
-    for (const name of ['Squat', 'Plank', 'Row']) {
+    for (const name of ['Squat', 'Plank', 'Rowing Machine']) {
       await app.type(name)
       await app.save()
     }
     const handle = (name: string) => app.wrapper.find(`[aria-label^="Move ${name}"]`)
-    await handle('Row').trigger('keydown', { key: 'ArrowUp' })
+    await handle('Rowing Machine').trigger('keydown', { key: 'ArrowUp' })
     await flushPromises()
-    expect(app.list()).toEqual(['Squat', 'Row', 'Plank'])
+    expect(app.list()).toEqual(['Squat', 'Rowing Machine', 'Plank'])
     failOn('append', 'log')
     await handle('Squat').trigger('keydown', { key: 'ArrowDown' })
     await flushPromises()
     expect(app.alerts()).toContain('order was not saved')
     works()
-    expect((await open()).list()).toEqual(['Squat', 'Row', 'Plank'])
+    expect((await open()).list()).toEqual(['Squat', 'Rowing Machine', 'Plank'])
   })
 
   it('keeps the focus on the handle, so the arrow keys work again and again', async () => {
     const app = await open()
-    for (const name of ['Squat', 'Plank', 'Row']) {
+    for (const name of ['Squat', 'Plank', 'Rowing Machine']) {
       await app.type(name)
       await app.save()
     }
@@ -543,7 +543,7 @@ describe('LogBox', () => {
     const focus = vi.spyOn(handle.element, 'focus')
     await handle.trigger('keydown', { key: 'ArrowDown' })
     await flushPromises()
-    expect(app.list()).toEqual(['Plank', 'Squat', 'Row'])
+    expect(app.list()).toEqual(['Plank', 'Squat', 'Rowing Machine'])
     expect(focus).toHaveBeenCalledTimes(1)
     app.wrapper.unmount()
   })
