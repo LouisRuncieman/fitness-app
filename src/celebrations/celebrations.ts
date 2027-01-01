@@ -64,7 +64,11 @@ export function celebrationOn(entries: LogEntry[], date: string): Celebration | 
 export function celebrationDue(entries: LogEntry[], today: string, seen: readonly string[], schedule: ProgramDay[] = []): Celebration | undefined {
   const dates = [today, addDays(today, -1)]
   const full = dates.map((date) => programCelebrationOn(entries, schedule, date))
-  const least = dates.flatMap((date, index) => (full[index] ? [] : (celebrationOn(entries, date) ?? [])))
+  // Back after a rough patch is a big one of its own, so it is not lost behind the program's.
+  const least = dates.flatMap((date, index) => {
+    const found = celebrationOn(entries, date)
+    return found && (!full[index] || found.kind === 'back') ? [found] : []
+  })
   return [...full.flatMap((item) => item ?? []), ...least].find(({ id }) => !seen.includes(id))
 }
 
