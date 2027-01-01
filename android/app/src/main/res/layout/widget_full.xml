@@ -60,6 +60,17 @@
             android:maxLines="1"
             android:textSize="14sp" />
 
+        <!-- The workout, on a card tall enough for it. -->
+        <TextView
+            android:id="@+id/plan"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
         <FrameLayout
             android:id="@+id/rule"
             android:layout_width="match_parent"

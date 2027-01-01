@@ -284,13 +284,25 @@ public class TrainingWidget extends AppWidgetProvider {
         float density = context.getResources().getDisplayMetrics().density;
         int side = Math.round(padding * density);
         views.setViewPadding(R.id.content, side, side, side, side);
+        // What is left over once the quote has its share goes to the workout.
+        String goal = label.isEmpty() ? "" : plan.optString("goal");
+        int spare = free - titleHeight - (hasBy ? byHeight : 0) - (hasQuote ? Math.round(60 * scale) : 0) - 6;
+        int planLines = goal.isEmpty() ? 0 : Math.min(8, spare / Math.round(18 * scale));
+        int planHeight = 0;
+        if (planLines >= 2) {
+            planHeight = planLines * Math.round(18 * scale) + 6;
+            views.setViewVisibility(R.id.plan, View.VISIBLE);
+            views.setTextViewText(R.id.plan, goal);
+            views.setTextColor(R.id.plan, look.text);
+            views.setInt(R.id.plan, "setMaxLines", planLines);
+        }
         if (isTight) views.setViewVisibility(R.id.status, View.GONE);
         if (hasQuote) {
             views.setInt(R.id.rule, "setBackgroundColor", look.text);
             String text = quote.getString("text");
             views.setTextViewText(R.id.quote, text);
             // Beside the mark.
-            int room = free - titleHeight - (hasBy ? byHeight : 0);
+            int room = free - titleHeight - (hasBy ? byHeight : 0) - planHeight;
             int textSize = titleSize(text, width - 2 * padding - 36, room, 18, 10);
             views.setTextViewTextSize(R.id.quote, TypedValue.COMPLEX_UNIT_DIP, textSize);
             // So that one that is still too long ends in dots.

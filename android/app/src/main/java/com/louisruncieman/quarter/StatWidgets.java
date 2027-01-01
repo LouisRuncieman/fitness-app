@@ -13,6 +13,7 @@ import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.RemoteViews;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -103,6 +104,8 @@ public class StatWidgets {
     /** Monday to Sunday, each in the colour of what was done. */
     public static class Week extends Base {
 
+        private static final int[] DAYS = { R.id.day0, R.id.day1, R.id.day2, R.id.day3, R.id.day4, R.id.day5, R.id.day6 };
+
         @Override
         RemoteViews draw(Context context, JSONObject numbers, JSONObject data, LocalDate today, int width, int height) throws JSONException {
             LocalDate monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
@@ -137,7 +140,17 @@ public class StatWidgets {
                 card.text(asOf(numbers, today, "this week"), side + used + 6, 30, 13, false, width * 0.3f);
                 if (width >= 250) card.textRight(right, width - side, 30, 13, width * 0.35f);
             }
-            return single(context, card, total + " this week, " + trained + " days done, " + right, TrainingWidget.show(context, "all"));
+            RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_week);
+            views.setImageViewBitmap(R.id.drawing, card.bitmap);
+            views.setContentDescription(R.id.drawing, total + " this week, " + trained + " days done, " + right);
+            // Each day opens its own, and the rest of the card today.
+            views.setOnClickPendingIntent(R.id.widget, TrainingWidget.open(context, today));
+            for (int i = 0; i < DAYS.length; i++) views.setOnClickPendingIntent(DAYS[i], TrainingWidget.open(context, monday.plusDays(i)));
+            // So that the places to tap are over the circles.
+            int edge = Math.round(Math.max(0, side + size / 2 - step / 2) * context.getResources().getDisplayMetrics().density);
+            views.setViewPadding(R.id.days, edge, 0, edge, 0);
+            views.setViewVisibility(R.id.head, hasText ? View.VISIBLE : View.GONE);
+            return views;
         }
     }
 

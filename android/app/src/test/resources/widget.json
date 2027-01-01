@@ -5,25 +5,29 @@
       "date": "2026-12-30",
       "title": "Easy run",
       "type": "running",
-      "label": "Running · easy day"
+      "label": "Running · easy day",
+      "goal": "15–20 min relaxed conversational jog."
     },
     {
       "date": "2026-12-31",
       "title": "Upper + core",
       "type": "calisthenics",
-      "label": "Calisthenics · easy day"
+      "label": "Calisthenics · easy day",
+      "goal": "15–20 min upper body and core circuit."
     },
     {
       "date": "2027-01-01",
       "title": "S2OH technique + upper",
       "type": "powerlifting",
-      "label": "Powerlifting · solid day"
+      "label": "Powerlifting · solid day",
+      "goal": "5 min split jerk drills, S2OH 5×3 at RPE 6–7, DB bench 2×8 easy."
     },
     {
       "date": "2027-01-02",
       "title": "Metcon familiarisation",
       "type": "conditioning",
-      "label": "Conditioning · solid day"
+      "label": "Conditioning · solid day",
+      "goal": "practise the exact competition sequence and male weights, but cap at 15 min. Row 45 cal, then continue through the movements in order. Stop at 15 min, record where you got to. Do not sprint."
     }
   ],
   "logs": [

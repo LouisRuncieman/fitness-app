@@ -126,11 +126,12 @@ export function widgetData(program: ProgramDay[], log: LogContents, today: strin
     minimumMinutes: settings.minimumMinutes,
     days: program
       .filter(({ date }) => date >= yesterday)
-      .map(({ date, session, type, effort }) => ({
+      .map(({ date, session, type, effort, goal }) => ({
         date,
         title: session,
         type,
         label: `${capitalise(type)} · ${EFFORT_LABELS[effort]}`,
+        ...(goal && { goal }),
       })),
     logs: [yesterday, today].map((day) => dayLog(program, entries, day)),
     numbers: numbersOf(program, log, today),

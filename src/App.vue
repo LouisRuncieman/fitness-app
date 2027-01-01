@@ -191,8 +191,8 @@ onMounted(() => {
         const page = /^quarter:\/\/show\/(\w+)$/.exec(url)?.[1]
         if (page === 'analytics' || page === 'all' || (page && Object.hasOwn(CATEGORIES, page))) return restart(page as View)
         const day = /^quarter:\/\/day\/(\d{4}-\d{2}-\d{2})$/.exec(url)?.[1]
-        // The widget only has these three. The program may still be loading, so it cannot tell which days there are.
-        const isNear = day && day >= addDays(today.value, -1) && day <= addDays(today.value, 1)
+        // The widgets only have the days around today. The program may still be loading, so it cannot tell which days there are.
+        const isNear = day && day >= addDays(today.value, -6) && day <= addDays(today.value, 6)
         restart('day', isNear ? day : today.value)
       }),
     ]
