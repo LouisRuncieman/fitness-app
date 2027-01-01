@@ -87,6 +87,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 77. The real Garmin and Health Connect logos.
 78. Fewer calls to Garmin.
 79. The training widget: three days with one text size and ticks, or today in full with the quote.
+80. Garmin is read back to 1 January 2026, runs included on days that already have an entry.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.

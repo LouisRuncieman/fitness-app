@@ -16,6 +16,10 @@ export interface Connection {
   read?: Record<string, string>
   /** The kinds Garmin has never had anything for, whose day in `read` therefore moves along. */
   never?: string[]
+  /** The first day that was read back to. Another one in the settings reads it all again. */
+  since?: string
+  /** How far a read that was cut short got, and the latest day it had something for. */
+  partial?: Record<string, { to: string; latest?: string }>
 }
 
 const Secrets = registerPlugin<{ read(): Promise<{ text?: string }>; write(options: { text?: string }): Promise<void> }>('Secrets')
