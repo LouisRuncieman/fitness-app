@@ -29,7 +29,7 @@ it.each([
 
 it('offers nothing while developing', () => expect(api.newer(release(60), 'dev')).toBeUndefined())
 
-it('asks at most every two minutes, but again after being offline', async () => {
+it('asks at most once an hour, but again after being offline', async () => {
   const get = vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new Error('offline'))
   get.mockImplementation(async () => new Response(JSON.stringify(release(60))))
   await expect(api.checkForUpdate()).rejects.toThrow('online')
@@ -43,7 +43,7 @@ it('asks at most every two minutes, but again after being offline', async () => 
   expect(get).toHaveBeenCalledTimes(3)
   // A later version that came out in the meantime takes the place of the one on offer.
   get.mockImplementation(async () => new Response(JSON.stringify(release(61))))
-  vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 2 * 60_000)
+  vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 3_600_000)
   await api.checkForUpdate()
   expect(api.available.value?.version).toBe('0.0.61')
 })

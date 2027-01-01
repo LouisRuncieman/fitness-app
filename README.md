@@ -88,7 +88,7 @@ A sheet for 7, 30, 91, 182, 273 and 365 days in a row, each once per streak. Aft
 
 ## Updates
 
-The app looks for the latest release on GitHub when it is opened and while it is open, at most every two minutes, and once more when you tap Update. It offers it on Home and About (`src/update`). It downloads `quarter.apk`, compares its SHA-256 with GitHub's and hands it to Android, which asks before it installs it. The first time, Android also asks to allow installing from Quarter. It only offers versions built from `main`. A build of a branch is a prerelease on GitHub, to download there.
+The app looks for a newer release on GitHub when it is opened, at most once an hour, and says on Home and About that there is an update (`src/update`). Tapping Update asks again and gets the latest, and only then names its version. It downloads `quarter.apk`, compares its SHA-256 with GitHub's and hands it to Android, which asks before it installs it. The first time, Android also asks to allow installing from Quarter. It only offers versions built from `main`. A build of a branch is a prerelease on GitHub, to download there.
 
 ## Widget
 
