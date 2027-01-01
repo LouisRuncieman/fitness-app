@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { circuitTitle } from '../log/circuit'
 import { exerciseKey, formatFeel, formatLoad, stepped } from '../log/exercise'
 import type { LogEntry } from '../log/log'
+import { isOwnWeight } from '../progress/lifts'
 import { useReorder } from '../reorder'
 import settings from '../settings.json'
 
@@ -105,7 +106,7 @@ watch(() => props.entries.map(({ id }) => id).join(), cancel)
       <template v-if="!locked && !editing">
         <div v-if="isLifted" class="mt-1 grid grid-cols-3 gap-2" role="group" :aria-label="`Numbers of ${entry.raw_text}`">
           <div v-for="{ key, label, by } in STEPS" :key="key" class="rounded-2xl bg-page text-center">
-            <p class="pt-1 font-semibold">{{ entry.exercise![key] ?? '–' }} <span class="text-xs text-muted">{{ key === 'sets' && entry.circuit ? 'Rounds' : label }}</span></p>
+            <p class="pt-1 font-semibold">{{ entry.exercise![key] ?? '–' }} <span class="text-xs text-muted">{{ key === 'sets' && entry.circuit ? 'Rounds' : key === 'weight' && isOwnWeight(entry.exercise!.name) ? '+ kg' : label }}</span></p>
             <div class="flex">
               <button
                 v-for="change in [-by, by]"

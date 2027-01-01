@@ -7,7 +7,7 @@ const chosen = ref('')
 
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
-import type { LogEntry } from '../log/log'
+import type { BodyDay, LogEntry } from '../log/log'
 import { liftBests, USUAL } from '../profile/bests'
 import { loadProfile, profile } from '../profile/profile'
 import { axisDate, pointDate } from '../program/program'
@@ -15,11 +15,18 @@ import { placeOf } from '../progress/days'
 import { liftNames, liftsIn, maxByDay } from '../progress/lifts'
 import TrendChart, { barsFrom, type Point } from './TrendChart.vue'
 
-const props = defineProps<{ entries: LogEntry[]; from: string; today: string }>()
+const props = defineProps<{ entries: LogEntry[]; body?: ReadonlyMap<string, BodyDay>; from: string; today: string }>()
 
 onMounted(loadProfile)
 
-const lifts = computed(() => liftsIn(props.entries).filter(({ date }) => date >= props.from && date <= props.today))
+const within = ({ date }: { date: string }) => date >= props.from && date <= props.today
+const lifts = computed(() => liftsIn(props.entries).filter(within))
+/** For sets and volume, pull-ups and dips weigh what you do now. */
+const moved = computed(() => {
+  const weighed = [...(props.body ?? [])].filter(([date, day]) => date <= props.today && day.weight).sort(([a], [b]) => a.localeCompare(b))
+  const typed = Number(profile.value.bodyweightKg.replace(',', '.'))
+  return liftsIn(props.entries, weighed.at(-1)?.[1].weight ?? (typed > 0 ? typed : 0)).filter(within)
+})
 /** Only what an estimate can be made for, and no more than fits. */
 const names = computed(() => liftNames(lifts.value.filter(({ max }) => max)).slice(0, 8))
 const key = computed(() => (names.value.some((lift) => lift.key === chosen.value) ? chosen.value : names.value[0]?.key))
@@ -41,7 +48,7 @@ const best = computed(() => {
 const bars = computed(() => barsFrom(props.from, props.today))
 const totals = (amount: (lift: (typeof lifts.value)[number]) => number, unit: string) =>
   bars.value.spans.map((span): Point => {
-    const total = lifts.value.filter(({ date }) => date >= span.from && date <= span.to).reduce((sum, lift) => sum + amount(lift), 0)
+    const total = moved.value.filter(({ date }) => date >= span.from && date <= span.to).reduce((sum, lift) => sum + amount(lift), 0)
     return { label: span.label, value: total, text: `${Math.round(total).toLocaleString('en-GB')} ${unit}`, partial: span.partial }
   })
 const saySets = (value: number) => `${Math.round(value)} sets`
@@ -52,7 +59,7 @@ const ends = computed((): [string, string] => [axisDate(props.from, props.today)
 </script>
 
 <template>
-  <p v-if="lifts.length === 0" class="panel">No lifts in this time. They show up here once you log exercises with a weight and reps.</p>
+  <p v-if="moved.length === 0" class="panel">No lifts in this time. They show up here once you log exercises with a weight and reps.</p>
   <div v-else-if="names.length > 0" class="panel space-y-4">
     <div class="flex flex-wrap gap-2" role="radiogroup" aria-label="Lift">
       <label v-for="lift in names" :key="lift.key" class="choice day-choice press relative flex min-h-11 items-center rounded-full px-4 text-sm font-semibold wrap-anywhere">

@@ -9,6 +9,7 @@ import { isGoal, type Goal } from './goals'
 /** Everything is kept exactly as typed, weights included. */
 const EMPTY = {
   goals: '',
+  bodyweightKg: '',
   squatKg: '',
   benchPressKg: '',
   deadliftKg: '',

@@ -33,7 +33,7 @@ export function formatDuration(seconds: number): string {
 /** The workout as one readable line. */
 function textOf({ kind, seconds, metres, heartRate }: WatchDetails, { label }: { label: string }): string {
   return [
-    metres ? `${label} ${(metres / 1000).toFixed(2)} km` : label,
+    metres ? `${label} ${kind === 'rowingMachine' ? `${metres} m` : `${(metres / 1000).toFixed(2)} km`}` : label,
     formatDuration(seconds),
     ...(metres && kind.startsWith('running') ? [`${formatDuration(seconds / (metres / 1000))}/km`] : []),
     ...(heartRate ? [`avg HR ${heartRate}`] : []),
@@ -180,7 +180,7 @@ export function summaryStats({ watch, exercise }: LogEntry): { label: string; va
   }
   const { kind, seconds, metres, heartRate } = watch
   const stats: ReturnType<typeof summaryStats> = [{ label: 'Time', value: formatDuration(seconds) }]
-  if (metres) stats.push({ label: 'Distance', value: (metres / 1000).toFixed(2), unit: 'km' })
+  if (metres) stats.push({ label: 'Distance', ...(kind === 'rowingMachine' ? { value: String(metres), unit: 'm' } : { value: (metres / 1000).toFixed(2), unit: 'km' }) })
   if (metres && kind.startsWith('running')) stats.push({ label: 'Pace', value: formatDuration(seconds / (metres / 1000)), unit: '/km' })
   if (heartRate) stats.push({ label: 'Average heart rate', value: String(heartRate), unit: 'bpm' })
   return stats
