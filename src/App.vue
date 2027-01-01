@@ -308,7 +308,7 @@ onUnmounted(() => {
       <h1 class="sr-only">Settings</h1>
       <ThemeSettings />
       <ConnectedApps @logged="refreshLog" @health-problem="healthProblem = $event" @garmin-problem="garminProblem = $event" />
-      <NamesToCheck :names="namesToCheck" @sorted="refreshLog" />
+      <NamesToCheck :names="namesToCheck" :used="entries.flatMap((entry) => entry.exercise?.name ?? [])" @sorted="refreshLog" />
       <CountingSettings :entries="entries" />
       <NotificationSettings @problem="notificationProblem = $event" />
       <BackupSettings />

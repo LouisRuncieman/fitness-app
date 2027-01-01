@@ -10,13 +10,15 @@ export interface Move {
 }
 
 export interface Circuit {
+  /** Made with the form, so saving it again after the app was closed does not add it twice. */
+  id: string
   date: string
   rounds: string
   moves: Move[]
 }
 
 export const emptyMove = (): Move => ({ name: '', amount: '', weight: '' })
-export const emptyCircuit = (date: string): Circuit => ({ date, rounds: '', moves: [emptyMove(), emptyMove()] })
+export const emptyCircuit = (date: string): Circuit => ({ id: crypto.randomUUID(), date, rounds: '', moves: [emptyMove(), emptyMove()] })
 
 const KEY = 'circuitDraft'
 
@@ -45,7 +47,7 @@ function moveOf({ name, amount, weight }: Move, rounds: string): Exercise {
 }
 
 /** Each move is an entry like any other, so its history and bests count it. They share an id that keeps them together. */
-export function circuitEntries(id: string, { date, rounds, moves }: Circuit, now: Date): LogEntry[] {
+export function circuitEntries({ id, date, rounds, moves }: Circuit, now: Date): LogEntry[] {
   return moves.filter(({ name }) => name.trim()).map((move, index) => ({ ...createEntry(`${id}-${index + 1}`, date, now, moveOf(move, rounds.trim())), circuit: id }))
 }
 

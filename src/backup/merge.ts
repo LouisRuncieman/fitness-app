@@ -1,3 +1,4 @@
+import { exerciseKey, type Exercise } from '../log/exercise'
 import { decodeLog, encodeEntries, encodeRestored, type LogEntry } from '../log/log'
 
 /*
@@ -22,12 +23,20 @@ interface History {
 /** What the app does by itself: a workout, a night or a day's numbers from the watch, or a copy of a day's plan. */
 const AUTOMATIC = 'automatic'
 
+/**
+ * An entry apart from how its exercise's name is written. The app rewrites old names by itself, and that
+ * must not undo a deletion or a correction from a backup.
+ */
+function unnamed({ raw_text: _, original_text: __, ...entry }: LogEntry, exercise: Exercise): string {
+  return JSON.stringify({ ...entry, exercise: { ...exercise, name: exerciseKey(exercise.name) } })
+}
+
 function read(line: string): { kind: Kind; id: string; state: string; entry?: LogEntry } {
   const { entries, plans, unreadable } = decodeLog(line)
   const [entry] = entries
   if (entry) {
     // The watch's own numbers can change later, and that is not the user's doing.
-    const state = entry.watch ? (entry.exercise ? JSON.stringify(entry.exercise) : AUTOMATIC) : line
+    const state = entry.watch ? (entry.exercise ? JSON.stringify(entry.exercise) : AUTOMATIC) : entry.exercise ? unnamed(entry, entry.exercise) : line
     return { kind: 'entry', id: entry.id, state, entry }
   }
   const [plan] = plans

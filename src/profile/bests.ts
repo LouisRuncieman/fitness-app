@@ -1,6 +1,7 @@
 import { exerciseKey } from '../log/exercise'
+import { keyNow } from '../log/library'
 import type { LogEntry } from '../log/log'
-import { liftsIn } from '../progress/lifts'
+import { kilos, liftsIn } from '../progress/lifts'
 import { runsIn } from '../progress/runs'
 import { formatDuration } from '../watch/workout'
 import { parseKg, type Profile, type ProfileField } from './profile'
@@ -45,12 +46,15 @@ function stands(done: Done[], typed: number | undefined, typedAt: string | undef
   return typed === undefined ? undefined : { value: typed }
 }
 
+/** "100", "100kg" or "42,5". */
+const typedKg = (text: string) => kilos(text) ?? parseKg(text)
+
 const heavier = (a: number, b: number) => a > b
 const faster = (a: number, b: number) => a < b
 
 const liftsDone = (entries: LogEntry[]) => {
   const saved = new Map(entries.map((entry) => [entry, entry.logged_at]))
-  return [...saved].flatMap(([entry, at]) => liftsIn([entry]).map((lift) => ({ key: lift.key, name: lift.name, value: lift.weight, date: lift.date, at })))
+  return [...saved].flatMap(([entry, at]) => liftsIn([entry]).filter(({ reps }) => reps > 0).map((lift) => ({ key: lift.key, name: lift.name, value: lift.weight, date: lift.date, at })))
 }
 
 export interface LiftBest {
@@ -68,13 +72,13 @@ export function liftBests(entries: LogEntry[], profile: Profile): LiftBest[] {
   const done = liftsDone(entries)
   const usual = USUAL.map(({ field, label, keys }): LiftBest => {
     const typed = profile[field]
-    const best = stands(done.filter(({ key }) => keys.test(key)), parseKg(typed), profile.bestsAt?.[field], heavier)
+    const best = stands(done.filter(({ key }) => keys.test(key)), typedKg(typed), profile.bestsAt?.[field], heavier)
     return { key: exerciseKey(label), name: label, field, typed, ...(best && { best }) }
   })
   const names = new Map(done.filter(({ key }) => !USUAL.some(({ keys }) => keys.test(key))).map(({ key, name }) => [key, name]))
   const others = [...names].map(([key, name]): LiftBest => {
-    const own = profile.bests?.[key]
-    const best = stands(done.filter((lift) => lift.key === key), parseKg(own?.kg ?? ''), own?.at, heavier)
+    const own = Object.entries(profile.bests ?? {}).find(([stored]) => keyNow(stored) === key)?.[1]
+    const best = stands(done.filter((lift) => lift.key === key), typedKg(own?.kg ?? ''), own?.at, heavier)
     return { key, name, typed: own?.kg ?? '', ...(best && { best }) }
   })
   return [...usual, ...others.sort((a, b) => a.name.localeCompare(b.name))]
@@ -84,10 +88,13 @@ const secondsIn = (text: string) => (/^\d+(:\d\d){1,2}$/.test(text.trim()) ? tex
 
 /** The time for the distance at the pace of the best run that went at least that far. */
 export function runBest(entries: LogEntry[], runDays: ReadonlySet<string>, profile: Profile, { field, km }: (typeof RUN_BESTS)[number]): Best | undefined {
+  // When that day's latest entry was saved, so a run later on the day a time was typed counts.
+  const savedAt = new Map<string, string>()
+  for (const { date, logged_at } of entries) if (logged_at > (savedAt.get(date) ?? '')) savedAt.set(date, logged_at)
   const done = runsIn(entries, runDays)
     .filter((run) => run.km >= km)
-    .map((run) => ({ value: Math.round(run.pace * km), date: run.date, at: run.date }))
-  return stands(done, secondsIn(profile[field]), profile.bestsAt?.[field]?.slice(0, 10), faster)
+    .map((run) => ({ value: Math.round(run.pace * km), date: run.date, at: savedAt.get(run.date) ?? run.date }))
+  return stands(done, secondsIn(profile[field]), profile.bestsAt?.[field], faster)
 }
 
 /** The profile with its bests filled in, for what reads them as text. */

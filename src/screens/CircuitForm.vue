@@ -9,7 +9,14 @@ const props = defineProps<{ circuit: Circuit; date: string; names: string[]; dis
 const emit = defineEmits<{ change: [circuit: Circuit]; save: []; cancel: [] }>()
 
 const named = computed(() => props.circuit.moves.filter(({ name }) => name.trim()).length)
-const canSave = computed(() => named.value >= 2 && /^\d+$/.test(props.circuit.rounds.trim()))
+/** Something typed for a move that has no name would be lost. */
+const isUnnamed = computed(() => props.circuit.moves.some(({ name, amount, weight }) => !name.trim() && (amount.trim() || weight.trim())))
+const canSave = computed(() => named.value >= 2 && !isUnnamed.value && /^\d+$/.test(props.circuit.rounds.trim()))
+
+function cancel() {
+  const isTyped = props.circuit.moves.some(({ name, amount, weight }) => name || amount || weight)
+  if (!isTyped || confirm('Throw this circuit away?')) emit('cancel')
+}
 
 const valueOf = (event: Event) => (event.target as HTMLInputElement).value
 const setMove = (index: number, change: Partial<Move>) =>
@@ -40,10 +47,10 @@ const setMove = (index: number, change: Partial<Move>) =>
     </fieldset>
     <button type="button" class="button-quiet w-full" :disabled="disabled" @click="emit('change', { ...circuit, moves: [...circuit.moves, emptyMove()] })">Add a move</button>
     <p v-if="circuit.date !== date">This will be logged for {{ formatDate(circuit.date) }}, the day you started it on.</p>
-    <p v-if="!canSave" class="text-sm text-muted">Give the rounds and at least two moves.</p>
+    <p v-if="!canSave" class="text-sm text-muted">{{ isUnnamed ? 'Give every move a name.' : 'Give the rounds and at least two moves.' }}</p>
     <div class="flex gap-3">
       <button class="button flex-1" :disabled="disabled || !canSave">Save</button>
-      <button type="button" class="button-quiet" :disabled="disabled" @click="emit('cancel')">Cancel</button>
+      <button type="button" class="button-quiet" :disabled="disabled" @click="cancel">Cancel</button>
     </div>
   </form>
 </template>

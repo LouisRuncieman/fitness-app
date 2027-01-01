@@ -1,4 +1,4 @@
-import { exerciseKey, formatExercise, parseExercise, sameExercise, type Exercise } from './exercise'
+import { exerciseKey, formatExercise, parseExercise, plannedExercise, sameExercise, type Exercise } from './exercise'
 import { isExercise, type LogEntry } from './log'
 
 /** The exercise in an entry. Entries from before the log had fields are read from their text. */
@@ -62,6 +62,9 @@ export function notDone(plans: Exercise[], logged: LogEntry[]): Exercise[] {
   return left
 }
 
+/** Whether a line that was saved is this plan. It may have been saved before the name was written as now. */
+export const isSame = (plan: Exercise, text: string) => formatExercise(plan) === text || formatExercise(plan) === formatExercise(plannedExercise(text))
+
 /**
  * What is not logged yet, apart from what will not be done. A skipped exercise is not a done one, so it
  * only matters here and never to the progress. One that was logged after all no longer counts as skipped.
@@ -69,7 +72,7 @@ export function notDone(plans: Exercise[], logged: LogEntry[]): Exercise[] {
 export function stillToDo(plans: Exercise[], logged: LogEntry[], skipped: readonly string[]): { todo: Exercise[]; skipped: Exercise[] } {
   const todo = notDone(plans, logged)
   const out = skipped.flatMap((text) => {
-    const index = todo.findIndex((plan) => formatExercise(plan) === text)
+    const index = todo.findIndex((plan) => isSame(plan, text))
     return index === -1 ? [] : todo.splice(index, 1)
   })
   return { todo, skipped: out }
