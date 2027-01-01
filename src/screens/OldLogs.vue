@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { log, refreshLog } from '../log/current'
 import { isOld, oldLogRequest, readOldLog } from '../log/oldLogs'
-import { addChosen, deleteChosen, readLog } from '../log/storage'
+import { changeChosen, deleteChosen, readLog } from '../log/storage'
 import { formatDate } from '../program/program'
 import { useAction } from './useAction'
 
@@ -45,15 +45,15 @@ function onFile(event: Event) {
 const add = () =>
   run(async () => {
     // Looked at again, in case something was logged since.
-    const count = await addChosen((contents) => readOldLog(text.value, contents, props.today).entries)
+    const { entries, gone } = await changeChosen((contents) => readOldLog(text.value, contents, props.today))
     await refreshLog()
     cancel()
-    message.value = `Added ${many(count, 'exercise')}.`
+    message.value = `Added ${many(entries.length, 'exercise')}.${gone.length > 0 ? ` Took out ${gone.length} that they replace.` : ''}`
   }, 'Nothing was added.')
 
 const remove = () =>
   run(async () => {
-    if (!confirm(`Take out all ${many(added.value, 'old exercise')}? What you logged in the app stays.`)) return
+    if (!confirm(`Take out all ${many(added.value, 'old exercise')}? Changes you made to them go too. What you logged in the app yourself stays.`)) return
     const count = await deleteChosen(isOld)
     await refreshLog()
     message.value = `Took out ${many(count, 'exercise')}.`
@@ -78,14 +78,15 @@ function cancel() {
       </template>
       <template v-else>
         <p v-if="days.length > 0">{{ many(found.entries.length, 'exercise') }} on {{ many(days.length, 'day') }}, from {{ dateOf(days[0]!) }} to {{ dateOf(days.at(-1)!) }}.</p>
-        <p v-else>There is nothing new in this.</p>
+        <p v-else-if="found.gone.length === 0">There is nothing new in this.</p>
+        <p v-if="found.changed.length > 0" class="text-sm">Added before, and different now: {{ found.changed.map(dateOf).join(', ') }}. The table's version replaces what was there{{ found.gone.length > 0 ? `, and ${many(found.gone.length, 'exercise')} ${found.gone.length === 1 ? 'goes' : 'go'}` : '' }}.</p>
         <p v-if="found.known > 0" class="text-sm text-muted">{{ many(found.known, 'exercise') }} {{ found.known === 1 ? 'was' : 'were' }} added before.</p>
         <p v-if="found.taken.length > 0" class="text-sm">Left out, because you logged {{ found.taken.length === 1 ? 'that day' : 'those days' }} in the app: {{ found.taken.map(dateOf).join(', ') }}.</p>
         <p v-if="found.unknown.length > 0" class="text-sm wrap-anywhere">Not in the list of exercises, and added under these names: {{ found.unknown.join(', ') }}.</p>
       </template>
       <div class="flex flex-wrap gap-3">
         <button v-if="found.problems.length > 0" class="button flex-[1_1_8rem] whitespace-normal" :disabled="busy" @click="copy(`The app did not accept these rows:\n${found.problems.join('\n')}`, 'Copied. Paste it into the same chat.')">Copy for your AI</button>
-        <button v-else-if="days.length > 0" class="button flex-[1_1_8rem] whitespace-normal" :disabled="busy" @click="add">Add to my log</button>
+        <button v-else-if="days.length > 0 || found.gone.length > 0" class="button flex-[1_1_8rem] whitespace-normal" :disabled="busy" @click="add">Add to my log</button>
         <button class="button-quiet" :disabled="busy" @click="cancel">Cancel</button>
       </div>
     </template>

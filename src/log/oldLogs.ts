@@ -1,7 +1,7 @@
 import { parseCsv } from '../csv'
 import { isDate } from '../program/program'
 import { EXERCISE_FIELDS, minutesOf, properName, type Exercise } from './exercise'
-import { curatedName, libraryNames } from './library'
+import { curatedName, libraryNames, weightedName } from './library'
 import { createEntry, isExercise, type LogContents, type LogEntry } from './log'
 
 /*
@@ -38,21 +38,28 @@ const CHECKS: Partial<Record<keyof Exercise, [fits: (text: string) => boolean, s
 }
 
 export interface OldLog {
-  /** Those that can be added. */
+  /** Those to add. */
   entries: LogEntry[]
+  /** The ids of earlier rows that a corrected table no longer has. */
+  gone: string[]
+  /** Days that were added before and are different now. */
+  changed: string[]
   /** What must be put right first. Nothing is added until then. */
   problems: string[]
   /** Days that already have something typed in the app's own log, which are left alone. */
   taken: string[]
   /** Names that are not in the list. */
   unknown: string[]
-  /** How many were added before. */
+  /** How many were added before, also if they were deleted since. */
   known: number
 }
 
-/** Rows that are in the log already, and whole days that were logged in the app, are not among the entries. */
-export function readOldLog(text: string, log: Pick<LogContents, 'entries'>, today: string): OldLog {
-  const result: OldLog = { entries: [], problems: [], taken: [], unknown: [], known: 0 }
+/**
+ * A day that was added before becomes what the table says now, but a row that stayed the same keeps what was changed in
+ * the app. Whole days that were logged in the app are left alone.
+ */
+export function readOldLog(text: string, log: Pick<LogContents, 'entries' | 'seenIds'>, today: string): OldLog {
+  const result: OldLog = { entries: [], gone: [], changed: [], problems: [], taken: [], unknown: [], known: 0 }
   // An answer that was copied whole may have the marks of a code block, or words around it.
   const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/)
   const start = lines.findIndex((line) => /^"?date"?\s*,/i.test(line.trim()))
@@ -64,7 +71,10 @@ export function readOldLog(text: string, log: Pick<LogContents, 'entries'>, toda
   if (missing.length > 0) return { ...result, problems: [`The first line has no column ${missing.join(', ')}.`] }
 
   const own = new Set(log.entries.filter((entry) => !isOld(entry) && (isExercise(entry) || entry.summary || entry.program || entry.minimum)).map(({ date }) => date))
-  const ids = new Set(log.entries.map(({ id }) => id))
+  /** Those of each day that are still there. */
+  const before = new Map<string, Set<string>>()
+  for (const entry of log.entries) if (isOld(entry)) before.set(entry.date, (before.get(entry.date) ?? new Set()).add(entry.id))
+  const table = new Map<string, LogEntry[]>()
   const seen = new Map<string, number>()
   const unknown = new Set<string>()
   const taken = new Set<string>()
@@ -78,7 +88,9 @@ export function readOldLog(text: string, log: Pick<LogContents, 'entries'>, toda
     if (!isDate(date)) return problem('the date must be a real day, written like 2024-03-18.')
     if (date >= today) return problem(`the date must be before today, ${today}.`)
     if (!at('exercise')) return problem('there is no exercise.')
-    const exercise: Exercise = { name: properName(at('exercise')) }
+    const name = properName(at('exercise'))
+    // With a weight added, it is another exercise.
+    const exercise: Exercise = { name: Number.parseFloat(at('weight')) > 0 ? weightedName(name) : name }
     let isRight = true
     for (const field of EXERCISE_FIELDS.slice(1)) {
       const value = at(field)
@@ -91,18 +103,29 @@ export function readOldLog(text: string, log: Pick<LogContents, 'entries'>, toda
       exercise[field] = value
     }
     if (!isRight) return
-    const row = JSON.stringify([date, ...EXERCISE_FIELDS.map((field) => exercise[field] ?? '')])
+    // As written, because what the app makes of a name can change.
+    const row = JSON.stringify(COLUMNS.slice(0, -1).map(at))
     const count = (seen.get(row) ?? 0) + 1
     seen.set(row, count)
     const id = `${ID}${date}-${hash(`${row}${count}`)}`
-    if (ids.has(id)) return void result.known++
     if (own.has(date)) return void taken.add(date)
-    if (!curatedName(exercise.name)) unknown.add(exercise.name)
     const original = at('original')
     // As if it was saved on that day, so that it does not undo a best that was typed in since.
-    result.entries.push({ ...createEntry(id, date, new Date(`${date}T12:00:00Z`), exercise), ...(original && { original_text: original }) })
+    table.set(date, [...(table.get(date) ?? []), { ...createEntry(id, date, new Date(`${date}T12:00:00Z`), exercise), ...(original && { original_text: original }) }])
   })
-  return { ...result, taken: [...taken].sort(), unknown: [...unknown].sort() }
+  for (const [date, entries] of table) {
+    const there = before.get(date)
+    const gone = [...(there ?? [])].filter((id) => !entries.some((entry) => entry.id === id))
+    // A row that is missing but was there once was deleted in the app, unless more of the day is different.
+    const isSame = !!there && gone.length === 0 && entries.every(({ id }) => log.seenIds.has(id))
+    const fresh = isSame ? [] : entries.filter(({ id }) => !there?.has(id))
+    if (there && !isSame) result.changed.push(date)
+    result.gone.push(...gone)
+    result.entries.push(...fresh)
+    result.known += entries.length - fresh.length
+    for (const { exercise } of fresh) if (!curatedName(exercise!.name)) unknown.add(exercise!.name)
+  }
+  return { ...result, changed: result.changed.sort(), taken: [...taken].sort(), unknown: [...unknown].sort() }
 }
 
 /** What the AI app is asked, to paste before the old logs. */

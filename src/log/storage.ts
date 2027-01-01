@@ -87,6 +87,15 @@ export const deleteChosen = (isChosen: (entry: LogEntry) => boolean) =>
     return entries.length
   })
 
+/** Adds and deletes entries, chosen from what is in the log, in one write. */
+export const changeChosen = <Change extends { entries: LogEntry[]; gone: string[] }>(choose: (contents: LogContents) => Change) =>
+  inTurn(async () => {
+    const change = choose(await read())
+    const data = change.gone.map(encodeDeletion).join('') + encodeEntries(change.entries)
+    if (data) await Filesystem.appendFile({ ...LOG, data })
+    return change
+  })
+
 /** Changes an entry as it is now, because the watch may have updated it since it was shown. */
 export const updateEntry = (id: string, change: (entry: LogEntry) => LogEntry) =>
   addChosen(({ entries }) => entries.filter((entry) => entry.id === id).map(change))

@@ -70,12 +70,15 @@ const usual = new Map<string, string>([
   ...SAME.flatMap(([name, ...others]) => others.map((other): [string, string] => [matchKey(other), name])),
 ])
 
+/** Looked up, because a long log asks for thousands of names at once. */
+const shippedByKey = new Map([...shipped].reverse().map((name) => [matchKey(name), name]))
+
 /** The name in the library that this one means, if there is no doubt. */
 export function libraryName(name: string): string | undefined {
   const key = matchKey(name)
   const { added, aliases } = owned.value
   // A name the app ships is always itself: an old saved choice must not move its history elsewhere.
-  const own = shipped.find((other) => matchKey(other) === key)
+  const own = shippedByKey.get(key)
   if (own) return own
   const alias = aliases[key]
   // What was pointed to may have been renamed since ("Back Squat" is now "Squat").

@@ -1,4 +1,5 @@
 import { renamed } from '../log/rename'
+import { isOld } from '../log/oldLogs'
 import { asStored } from '../log/units'
 import { exerciseKey, type Exercise } from '../log/exercise'
 import { decodeLog, encodeEntries, encodeRestored, type LogEntry } from '../log/log'
@@ -161,7 +162,8 @@ export function inUseSince(current: string): string | undefined {
     .flatMap(({ kind, id, lines }) => {
       if (kind === 'plan') return id
       const entry = lines.map((line) => read(line).entry).find(Boolean)
-      return entry && !entry.watch ? entry.date : []
+      // Workouts from before the app say nothing about when it was first used.
+      return entry && !entry.watch && !isOld(entry) ? entry.date : []
     })
     .sort()[0]
 }
