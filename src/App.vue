@@ -13,6 +13,7 @@ import { checkTime, dayLine, isLineDue, isLineForced, isMorning, markSeen } from
 import { choices } from './notifications/choices'
 import { newBests } from './profile/bests'
 import { check } from './profile/goals'
+import { ifRestored } from './restored'
 import { runDaysIn } from './progress/runs'
 import { loadProfile, profile } from './profile/profile'
 import { programError, schedule } from './program/current'
@@ -53,7 +54,8 @@ import { isRunning, isTiming, moment, run as clock, shown } from './tools/runner
 
 const today = ref(localDate(new Date()))
 const { view, date, go, swap, back: goBack, onPageReady, startAt, remember, recall } = useNavigation(today.value)
-recall()
+// Not if a widget or notification has already opened a page.
+ifRestored(() => view.value === 'home' && recall())
 const rememberOnLeaving = () => void (document.visibilityState === 'hidden' && remember())
 const notificationProblem = ref(false)
 const pageTitle = ref<HTMLElement>()

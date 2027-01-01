@@ -1,14 +1,20 @@
 package com.louisruncieman.quarter;
 
 import android.view.WindowManager;
+import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
-/** Keeps the screen on while the workout clock runs. See src/tools/runner.ts. */
+/** Keeps the screen on while the workout clock runs, and says how the app was started. See src/tools/runner.ts and src/restored.ts. */
 @CapacitorPlugin(name = "Screen")
 public class ScreenPlugin extends Plugin {
+
+    @PluginMethod
+    public void wasRestored(PluginCall call) {
+        call.resolve(new JSObject().put("restored", MainActivity.wasRestored));
+    }
 
     @PluginMethod
     public void keepOn(PluginCall call) {

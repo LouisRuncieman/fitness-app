@@ -8,8 +8,12 @@ import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
 
+    /** True if Android closed the app to free memory and is now bringing it back, false on a fresh start. */
+    static boolean wasRestored;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        wasRestored = savedInstanceState != null;
         registerPlugin(TrainingWidgetPlugin.class);
         registerPlugin(ScreenPlugin.class);
         registerPlugin(SecretsPlugin.class);
