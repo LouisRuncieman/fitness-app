@@ -6,7 +6,7 @@ import { byWeekday, LEAST_KNOWN_DAYS, loads, loadStatus, minutesByEffort, minute
 import settings from '../settings.json'
 import HeartCharts from './HeartCharts.vue'
 import RankBars from './RankBars.vue'
-import TrendChart, { weekLabel, type Point } from './TrendChart.vue'
+import TrendChart, { isPartWeek, weekLabel, type Point } from './TrendChart.vue'
 
 /** `weeks` is how far back, and `from` the first day of it. */
 const props = defineProps<{ entries: LogEntry[]; all: TrainedDay[]; weeks: number; from: string; today: string }>()
@@ -25,13 +25,15 @@ const perDay = computed(() => {
 const isDaily = computed(() => props.weeks === 4)
 const minutePoints = computed((): Point[] =>
   isDaily.value
-    ? days.value.map(({ date, minutes }) => ({ label: formatDate(date), value: minutes, text: minutesText(minutes) }))
+    ? days.value.map(({ date, minutes }) => ({ label: formatDate(date), value: minutes, text: minutesText(minutes), partial: date === props.today }))
     : toWeeks(days.value).map((week) => ({
         label: weekLabel(week, props.today),
         value: minutesIn(week.days),
         text: minutesText(minutesIn(week.days)),
+        partial: isPartWeek(week),
       })),
 )
+const sayMinutes = (value: number) => minutesText(Math.round(value))
 const ends = computed((): [string, string] => [formatShortDate(days.value[0]!.date), 'Today'])
 
 const allLoads = computed(() => loads(settled(props.all, props.today)))
@@ -84,8 +86,10 @@ const weekdayPoints = computed(() =>
         :ends="ends"
         :goal="isDaily ? { value: minimum, label: `Minimum ${minimum}` } : { value: minimum * 7, label: `Minimum ${minimum * 7}` }"
         :format="whole"
+        :average="isDaily ? perDay : undefined"
+        :say="sayMinutes"
       >
-        <p class="mt-2 text-sm text-muted">{{ minutesText(perDay) }} a day on average. A day that is done counts as at least {{ minimum }}.</p>
+        <p class="mt-2 text-sm text-muted">A day that is done counts as at least {{ minimum }}.</p>
       </TrendChart>
     </div>
 
@@ -94,7 +98,7 @@ const weekdayPoints = computed(() =>
         <h2 class="font-semibold">Training load, last 7 days</h2>
         <p class="mt-1">Not enough days have an RPE yet. It takes {{ LEAST_KNOWN_DAYS }} out of 7, and rest days count.</p>
       </template>
-      <TrendChart v-else title="Training load, last 7 days" kind="line" :points="loadPoints" :ends="[loadPoints[0]!.label.slice(10), loadPoints.at(-1)!.label.slice(10)]" :format="whole">
+      <TrendChart v-else title="Training load, last 7 days" kind="line" summary="latest" :points="loadPoints" :ends="[loadPoints[0]!.label.slice(10), loadPoints.at(-1)!.label.slice(10)]" :format="whole">
         <p class="mt-2">{{ loadVerdict }}</p>
         <p class="mt-2 text-sm text-muted">
           Minutes times session RPE, against your four weeks before. A guide, not a rule.
@@ -127,7 +131,7 @@ const weekdayPoints = computed(() =>
     <HeartCharts :entries="entries" :from="from" :today="today" />
 
     <div v-if="days.length >= 14" class="panel">
-      <TrendChart title="Your week" kind="bars" :points="weekdayPoints" :ends="['Monday', 'Sunday']" :format="whole" />
+      <TrendChart title="Your week" kind="bars" :points="weekdayPoints" :ends="['Monday', 'Sunday']" :format="whole" :say="sayMinutes" />
     </div>
   </div>
 </template>

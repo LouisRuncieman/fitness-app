@@ -82,6 +82,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 72. Workouts from Garmin are marked as such.
 73. One Connected apps card in Settings, with one choice of source.
 74. DESIGN.md, on how the app is designed.
+75. Each chart's headline is for the whole chart, and a tapped bar shows its value beside it.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.

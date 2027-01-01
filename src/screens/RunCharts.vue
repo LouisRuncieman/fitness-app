@@ -7,7 +7,7 @@ import { placeOf, weeksFrom } from '../progress/days'
 import { runDaysIn, runsIn, summaryOf, type Run } from '../progress/runs'
 import { formatDuration } from '../watch/workout'
 import HeartCharts from './HeartCharts.vue'
-import TrendChart, { weekLabel, type Point } from './TrendChart.vue'
+import TrendChart, { isPartWeek, weekLabel, type Point } from './TrendChart.vue'
 
 const props = defineProps<{ entries: LogEntry[]; from: string; today: string }>()
 
@@ -24,6 +24,11 @@ const tiles = computed(() => {
   ]
 })
 const whole = (value: number) => String(Math.round(value))
+const summary = computed(() => summaryOf(runs.value))
+const perKm = (value: number) => `${formatDuration(value)}/km`
+const km = (value: number) => `${value.toFixed(1)} km`
+const metres = (value: number) => `${value.toFixed(2)} m`
+const bpm = (value: number) => `${Math.round(value)} bpm`
 
 const line = (read: (run: Run) => number | undefined, format: (value: number) => string) =>
   runs.value.flatMap((run): Point[] => {
@@ -36,7 +41,7 @@ const beat = computed(() => line((run) => run.metresPerBeat, (value) => `${value
 const distance = computed(() =>
   weeksFrom(props.from, props.today).map((week): Point => {
     const km = runs.value.filter(({ date }) => date >= week.from && date <= week.to).reduce((sum, run) => sum + run.km, 0)
-    return { label: weekLabel(week, props.today), value: km, text: `${km.toFixed(1)} km` }
+    return { label: weekLabel(week, props.today), value: km, text: `${km.toFixed(1)} km`, partial: isPartWeek(week) }
   }),
 )
 const SECONDS = [5, 10, 15, 30, 60, 120, 300]
@@ -51,16 +56,16 @@ const SECONDS = [5, 10, 15, 30, 60, 120, 300]
     </div>
   </dl>
   <div v-if="runs.length > 0" class="panel space-y-6">
-    <TrendChart title="Pace" kind="line" :points="pace" :ends="ends" :format="formatDuration" :steps="SECONDS" low-is-better>
+    <TrendChart title="Pace" kind="line" :points="pace" :ends="ends" :format="formatDuration" :say="perKm" :average="summary?.pace" :steps="SECONDS" low-is-better>
       <p class="mt-2 text-sm text-muted">Faster is higher.</p>
     </TrendChart>
-    <TrendChart v-if="distance.length > 1" title="Distance each week" kind="bars" :points="distance" :ends="ends" :format="(value) => String(value)" />
+    <TrendChart v-if="distance.length > 1" title="Distance each week" kind="bars" :points="distance" :ends="ends" :format="(value) => String(value)" :say="km" />
   </div>
   <div v-if="beat.length > 0" class="panel space-y-6">
-    <TrendChart title="Metres per heartbeat" kind="line" :points="beat" :ends="ends" :format="(value) => value.toFixed(2)">
+    <TrendChart title="Metres per heartbeat" kind="line" :points="beat" :ends="ends" :format="(value) => value.toFixed(2)" :say="metres">
       <p class="mt-2 text-sm text-muted">Your running fitness in one number. It rises when the same pace takes fewer beats. Hills, heat and tired legs lower it for a day.</p>
     </TrendChart>
-    <TrendChart title="Average heart rate on runs" kind="line" :points="heartRate" :ends="ends" :format="whole" />
+    <TrendChart title="Average heart rate on runs" kind="line" :points="heartRate" :ends="ends" :format="whole" :say="bpm" :average="summary?.heartRate" />
   </div>
   <HeartCharts :entries="entries" :from="from" :today="today" runs-only />
 </template>

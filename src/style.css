@@ -349,6 +349,20 @@
   .plot-bar.is-chosen {
     background: var(--ink);
   }
+  /* The value of a tapped bar or dot. */
+  .plot-value {
+    position: absolute;
+    z-index: 1;
+    width: max-content;
+    max-width: 12rem;
+    border-radius: 0.6rem;
+    background: var(--ink);
+    padding: 0.25rem 0.6rem;
+    color: var(--card);
+    font-size: 0.75rem;
+    line-height: 1.3;
+    pointer-events: none;
+  }
   .plot-dot {
     position: absolute;
     width: 8px;

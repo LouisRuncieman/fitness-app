@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import type { BodyDay } from '../log/log'
 import { addDays, formatDate, formatShortDate } from '../program/program'
 import { mean, weeksFrom } from '../progress/days'
-import TrendChart, { weekLabel, type Point } from './TrendChart.vue'
+import TrendChart, { isPartWeek, weekLabel, type Point } from './TrendChart.vue'
 
 /** What only Garmin knows, for the days there is something. `about` says which of it belongs on this page. */
 const props = defineProps<{ body: ReadonlyMap<string, BodyDay>; about: 'recovery' | 'fitness' | 'load'; from: string; today: string }>()
@@ -25,7 +25,7 @@ type Measure = 'battery' | 'stress' | 'sleepScore' | 'vo2Max'
 const line = (measure: Measure) =>
   dates.value.map((date): Point => {
     const value = props.body.get(date)?.[measure]
-    return { label: formatDate(date), value, text: value === undefined ? '' : whole(value) }
+    return { label: formatDate(date), value, text: value === undefined ? '' : whole(value), partial: measure === 'stress' && date === props.today }
   })
 /** Measured now and then, so the line goes from one to the next. */
 const vo2Max = computed(() => line('vo2Max').flatMap((point, index, all): Point[] => (point.value === undefined ? [] : [{ ...point, at: all.length > 1 ? index / (all.length - 1) : 0.5 }])))
@@ -34,16 +34,15 @@ const isDaily = computed(() => dates.value.length <= 28)
 const load = computed((): Point[] => {
   // A day Garmin knows but gives no load had no workout, which is 0. Any other day is unknown.
   const loadOf = (date: string) => (days.value.has(date) ? (days.value.get(date)!.load ?? 0) : undefined)
-  const point = (label: string, value: number | undefined): Point => ({ label, value, text: value === undefined ? '' : String(Math.round(value)) })
-  if (isDaily.value) return dates.value.map((date) => point(formatDate(date), loadOf(date)))
+  const point = (label: string, value: number | undefined, partial?: boolean): Point => ({ label, value, text: value === undefined ? '' : String(Math.round(value)), partial })
+  if (isDaily.value) return dates.value.map((date) => point(formatDate(date), loadOf(date), date === props.today))
   return weeksFrom(from.value, props.today).map((week) => {
     const known = dates.value.filter((date) => date >= week.from && date <= week.to).flatMap((date) => loadOf(date) ?? [])
-    return point(weekLabel(week, props.today), known.length > 0 ? known.reduce((sum, value) => sum + value, 0) : undefined)
+    return point(weekLabel(week, props.today), known.length > 0 ? known.reduce((sum, value) => sum + value, 0) : undefined, isPartWeek(week))
   })
 })
 
 const has = (points: Point[]) => points.some(({ value }) => value !== undefined)
-const averageOf = (points: Point[]) => Math.round(mean(points.flatMap(({ value }) => value ?? [])) ?? 0)
 
 const HRV: Record<string, string> = {
   balanced: 'Balanced: in your normal range.',
@@ -66,7 +65,7 @@ const isShown = computed(() => {
 <template>
   <div v-if="isShown" class="panel space-y-6">
     <h2 class="font-display text-xl">From Garmin</h2>
-    <TrendChart v-if="about === 'fitness'" title="VO2 max" kind="line" :points="vo2Max" :ends="ends" :format="whole">
+    <TrendChart v-if="about === 'fitness'" title="VO2 max" kind="line" summary="latest" :points="vo2Max" :ends="ends" :format="whole">
       <p class="mt-2 text-sm text-muted">Garmin’s estimate of how much oxygen you can use, mostly from runs. Higher is fitter. It moves slowly, so look at months.</p>
     </TrendChart>
     <TrendChart v-else-if="about === 'load'" :title="isDaily ? 'Garmin’s load each day' : 'Garmin’s load each week'" kind="bars" :points="load" :ends="ends" :format="whole">
@@ -78,13 +77,13 @@ const isShown = computed(() => {
         <p class="mt-1">{{ hrvStatus }}</p>
       </div>
       <TrendChart v-if="has(charts.battery)" title="Body Battery, highest each day" kind="line" :points="charts.battery" :ends="ends" :format="whole">
-        <p class="mt-2 text-sm text-muted">How full you got, out of 100, usually after sleep. {{ averageOf(charts.battery) }} on average.</p>
+        <p class="mt-2 text-sm text-muted">How full you got, out of 100, usually after sleep.</p>
       </TrendChart>
       <TrendChart v-if="has(charts.sleepScore)" title="Sleep score" kind="line" :points="charts.sleepScore" :ends="ends" :format="whole">
-        <p class="mt-2 text-sm text-muted">Out of 100, from how long and how well you slept. {{ averageOf(charts.sleepScore) }} on average.</p>
+        <p class="mt-2 text-sm text-muted">Out of 100, from how long and how well you slept.</p>
       </TrendChart>
       <TrendChart v-if="has(charts.stress)" title="Stress, average each day" kind="line" :points="charts.stress" :ends="ends" :format="whole">
-        <p class="mt-2 text-sm text-muted">Out of 100, from your heartbeat. Up to 25 is rest. {{ averageOf(charts.stress) }} on average.</p>
+        <p class="mt-2 text-sm text-muted">Out of 100, from your heartbeat. Up to 25 is rest.</p>
       </TrendChart>
     </template>
   </div>
