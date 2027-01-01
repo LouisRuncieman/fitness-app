@@ -70,6 +70,8 @@ Read this before changing anything on screen. When a change settles a design que
 - A form with Save has Cancel beside it.
 
 ## Entering numbers
+- In the log, the exercise's name stands on its own line. Sets, reps and weight each have a value with − and + under it. Other numbers for the same exercise are another line under the same name ("+ Different sets").
+- Today is changed in place. A day that is over, or whose program is done, only reads, with *Edit* to open it.
 - Times step by 15 seconds with − and +. Tapping the time opens a number pad for any other, filled from the right as on Android's timer (87 gives 1:27).
 
 ## Widgets
