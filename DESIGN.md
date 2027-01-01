@@ -55,6 +55,7 @@ Read this before changing anything on screen. When a change settles a design que
 - Away from today, a day has a *Today* button at the top.
 
 ## Cards
+- A day with more than one type of training runs their colours into each other, on its card and its tile, always in the order running, powerlifting, calisthenics, bodybuilding, yoga, conditioning. The card names each. The pattern stays that of the card's title.
 - A session's written plan stays behind "About this session". Opened, each part has its own heading, one sentence to a line.
 - Anything that opens a page looks like a link. In a group of such cards (Analytics), all of them have the outline, with or without a training colour.
 - A training type's card has its colour and pattern.

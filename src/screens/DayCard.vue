@@ -8,7 +8,7 @@ import { programError, schedule } from '../program/current'
 import { formatDate, fromToday } from '../program/program'
 import settings from '../settings.json'
 import { titleSize } from '../titleSize'
-import { dayActivity } from '../watch/activity'
+import { blend, dayActivity, typesOf } from '../watch/activity'
 import { dayProgress } from '../watch/workout'
 import GarminMark from './GarminMark.vue'
 import LineIcon from './LineIcon.vue'
@@ -23,7 +23,8 @@ const plan = computed(() => schedule.value.find((day) => day.date === props.date
 const progress = computed(() => dayProgress(props.entries ?? [], settings.minimumMinutes))
 const isDone = computed(() => progress.value.done === 1)
 /** Once done or over, what was done, if that was something else than planned. */
-const activity = computed(() => dayActivity(plan.value, props.entries ?? [], props.date < props.today || isDone.value).main)
+const day = computed(() => dayActivity(plan.value, props.entries ?? [], props.date < props.today || isDone.value))
+const activity = computed(() => day.value.main)
 const line = computed(() => (props.date <= props.today ? dayLine(props.date) : undefined))
 /** One line on how far the day got. Nothing for a day to come. */
 const state = computed(() => {
@@ -43,11 +44,11 @@ const title = computed(() => activity.value?.label ?? (programError.value ? 'No 
 
 <template>
   <!-- Where the card opens its day, the button covers all of it, so a tap on the line does too. -->
-  <div class="day-card poster @container relative overflow-hidden rounded-[1.75rem]" :class="[activity ? `type-${activity.type}` : 'is-empty', { press: opens }]">
+  <div class="day-card poster @container relative overflow-hidden rounded-[1.75rem]" :class="[activity ? `type-${activity.type}` : 'is-empty', { press: opens }]" :style="{ background: blend(day) }">
     <TypePattern v-if="activity" :type="activity.type" />
     <component :is="opens ? 'button' : 'div'" class="block w-full px-5 py-4 text-left" :class="{ 'after:absolute after:inset-0 after:z-[1]': opens }" @click="opens && emit('open')">
       <span class="relative block text-sm font-semibold">{{ fromToday(date, today) }}, {{ formatDate(date) }}</span>
-      <span class="relative mt-4 flex min-h-5 items-center gap-1.5 text-sm font-semibold"><template v-if="activity"><LineIcon :name="activity.type" /><span class="first-letter:uppercase">{{ activity.type }}</span></template></span>
+      <span class="relative mt-4 flex min-h-5 items-center gap-1.5 text-sm font-semibold"><template v-for="type in typesOf(day)" :key="type"><LineIcon :name="type" /><span class="mr-2 first-letter:uppercase">{{ type }}</span></template></span>
       <component :is="opens ? 'span' : 'h1'" class="relative block font-display leading-none" :style="{ fontSize: titleSize(title) }">{{ title }}</component>
       <span class="relative mt-2 flex min-h-6 items-center gap-1.5 font-medium">
         <svg v-if="state.isTicked" class="size-5 shrink-0 fill-none stroke-current stroke-[4]" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 5L20 6" /></svg>{{ state.text }}<GarminMark v-if="fromWatch" class="ml-auto" />

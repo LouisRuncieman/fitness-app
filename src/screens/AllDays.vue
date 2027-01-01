@@ -15,7 +15,7 @@ import { programSpan, schedule } from '../program/current'
 import { listDays } from '../program/days'
 import { EFFORT_LABELS, formatDate, formatShortDate } from '../program/program'
 import settings from '../settings.json'
-import { dayActivity } from '../watch/activity'
+import { blend, dayActivity } from '../watch/activity'
 import { dayProgress } from '../watch/workout'
 import TypePattern from './TypePattern.vue'
 
@@ -134,6 +134,7 @@ function describeDay(day: Tile) {
             day.main ? `poster type-${day.main.type}` : 'bg-card',
             { faded: nothingLogged(day), 'outline-4 outline-offset-[-4px] outline-ink': day.date === today && !day.main },
           ]"
+          :style="{ background: blend(day) }"
           :aria-label="describeDay(day)"
           @click="emit('open', day.date)"
         >
