@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { asOne, linesOf, nextValue, roundsOf, setsShown, type Lines, type Place } from '../log/circuit'
 import { formatLoad, tidyRpe, type Exercise } from '../log/exercise'
 import { exerciseOf } from '../log/history'
@@ -72,10 +72,15 @@ function columnsOf(exercises: Exercise[], isInRounds: boolean, isOdd: boolean): 
     ? [...sets, 'reps', 'weight']
     : has('distance')
       ? // Three times 500 m is mostly three rows.
-        [...(isOdd || exercises.some((exercise) => Number(exercise.sets) > 1) ? sets : []), 'distance', 'time']
+        [...(isOdd || exercises.some((exercise) => exercise.sets && exercise.sets !== '1') ? sets : []), 'distance', 'time']
       : [...sets, 'time']
   const weight = has('weight') && exercises.some((exercise) => /[a-z]/i.test(exercise.weight ?? '')) ? 'weight' : exercises.some(({ name }) => isOwnWeight(name)) ? '+ kg' : 'kg'
   return keys.filter((key) => !fixed.value || exercises.some((exercise) => valueOf(exercise, key))).map((key) => ({ key, label: key === 'weight' ? weight : key }))
+}
+/** In a column that also has "bodyweight", a number says its own unit. */
+const textOf = (exercise: Exercise, key: Column, label: string) => {
+  const value = valueOf(exercise, key)
+  return label === 'weight' && value && /^[\d.,–-]+$/.test(value) ? `${value} kg` : value
 }
 const valueOf = (exercise: Exercise, key: Column) => (key === 'sets' ? setsShown(exercise) : key === 'time' ? exercise.time && formatLoad({ name: '', time: exercise.time }) : exercise[key])
 
@@ -162,11 +167,25 @@ const isInside = (row: Card, index: number) =>
 // What is below moves up under the finger, which may still be tapping.
 const SETTLE_MS = 600
 let lastGone = -Infinity
+let isGoing = false
+// The time counts from when the rows have moved, however long the saving takes.
+watch(
+  () => props.entries.map(({ id }) => id).join(),
+  () => {
+    if (isGoing) lastGone = performance.now()
+    isGoing = false
+  },
+)
+const onTap = (event: Event) => {
+  if (performance.now() - lastGone < SETTLE_MS) event.stopPropagation()
+}
+// Not with @click.capture: Vue then takes a button drawn in the same millisecond for one that came after the tap.
+onMounted(() => list.value!.addEventListener('click', onTap, true))
 /** Less than one set is none, so the line goes. */
 function step(entry: LogEntry, key: Key, by: number) {
-  if (performance.now() - lastGone < SETTLE_MS) return
   if (key !== 'sets' || by > 0 || setsShown(entry.exercise!) !== '1') return emit('step', entry, key, by)
   lastGone = performance.now()
+  isGoing = true
   emit('remove', entry)
 }
 const sizeOf = (key: Column) => { const column = COLUMNS[key]; return 'by' in column ? column.by : 0 }
@@ -243,7 +262,7 @@ const canStep = (entry: LogEntry, key: Column, sign: 1 | -1) => nextValue(valueO
                 <!-- Taller than they look, for the finger. -->
                 <button v-if="!fixed && 'by' in COLUMNS[column]" type="button" class="press -my-1 w-8 shrink-0 text-xl disabled:opacity-30" :disabled="disabled || !canStep(entry, column, -1)" :aria-label="`${COLUMNS[column].name} down: ${entry.raw_text}`" @click="stepBy(entry, column, -1)">−</button>
                 <!-- A tap on the number opens the form, for one that is many steps away. -->
-                <component :is="fixed ? 'p' : 'button'" :type="fixed ? undefined : 'button'" class="min-w-0 flex-1 self-center truncate leading-9 font-semibold" :disabled="fixed ? undefined : disabled" :aria-label="fixed ? undefined : `Type ${COLUMNS[column].name.toLowerCase()} of ${entry.raw_text}`" @click="!fixed && emit('edit', entry)">{{ (entry.exercise && valueOf(entry.exercise, column)) ?? '–' }}<span class="sr-only"> {{ label }}</span></component>
+                <component :is="fixed ? 'p' : 'button'" :type="fixed ? undefined : 'button'" class="min-w-0 flex-1 self-center truncate leading-9 font-semibold" :disabled="fixed ? undefined : disabled" :aria-label="fixed ? undefined : `Type ${COLUMNS[column].name.toLowerCase()} of ${entry.raw_text}`" @click="!fixed && emit('edit', entry)">{{ (entry.exercise && textOf(entry.exercise, column, label)) ?? '–' }}<span class="sr-only"> {{ label }}</span></component>
                 <button v-if="!fixed && 'by' in COLUMNS[column]" type="button" class="press -my-1 w-8 shrink-0 text-xl disabled:opacity-30" :disabled="disabled || !canStep(entry, column, 1)" :aria-label="`${COLUMNS[column].name} up: ${entry.raw_text}`" @click="stepBy(entry, column, 1)">+</button>
               </div>
             </div>

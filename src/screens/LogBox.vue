@@ -296,9 +296,12 @@ const saveEditor = (entry: Editor) => {
 }
 
 /** An exercise goes at once and can be brought back. A whole workout is asked about. */
-const remove = (entry: LogEntry) =>
+const remove = (shownEntry: LogEntry) =>
   run(async () => {
-    if (!isExercise(entry) && !confirm(`Delete "${entry.raw_text}"?`)) return
+    if (!isExercise(shownEntry) && !confirm(`Delete "${shownEntry.raw_text}"?`)) return
+    // A tap on a plus may still have been on its way, and has to come back too.
+    await refreshLog()
+    const entry = entries.value.find(({ id }) => id === shownEntry.id) ?? shownEntry
     const before = exercisesOn(entry.date)
     const heir = heirOf(entry, before)
     if (heir) await addEntries([heir])

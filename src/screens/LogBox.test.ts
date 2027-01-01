@@ -232,10 +232,37 @@ describe('LogBox', () => {
     await app.press('Edit the log')
     await app.press('Add a set of Squat')
     await app.press('Sets down: Squat 1×8 60kg')
+    // A second tap lands on what moved up, and does nothing.
+    await app.press('Add a set of Squat')
     expect(app.list()).toEqual(['Squat 2×8 60kg', 'Plank'])
+    expect(app.wrapper.text()).toContain('Undo')
+    const now = performance.now()
+    vi.spyOn(performance, 'now').mockReturnValue(now + 1000)
     await app.press('Edit Plank')
     await app.press('Delete Plank')
     expect([app.list(), app.wrapper.find('.editor').exists()]).toEqual([['Squat 2×8 60kg'], false])
+    vi.restoreAllMocks()
+  })
+
+  it('brings back taps that were still being saved when it was deleted', async () => {
+    files.set('log.jsonl', JSON.stringify({ id: '0', date: '2026-12-30', logged_at: '', raw_text: 'Squat 1×5', exercise: { name: 'Squat', sets: '1', reps: '5' } }) + '\n')
+    const app = await open('2026-12-30', false)
+    await app.press('Edit the log')
+    const [up, down] = ['Reps up', 'Sets down'].map((name) => app.wrapper.get(`[aria-label="${name}: Squat 1×5"]`))
+    void up!.trigger('click')
+    void up!.trigger('click')
+    void down!.trigger('click')
+    await flushPromises()
+    expect(app.list()).toEqual([])
+    await app.press('Undo')
+    expect(app.list()).toEqual(['Squat 1×7'])
+  })
+
+  it('shows a range of sets of a distance, and kg beside bodyweight', async () => {
+    const all = [{ name: 'Rowing Machine', sets: '4–6', distance: '400 m' }, { name: 'Pull-up', reps: '5', weight: 'bodyweight' }, { name: 'Pull-up', reps: '5', weight: '20' }]
+    files.set('log.jsonl', all.map((exercise, index) => JSON.stringify({ id: `${index}`, date: '2026-12-30', logged_at: '', raw_text: `${index}`, exercise }) + '\n').join(''))
+    const text = (await open('2026-12-30', false)).wrapper.get('[aria-label="Logged"]').text()
+    expect([text.includes('4–6'), text.includes('20 kg')]).toEqual([true, true])
   })
 
   it('steps the numbers in place, and adds different sets under the same name', async () => {

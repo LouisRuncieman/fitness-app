@@ -45,5 +45,7 @@ it('reads marks for minutes and seconds, and takes no heart rate or target for t
   expect(['30 min easy run, zone 2 HR.', '30 min easy at 130–140 HR', '5 km in zone 2 HR', 'HR 140, 1 hr easy'].map((goal) => needs(goal))).toEqual([30, 30, 0, 60])
   expect(['3 km in under 15’', '15 min jog, then 3×20’’ strides', "15 min jog, then 3×20'' strides", '6×400 m at 90’’, 2’ rest'].map((goal) => needs(goal))).toEqual([0, 15, 15, 0])
   expect(['20’–30’ easy jog', '20 min–30 min jog', '5×2’ with 1’ rest', '30’ at 5’30/km', '30 min at 5’30”/km', '30’ at 5’–6’/km'].map((goal) => needs(goal))).toEqual([20, 20, 10, 30, 30, 30])
+  expect(['30’ at 5’00”–5’30”/km', "30 min at 5'30\" pace", '20’ pace run'].map((goal) => needs(goal))).toEqual([30, 30, 20])
+  expect([needs('10,5 km easy', 5000), needs('10,5 km easy', 10_500)]).toEqual([undefined, 0])
   expect([needs('1,500 m easy', 500), needs('1,500 m easy', 1500)]).toEqual([undefined, 0])
 })
