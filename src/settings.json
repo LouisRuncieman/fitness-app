@@ -1,4 +1,5 @@
 {
+  "ai": false,
   "minimumMinutes": 15,
   "notificationTime": "07:30",
   "morningFrom": 4,

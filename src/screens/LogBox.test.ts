@@ -27,8 +27,11 @@ vi.mock('@capacitor/filesystem', () => ({
 }))
 
 /** Opens the app afresh, as after Android has closed it. */
+/** The spoken log waits for AI, and is tested as it will be then. */
+let isAiOn = true
 async function open(date = '2026-12-30', isTyping = true) {
   vi.resetModules()
+  ;(await import('../settings.json')).default.ai = isAiOn
   const { default: LogBox } = await import('./LogBox.vue')
   const { log, refreshLog } = await import('../log/current')
   const wrapper = mount(LogBox, { props: { date, today: date } })
@@ -77,6 +80,7 @@ const works = () => {
 }
 
 beforeEach(() => {
+  isAiOn = true
   files.clear()
   localStorage.clear()
   works()
@@ -576,4 +580,10 @@ it('still shows an unfinished workout when the log cannot be read', async () => 
   await app.press('Cancel')
   expect(app.wrapper.findAll('.editor')).toHaveLength(0)
   fault = () => {}
+})
+
+it('has no spoken log until AI is on', async () => {
+  isAiOn = false
+  const app = await open('2026-12-30', false)
+  expect(app.wrapper.findAll('button').some((button) => button.text() === 'Say it')).toBe(false)
 })
