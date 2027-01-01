@@ -117,7 +117,7 @@ describe('LogBox', () => {
     await flushPromises()
     // It is the whole workout, so it is not listed as an exercise.
     expect([app.box(), app.list()]).toEqual(['Plank', []])
-    expect(app.summary()).toContain('RunFrom Health Connect')
+    expect(app.summary()).toContain('Run Garmin via Health Connect')
   })
 
   it('keeps a deleted entry deleted', async () => {
