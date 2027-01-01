@@ -1,4 +1,4 @@
-import { storedOn } from './units'
+import { asStored } from './units'
 import { isProgramDay, type ProgramDay } from '../program/program'
 import { formatExercise, parseExercise, tidy, type Exercise } from './exercise'
 
@@ -156,20 +156,20 @@ export interface LogContents {
 }
 
 /** As it is written to the log. */
-const written = (date: string, typed: Exercise): Exercise => tidy(storedOn(date, typed))
+const written = (typed: Exercise): Exercise => tidy(asStored(typed))
 
 export function createEntry(id: string, date: string, now: Date, typed: Exercise): LogEntry {
-  const exercise = written(date, typed)
+  const exercise = written(typed)
   return { id, date, logged_at: now.toISOString(), raw_text: formatExercise(exercise), exercise }
 }
 
 /** An edited entry keeps its id, day and first save time. The watch's own summary cannot be changed. */
 export function editEntry(entry: LogEntry, typed: Exercise): LogEntry {
-  const exercise = written(entry.date, typed)
+  const exercise = written(typed)
   if (entry.watch) return { ...entry, exercise }
   const { fromWords, ...rest } = entry
   // Choosing the right name says nothing new about how long it took.
-  const sameTime = (exercise.time ?? '') === ((entry.exercise ?? written(entry.date, parseExercise(entry.raw_text))).time ?? '')
+  const sameTime = (exercise.time ?? '') === ((entry.exercise ?? written(parseExercise(entry.raw_text))).time ?? '')
   const edited: LogEntry = { ...rest, ...((fromWords || !entry.exercise) && sameTime && { fromWords: true as const }), exercise, raw_text: formatExercise(exercise) }
   // Turned into another exercise, it is no longer more sets of the line above.
   if (entry.extra && entry.exercise?.name !== exercise.name) delete edited.extra

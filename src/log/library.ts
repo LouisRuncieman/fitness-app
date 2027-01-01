@@ -1,5 +1,4 @@
 import { ref } from 'vue'
-import settings from '../settings.json'
 import library from './library.json'
 
 /*
@@ -90,32 +89,10 @@ export function curatedName(name: string): string | undefined {
   return known && shipped.includes(known) ? known : undefined
 }
 
-/** These have a name of their own once a weight is added. */
+/** With a weight added, these are another exercise. */
 const WEIGHTED: Record<string, string> = { 'Pull-up': 'Weighted Pull-up', 'Chin-up': 'Weighted Chin-up', Dip: 'Weighted Dip' }
 /** The one with a weight, or the same name where there is no such thing. */
 export const weightedName = (name: string): string => WEIGHTED[libraryName(name) ?? ''] ?? name
-/** "10", "+10 kg" and "bodyweight + 10" are added. "bodyweight" alone is not, and "-20" is help. */
-const ADDED = /^(?:(?:bodyweight|bw)\s*\+|\+)?\s*(?=[\d.,]*[1-9])\d/i
-/**
- * Until `before`, the body's own weight was written down for a plain pull-up, to count the volume. "own" is surely that.
- * "ask" may be that or a heavy weight on a belt, which only the owner knows. On later days a weight is always an added one.
- */
-export function bodyIn(date: string, name: string, weight = ''): 'own' | 'ask' | undefined {
-  const { before, from, askOver } = settings.logging.ownWeight
-  const known = libraryName(name) ?? ''
-  if (date >= before || !(known in WEIGHTED) || !/^\d+(?:[.,]\d+)?\s*(?:kgs?)?$/i.test(weight.trim())) return undefined
-  const kg = parseFloat(weight.trim().replace(',', '.'))
-  if (known !== 'Dip' && kg >= from) return 'own'
-  return kg > askOver ? 'ask' : undefined
-}
-
-/** A pull-up with a weight has another name. */
-export function namedByWeight<T extends { name: string; weight?: string; notes?: string }>(exercise: T): T {
-  const { name, weight, notes = '' } = exercise
-  // The kilos of a band are help.
-  return weight && ADDED.test(weight.trim()) && !/\b(band|assist)/i.test(notes) ? { ...exercise, name: weightedName(name) } : exercise
-}
-
 /** A key that was saved before the library, or before the owner said what a name means. */
 export function keyNow(stored: string): string {
   const name = stored.replace(/^(db|kb|bb)/, (short) => SHORT[short]!)

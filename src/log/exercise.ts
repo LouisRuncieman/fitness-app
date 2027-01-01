@@ -1,4 +1,4 @@
-import { libraryName, matchKey, namedByWeight } from './library'
+import { libraryName, matchKey } from './library'
 /** One exercise, as typed. Everything but the name is optional, so lifting, rowing and yoga all fit. */
 export interface Exercise {
   name: string
@@ -50,7 +50,7 @@ export function plannedExercise(line: string): Exercise {
   const cut = LOAD_FIELDS.some((field) => exercise[field]) ? HOW.exec(exercise.name) : null
   const name = cut ? exercise.name.slice(0, cut.index) : exercise.name
   const notes = [cut && exercise.name.slice(cut.index + cut[0].length), exercise.notes].filter(Boolean).join(' ')
-  return namedByWeight({ ...exercise, name: properName(name), ...(notes && { notes }) })
+  return { ...exercise, name: properName(name), ...(notes && { notes }) }
 }
 
 /** Drops empty fields and outer spaces. */

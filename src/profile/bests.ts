@@ -1,5 +1,5 @@
 import { exerciseKey } from '../log/exercise'
-import { keyNow, weightedName } from '../log/library'
+import { keyNow } from '../log/library'
 import type { LogEntry } from '../log/log'
 import { kilos, liftsIn } from '../progress/lifts'
 import { runsIn } from '../progress/runs'
@@ -77,9 +77,7 @@ export function liftBests(entries: LogEntry[], profile: Profile): LiftBest[] {
   })
   const names = new Map(done.filter(({ key }) => !USUAL.some(({ keys }) => keys.test(key))).map(({ key, name }) => [key, name]))
   const others = [...names].map(([key, name]): LiftBest => {
-    const typedBests = Object.entries(profile.bests ?? {})
-    // One typed for pull-ups was always about the weight added to them.
-    const own = (typedBests.find(([stored]) => keyNow(stored) === key) ?? typedBests.find(([stored]) => exerciseKey(weightedName(keyNow(stored))) === key))?.[1]
+    const own = Object.entries(profile.bests ?? {}).find(([stored]) => keyNow(stored) === key)?.[1]
     const best = stands(done.filter((lift) => lift.key === key), typedKg(own?.kg ?? ''), own?.at, heavier)
     return { key, name, typed: own?.kg ?? '', ...(best && { best }) }
   })
