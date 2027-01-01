@@ -93,6 +93,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 83. Update always gets the latest version, not the one seen first.
 84. Plan with AI: today is included until it is done.
 85. Export gives the whole program, also after the days left were changed.
+86. Plan with AI: choose the day a new program starts.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.
