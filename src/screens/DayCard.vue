@@ -9,6 +9,7 @@ import settings from '../settings.json'
 import { titleSize } from '../titleSize'
 import { dayActivity } from '../watch/activity'
 import { dayProgress } from '../watch/workout'
+import GarminMark from './GarminMark.vue'
 import LineIcon from './LineIcon.vue'
 import LineText from './LineText.vue'
 import TypePattern from './TypePattern.vue'
@@ -34,6 +35,8 @@ const state = computed(() => {
   const text = [done, isDone.value ? '' : short].filter(Boolean).join(', ')
   return { text: text.charAt(0).toUpperCase() + text.slice(1), isTicked: done !== '' }
 })
+/** A workout on this day came from the watch. */
+const fromWatch = computed(() => props.entries?.some(({ watch }) => watch) ?? false)
 const title = computed(() => activity.value?.label ?? (programError.value ? 'No program' : 'No plan'))
 </script>
 
@@ -46,7 +49,7 @@ const title = computed(() => activity.value?.label ?? (programError.value ? 'No 
       <span class="relative mt-4 flex min-h-5 items-center gap-1.5 text-sm font-semibold"><template v-if="activity"><LineIcon :name="activity.type" /><span class="first-letter:uppercase">{{ activity.type }}</span></template></span>
       <component :is="opens ? 'span' : 'h1'" class="relative block font-display leading-none" :style="{ fontSize: titleSize(title) }">{{ title }}</component>
       <span class="relative mt-2 flex min-h-6 items-center gap-1.5 font-medium">
-        <svg v-if="state.isTicked" class="size-5 shrink-0 fill-none stroke-current stroke-[4]" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 5L20 6" /></svg>{{ state.text }}
+        <svg v-if="state.isTicked" class="size-5 shrink-0 fill-none stroke-current stroke-[4]" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 5L20 6" /></svg>{{ state.text }}<GarminMark v-if="fromWatch" class="ml-auto" />
       </span>
     </component>
     <LineText v-if="line" class="today-line relative mx-5 border-t-2 border-current pt-3 pb-4" quote-class="font-display text-base leading-snug" :line="line" :on-colour="!!activity" />

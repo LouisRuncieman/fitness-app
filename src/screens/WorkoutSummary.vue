@@ -4,6 +4,7 @@ import type { LogEntry } from '../log/log'
 import settings from '../settings.json'
 import { counts } from '../watch/activity'
 import { summaryStats, summaryTitle } from '../watch/workout'
+import GarminMark from './GarminMark.vue'
 
 /** The whole workout at a glance, from the watch or typed in. The exercises in it are listed elsewhere. */
 defineProps<{
@@ -21,9 +22,13 @@ const watchName = settings.watch.name
 <template>
   <section v-if="entries.length > 0" class="panel space-y-5" aria-label="Workout summary">
     <div v-for="entry in entries" :key="entry.id">
-      <div class="flex flex-wrap items-baseline justify-between gap-x-3">
+      <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <h2 class="font-display text-xl">{{ summaryTitle(entry, counts) }}</h2>
-        <p class="text-sm">{{ !entry.watch ? 'Added by hand' : entry.watch.source === 'garmin' ? 'From Garmin' : 'From Health Connect' }}</p>
+        <!-- Health Connect is only read for what Garmin's app wrote there, so both came from Garmin. -->
+        <p class="text-sm">
+          <template v-if="!entry.watch">Added by hand</template>
+          <template v-else><GarminMark /><span v-if="entry.watch.source !== 'garmin'" class="ml-2">via Health Connect</span></template>
+        </p>
       </div>
       <dl class="mt-3 flex flex-wrap gap-x-6 gap-y-3">
         <div v-for="{ label, value, unit } in summaryStats(entry)" :key="label" class="flex flex-col-reverse">

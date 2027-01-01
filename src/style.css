@@ -144,6 +144,24 @@
     /* Fades out towards the text, which starts at the left and ends at the bottom. */
     mask-image: linear-gradient(to top right, transparent 36%, #000 66%);
   }
+  .garmin-mark {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3125rem;
+    border-radius: 99px;
+    background: #fff;
+    padding: 0.125rem 0.625rem;
+    color: #17100d;
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    vertical-align: middle;
+  }
+  .garmin-mark svg {
+    width: 0.75rem;
+    fill: #007cc3;
+  }
   .panel {
     border-radius: 1.75rem;
     background: var(--card);
