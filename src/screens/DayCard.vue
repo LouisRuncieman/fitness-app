@@ -4,6 +4,7 @@ import { programProgress } from '../log/history'
 import type { LogEntry } from '../log/log'
 import { dayLine } from '../notifications/today'
 import { competitionOn, typesFor } from '../profile/competitions'
+import { bestDays } from '../profile/bestDays'
 import { profile } from '../profile/profile'
 import { programError, schedule } from '../program/current'
 import { formatDate, fromToday, typeName } from '../program/program'
@@ -12,6 +13,7 @@ import { titleSize } from '../titleSize'
 import { blendOf, dayActivity, typesOf } from '../watch/activity'
 import { readMinimumMode } from '../log/minimumMode'
 import { dayProgress } from '../watch/workout'
+import BestMark from './BestMark.vue'
 import DoneTick from './DoneTick.vue'
 import GarminMark from './GarminMark.vue'
 import GoldStars from './GoldStars.vue'
@@ -47,6 +49,7 @@ const state = computed(() => {
   const text = [done, isDone.value ? '' : short].filter(Boolean).join(', ')
   return { text: text.charAt(0).toUpperCase() + text.slice(1), isTicked: done !== '', isFull }
 })
+const bests = computed(() => bestDays.value.get(props.date) ?? [])
 /** A workout on this day came from the watch. */
 const fromWatch = computed(() => props.entries?.some(({ watch }) => watch) ?? false)
 /** How far a blend at 115° goes over the closed part: its width times sin 115°, and its height times -cos 115°. */
@@ -68,6 +71,7 @@ const title = computed(() => activity.value?.label ?? (programError.value ? 'No 
       <span class="relative mt-2 flex min-h-6 items-center gap-1.5 font-medium">
         <DoneTick v-if="state.isTicked" class="size-5 shrink-0" :full="state.isFull" />{{ state.text }}<GarminMark v-if="fromWatch" class="ml-auto" />
       </span>
+      <span v-for="best in bests" :key="best.id" class="relative mt-1 flex items-center gap-1.5 font-semibold"><BestMark /><span class="min-w-0 wrap-anywhere"><span class="sr-only">Personal best: </span>{{ best.name }}</span></span>
     </component>
     <LineText v-if="line" class="today-line relative mx-5 border-t-2 border-current pt-3 pb-4" quote-class="font-display text-base leading-snug" :line="line" :on-colour="!!activity" />
     <!-- What the day's page adds about the session belongs to its card. -->

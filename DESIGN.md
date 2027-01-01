@@ -73,6 +73,8 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 
 ## Bests
 - All-time bests are filled in from the log. A typed one stands, marked as typed, until something logged later beats it. A new best set today gets the celebration sheet; a first time does not.
+- A day on which a best was set has a small gold medal: on its tile beside the tick, and on its card with what the best was.
+- Under each best stands the day it was done, which opens that day.
 
 ## Dates and words
 - Every date is written "Tue 15th Dec", and under a chart or in a widget, where there is little room, "15th Dec". The lines on the sheet are the "motivating quote".

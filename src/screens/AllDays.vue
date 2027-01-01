@@ -12,6 +12,7 @@ import { computed, nextTick, onMounted, watch } from 'vue'
 import { programProgress } from '../log/history'
 import { log, logProblem } from '../log/current'
 import { competitionOn, typesFor } from '../profile/competitions'
+import { bestDays } from '../profile/bestDays'
 import { loadProfile, profile } from '../profile/profile'
 import { programSpan, schedule } from '../program/current'
 import { tileSizes } from '../program/tiles'
@@ -20,6 +21,7 @@ import { formatDate } from '../program/program'
 import settings from '../settings.json'
 import { blendOf, dayActivity, typesOf } from '../watch/activity'
 import { dayProgress } from '../watch/workout'
+import BestMark from './BestMark.vue'
 import DoneTick from './DoneTick.vue'
 import GoldStars from './GoldStars.vue'
 import TypePattern from './TypePattern.vue'
@@ -99,6 +101,7 @@ function describeDay(day: Tile) {
     if (!programDone(day)) parts.push('minimum done')
   } else if (day.entries.length > 0) parts.push('minimum not reached')
   else if (nothingLogged(day)) parts.push('nothing logged')
+  if (bestDays.value.has(day.date)) parts.push('personal best')
   return `Open ${formatDate(day.date)}: ${parts.join(', ')}`
 }
 </script>
@@ -162,7 +165,10 @@ function describeDay(day: Tile) {
           <span class="relative flex w-full justify-between gap-1 text-[0.8125rem] leading-tight font-semibold">
             <span :class="{ 'is-today': day.date === today && day.main }">{{ day.date === today ? 'Today' : dateOf(day.date) }}</span>
             <!-- A dotted circle for the minimum, a solid one for the session. -->
-            <DoneTick v-if="minimumDone(day) || programDone(day)" class="size-5 shrink-0" :full="programDone(day)" />
+            <span class="flex shrink-0 flex-wrap justify-end gap-0.5">
+              <BestMark v-if="bestDays.has(day.date)" />
+              <DoneTick v-if="minimumDone(day) || programDone(day)" class="size-5 shrink-0" :full="programDone(day)" />
+            </span>
           </span>
           <span v-if="day.main" class="relative flex flex-wrap items-end gap-1.5">
             <span class="title min-w-0 font-display leading-none">{{ day.main.label }}</span>

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { expect, it } from 'vitest'
 import { createEntry } from '../log/log'
-import { liftBests, newBests, withBests } from './bests'
+import { liftBests, bestsByDay, withBests } from './bests'
 import { decodeProfile, type Profile } from './profile'
 
 const TODAY = '2027-01-02'
@@ -24,6 +24,29 @@ it('keeps a typed figure until something logged after it beats it', () => {
 
 it('celebrates only what beats an earlier best', () => {
   const today = [lift('Back Squat', '112.5', TODAY), lift('Barbell Row', '60', TODAY), lift('Deadlift', '140', TODAY)]
-  expect(newBests([...log, ...today], new Set(), empty, TODAY).map(({ name }) => name)).toEqual(['Squat 112.5 kg'])
-  expect(newBests([...log, ...today], new Set(), { ...empty, squatKg: '120' }, TODAY)).toEqual([])
+  expect(bestsByDay([...log, ...today], new Set(), empty).get(TODAY)?.map(({ name }) => name)).toEqual(['Squat 112.5 kg'])
+  expect(bestsByDay([...log, ...today], new Set(), { ...empty, squatKg: '120' }).has(TODAY)).toBe(false)
+})
+
+it('finds the bests of every day, each against the days before it', () => {
+  const entries = [lift('Squat', '120', '2026-12-28'), lift('Squat', '115', '2026-12-29'), ...log, lift('Squat', '90', '2026-11-01')]
+  const days = bestsByDay(entries, new Set(), empty)
+  expect([...days].map(([date, bests]) => [date, ...bests.map(({ name }) => name)]).sort()).toEqual([
+    ['2026-12-01', 'Squat 100 kg'],
+    ['2026-12-20', 'Squat 110 kg'],
+    ['2026-12-28', 'Squat 120 kg'],
+  ])
+})
+
+it('marks no old day that stayed under a typed figure, and the first one over it', () => {
+  const profile = { ...empty, squatKg: '115', bestsAt: { squatKg: '2026-12-25T00:00:00.000Z' } }
+  const entries = [...log, lift('Squat', '112', '2026-12-27'), lift('Squat', '117', '2026-12-28')]
+  expect([...bestsByDay(entries, new Set(), profile).keys()]).toEqual(['2026-12-28'])
+})
+
+it('goes through years of logs at once', () => {
+  const many = Array.from({ length: 12000 }, (_, i) => lift(['Squat', 'Deadlift', 'Barbell Row'][i % 3]!, String(60 + (i % 90)), new Date(Date.UTC(2020, 0, 1 + Math.floor(i / 6))).toISOString().slice(0, 10)))
+  const start = performance.now()
+  expect(bestsByDay(many, new Set(), empty).size).toBeGreaterThan(5)
+  expect(performance.now() - start).toBeLessThan(3000)
 })

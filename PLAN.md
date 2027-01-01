@@ -153,6 +153,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 143. Days to come show their planned exercises as their log, which can be edited, in place of the goals.
 144. No more easy, solid and big days. Tiles in All days are one size, with today and competitions across the whole width.
 145. Every competition has its own page with details, events and results, its own colours with a touch of gold, and a list under More.
+146. A gold medal on the days a personal best was set, and each best opens its day.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.
