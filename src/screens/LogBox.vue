@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { describe } from '../describe'
 import { successBuzz } from '../haptics'
 import { createDraft, draftEntry, editDraft, isBlank, type Editor } from '../log/draft'
@@ -17,7 +17,7 @@ import { readMinimumMode, writeMinimumMode } from '../log/minimumMode'
 import { minimumMoves } from '../watch/minimumWork'
 import { dayProgress } from '../watch/workout'
 import MinimumList from './MinimumList.vue'
-import { asOne, byRound, heirOf, inPlaces, nextValue, roundsOf, together, withRounds, withRpe, type Lines, type Place } from '../log/circuit'
+import { asOne, byRound, heirOf, inPlaces, nextValue, roundsOf, setsShown, together, withRounds, withRpe, type Lines, type Place } from '../log/circuit'
 import DayGoals from './DayGoals.vue'
 import EntryEditor from './EntryEditor.vue'
 import HeartRate from './HeartRate.vue'
@@ -38,7 +38,21 @@ const { draft, editor, loaded: draftLoaded, error: draftError, setDraft, setEdit
 const section = ref<HTMLElement>()
 const entries = computed(() => log.value?.entries ?? [])
 const unreadable = computed(() => log.value?.unreadable ?? 0)
-const { busy, message, error: actionError, run } = useAction()
+const { busy, message, error: actionError, run: act } = useAction()
+/** What was just deleted, to bring back. Only until something else is changed. */
+const undo = ref<{ text: string; date: string; entries: LogEntry[]; order: string[] }>()
+const UNDO_MS = 10_000
+let forget: ReturnType<typeof setTimeout> | undefined
+function offerUndo(offer: typeof undo.value) {
+  clearTimeout(forget)
+  undo.value = offer
+  if (offer) forget = setTimeout(() => (undo.value = undefined), UNDO_MS)
+}
+onUnmounted(() => clearTimeout(forget))
+const run: typeof act = (action, failure) => {
+  if (!busy.value) offerUndo(undefined)
+  return act(action, failure)
+}
 
 const shown = computed(() => entries.value.filter((entry) => entry.date === props.date))
 const summaries = computed(() => shown.value.filter(isWhole))
@@ -135,6 +149,7 @@ watch(
   () => {
     adding.value = false
     isEditing.value = false
+    offerUndo(undefined)
     message.value = ''
     actionError.value = ''
     inMinimum.value = readMinimumMode(props.date)
@@ -280,30 +295,54 @@ const saveEditor = (entry: Editor) => {
   }, 'Not saved.')
 }
 
+/** An exercise goes at once and can be brought back. A whole workout is asked about. */
 const remove = (entry: LogEntry) =>
   run(async () => {
-    if (!confirm(`Delete "${entry.raw_text}"?`)) return
-    const heir = heirOf(entry, exercisesOn(entry.date))
+    if (!isExercise(entry) && !confirm(`Delete "${entry.raw_text}"?`)) return
+    const before = exercisesOn(entry.date)
+    const heir = heirOf(entry, before)
     if (heir) await addEntries([heir])
     await deleteEntry(entry.id)
     if (editor.value?.id === entry.id) await setEditor(undefined)
+    if (isExercise(entry)) offerUndo({ text: `${exerciseOf(entry)?.name ?? entry.raw_text} deleted`, date: entry.date, entries: before.filter(({ id }) => id === entry.id || id === heir?.id), order: before.map(({ id }) => id) })
     await loadLog()
   }, 'Not deleted.')
+const bringBack = () => {
+  const offer = undo.value
+  if (!offer) return
+  return run(async () => {
+    try {
+      await addEntries(offer.entries)
+      await saveOrder(offer.date, offer.order)
+    } catch (cause) {
+      offerUndo(offer)
+      throw cause
+    }
+    await loadLog()
+  }, 'Not brought back.')
+}
 
 // The log is only read until asked.
 const isEditing = ref(false)
+/** A new circuit. It is only in the log once an exercise is dragged into it. */
+const started = ref<string>()
+const isStarted = computed(() => !!started.value && !exercises.value.some(({ circuit }) => circuit === started.value))
+watch(isEditing, (isOn) => {
+  if (!isOn) started.value = undefined
+})
 /** An empty card is there to add to. */
 const canAdd = computed(() => isEditing.value || (exercises.value.length === 0 && planned.value.length === 0))
 
 /** One tap on a plus or minus. Taps are written in turn, so none is lost to another. */
 async function step(entry: LogEntry, key: 'sets' | 'reps' | 'weight', by: number) {
   actionError.value = ''
+  offerUndo(undefined)
   try {
     await addChosen(({ entries: all }) => {
       const tapped = all.find(({ id }) => id === entry.id)
       const before = tapped && exerciseOf(tapped)
-      const next = before && nextValue(before[key], by)
-      // The last set goes with its line, which is asked first. A second quick tap must not get round that.
+      const next = before && nextValue(key === 'sets' ? setsShown(before) : before[key], by)
+      // The last set goes with its line, by a tap that shows one set.
       return next === undefined || (key === 'sets' && next === '') ? [] : [editEntry(tapped!, { ...before!, [key]: next })]
     })
     await loadLog()
@@ -318,7 +357,7 @@ const replaced = (old: LogEntry[], lines: LogEntry[]) => exercises.value.flatMap
  * Writes what becomes of some lines, and then where the new ones stand. A tap on a plus may still have been
  * on its way, so they are read again first.
  */
-const change = (tapped: LogEntry[], become: (lines: LogEntry[]) => { lines: LogEntry[]; order?: LogEntry[]; gone?: LogEntry[] } | undefined) =>
+const change = (tapped: LogEntry[], become: (lines: LogEntry[]) => { lines: LogEntry[]; order?: LogEntry[]; gone?: LogEntry[]; undo?: string } | undefined) =>
   run(async () => {
     await refreshLog()
     const now = exercises.value.filter(({ id }) => tapped.some((entry) => entry.id === id))
@@ -326,7 +365,9 @@ const change = (tapped: LogEntry[], become: (lines: LogEntry[]) => { lines: LogE
     if (!next) return
     await addEntries(next.lines)
     if (next.order) await saveOrder(now[0]!.date, next.order.map(({ id }) => id))
+    const order = exercises.value.map(({ id }) => id)
     for (const { id } of next.gone ?? []) await deleteEntry(id)
+    if (next.undo) offerUndo({ text: next.undo, date: now[0]!.date, entries: now, order })
     await loadLog()
   }, 'Not saved.')
 const inCircuit = (circuit: string) => exercises.value.filter((entry) => entry.circuit === circuit)
@@ -335,7 +376,7 @@ const inCircuit = (circuit: string) => exercises.value.filter((entry) => entry.c
 const more = (entry: LogEntry) =>
   change([entry], ([now]) => {
     const { rpe: _, notes: __, ...numbers } = exerciseOf(now!)!
-    const line = { ...createEntry(newId(), now!.date, new Date(), { ...numbers, sets: '1' }), extra: true as const }
+    const line = { ...createEntry(newId(), now!.date, new Date(), { ...numbers, ...(numbers.sets && { sets: '1' }) }), extra: true as const }
     return { lines: [line], order: replaced([now!], [now!, line]) }
   })
 const split = (entry: LogEntry) =>
@@ -347,8 +388,7 @@ const changeRounds = (circuit: string, by: number) =>
   change(inCircuit(circuit), (before) => {
     const lines = withRounds(before, roundsOf(before) + by, newId)
     const gone = before.filter(({ id }) => !lines.some((entry) => entry.id === id))
-    if (gone.length > 0 && !confirm(`Delete the last round: ${gone.map(({ raw_text }) => `"${raw_text}"`).join(', ')}?`)) return undefined
-    return { lines, order: replaced(before, lines), gone }
+    return { lines, order: replaced(before, lines), gone, ...(gone.length > 0 && { undo: 'Last round deleted' }) }
   })
 const merge = (lines: Lines) =>
   change(lines, (now) => {
@@ -375,6 +415,7 @@ const place = (places: Place[]) => {
 /** One tap on an RPE, for all the lines it belongs to. By 0 starts it, where most work is. */
 async function changeRpe(lines: LogEntry[], by: number | undefined) {
   actionError.value = ''
+  offerUndo(undefined)
   try {
     await addChosen(({ entries: all }) => {
       const now = all.filter(({ id }) => lines.some((entry) => entry.id === id))
@@ -532,6 +573,7 @@ onMounted(load)
         :editor-for="typeof editorPlace === 'string' ? editorPlace : undefined"
         :place="place"
         :locked="!isEditing"
+        :started="started"
         @step="step"
         @more="more"
         @split="split"
@@ -565,10 +607,18 @@ onMounted(load)
         <template #editor><EntryEditor v-if="editorProps" class="w-full" v-bind="editorProps" v-on="editorEvents" /></template>
       </PlannedList>
 
-      <button v-if="!editor && canAdd && !formOpen && (!settings.ai || !words)" type="button" class="button-quiet mt-3 min-h-11 w-full py-1" aria-label="Add: log an exercise" @click="type()">+ Add</button>
+      <div v-if="!editor && canAdd && !formOpen && (!settings.ai || !words)" class="mt-3 flex gap-2">
+        <button type="button" class="button-quiet min-h-11 flex-1 py-1" aria-label="Add: log an exercise" @click="type()">+ Add</button>
+        <button v-if="isEditing && exercises.length > 0 && !isStarted" type="button" class="button-quiet min-h-11 flex-1 py-1" aria-label="Add a circuit" :disabled="busy" @click="started = newId()">+ Circuit</button>
+      </div>
       <!-- Words that were not logged yet stay in sight, also next to an unfinished form. With AI off, they wait. -->
       <SpokenLog v-if="settings.ai && log && !editor && (words || (canAdd && !formOpen))" class="mt-3" :date="date" :names="names" :disabled="busy" :seen-ids="log.seenIds" @save="saveSpoken" />
       <NewExercise v-if="!editor && formOpen" ref="form" v-bind="formProps" v-on="formEvents" />
+    </div>
+
+    <div v-if="undo" class="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 flex min-h-12 items-center justify-between gap-3 rounded-full bg-ink pr-2 pl-5 text-sm text-page" role="status">
+      <span class="truncate">{{ undo.text }}</span>
+      <button type="button" class="press min-h-12 shrink-0 px-4 font-semibold underline" :disabled="busy" @click="bringBack">Undo</button>
     </div>
 
     <HeartRate v-for="entry in summaries.filter(({ watch }) => watch?.curve)" :key="entry.id" :entry="entry" :entries="entries" />

@@ -88,3 +88,9 @@ it('takes a set of the minimum for itself when it stands alone, and never for th
   const last: LogEntry = { ...entry('b', { name: 'Push-up', sets: '1', reps: '8' }, 'd'), extra: true }
   expect(roundsOf([push, last, entry('c', { name: 'Dip', sets: '3', reps: '8' }, 'd')])).toBe(3)
 })
+
+it('takes three rows of a distance for three rounds', () => {
+  const rows = ['x1', 'x2', 'x3'].map((id) => entry(id, { name: 'Rowing Machine', time: '2', distance: `${id} m` }))
+  const inside = inPlaces([{ lines: rows, circuit: 'n' }])
+  expect([roundsOf(inside), inside.map(({ exercise }) => exercise!.sets)]).toEqual([3, ['1', '1', '1']])
+})
