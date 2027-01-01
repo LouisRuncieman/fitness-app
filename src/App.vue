@@ -148,7 +148,9 @@ function step(days: number) {
 }
 
 /** Without a word if it fails, because nobody asked. About tells why. */
-const lookForUpdate = () => void checkForUpdate().catch(() => {})
+const lookForUpdate = () => {
+  if (document.visibilityState === 'visible') void checkForUpdate().catch(() => {})
+}
 
 // Android can keep the app in memory for days, so check the date on return and at midnight.
 const refresh = () => {
@@ -170,7 +172,10 @@ onMounted(() => {
   document.addEventListener('visibilitychange', refresh)
   document.addEventListener('visibilitychange', lookForUpdate)
   lookForUpdate()
-  timer = setInterval(refresh, 30_000)
+  timer = setInterval(() => {
+    refresh()
+    lookForUpdate()
+  }, 30_000)
   stopTaps = onNotificationTap(() => {
     refresh()
     restart('day')

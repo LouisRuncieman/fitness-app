@@ -8,7 +8,8 @@ import { ref } from 'vue'
 
 /** Never one from a branch, however many of those there are. */
 const LATEST = 'https://api.github.com/repos/LouisRuncieman/quarter/releases/latest'
-const HOUR = 3_600_000
+/** New versions can follow each other within minutes. GitHub answers a phone 60 times an hour. */
+const ASK_EVERY_MS = 2 * 60_000
 
 export const version = import.meta.env.VITE_APP_VERSION ?? 'dev'
 
@@ -44,9 +45,9 @@ export function newer(answer: unknown, current: string): Release | undefined {
 export const available = ref<Release>()
 let checkedAt = -Infinity
 
-/** Asks GitHub for a newer version, at most once an hour unless the user asks. */
+/** Asks GitHub for the latest version, at most every two minutes unless the user asks. */
 export async function checkForUpdate(isAsked = false): Promise<void> {
-  if (!Capacitor.isNativePlatform() || (!isAsked && Date.now() - checkedAt < HOUR)) return
+  if (!Capacitor.isNativePlatform() || (!isAsked && Date.now() - checkedAt < ASK_EVERY_MS)) return
   checkedAt = Date.now()
   let response: Response
   try {

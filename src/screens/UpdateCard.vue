@@ -7,14 +7,17 @@ const error = ref('')
 </script>
 <script setup lang="ts">
 import { describe } from '../describe'
-import { available, install } from '../update/update'
+import { available, checkForUpdate, install } from '../update/update'
 
 async function update() {
   if (!available.value || percent.value !== undefined) return
   percent.value = 0
   error.value = ''
+  const known = available.value
   try {
-    await install(available.value, (value) => (percent.value = value))
+    // A later one may have come out since the card appeared. If GitHub cannot say, the known one still does.
+    await checkForUpdate(true).catch(() => {})
+    await install(available.value ?? known, (value) => (percent.value = value))
   } catch (cause) {
     error.value = describe(cause)
   } finally {
