@@ -16,8 +16,9 @@ const asTyped = computed(() => Number(pad.value.slice(0, 2)) * 60 + Number(pad.v
 /** What Set gives. */
 const result = computed(() => (typed.value === '' ? props.seconds : Math.min(props.max, Math.max(props.min, asTyped.value))))
 const press = (digits: string) => {
-  const next = (typed.value + digits).replace(/^0+/, '')
-  if (next.length <= 4) typed.value = next
+  const next = typed.value + digits
+  // Leading zeros take no room, but 0 alone is a time too: no cap.
+  if (next.replace(/^0+/, '').length <= 4) typed.value = next.slice(-4)
 }
 </script>
 

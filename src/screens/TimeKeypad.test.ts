@@ -17,6 +17,7 @@ it('takes digits from the right as minutes and seconds, within the limits', asyn
   expect(await typed('2', '0', '00')).toBe(1200)
   expect(await typed('5')).toBe(15)
   expect(await typed('9', '9', '9', '9')).toBe(99 * 60)
+  expect(await typed('0', '8', '7')).toBe(87)
   // Nothing typed changes nothing.
   expect(await typed()).toBe(900)
 })

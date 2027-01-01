@@ -51,7 +51,12 @@ const show = ({ key }: Field) => {
   if (key === 'cap' && value === 0) return 'None'
   return isRounds(key) ? String(value) : formatClock(value)
 }
-const step = ({ key, step, min, max }: Field, by: 1 | -1) => change({ [key]: Math.min(max, Math.max(min, settings.value[key] + by * step)) })
+/** To the next whole step, so a typed time does not leave every later one odd. */
+function step({ key, step, min, max }: Field, by: 1 | -1) {
+  const steps = settings.value[key] / step
+  const next = (by > 0 ? Math.floor(steps) + 1 : Math.ceil(steps) - 1) * step
+  change({ [key]: Math.min(max, Math.max(min, next)) })
+}
 
 const total = computed(() => {
   const seconds = phasesOf({ ...settings.value, leadIn: false }).reduce((sum, phase) => sum + phase.seconds, 0)

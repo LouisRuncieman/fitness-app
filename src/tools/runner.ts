@@ -1,6 +1,6 @@
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import { computed, ref, watch } from 'vue'
-import { cuesBetween, DEFAULTS, formatClock, MODES, momentAt, phasesOf, type ClockSettings } from './clock'
+import { cuesBetween, DEFAULTS, formatClock, MODES, momentAt, phasesOf, type ClockSettings, LEAD_IN } from './clock'
 import { allowSound, play } from './sound'
 
 /*
@@ -26,7 +26,12 @@ const SCREEN_ON_MS = 3 * 60 * 60 * 1000
 
 const isAmount = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0
 
+/** The countdown of clocks saved before it was shortened, which is part of the time they counted. */
+const OLD_LEAD_IN = 10
+
 interface Stored {
+  /** The countdown its clocks were timed with. */
+  leadIn?: number
   settings: ClockSettings
   run?: Run
   /** The clock before this one, in case it was cleared by accident. */
@@ -42,7 +47,13 @@ function read(): Stored {
     const settings: ClockSettings = { ...DEFAULTS, ...stored.settings }
     const amounts = [settings.cap, settings.rest, settings.amrap, settings.every, settings.everyRounds, settings.work, settings.rounds]
     if (!MODES.includes(settings.mode) || !amounts.every(isAmount)) return { settings: DEFAULTS }
-    const { run, last } = stored
+    let { run, last } = stored
+    if (stored.leadIn !== LEAD_IN) {
+      const shorter = (ms: number) => Math.max(0, ms - (OLD_LEAD_IN - LEAD_IN) * 1000)
+      const moved = (old: Run): Run => ({ ...old, counted: shorter(old.counted), marks: old.marks.map(shorter) })
+      if (isRun(run) && settings.leadIn) run = moved(run)
+      if (last && isRun(last.run) && last.settings.leadIn) last = { ...last, run: moved(last.run) }
+    }
     return { settings, ...(isRun(run) && { run }), ...(last && isRun(last.run) && { last }) }
   } catch {
     return { settings: DEFAULTS }
@@ -85,7 +96,7 @@ export const splits = computed(() => {
 
 function store() {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ settings: settings.value, run: run.value, last: last.value }))
+    localStorage.setItem(KEY, JSON.stringify({ leadIn: LEAD_IN, settings: settings.value, run: run.value, last: last.value }))
   } catch {
     // It keeps going, and is only forgotten if the app closes.
   }

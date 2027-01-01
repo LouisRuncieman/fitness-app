@@ -110,6 +110,12 @@ it('lets the screen go dark after hours, but keeps counting', async () => {
   expect(clock.isRunning.value).toBe(true)
 })
 
+it('takes the old, longer countdown out of a clock saved before', async () => {
+  localStorage.setItem('clock', JSON.stringify({ run: { counted: 40_000, marks: [30_000] } }))
+  const clock = await open()
+  expect([clock.elapsed.value, clock.splits.value]).toEqual([33_000, [20]])
+})
+
 it('ignores damaged storage', async () => {
   for (const text of ['{', '{"settings":{"mode":"x"}}', '{"run":{"counted":"a"}}', 'null']) {
     localStorage.setItem('clock', text)
