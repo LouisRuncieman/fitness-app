@@ -22,7 +22,7 @@ Read this before changing anything on screen. When a change settles a design que
 
 ## Connected apps
 - App names are set smaller than the card's title, each with a small icon.
-- One list says where each kind of data comes from, and only offers apps that have it. A second app leads when it is connected; steps stay with Health Connect.
+- One list says where each kind of data comes from, and only offers apps that have it. A second app takes over everything it has when it is connected, steps included.
 
 ## AI
 - Nothing that needs AI shows until it is on (`ai` in `src/settings.json`). The spoken log is one: free speech cannot be put into the boxes reliably without it.

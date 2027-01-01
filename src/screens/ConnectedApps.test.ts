@@ -56,13 +56,13 @@ it('keeps the choices that were made before', async () => {
   expect(api.readAgain).not.toHaveBeenCalled()
 })
 
-it('lets a second app lead for what both have', async () => {
+it('lets a second app take over everything it has', async () => {
   localStorage.setItem('sources', JSON.stringify({ workouts: 'health', sleep: 'health', body: 'health' }))
   const wrapper = await open(false)
   api.connect.mockResolvedValue(undefined)
   await wrapper.find('input[type=password]').setValue('key')
   await wrapper.find('form').trigger('submit')
   await flushPromises()
-  expect(boxes(wrapper)).toEqual(['garmin', 'garmin', 'garmin', 'health'])
-  expect(wrapper.text()).toContain('Garmin now leads')
+  expect(boxes(wrapper)).toEqual(['garmin', 'garmin', 'garmin', 'garmin'])
+  expect(wrapper.text()).toContain('Garmin has taken over')
 })
