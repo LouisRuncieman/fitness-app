@@ -70,7 +70,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 60. "3 by 3" is understood however Android writes it, and typing and speaking are two buttons side by side.
 61. Two home screen widgets, a circle and a card, each of which asks what it should show.
 62. Home says when Health Connect or Garmin can no longer be read.
-63. The day's quote with a large quotation mark, and a bar at the bottom in place of the side menu.
+63. The day’s quote with one large quotation mark, on Home too, and a bar at the bottom in place of the side menu.
 64. An app icon of four equal quarters, in the colours and patterns of the training types.
 
 ## Done when

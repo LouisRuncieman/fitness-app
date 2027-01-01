@@ -5,6 +5,7 @@ import type { LogContents } from '../log/log'
 import type { View } from '../navigation'
 import { check, competitionsAhead, daysUntil, suggested } from '../profile/goals'
 import { loaded as profileLoaded, loadProfile, profile } from '../profile/profile'
+import { dayLine } from '../notifications/today'
 import { programError, schedule } from '../program/current'
 import { addDays, formatDate, formatShortDate } from '../program/program'
 import { LEAST_KNOWN_DAYS, loads, loadStatus, mean, minutesIn, minutesText, settled, streaks, trainedDays, weekOf } from '../progress/days'
@@ -16,6 +17,7 @@ import { dayActivity } from '../watch/activity'
 import { dayProgress } from '../watch/workout'
 import { dayLog } from '../widget/widget'
 import LineIcon from './LineIcon.vue'
+import LineText from './LineText.vue'
 import QuarterRing from './QuarterRing.vue'
 import TypePattern from './TypePattern.vue'
 
@@ -30,6 +32,7 @@ const progress = computed(() => dayProgress(entriesOn(props.today), settings.min
 const isDone = computed(() => progress.value.done === 1)
 /** Once done, what was done, if that was something else than planned. */
 const activity = computed(() => dayActivity(planOn(props.today), entriesOn(props.today), isDone.value).main)
+const line = computed(() => dayLine(props.today))
 const status = computed(() => {
   if (!props.log || isDone.value) return ''
   const { minutes } = progress.value
@@ -153,6 +156,8 @@ const training = computed(() => {
         <span class="block font-display text-xl leading-tight">{{ tomorrow.label }}</span>
       </span>
     </button>
+
+    <LineText v-if="line" class="px-3 pt-3 pb-2" quote-class="font-display text-base leading-snug" :line="line" :type="activity?.type" />
 
     <template v-if="profileLoaded">
       <button v-if="competition" class="home-card min-h-0 w-full" @click="emit('show', 'profile')">
