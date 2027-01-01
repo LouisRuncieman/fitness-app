@@ -162,6 +162,29 @@ it('keeps its first days when it is adjusted after the next one has been importe
   expect(app.shownSpan()).toEqual({ first: running[0]!.date, last: running.at(-1)!.date })
 })
 
+it('keeps each program apart, however many are added and corrected', async () => {
+  const app = await open()
+  await app.loadProgram()
+  const running = app.program.value
+  app.dayPlans.value = (await app.keepPlans(running, '2026-12-31')).plans
+  const first = running[0]!.date
+  const ends = running.at(-1)!.date
+  const add = (...dates: string[]) => {
+    const until = app.program.value.filter(({ date }) => date >= '2026-12-31' && date < dates[0]!)
+    return app.changeProgram({ name: dates[0]!, csv: `${HEADER}\n${dates.map((date) => `${date},,Yoga,g,m,yoga,1`).join('\n')}`, kept: until })
+  }
+  await add('2027-02-01', '2027-02-28')
+  // A third, before the second has begun.
+  await add('2027-03-01', '2027-03-31')
+  // And the third is corrected to start later.
+  await add('2027-03-08', '2027-03-31')
+  expect(app.shownSpan()).toEqual({ first, last: ends })
+  vi.setSystemTime(new Date(2027, 1, 10, 12, 0))
+  expect(app.shownSpan()).toEqual({ first: '2027-02-01', last: '2027-02-28' })
+  vi.setSystemTime(new Date(2027, 2, 2, 12, 0))
+  expect(app.shownSpan()).toEqual({ first: '2027-03-01', last: '2027-03-31' })
+})
+
 it('takes an edited day to come back to the new program, and not to the one before', async () => {
   const app = await open()
   await app.loadProgram()
