@@ -2,6 +2,7 @@ import { Filesystem } from '@capacitor/filesystem'
 import { ref } from 'vue'
 import { describe } from '../describe'
 import { inStorage, readText } from '../files'
+import { isProgramDay, type ProgramDay } from '../program/program'
 import { createQueue } from '../queue'
 import { isGoal, type Goal } from './goals'
 
@@ -22,7 +23,7 @@ const EMPTY = {
 }
 export type ProfileField = keyof typeof EMPTY
 /** May also hold fields this version does not know, which are written back untouched. */
-export type Profile = Record<ProfileField, string> & { targets?: Goal[] }
+export type Profile = Record<ProfileField, string> & { targets?: Goal[]; sessions?: ProgramDay[] }
 
 /** Undefined if damaged. */
 export function decodeProfile(text: string): Profile | undefined {
@@ -32,7 +33,8 @@ export function decodeProfile(text: string): Profile | undefined {
     const profile = { ...EMPTY, ...value }
     const fields = Object.keys(EMPTY) as ProfileField[]
     const targets = (profile as Profile).targets ?? []
-    const isWhole = Array.isArray(targets) && targets.every(isGoal) && fields.every((field) => typeof profile[field] === 'string')
+    const sessions = (profile as Profile).sessions ?? []
+    const isWhole = Array.isArray(sessions) && sessions.every(isProgramDay) && Array.isArray(targets) && targets.every(isGoal) && fields.every((field) => typeof profile[field] === 'string')
     return isWhole ? profile : undefined
   } catch {
     return undefined

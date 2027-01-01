@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { programProgress } from '../log/history'
 import type { LogEntry } from '../log/log'
 import { dayLine } from '../notifications/today'
+import { profile } from '../profile/profile'
 import { programError, schedule } from '../program/current'
 import { formatDate, fromToday } from '../program/program'
 import settings from '../settings.json'
@@ -37,7 +38,7 @@ const state = computed(() => {
 })
 /** A workout on this day came from the watch. */
 const fromWatch = computed(() => props.entries?.some(({ watch }) => watch) ?? false)
-const title = computed(() => activity.value?.label ?? (programError.value ? 'No program' : 'No plan'))
+const title = computed(() => activity.value?.label ?? (programError.value ? 'No program' : props.date === props.today && profile.value.sessions?.length ? 'Pick a session' : 'No plan'))
 </script>
 
 <template>

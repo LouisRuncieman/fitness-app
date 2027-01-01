@@ -113,7 +113,7 @@ function goals({ profile, entries, program, today }: PackData): string[] {
 /** The whole message for a chat. The answer goes back in through Import a program. */
 export function createPack(data: PackData, { kind, from, to, wishes }: Request): string {
   const { profile, program } = data
-  const about = [...goals(data), ...PROFILE_LABELS.flatMap(([field, label, unit = '']) => (profile[field].trim() ? `- ${label}: ${flat(profile[field])}${unit}` : []))]
+  const about = [...goals(data), ...PROFILE_LABELS.flatMap(([field, label, unit = '']) => (profile[field].trim() ? `- ${label}: ${flat(profile[field])}${unit}` : [])), ...(profile.sessions ?? []).map((session) => `- A basic session of mine: ${describePlan(session)}`)]
   const kinds = [...new Set(Object.values(counts).map(({ label }) => (label === 'HIIT' ? label : label.toLowerCase())))].join(', ')
   const isTodayOpen = !isDayDone(data.entries, data.today, settings.minimumMinutes)
   const left = program.filter(({ date }) => date > data.today || (isTodayOpen && date === data.today))
