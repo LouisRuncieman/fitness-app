@@ -68,7 +68,7 @@ it('sums today up in a line, and shows tomorrow right below it', () => {
   // Something else than planned.
   expect(cards({ ...run, watch: { kind: 'yoga', seconds: 1200 } })[0]).toContain('yogaYogaMinimum done')
   expect(tomorrow).toContain('Upper + core')
-  expect(cards(run, { id: 'b', date: TODAY, logged_at: '', raw_text: 'Plank 1:00', exercise: { name: 'Plank', time: '1:00' } })[0]).toMatch(/Minimum and program done ?Garmin$/)
+  expect(cards(run, { id: 'b', date: TODAY, logged_at: '', raw_text: 'Plank 1:00', exercise: { name: 'Plank', time: '1:00' } })[0]).toMatch(/Done ?Garmin$/)
 })
 
 it('marks the numbers of a finished day as from Garmin, unless typed in', () => {

@@ -43,16 +43,12 @@ const pick = (session: ProgramDay) =>
 
 <template>
   <section class="space-y-3">
-    <DayCard :date="date" :today="today" :entries="entries" />
-
-    <template v-if="plan">
-      <p v-if="activity.replaced" class="px-2 font-medium">Planned: {{ plan.session }}</p>
-      <p v-if="record?.edited" class="px-2 text-sm">Changed by you. The program said: {{ record.day?.session ?? 'nothing' }}.</p>
+    <DayCard :date="date" :today="today" :entries="entries">
       <!-- A full prescription is long to read, so it waits until it is asked for. -->
-      <button class="press min-h-12 px-2 text-sm font-semibold underline" :aria-expanded="isOpen || editing" @click="isOpen = !isOpen">About this session</button>
-    </template>
-
-    <div v-if="!plan || isOpen || editing" class="panel space-y-4">
+      <div v-if="plan" class="relative px-5 pb-1">
+        <button class="press min-h-12 text-sm font-semibold underline" :aria-expanded="isOpen || editing" @click="isOpen = !isOpen">About this session</button>
+      </div>
+      <div v-if="!plan || isOpen || editing" class="relative mx-5 mb-4 space-y-4 rounded-2xl bg-card p-4 text-ink">
       <template v-if="plan">
         <div v-if="plan.goal">
           <h2 class="font-display text-lg">The goal</h2>
@@ -83,6 +79,13 @@ const pick = (session: ProgramDay) =>
       <PlanEditor v-if="canEdit && editing" :date="date" :plan="plan" @saved="editing = false" @cancel="editing = false" />
       <button v-else-if="canEdit" class="press -mb-3 min-h-12 pr-4 text-sm font-semibold" @click="editing = true">Edit plan</button>
     </div>
+    </DayCard>
+
+    <template v-if="plan">
+      <p v-if="activity.replaced" class="px-2 font-medium">Planned: {{ plan.session }}</p>
+      <p v-if="record?.edited" class="px-2 text-sm">Changed by you. The program said: {{ record.day?.session ?? 'nothing' }}.</p>
+    </template>
+
 
     <p v-if="activity.extras.length > 0" class="flex flex-wrap gap-2 px-2">
       <span v-for="extra in activity.extras" :key="extra.label" class="extra" :class="`type-${extra.type}`">+ {{ extra.label }}</span>

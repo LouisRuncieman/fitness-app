@@ -2,6 +2,13 @@
 
 Read this before changing anything on screen. When a change settles a design question, or the owner says how they want something, add it here in the same PR.
 
+## Sizes
+- Card titles are `text-xl` in the display font; names and values in a card are no bigger than `text-base` or `text-xl`, labels `text-sm`. A page's one headline number may be `text-2xl` or `text-3xl`. Only the clock in Tools is bigger.
+
+## Done
+- One circle for the day. A dashed tick is the minimum, a whole one the whole session, on the day, its card and its tile. The whole session counts as the day done, whatever the watch timed.
+- *Low energy?* is minimum mode.
+
 ## Principles
 - **One thing, one place.** Don't show the same thing twice in different forms. Home's card and the card at the top of a day are one component (`DayCard.vue`). What was planned and what was done are one Log.
 - **A card sums up, its page explains.** Keep a card glanceable: date, type, name, how far it is done, the day's line. Numbers and detail are a tap away.
@@ -27,7 +34,7 @@ Read this before changing anything on screen. When a change settles a design que
 - One list says where each kind of data comes from, and only offers apps that have it. A second app takes over everything it has when it is connected, steps included.
 
 ## The session first
-- Today shows the whole session as the goal. The minimum is behind *Exhausted? Just the minimum*, which puts the minimum in the session's place, so there is nothing else to look at.
+- Today shows the whole session as the goal. The minimum is behind *Low energy?*, which puts the minimum in the session's place, so there is nothing else to look at.
 - Reaching the minimum gets a thumbs up and a line, nothing bigger, and the rest of the session comes back for whoever is up to it.
 - Days gone by show both goals.
 
@@ -61,7 +68,7 @@ Read this before changing anything on screen. When a change settles a design que
 
 ## Cards
 - A day with more than one type of training runs their colours into each other, on its card and its tile, always in the order running, powerlifting, calisthenics, bodybuilding, yoga, conditioning. The card names each. The pattern stays that of the card's title.
-- A session's written plan stays behind "About this session". Opened, each part has its own heading, one sentence to a line.
+- A session's written plan stays behind "About this session", and opens inside the day's card. Opened, each part has its own heading, one sentence to a line.
 - Anything that opens a page looks like a link. In a group of such cards (Analytics), all of them have the outline, with or without a training colour.
 - A training type's card has its colour and pattern.
 - The day's line belongs inside the day's card, under a divider.

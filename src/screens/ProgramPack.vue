@@ -95,7 +95,7 @@ const see = () =>
       <span class="font-semibold">Weeks</span>
       <div class="-mx-2 flex flex-wrap items-center gap-1">
         <button class="clock-step press" aria-label="Fewer weeks" :disabled="weeks <= 1" @click="weeks--">−</button>
-        <output class="min-w-14 text-center font-display text-2xl">{{ weeks }}</output>
+        <output class="min-w-14 text-center font-display text-xl">{{ weeks }}</output>
         <button class="clock-step press" aria-label="More weeks" :disabled="weeks >= 12" @click="weeks++">+</button>
       </div>
     </div>

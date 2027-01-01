@@ -4,6 +4,7 @@ import { exerciseOf } from '../log/history'
 import { schedule } from '../program/current'
 import { localDate, type TrainingType } from '../program/program'
 import { counts } from './activity'
+import { programProgress } from '../log/history'
 import { minimumMissing } from './minimumWork'
 
 /** How each kind of workout is shown. Kinds that are not listed, such as walking, do not count. */
@@ -124,6 +125,8 @@ export interface DayProgress {
 
 /** Days before this keep the rule they were logged under, so history does not change. */
 const OWN_TIME_FROM = '2027-01-01'
+/** Days before this needed the minutes as well, and stay so. */
+const WHOLE_FROM = '2027-01-02'
 
 /** Only the watch, a time typed for a whole workout, or the owner's tick. Exercises say nothing about the time. */
 function timedProgress(entries: LogEntry[], minimumMinutes: number): DayProgress {
@@ -134,8 +137,11 @@ function timedProgress(entries: LogEntry[], minimumMinutes: number): DayProgress
     ),
   )
   const isTicked = entries.some(({ minimum }) => minimum)
-  const done = isTicked ? 1 : Math.min(1, minutes / minimumMinutes)
-  const missing = !isTicked && done === 1 ? minimumMissing(schedule.value.find(({ date }) => date === entries[0]!.date), entries) : undefined
+  const plan = schedule.value.find(({ date }) => date === entries[0]!.date)
+  // The whole session is more than its minimum, however long the watch says it took.
+  const isWhole = !!plan && plan.date >= WHOLE_FROM && programProgress(plan.exercises, entries).done
+  const done = isTicked || isWhole ? 1 : Math.min(1, minutes / minimumMinutes)
+  const missing = !isTicked && !isWhole && done === 1 ? minimumMissing(plan, entries) : undefined
   // Not all of the ring, until the work is there too.
   if (missing) return { done: 0.75, minutes, missing }
   // After a tick, a shorter time on record is not how long it was.

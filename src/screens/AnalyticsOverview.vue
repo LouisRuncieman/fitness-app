@@ -34,7 +34,7 @@ const cards = computed(() => overview(props.log, props.all, schedule.value, prop
       <span class="relative flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <span class="min-w-0 flex-1 basis-40">
           <span class="block text-sm font-semibold">{{ card.title }}</span>
-          <span class="mt-1 block font-display text-3xl leading-tight">{{ card.value }}</span>
+          <span class="mt-1 block font-display text-2xl leading-tight">{{ card.value }}</span>
           <span v-for="line in card.lines" :key="line" class="block text-sm">{{ line }}</span>
         </span>
         <span v-if="card.bars.length > 0" class="shrink-0">
