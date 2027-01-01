@@ -92,7 +92,7 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 - A day's plan is one line until tapped.
 
 ## All days
-- A tile's size is the RPE of its session: 8 to 10 takes a whole row and is tall, 5 to 7 is wider, the rest are a third. What is still to come is all one third, today until it is rated. A day that is over or rated stretches to fill its row. Competitions take a whole row.
+- A tile's width is the RPE of its session: 8 to 10 takes a whole row and is tall, 5 to 7 takes two thirds, the rest a third. It never stretches to fill a row, so a row may end with space. Competitions take a whole row.
 - A day that is over without its minimum is grey, on its tile and its card, whatever was planned and however much of it was logged. Today never is.
 - How hard a day is has no words or size: its exercises say it.
 
