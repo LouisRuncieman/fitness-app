@@ -103,6 +103,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 93. Analytics: years on charts, sticky range, days trained, before Tools.
 94. More at the top right, drag to close; the plan folds to a line; the whole of Today's card opens it.
 95. The spoken log is off until AI (the `ai` flag).
+96. An exercise library with search, names written one way, and Cancel beside Save.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.

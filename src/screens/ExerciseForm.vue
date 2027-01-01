@@ -43,9 +43,13 @@ function copyLast(from: Exercise) {
 }
 
 const matches = computed(() => {
-  const typed = props.exercise.name.trim().toLowerCase()
-  if (props.only || !typed || (props.names ?? []).some((name) => name.toLowerCase() === typed)) return []
-  return (props.names ?? []).filter((name) => name.toLowerCase().includes(typed)).slice(0, 6)
+  const words = props.exercise.name.trim().toLowerCase().split(/\s+/)
+  const typed = words.join(' ')
+  const names = props.names ?? []
+  if (props.only || !typed || names.some((name) => name.toLowerCase() === typed)) return []
+  // Every word somewhere in it, and those that start with what was typed first.
+  const found = names.filter((name) => words.every((word) => name.toLowerCase().includes(word)))
+  return found.sort((a, b) => Number(b.toLowerCase().startsWith(typed)) - Number(a.toLowerCase().startsWith(typed))).slice(0, 8)
 })
 </script>
 
@@ -55,10 +59,12 @@ const matches = computed(() => {
       Exercise
       <input class="field" :value="exercise.name" :readonly="disabled" autocapitalize="sentences" autocomplete="off" placeholder="Squat, row, yoga…" @input="set('name', $event)" />
     </label>
-    <!-- Typing narrows the known names down. Anything else typed is a new one. -->
-    <div v-if="matches.length > 0" class="flex flex-wrap gap-2" role="group" aria-label="Known exercises">
-      <button v-for="name in matches" :key="name" type="button" class="press min-h-12 rounded-full border-2 border-line px-4 text-sm font-semibold" :disabled="disabled" @click="emit('change', { ...exercise, name })">{{ name }}</button>
-    </div>
+    <!-- Typing searches the known names. Anything else typed is a new one. -->
+    <ul v-if="matches.length > 0" class="max-h-64 divide-y divide-line overflow-y-auto rounded-2xl border-2 border-line" aria-label="Known exercises">
+      <li v-for="name in matches" :key="name">
+        <button type="button" class="press min-h-12 w-full px-4 text-left font-semibold" :disabled="disabled" @click="emit('change', { ...exercise, name })">{{ name }}</button>
+      </li>
+    </ul>
     <div v-if="last" class="rounded-2xl border-2 border-line p-3">
       <p class="text-sm text-muted">Last time, {{ formatDate(last.date) }}</p>
       <div v-for="(done, index) in last.exercises" :key="index" class="flex flex-wrap items-center justify-between gap-x-3">

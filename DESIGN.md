@@ -39,7 +39,9 @@ Read this before changing anything on screen. When a change settles a design que
 
 ## Exercise names
 - The name is the movement (a pull squat is not a squat). How it is done (tempo, drop set, superset) is not part of the name.
-- Typing a name narrows the known ones down to tap.
+- Names are written with a capital on each word and no stray punctuation; what follows a comma is a note.
+- Typing searches the library (your names and the usual ones, `src/log/library.json`) in a list to tap.
+- A form with Save has Cancel beside it.
 
 ## Entering numbers
 - Times step by 15 seconds with − and +. Tapping the time opens a number pad for any other, filled from the right as on Android's timer (87 gives 1:27).

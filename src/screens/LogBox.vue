@@ -2,7 +2,7 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { successBuzz } from '../haptics'
 import { createDraft, draftEntry, editDraft, isBlank, type Editor } from '../log/draft'
-import { exerciseKey, formatExercise, isExact, startFromPlan, type Exercise } from '../log/exercise'
+import { exerciseKey, formatExercise, isExact, startFromPlan, type Exercise, cleanName } from '../log/exercise'
 import { exerciseOf, lastTimes, mostLogged, stillToDo } from '../log/history'
 import { createEntry, editEntry, isExercise, isWhole, type LogEntry } from '../log/log'
 import { log, logProblem, refreshLog } from '../log/current'
@@ -20,6 +20,7 @@ import LoggedList from './LoggedList.vue'
 import PlannedList from './PlannedList.vue'
 import { words } from '../log/words'
 import SpokenLog from './SpokenLog.vue'
+import library from '../log/library.json'
 import { useAction } from './useAction'
 import { useForms } from './useForms'
 import WorkoutSummary from './WorkoutSummary.vue'
@@ -58,7 +59,9 @@ async function type() {
 const formOpen = computed(() => adding.value || !isBlank(draft.value) || draftError.value !== '')
 const names = computed(() => {
   const known = [...schedule.value.flatMap((day) => day.exercises), ...entries.value.flatMap((entry) => entry.exercise ?? [])]
-  return [...new Set(known.map(({ name }) => name).filter(Boolean))].sort()
+  // Yours first, then the usual ones. One of each, however it was written.
+  const found = [...known.map(({ name }) => cleanName(name)), ...library].filter(Boolean)
+  return [...new Map(found.reverse().map((name) => [exerciseKey(name), name])).values()].sort()
 })
 
 const findLast = computed(() => lastTimes(entries.value))
@@ -99,6 +102,12 @@ async function openEditor(next: Editor) {
   void setEditor(next)
   await nextTick()
   section.value?.querySelector('.editor')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+}
+
+/** Puts the form away, and what was in it. */
+function cancelNew() {
+  adding.value = false
+  if (!isBlank(draft.value)) void setDraft(createDraft(props.date, { name: '' }))
 }
 
 const onDraftChange = (exercise: Exercise) => {
@@ -406,8 +415,10 @@ onMounted(load)
           <button type="button" class="button-quiet" :disabled="busy" @click="setDraft(createDraft(date, draft.exercise))">Log it for {{ formatDate(date) }} instead</button>
         </template>
         <p v-if="!isBlank(draft) && draft.exercise.name.trim() === ''">Add the exercise name to save it.</p>
-        <button class="button" :disabled="busy || draft.exercise.name.trim() === ''">Save</button>
-        <button v-if="adding && isBlank(draft)" type="button" class="button-quiet w-full" @click="adding = false">Close</button>
+        <div class="flex gap-3">
+          <button class="button flex-1" :disabled="busy || draft.exercise.name.trim() === ''">Save</button>
+          <button type="button" class="button-quiet" :disabled="busy" @click="cancelNew">Cancel</button>
+        </div>
         <p v-if="draftError" role="alert">{{ draftError }}</p>
       </form>
     </div>
