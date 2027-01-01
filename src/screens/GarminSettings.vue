@@ -6,11 +6,10 @@ import { GarminError } from '../garmin/api'
 import { connect, disconnect, isConnected, readAgain, syncBody } from '../garmin/sync'
 import { formatDate, localDate } from '../program/program'
 import settings from '../settings.json'
-import { chooseSource, settleSources, type Source } from '../watch/sources'
-import GarminMark from './GarminMark.vue'
+import { chooseSource, type Kind, type Source } from '../watch/sources'
 
 // This also does the reading, so keep it mounted even while its screen is hidden.
-const emit = defineEmits<{ logged: []; problem: [text: string]; connected: [isOn: boolean] }>()
+const emit = defineEmits<{ logged: []; problem: [text: string]; connected: [isOn: boolean]; added: [] }>()
 
 const KEY_PAGE = 'https://connect.garmin.com/app/settings/personalApiToken'
 
@@ -85,6 +84,8 @@ const add = () =>
   run(async () => {
     // Not marked as refused, because the error next to the field already says so.
     const wasOn = isOn.value
+    // A new key for the same account leaves the choices as they are.
+    const isNew = !wasOn && !isRefused.value
     isOn.value = false
     try {
       await connect(key.value)
@@ -97,12 +98,17 @@ const add = () =>
     isOn.value = true
     refuse(false)
     report([])
+    if (isNew) {
+      // Before reading, so that what is chosen for it now is read.
+      emit('added')
+      await readAgain()
+    }
     await read(true)
   })
 
-const choose = (source: Source) =>
+const choose = (kind: Kind, source: Source) =>
   run(async () => {
-    chooseSource(source)
+    chooseSource(kind, source)
     if (source !== 'garmin') return
     await readAgain()
     await read(true)
@@ -121,8 +127,6 @@ const refresh = () =>
   run(async () => {
     isOn.value ??= await isConnected()
     if (!isOn.value) return
-    // Choices from before there was only one may have left something of Garmin's unread.
-    if (settleSources()) await readAgain()
     await read(false)
   })
 defineExpose({ choose, busy })
@@ -139,9 +143,12 @@ onUnmounted(() => document.removeEventListener('visibilitychange', onVisible))
 
 <template>
   <div class="space-y-3">
-    <h3><GarminMark /></h3>
+    <h3 class="flex items-center gap-2 font-semibold">
+      <svg class="brand-icon h-4" viewBox="0 0 16 16" aria-hidden="true"><path fill="#007cc3" d="M8 3.5 14 13H2z" /></svg>
+      Garmin
+    </h3>
     <template v-if="isOn && !isRefused">
-      <p>Connected, and read when you open the app, at most every {{ settings.garmin.minutesBetween }} minutes. Body Battery, stress, sleep score, VO2 max and Garmin’s training load only come from here.</p>
+      <p>Connected, and read when you open the app, at most every {{ settings.garmin.minutesBetween }} minutes.</p>
       <button class="button-quiet w-full" :disabled="busy" @click="run(() => read(true))">{{ busy ? 'Refreshing…' : 'Refresh' }}</button>
       <button v-if="isFailing" class="button-quiet w-full" @click="stopReminding">Stop reminding me on Home</button>
       <button v-if="!isLeaving" class="button-quiet w-full" :disabled="busy" @click="isLeaving = true">Disconnect</button>
@@ -154,7 +161,7 @@ onUnmounted(() => document.removeEventListener('visibilitychange', onVisible))
     </template>
     <template v-else>
       <p v-if="isRefused" class="font-semibold">Garmin no longer accepts your key, so it needs a new one.</p>
-      <p v-else>Reads your workouts, sleep, HRV and weight straight from Garmin, and what Health Connect does not have: Body Battery, stress, sleep score, VO2 max and Garmin’s training load.</p>
+      <p v-else>Your workouts, sleep, heart rate and weight, read straight from Garmin.</p>
       <ol class="list-decimal space-y-1 pl-5">
         <li>Open <a class="font-semibold underline" :href="KEY_PAGE" target="_blank" rel="noreferrer">Garmin’s key page</a> and sign in.</li>
         <li>Create a key. One year is the longest it can last.</li>

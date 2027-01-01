@@ -21,7 +21,6 @@ async function open(isGarmin = true) {
   return wrapper
 }
 const saved = () => JSON.parse(localStorage.getItem('sources') ?? 'null')
-const all = (source: string, steps = 'health') => ({ workouts: source, sleep: source, steps, body: source })
 
 enableAutoUnmount(afterEach)
 beforeEach(() => {
@@ -34,44 +33,36 @@ beforeEach(() => {
   api.getMeasureAccess.mockResolvedValue([])
 })
 
-it('asks which to use only with both connected, and reads Garmin again once it is chosen', async () => {
+const boxes = (wrapper: Awaited<ReturnType<typeof open>>) => wrapper.findAll('select').map((box) => (box.element as HTMLSelectElement).value)
+
+it('offers a choice only with both connected, one for each kind', async () => {
   expect((await open(false)).find('select').exists()).toBe(false)
   api.getAccess.mockResolvedValue('none')
   expect((await open()).find('select').exists()).toBe(false)
   api.getAccess.mockResolvedValue('full')
   const wrapper = await open()
-  const box = wrapper.find('select')
-  expect([wrapper.findAll('select').length, box.element.value]).toEqual([1, 'garmin'])
-  await box.setValue('health')
+  expect(boxes(wrapper)).toEqual(['garmin', 'garmin', 'garmin', 'health'])
+  await wrapper.find('select[aria-label^="Sleep"]').setValue('health')
   await flushPromises()
-  expect([saved(), api.readAgain.mock.calls.length]).toEqual([all('health'), 0])
-  await box.setValue('garmin')
+  expect([saved(), api.readAgain.mock.calls.length]).toEqual([{ workouts: 'garmin', sleep: 'health', body: 'garmin', steps: 'health' }, 0])
+  await wrapper.find('select[aria-label="Steps"]').setValue('garmin')
   await flushPromises()
-  expect([saved(), api.readAgain.mock.calls.length]).toEqual([all('garmin'), 1])
+  expect([saved().steps, api.readAgain.mock.calls.length]).toEqual(['garmin', 1])
 })
 
-it('makes one choice of mixed ones from before, going by the one for workouts', async () => {
-  localStorage.setItem('sources', JSON.stringify({ workouts: 'garmin', sleep: 'health', steps: 'health', body: 'garmin' }))
-  expect((await open()).find('select').element.value).toBe('garmin')
-  expect([saved(), api.readAgain.mock.calls.length]).toEqual([all('garmin'), 1])
-  await open()
-  expect(api.readAgain).toHaveBeenCalledOnce()
+it('keeps the choices that were made before', async () => {
   localStorage.setItem('sources', JSON.stringify({ workouts: 'health', sleep: 'garmin' }))
-  expect((await open()).find('select').element.value).toBe('health')
-  expect([saved(), api.readAgain.mock.calls.length]).toEqual([all('health'), 1])
+  expect(boxes(await open())).toEqual(['health', 'garmin', 'garmin', 'health'])
+  expect(api.readAgain).not.toHaveBeenCalled()
 })
 
-it('leaves steps as they were, and says when they come from Health Connect', async () => {
-  const LINE = 'Steps still come from Health Connect'
-  api.canReadSteps.mockResolvedValue(true)
-  api.syncSteps.mockResolvedValue({ added: 0, found: 1 })
-  const wrapper = await open()
-  expect(wrapper.text()).toContain(LINE)
-  expect(api.syncSteps).toHaveBeenCalledOnce()
-  localStorage.setItem('sources', JSON.stringify(all('garmin', 'garmin')))
-  const chosen = await open()
-  expect(chosen.text()).not.toContain(LINE)
-  await chosen.find('select').setValue('health')
+it('lets a second app lead for what both have', async () => {
+  localStorage.setItem('sources', JSON.stringify({ workouts: 'health', sleep: 'health', body: 'health' }))
+  const wrapper = await open(false)
+  api.connect.mockResolvedValue(undefined)
+  await wrapper.find('input[type=password]').setValue('key')
+  await wrapper.find('form').trigger('submit')
   await flushPromises()
-  expect(saved()).toEqual(all('health', 'garmin'))
+  expect(boxes(wrapper)).toEqual(['garmin', 'garmin', 'garmin', 'health'])
+  expect(wrapper.text()).toContain('Garmin now leads')
 })

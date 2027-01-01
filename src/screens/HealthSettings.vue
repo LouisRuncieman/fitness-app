@@ -8,12 +8,12 @@ import { getRecoveryAccess, NIGHT_DATA, syncRecovery, type RecoveryAccess, type 
 import { isConnected } from '../garmin/sync'
 import settings from '../settings.json'
 import { requestHealthAccess } from '../watch/access'
-import { fromGarmin, preferred, setHealthConnected, stepsFromGarmin } from '../watch/sources'
+import { fromGarmin, setHealthConnected, sources } from '../watch/sources'
 import { canReadSteps, syncSteps, type StepsResult } from '../watch/steps'
 import { getAccess, openHealthSettings, syncWorkouts, type SyncResult, type WatchAccess } from '../watch/watch'
 
 // This also does the reading, so keep it mounted even while its screen is hidden.
-const emit = defineEmits<{ logged: []; problem: [text: string]; connected: [isOn: boolean] }>()
+const emit = defineEmits<{ logged: []; problem: [text: string]; connected: [isOn: boolean]; added: [] }>()
 
 const watchName = settings.watch.name
 const access = ref<WatchAccess>()
@@ -63,7 +63,7 @@ async function report() {
   if (hasWorkouts.value) localStorage.setItem(WAS_ON, '1')
   // Steps or weight alone still count as a source, though the card asks for the rest.
   if (access.value) setHealthConnected(isOn.value || hasSteps.value || measureAccess.value.length > 0)
-  const isCovered = preferred.value === 'garmin' && (await isConnected().catch(() => false))
+  const isCovered = sources.value.workouts === 'garmin' && (await isConnected().catch(() => false))
   isLost.value = access.value === 'none' && localStorage.getItem(WAS_ON) !== null && !isCovered
   emit('problem', isLost.value ? 'Health Connect no longer lets the app read your workouts. Tap to allow it again in Settings.' : errors.value.length > 0 ? 'Health Connect could not be read, so something may be missing. Tap to see why in Settings.' : '')
 }
@@ -92,7 +92,7 @@ async function run(before?: () => Promise<void>): Promise<number> {
     attempt('Steps could not be read.', async () => {
       hasSteps.value = await canReadSteps()
       steps.value = undefined
-      if (!hasSteps.value || (stepsFromGarmin() && (await isConnected()))) return 0
+      if (!hasSteps.value || (fromGarmin('steps') && (await isConnected()))) return 0
       steps.value = await syncSteps()
       return steps.value.added
     }),
@@ -101,7 +101,7 @@ async function run(before?: () => Promise<void>): Promise<number> {
       measureAccess.value = granted
       measures.value = undefined
       if (granted.length === 0) return 0
-      const isGarmin = fromGarmin() && (await isConnected())
+      const isGarmin = fromGarmin('body') && (await isConnected())
       measures.value = await syncMeasures(isGarmin ? granted.filter((type) => ONLY_HEALTH.includes(type)) : granted)
       if (measures.value.problem) errors.value.push(`Not everything could be read. ${measures.value.problem}`)
       return measures.value.added
@@ -117,7 +117,9 @@ function stopAsking() {
 }
 
 async function connect() {
+  const wasOn = isOn.value || localStorage.getItem(WAS_ON) !== null
   await run(requestHealthAccess)
+  if (!wasOn && isOn.value) emit('added')
   refused.value = !isWhole.value
 }
 
@@ -157,7 +159,7 @@ const isMissing = computed(() => (hasWorkouts.value && workouts.value?.found ===
 
 <template>
   <div class="space-y-3">
-    <h3 class="flex items-center gap-2 font-display text-lg"><img class="brand-icon" :src="healthConnect" alt="" />Health Connect</h3>
+    <h3 class="flex items-center gap-2 font-semibold"><img class="brand-icon" :src="healthConnect" alt="" />Health Connect</h3>
     <p v-if="access === 'unsupported'">Health Connect is not available here, so workouts, sleep, steps and weight cannot be read.</p>
     <template v-else-if="access">
       <template v-if="!isOn">
@@ -166,13 +168,16 @@ const isMissing = computed(() => (hasWorkouts.value && workouts.value?.found ===
         <button v-if="isLost" class="button-quiet w-full" @click="stopAsking">Stop reminding me on Home</button>
       </template>
       <template v-else>
-        <p>Read each time you open the app. Found in the last {{ settings.watch.daysToCheck }} days:</p>
+        <p>Connected, and read each time you open the app.</p>
+        <details>
+        <summary class="min-h-11 content-center text-sm font-semibold">Found in the last {{ settings.watch.daysToCheck }} days</summary>
         <dl class="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1">
           <template v-for="{ label, text } in rows" :key="label">
             <dt>{{ label }}</dt>
             <dd class="text-right font-semibold">{{ text }}</dd>
           </template>
         </dl>
+        </details>
         <p v-if="isMissing" class="text-sm text-muted">
           Something missing? Check that {{ watchName }} shares it with Health Connect. It may only send what was recorded after that was turned on.
         </p>
