@@ -74,6 +74,9 @@ const usual = new Map<string, string>([
 export function libraryName(name: string): string | undefined {
   const key = matchKey(name)
   const { added, aliases } = owned.value
+  // A name the app ships is always itself: an old saved choice must not move its history elsewhere.
+  const own = shipped.find((other) => matchKey(other) === key)
+  if (own) return own
   const alias = aliases[key]
   // What was pointed to may have been renamed since ("Back Squat" is now "Squat").
   if (alias) return usual.get(matchKey(alias)) ?? alias
