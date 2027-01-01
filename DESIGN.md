@@ -114,3 +114,7 @@ Read this before changing anything on screen. When a change settles a design que
 ## The minimum
 - Done means the minutes and the work: the day's minimum exercise in the log. Runs and yoga count as the watch has them; every named lift must be logged; of a light circuit or metcon, one move is enough. A tick overrides.
 - With the time but not the work, the ring stays three quarters full and says what is not logged.
+
+## Celebrations
+- The whole program is what gets the big celebration: 3, 7, 30 days in a row and on. It comes before any other for the same day.
+- Days of at least the minimum get a quieter "you're keeping at it". Getting back after a rough patch stays a big one.

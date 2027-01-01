@@ -85,7 +85,7 @@ const celebration = computed(() => {
   if (forcedCelebration.value) return forcedCelebration.value
   if (!onDays.value || isTiming.value || morningLine.value) return undefined
   const bests = log.value ? newBests(entries.value, runDaysIn(schedule.value), profile.value, today.value) : []
-  return goalDue(checkedGoals.value, today.value, seenCelebrations.value) ?? bestDue(bests, seenCelebrations.value) ?? celebrationDue(entries.value, today.value, seenCelebrations.value)
+  return goalDue(checkedGoals.value, today.value, seenCelebrations.value) ?? bestDue(bests, seenCelebrations.value) ?? celebrationDue(entries.value, today.value, seenCelebrations.value, schedule.value)
 })
 const title = computed(() => {
   // On a day, the way back to all of them takes its place.

@@ -132,6 +132,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 122. The minimum needs its work logged, as well as its time.
 123. A new workout from Health Connect makes the app ask Garmin at once.
 124. Today is about the whole session; minimum mode is a tap away.
+125. Streaks of the whole program are celebrated first and biggest.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.
