@@ -43,7 +43,7 @@ export function lineFor(program: ProgramDay[], date: string): Line {
 /** The body is either a line or what the session is, never both. */
 export function notificationText(program: ProgramDay[], date: string, lines: boolean): { title: string; body: string } {
   const day = program.find((candidate) => candidate.date === date)
-  const what = (day?.goal.trim() || day?.minimum.trim()) || `At least ${settings.minimumMinutes} minutes, and make it hard.`
+  const what = (day?.goal.trim() || day?.minimum.trim()) || `At least ${settings.minimumMinutes} minutes.`
   return {
     title: day ? `${day.session} · ${EFFORT_LABELS[day.effort]}` : isRest(program, date) ? 'Rest day' : 'Time to train',
     body: lines ? asText(lineFor(program, date)) : what,
