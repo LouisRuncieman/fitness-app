@@ -117,12 +117,12 @@ const weekdayPoints = computed(() =>
 
     <div v-if="typeRows.length > 0" class="panel space-y-3">
       <h2 class="font-semibold">Where your time goes</h2>
-      <RankBars :rows="typeRows" outlined />
+      <RankBars :rows="typeRows" />
     </div>
 
     <div v-if="planRows.length > 0" class="panel space-y-3">
       <h2 class="font-semibold">Planned days done</h2>
-      <RankBars :rows="planRows" outlined />
+      <RankBars :rows="planRows" />
       <p class="text-sm text-muted">In full means the whole program, not only the minimum.</p>
     </div>
 
