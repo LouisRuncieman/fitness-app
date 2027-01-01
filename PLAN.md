@@ -122,6 +122,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 112. AI levels, the API key and the monthly spend limit (no AI calls yet).
 113. "Squat" and "Rowing Machine" are the names.
 114. Each day's minimum names its exercise, kept with the program.
+115. The Plan card is now an "About this session" button.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.

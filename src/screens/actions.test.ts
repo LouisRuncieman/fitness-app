@@ -56,6 +56,7 @@ it('imports a program, and can go back with the days it kept', async () => {
 it('changes the plan of one day, and keeps what was prescribed', async () => {
   await startApp()
   await openToday()
+  await press('About this session')
   await press('Edit plan')
   await fill('Session', 'Hill run')
   await fill('Goal', 'Ten hills')
@@ -77,6 +78,7 @@ it('changes the plan of one day, and keeps what was prescribed', async () => {
   await chooseFile('main', 'Mine.csv', `${HEADER}\n${TODAY},Wed,Swim,g,m,conditioning,2\n2027-01-10,Sun,Swim,g,m,conditioning,2`)
   await press('Use this program')
   await openToday()
+  await press('About this session')
   await press('Edit plan')
   await fill('Session', 'Beach run')
   document.querySelector('main form')!.dispatchEvent(new Event('submit', { cancelable: true }))
