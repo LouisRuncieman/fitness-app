@@ -20,6 +20,10 @@ Read this before changing anything on screen. When a change settles a design que
 ## Weight moved
 - The weight written is one dumbbell and the reps are one side. Both are added up for the weight moved, by a rule on the name that Settings can change per exercise. Best lifts use the weight as written.
 
+## Connected apps
+- App names are set smaller than the card's title, each with a small icon.
+- One list says where each kind of data comes from, and only offers apps that have it. A second app leads when it is connected; steps stay with Health Connect.
+
 ## AI
 - Nothing that needs AI shows until it is on (`ai` in `src/settings.json`). The spoken log is one: free speech cannot be put into the boxes reliably without it.
 

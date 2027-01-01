@@ -2,51 +2,47 @@ import { ref } from 'vue'
 
 /*
  * Garmin's data can come from Garmin itself or through Health Connect. With both connected, the user
- * chooses whose numbers count. With one, it is that one. The other still fills in what is missing, such
- * as the heart rate through a workout. Steps are apart: a phone in the pocket counts steps the watch
- * misses, and Health Connect adds the two together, so the choice does not move them.
+ * chooses, for each kind, whose numbers count. With one, it is that one. The other still fills in what
+ * is missing, such as the heart rate through a workout. Steps start with Health Connect: a phone in
+ * the pocket counts steps the watch misses, and Health Connect adds the two together.
  */
 
 export type Source = 'garmin' | 'health'
 export const SOURCES: Record<Source, string> = { garmin: 'Garmin', health: 'Health Connect' }
 
-/** Each kind was chosen by itself before. It is still saved like that, so backups work either way round. */
+/** What can come from either. A night is read as a whole, so all it holds is one kind. */
+export const KINDS = { workouts: 'Workouts', sleep: 'Sleep, heart rate asleep, resting heart rate, HRV', body: 'Weight and calories', steps: 'Steps' } as const
+export type Kind = keyof typeof KINDS
+
 const KEY = 'sources'
 const HEALTH = 'healthConnected'
 
-function read(): Record<string, unknown> {
+function read(): Record<Kind, Source> {
+  let stored: Partial<Record<Kind, unknown>> = {}
   try {
-    return (JSON.parse(localStorage.getItem(KEY) ?? '{}') ?? {}) as Record<string, unknown>
+    stored = (JSON.parse(localStorage.getItem(KEY) ?? '{}') ?? {}) as typeof stored
   } catch {
     // Damaged, so as if nothing was chosen.
-    return {}
   }
+  const other = (value: unknown, usual: Source): Source => (value === 'garmin' || value === 'health' ? value : usual)
+  return { workouts: other(stored.workouts, 'garmin'), sleep: other(stored.sleep, 'garmin'), body: other(stored.body, 'garmin'), steps: other(stored.steps, 'health') }
 }
 
-/** Where the kinds differed, the choice for workouts counts for all that the choice covers. */
-export const preferred = ref<Source>(read().workouts === 'health' ? 'health' : 'garmin')
+export const sources = ref(read())
 
-/** From Health Connect, unless Garmin was chosen for them before. */
-export const stepsSource = (): Source => (read().steps === 'garmin' ? 'garmin' : 'health')
-
-export function chooseSource(source: Source) {
-  preferred.value = source
-  localStorage.setItem(KEY, JSON.stringify({ workouts: source, sleep: source, steps: stepsSource(), body: source }))
+export function chooseSource(kind: Kind, source: Source) {
+  sources.value = { ...sources.value, [kind]: source }
+  localStorage.setItem(KEY, JSON.stringify(sources.value))
 }
 
-/** Saves one choice over mixed ones. True if Garmin now counts for more than before, so it has to be read again. */
-export function settleSources(): boolean {
-  if (localStorage.getItem(KEY) === null) return false
-  const stored = read()
-  if ([stored.workouts, stored.sleep, stored.body].every((source) => source === preferred.value)) return false
-  chooseSource(preferred.value)
-  return preferred.value === 'garmin'
+/** A second app was connected, so it leads for what both have. Steps stay as they are. */
+export function lead(source: Source) {
+  for (const kind of ['workouts', 'sleep', 'body'] as const) chooseSource(kind, source)
 }
 
 /** As last seen, because Garmin may be read before Health Connect has answered. */
 export const setHealthConnected = (isOn: boolean) => localStorage.setItem(HEALTH, isOn ? '1' : '0')
 const hasNoHealth = () => localStorage.getItem(HEALTH) === '0'
 
-/** Whether Garmin's numbers count, if it is connected: it is preferred, or there is no Health Connect. */
-export const fromGarmin = () => preferred.value === 'garmin' || hasNoHealth()
-export const stepsFromGarmin = () => stepsSource() === 'garmin' || hasNoHealth()
+/** Whether Garmin's numbers count, if it is connected: it is chosen, or there is no Health Connect. */
+export const fromGarmin = (kind: Kind) => sources.value[kind] === 'garmin' || hasNoHealth()

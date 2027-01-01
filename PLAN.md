@@ -105,6 +105,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 95. The spoken log is off until AI (the `ai` flag).
 96. An exercise library with search, names written one way, and Cancel beside Save.
 97. Weight moved counts both dumbbells and both sides, set per exercise.
+98. Choose the source of each kind of data; a second app leads.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.

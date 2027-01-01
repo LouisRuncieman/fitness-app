@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { preferred, SOURCES, stepsSource, type Source } from '../watch/sources'
+import { computed, ref } from 'vue'
+import { KINDS, lead, SOURCES, sources, type Kind, type Source } from '../watch/sources'
 import GarminSettings from './GarminSettings.vue'
 import HealthSettings from './HealthSettings.vue'
 
@@ -10,27 +10,48 @@ defineEmits<{ logged: []; healthProblem: [text: string]; garminProblem: [text: s
 const garmin = ref<InstanceType<typeof GarminSettings>>()
 const hasHealth = ref(false)
 const hasGarmin = ref(false)
-// The choice does not move steps, so it is not followed.
-const isStepsFromHealth = stepsSource() === 'health'
+
+/** The app that was connected second, until the screen is left. */
+const leads = ref<Source>()
+function added(source: Source) {
+  if (!(source === 'garmin' ? hasHealth.value : hasGarmin.value)) return
+  lead(source)
+  leads.value = source
+}
+
+const connected = computed(() => (['garmin', 'health'] as const).filter((source) => (source === 'garmin' ? hasGarmin.value : hasHealth.value)))
+/** What only one of them has. */
+const ONLY: [what: string, source: Source][] = [
+  ['Blood pressure', 'health'],
+  ['Body Battery, stress, sleep score, VO2 max, training load', 'garmin'],
+]
+const choose = (kind: Kind, event: Event) => garmin.value?.choose(kind, (event.target as HTMLSelectElement).value as Source)
 </script>
 
 <template>
   <section class="panel space-y-4">
     <h2 class="font-display text-xl">Connected apps</h2>
-    <HealthSettings @logged="$emit('logged')" @problem="$emit('healthProblem', $event)" @connected="hasHealth = $event" />
-    <GarminSettings ref="garmin" class="border-t border-line pt-4" @logged="$emit('logged')" @problem="$emit('garminProblem', $event)" @connected="hasGarmin = $event" />
-    <div v-if="hasHealth && hasGarmin" class="space-y-2 border-t border-line pt-4">
-      <label class="flex items-center justify-between gap-3">
-        <span class="font-semibold">Use data from</span>
-        <select class="field mt-0 w-auto" :value="preferred" :disabled="garmin?.busy" @change="garmin?.choose(($event.target as HTMLSelectElement).value as Source)">
-          <option v-for="(name, source) in SOURCES" :key="source" :value="source">{{ name }}</option>
-        </select>
-      </label>
-      <p class="text-sm text-muted">
-        For workouts, sleep and HRV, weight, calories and more. For workouts and sleep, the other one fills in what is missing. Blood pressure only comes from Health Connect. What is in your log
-        already stays.
-      </p>
-      <p v-if="isStepsFromHealth" class="text-sm text-muted">Steps still come from Health Connect, which counts your phone too.</p>
+    <HealthSettings @logged="$emit('logged')" @problem="$emit('healthProblem', $event)" @connected="hasHealth = $event" @added="added('health')" />
+    <GarminSettings ref="garmin" class="border-t border-line pt-4" @logged="$emit('logged')" @problem="$emit('garminProblem', $event)" @connected="hasGarmin = $event" @added="added('garmin')" />
+    <div v-if="connected.length > 0" class="space-y-2 border-t border-line pt-4">
+      <h3 class="font-semibold">Where your data comes from</h3>
+      <p v-if="leads && connected.length > 1" class="text-sm" role="status">{{ SOURCES[leads] }} now leads for what both have. Change any of it here.</p>
+      <ul class="divide-y divide-line">
+        <li v-for="(label, kind) in KINDS" :key="kind" class="flex min-h-12 items-center justify-between gap-3 py-1">
+          <span class="min-w-0">{{ label }}</span>
+          <select v-if="connected.length > 1" class="field mt-0 w-auto shrink-0" :aria-label="label" :value="sources[kind]" :disabled="garmin?.busy" @change="choose(kind, $event)">
+            <option v-for="source in connected" :key="source" :value="source">{{ SOURCES[source] }}</option>
+          </select>
+          <span v-else class="shrink-0 text-sm text-muted">{{ SOURCES[connected[0]!] }}</span>
+        </li>
+        <template v-for="[what, source] in ONLY" :key="what">
+          <li v-if="connected.includes(source)" class="flex min-h-12 items-center justify-between gap-3 py-1">
+            <span class="min-w-0">{{ what }}</span>
+            <span class="shrink-0 text-sm text-muted">{{ SOURCES[source] }}</span>
+          </li>
+        </template>
+      </ul>
+      <p class="text-sm text-muted">What is in your log already stays.</p>
     </div>
   </section>
 </template>
