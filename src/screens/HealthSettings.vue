@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { getMeasureAccess, MEASURE_DATA, ONLY_HEALTH, syncMeasures, type MeasureResult } from '../body/health'
+import { MEASURE_KEYS, MEASURES } from '../body/measures'
 import { describe } from '../describe'
 import { getRecoveryAccess, NIGHT_DATA, syncRecovery, type RecoveryAccess, type RecoveryResult } from '../recovery/sync'
 import { isConnected } from '../garmin/sync'
@@ -17,6 +19,8 @@ const access = ref<WatchAccess>()
 const hasSteps = ref(false)
 /** Undefined if they come from Garmin instead. */
 const steps = ref<StepsResult>()
+const measureAccess = ref<string[]>([])
+const measures = ref<MeasureResult>()
 const nightAccess = ref<RecoveryAccess>([])
 const workouts = ref<SyncResult>()
 const nights = ref<RecoveryResult>()
@@ -31,7 +35,7 @@ const errors = ref<string[]>([])
 const hasWorkouts = computed(() => access.value === 'full' || access.value === 'partial')
 const isAllowed = (type: (typeof NIGHT_DATA)[number]) => nightAccess.value.includes(type)
 const isOn = computed(() => hasWorkouts.value || isAllowed('sleep'))
-const isWhole = computed(() => access.value === 'full' && hasSteps.value && NIGHT_DATA.every(isAllowed))
+const isWhole = computed(() => access.value === 'full' && hasSteps.value && NIGHT_DATA.every(isAllowed) && MEASURE_DATA.every((type) => measureAccess.value.includes(type)))
 
 /** One failing or taking long should not keep the others from being read. Gives the number of things added. */
 async function attempt(problem: string, action: () => Promise<number>): Promise<number> {
@@ -88,9 +92,19 @@ async function run(before?: () => Promise<void>): Promise<number> {
       steps.value = await syncSteps()
       return steps.value.added
     }),
+    attempt('Weight and the rest could not be read.', async () => {
+      const granted = await getMeasureAccess()
+      measureAccess.value = granted
+      measures.value = undefined
+      if (granted.length === 0) return 0
+      const isGarmin = sources.value.body === 'garmin' && (await isConnected())
+      measures.value = await syncMeasures(isGarmin ? granted.filter((type) => ONLY_HEALTH.includes(type)) : granted)
+      if (measures.value.problem) errors.value.push(`Not everything could be read. ${measures.value.problem}`)
+      return measures.value.added
+    }),
   ])
   await report()
-  return added[0] + added[1] + added[2]
+  return added.reduce((sum, count) => sum + count, 0)
 }
 
 function stopAsking() {
@@ -130,6 +144,8 @@ const rows = computed(() => {
     { label: 'Heart rate while asleep', text: count(isAllowed('heartRate'), nights.value?.pulse, 'night') },
     { label: 'Resting heart rate', text: count(isAllowed('restingHeartRate'), nights.value?.resting, 'night') },
     { label: 'Heart rate variability', text: count(isAllowed('heartRateVariability'), nights.value?.hrv, 'night') },
+    // The lower blood pressure belongs to the upper one.
+    ...MEASURE_KEYS.filter((key) => key !== 'diastolic' && measures.value?.found[key]).map((key) => ({ label: MEASURES[key].name, text: count(true, measures.value!.found[key], 'day') })),
   ]
 })
 const isMissing = computed(() => (hasWorkouts.value && workouts.value?.found === 0) || (isAllowed('sleep') && nights.value?.nights === 0))
@@ -138,10 +154,10 @@ const isMissing = computed(() => (hasWorkouts.value && workouts.value?.found ===
 <template>
   <section class="panel space-y-3">
     <h2 class="font-display text-xl">Health Connect</h2>
-    <p v-if="access === 'unsupported'">Health Connect is not available here, so workouts, sleep and steps cannot be read.</p>
+    <p v-if="access === 'unsupported'">Health Connect is not available here, so workouts, sleep, steps and weight cannot be read.</p>
     <template v-else-if="access">
       <template v-if="!isOn">
-        <p>Your workouts, sleep, heart rate and steps, read from Health Connect on this phone. {{ watchName }} puts them there. Nothing leaves the phone.</p>
+        <p>Your workouts, sleep, heart rate, steps and weight, read from Health Connect on this phone. {{ watchName }} puts them there. Nothing leaves the phone.</p>
         <button class="button" :disabled="busy" @click="connect">Connect</button>
         <button v-if="isLost" class="button-quiet w-full" @click="stopAsking">Stop reminding me on Home</button>
       </template>

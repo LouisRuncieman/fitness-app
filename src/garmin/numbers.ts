@@ -76,4 +76,31 @@ export function loadDays(answer: unknown): Days {
   return days
 }
 
+const rounded = (value: number | undefined, digits = 0) => (value === undefined ? undefined : Math.round(value * 10 ** digits) / 10 ** digits)
+
+/** The rest of the daily summaries. */
+export const measureDays = (answer: unknown): Days =>
+  toDays(
+    list(object(answer).data ?? answer).map(({ calendarDate, calories, movement, respiration, pulseOx }) => [
+      calendarDate,
+      {
+        calories: rounded(positive(object(calories).burnedActive)),
+        floors: rounded(positive(object(object(movement).floorsAscended).value)),
+        breaths: rounded(positive(object(respiration).avgValue), 1),
+        oxygen: rounded(positive(object(pulseOx).avgValue), 1),
+      },
+    ]),
+  )
+
+/** The last of each day. Garmin says it is in kilograms, but its own pages get grams, so either is understood. */
+export const weightDays = (answer: unknown): Days =>
+  toDays(
+    list(answer)
+      .sort((a, b) => (positive(a.timestampGMT) ?? 0) - (positive(b.timestampGMT) ?? 0))
+      .map(({ calendarDate, weight, bodyFat }) => {
+        const value = positive(weight)
+        return [calendarDate, { weight: rounded(value !== undefined && value > 1000 ? value / 1000 : value, 1), bodyFat: rounded(positive(bodyFat), 1) }]
+      }),
+  )
+
 export const stepDays = (answer: unknown): Days => toDays(list(answer).map(({ calendarDate, totalSteps }) => [calendarDate, { steps: positive(totalSteps) }]))

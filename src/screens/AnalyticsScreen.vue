@@ -13,6 +13,7 @@ import { addDays } from '../program/program'
 import { trainedDays, weekOf } from '../progress/days'
 import settings from '../settings.json'
 import AnalyticsOverview from './AnalyticsOverview.vue'
+import BodyCharts from './BodyCharts.vue'
 import GarminCharts from './GarminCharts.vue'
 import RecordList from './RecordList.vue'
 import RecoveryCharts from './RecoveryCharts.vue'
@@ -44,7 +45,7 @@ const charts = computed(() => ({ entries: props.log.entries, from: from.value, t
 <template>
   <section class="space-y-3">
     <h1 class="sr-only">{{ page === 'analytics' ? 'Analytics' : CATEGORIES[page] }}</h1>
-    <p v-if="!hasTrained && page !== 'recovery'" class="panel">Your charts start with your first workout. Log one, or let your watch do it.</p>
+    <p v-if="!hasTrained && page !== 'recovery' && page !== 'body'" class="panel">Your charts start with your first workout. Log one, or let your watch do it.</p>
     <AnalyticsOverview v-else-if="page === 'analytics'" :log="log" :all="all" :today="today" @show="emit('show', $event)" />
     <RecordList v-else-if="page === 'records'" :entries="log.entries" :days="all" @open="emit('open', $event)" />
     <template v-else>
@@ -61,6 +62,7 @@ const charts = computed(() => ({ entries: props.log.entries, from: from.value, t
       <TrainingCharts v-if="page === 'training'" v-bind="charts" :all="all" :weeks="weeks" />
       <RunCharts v-else-if="page === 'running'" v-bind="charts" />
       <StrengthCharts v-else-if="page === 'strength'" v-bind="charts" />
+      <BodyCharts v-else-if="page === 'body'" :body="log.body" :from="start" :today="today" />
       <RecoveryCharts v-else :nights="log.nights" :from="start" :today="today" />
       <StepsChart v-if="page === 'training'" :body="log.body" :from="start" :today="today" />
       <GarminCharts v-if="GARMIN[page]" :body="log.body" :about="GARMIN[page]!" :from="start" :today="today" />

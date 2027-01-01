@@ -20,6 +20,7 @@ Folders are by subject. Each has the rules, with their tests beside them. Screen
 | `src/log` | The log: its format (`log.ts`), its file (`storage.ts`), exercises, and what was typed or said |
 | `src/watch` | Workouts from Health Connect. `workout.ts` decides whether a day is done |
 | `src/recovery` | Sleep and resting heart rate from Health Connect |
+| `src/body` | Weight, blood pressure, calories and other measurements, and which of them Home shows |
 | `src/garmin` | The same and more, directly from Garmin |
 | `src/progress` | Everything that is counted from the log: days, streaks, load, lifts, runs, records |
 | `src/profile` | The profile, goals and competitions |
@@ -68,7 +69,7 @@ The profile is in `profile.json`, with a backup copy beside it.
 
 ## Analytics
 
-An overview with one card for each kind of numbers, which opens its own page: Training, Running, Strength, Recovery and Personal bests (`src/screens/AnalyticsScreen.vue`). The charts are made from the log alone (`src/progress/`). *Training load* is minutes times RPE (session RPE), the last seven days against the four weeks before them, as Garmin does with its own measure. The session RPE is asked for on each day with something logged (*How hard was it?*). Without it, the average RPE of the exercises counts. A training day with neither is left out, and the average of the other days stands in for it. At least 5 of the 7 days must be known; a day without training is, as 0. A day that is done counts as at least the daily minimum. *Estimated max* is Epley's formula, with the reps left in reserve by the RPE added to those done. *Intensity minutes* are those from 64% of the maximum heart rate, and count twice from 77%. *Heart load* is the minutes in each heart rate zone times its number (Edwards). *Recovery* compares each night with the 28 before it: the average, give or take one and a half standard deviations, once there are 7 nights of 3 hours or more (`src/recovery/`). *Resting heart rate* is the calmest half hour of the night, or the watch's own number if that is there more than twice as often.
+An overview with one card for each kind of numbers, which opens its own page: Training, Running, Strength, Recovery, Body (once something is measured) and Personal bests (`src/screens/AnalyticsScreen.vue`). The charts are made from the log alone (`src/progress/`). *Training load* is minutes times RPE (session RPE), the last seven days against the four weeks before them, as Garmin does with its own measure. The session RPE is asked for on each day with something logged (*How hard was it?*). Without it, the average RPE of the exercises counts. A training day with neither is left out, and the average of the other days stands in for it. At least 5 of the 7 days must be known; a day without training is, as 0. A day that is done counts as at least the daily minimum. *Estimated max* is Epley's formula, with the reps left in reserve by the RPE added to those done. *Intensity minutes* are those from 64% of the maximum heart rate, and count twice from 77%. *Heart load* is the minutes in each heart rate zone times its number (Edwards). *Recovery* compares each night with the 28 before it: the average, give or take one and a half standard deviations, once there are 7 nights of 3 hours or more (`src/recovery/`). *Resting heart rate* is the calmest half hour of the night, or the watch's own number if that is there more than twice as often.
 
 ## Backup
 
@@ -125,7 +126,7 @@ The app opens on Home (`src/screens/HomeScreen.vue`): today's workout with tomor
 
 ## Health Connect
 
-The app reads workouts, sleep and steps from Health Connect, Android's store for health data on the phone, each time it is opened. Garmin Connect puts the data there, and for workouts and sleep only what comes from Garmin is used, so nothing counts twice. Steps are those of the phone and the watch together (`src/watch/steps.ts`). There is no server.
+The app reads workouts, sleep, steps, weight, body fat, blood pressure, active calories, floors, breathing rate and blood oxygen from Health Connect, Android's store for health data on the phone, each time it is opened. Garmin Connect puts the data there, and for workouts and sleep only what comes from Garmin is used, so nothing counts twice. Steps are those of the phone and the watch together (`src/watch/steps.ts`). Weight and the other measurements can come from any app, except floors, which are the watch's (`src/body/health.ts`). Home has a card for one only if it was measured lately. There is no server.
 
 The heart rate during a workout is kept in its log entry as at most 120 averages (`curve`), with the highest reading. The zones start at the shares of the maximum heart rate in `src/settings.json`. The maximum comes from the Profile page, or else is the highest seen (`src/watch/heart.ts`).
 
@@ -140,10 +141,10 @@ The heart rate during a workout is kept in its log entry as at most 120 averages
 
 ## Garmin
 
-With a key, the app asks Garmin itself for workouts, sleep, HRV and resting heart rate, and for what Health Connect does not have: Body Battery, stress, sleep score, HRV status, VO2 max and Garmin's training load. It uses Garmin's free [Personal API](https://developer.garmin.com/gc-developer-program/personal/personal-api/), for one's own data in personal apps, straight from the phone (`src/garmin`). *Settings > Garmin* has a choice for workouts, for sleep and HRV, and for steps: Garmin or Health Connect (`src/watch/sources.ts`). Garmin's numbers replace those of Health Connect, which only fills in what is missing, such as the heart rate through a workout. A workout that starts within two minutes of one in the log is the same one. Which kinds count is under `garmin.kinds` in `src/settings.json`.
+With a key, the app asks Garmin itself for workouts, sleep, HRV and resting heart rate, and for what Health Connect does not have: Body Battery, stress, sleep score, HRV status, VO2 max and Garmin's training load. It uses Garmin's free [Personal API](https://developer.garmin.com/gc-developer-program/personal/personal-api/), for one's own data in personal apps, straight from the phone (`src/garmin`). *Settings > Garmin* has a choice for workouts, for sleep and HRV, for steps, and for weight, calories and the other measurements: Garmin or Health Connect (`src/watch/sources.ts`). Garmin's numbers replace those of Health Connect, which only fills in what is missing, such as the heart rate through a workout. A workout that starts within two minutes of one in the log is the same one. Steps and measurements come from the chosen one alone, except blood pressure, which Garmin's API does not have. Which kinds count is under `garmin.kinds` in `src/settings.json`.
 
 - The key is made on Garmin's website, lasts a year at most, and is pasted into *Settings > Garmin*. It is encrypted with Android's Keystore and left out of the log, the export and Android's backup. **Never put it in this repository.** When Garmin no longer accepts it, Home says so.
-- The first time, the last 12 weeks are read, and after that only what is new. How often and how far back is under `garmin` in `src/settings.json`.
+- The first time, the last 12 weeks are read (a year for weight), and after that only what is new. How often and how far back is under `garmin` in `src/settings.json`.
 - What was read is kept in the log as `{ "body": date, ... }` lines.
 - Garmin's training readiness and training status are not in the Personal API.
 

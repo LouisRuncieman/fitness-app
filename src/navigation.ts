@@ -3,7 +3,7 @@ import { nextTick, ref } from 'vue'
 export type View = 'home' | 'day' | 'all' | 'analytics' | Category | 'program' | 'tools' | 'profile' | 'goals' | 'settings' | 'about' | 'debug' | 'more'
 
 /** The pages behind the Analytics overview. */
-export const CATEGORIES = { training: 'Training', running: 'Running', strength: 'Strength', recovery: 'Recovery', records: 'Personal bests' }
+export const CATEGORIES = { training: 'Training', running: 'Running', strength: 'Strength', recovery: 'Recovery', body: 'Body', records: 'Personal bests' }
 export type Category = keyof typeof CATEGORIES
 export const isCategory = (view: View): view is Category => Object.hasOwn(CATEGORIES, view)
 

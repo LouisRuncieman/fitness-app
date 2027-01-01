@@ -34,7 +34,7 @@ beforeEach(async () => {
   vi.useFakeTimers({ now: NOW, toFake: ['Date'] })
   native.text = undefined
   native.file = ''
-  pages = { dailysummaries: { data: [{ calendarDate: '2026-12-31', stress: { avgLevel: 30 } }] } }
+  pages = { dailysummaries: { data: [{ calendarDate: '2026-12-31', stress: { avgLevel: 30 }, calories: { burnedActive: 500 } }] } }
   tokenStatus = 200
   native.request.mockReset().mockImplementation(async ({ url }: Request) => {
     if (url.endsWith('/token')) return { status: tokenStatus, data: tokenStatus === 200 ? jwt(24) : 'no' }
@@ -49,7 +49,7 @@ beforeEach(async () => {
 it('keeps a key once Garmin has accepted it, and reads 12 weeks the first time', async () => {
   await sync.connect(' ApiKey my-\nkey ')
   expect(asked('/token')[0]).toMatchObject({ method: 'POST', headers: { Authorization: 'ApiKey my-key' } })
-  expect(await sync.syncBody()).toEqual({ added: 1, problems: [] })
+  expect(await sync.syncBody()).toEqual({ added: 2, problems: [] })
   expect(asked('/token')).toHaveLength(1)
   expect(asked('dailysummaries').map(({ url }) => url.split('?')[1])).toEqual([
     'startDate=2026-10-09&endDate=2026-11-05',
@@ -83,8 +83,8 @@ it('does not keep a key that is refused, or lose the one it had', async () => {
 it('reads the rest if one kind fails, and all of that one the next time', async () => {
   pages['hrv/daily'] = 500
   await sync.connect('key')
-  expect(await sync.syncBody()).toEqual({ added: 1, problems: ['Garmin answered with error 500.'] })
-  expect(saved().read).toEqual({ summaries: '2026-12-31' })
+  expect(await sync.syncBody()).toEqual({ added: 2, problems: ['Garmin answered with error 500.'] })
+  expect(saved().read).toEqual({ summaries: '2026-12-31', measures: '2026-12-31' })
   delete pages['hrv/daily']
   native.request.mockClear()
   await sync.syncBody(true)
@@ -127,7 +127,7 @@ it('tries again at once after being offline', async () => {
   native.text = JSON.stringify({ key: 'key' })
   native.request.mockRejectedValueOnce(new Error('offline'))
   await expect(sync.syncBody()).rejects.toMatchObject({ refusal: 'offline' })
-  expect(await sync.syncBody()).toEqual({ added: 1, problems: [] })
+  expect(await sync.syncBody()).toEqual({ added: 2, problems: [] })
 })
 
 const activity = (startTimeGMT: string, more = {}) => ({ startTimeGMT, startTimeLocal: startTimeGMT, activityType: { typeKey: 'strength_training' }, duration: 1800.4, averageHR: 121, maxHR: 160, activityTrainingLoad: 40, ...more })
@@ -183,6 +183,20 @@ it('takes nights from Garmin, with what belongs to them', async () => {
   await saveNights(new Map([['2026-12-31', { asleep: 300, from: '', to: '', pulse: 47, resting: 60, settled: true }]]))
   expect((await log()).nights.get('2026-12-31')).toEqual({ ...night, pulse: 47, settled: true })
   expect((await log()).unreadable).toBe(0)
+})
+
+it('reads a year of weight, unless that comes from Health Connect', async () => {
+  const { chooseSource } = await import('../watch/sources')
+  pages['weight/all'] = [{ calendarDate: '2026-02-01', weight: 84 }]
+  await sync.connect('key')
+  await sync.syncBody()
+  expect(asked('weight/all').map(({ url }) => url.split('/all/')[1])).toEqual(['2026-01-02/2026-12-31'])
+  expect((await log()).body.get('2026-02-01')).toEqual({ weight: 84 })
+  native.request.mockClear()
+  chooseSource('body', 'health')
+  await sync.syncBody(true)
+  expect(asked('weight/all')).toEqual([])
+  chooseSource('body', 'garmin')
 })
 
 it('leaves to Health Connect what was chosen to come from there, and reads it all once that changes', async () => {
