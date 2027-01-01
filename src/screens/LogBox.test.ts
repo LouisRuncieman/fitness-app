@@ -144,7 +144,7 @@ describe('LogBox', () => {
   ]
   const seed = () => files.set('log.jsonl', stored.map((entry) => JSON.stringify(entry) + '\n').join(''))
 
-  it('moves exercises into a circuit and out of it, with one number of rounds and one RPE', async () => {
+  it('moves exercises into a circuit and out of it, with one number of rounds and no RPE', async () => {
     const names = ['Squat 3×8 60kg', 'Plank 1 min', 'Dip 4×8']
     files.set('log.jsonl', names.map((raw_text, index) => JSON.stringify({ id: `${index}`, date: '2026-12-30', logged_at: '', raw_text, exercise: [{ name: 'Squat', sets: '3', reps: '8', weight: '60' }, { name: 'Plank', time: '1' }, { name: 'Dip', sets: '4', reps: '8' }][index] }) + '\n').join(''))
     const app = await open('2026-12-30', false)
@@ -165,27 +165,18 @@ describe('LogBox', () => {
     await move('Plank', 'ArrowRight')
     expect([inside(), app.list()]).toEqual([['0', '1'], ['Squat 3×8 60kg', 'Plank 3 sets 1 min', 'Dip 4×8']])
     await tap('Rounds up')
-    await tap('Type rpe of the circuit')
-    const typed = app.wrapper.get<HTMLInputElement>('[aria-label="RPE of the circuit"]')
-    await typed.setValue('7')
-    await typed.trigger('blur')
-    await flushPromises()
-    await tap('RPE up: the circuit')
-    expect(app.list()).toEqual(['Squat 4×8 60kg · RPE 8', 'Plank 4 sets 1 min · RPE 8', 'Dip 4×8'])
+    // A circuit has no RPE, and neither has a round of it.
+    expect(app.wrapper.findAll('[aria-label*="RPE"][aria-label*="Squat"], [aria-label*="the circuit"]')).toHaveLength(0)
     await tap('Each round its own numbers: Squat')
-    await tap('Reps down: Squat 1×8 60kg · RPE 8', 3)
-    const rounds = [...Array(3).fill('Squat 1×8 60kg · RPE 8'), 'Squat 1×7 60kg · RPE 8']
+    await tap('Reps down: Squat 1×8 60kg', 3)
+    const rounds = [...Array(3).fill('Squat 1×8 60kg'), 'Squat 1×7 60kg']
     expect(app.list().slice(0, 4)).toEqual(rounds)
     await tap('Rounds down')
     await app.press('Undo')
-    expect(app.list()).toEqual([...rounds, 'Plank 4 sets 1 min · RPE 8', 'Dip 4×8'])
+    expect(app.list()).toEqual([...rounds, 'Plank 4 sets 1 min', 'Dip 4×8'])
     await tap('Rounds down')
     await tap('Every round the same: Squat')
-    expect(app.list()).toEqual(['Squat 3×8 60kg · RPE 8', 'Plank 3 sets 1 min · RPE 8', 'Dip 4×8'])
-    await tap('Type rpe of the circuit')
-    await app.wrapper.get('[aria-label="RPE of the circuit"]').setValue('')
-    await app.wrapper.get('[aria-label="RPE of the circuit"]').trigger('blur')
-    await flushPromises()
+    expect(app.list()).toEqual(['Squat 3×8 60kg', 'Plank 3 sets 1 min', 'Dip 4×8'])
     expect(app.wrapper.findAll('[aria-label="Circuit"]')).toHaveLength(1)
     await moveBy('Plank', 'ArrowDown', 1)
     // One exercise on its own is no circuit.
@@ -206,6 +197,47 @@ describe('LogBox', () => {
     void minus.trigger('click')
     await flushPromises()
     expect(app.list()).toEqual(['Squat 1×8 60kg', 'Plank'])
+  })
+
+  it('takes an RPE from 1 back to none with a minus', async () => {
+    seed()
+    const app = await open('2026-12-30', false)
+    await app.press('Edit the log')
+    await app.press('RPE up: Plank')
+    expect(app.list()).toContain('Plank · RPE 1')
+    await app.press('RPE down: Plank · RPE 1')
+    expect(app.list()).toContain('Plank')
+  })
+
+  it('is only open for editing on today, until something is in it, and leaving is the same as Done', async () => {
+    const isOpen = (app: Awaited<ReturnType<typeof open>>) => app.wrapper.find('[aria-label="Add an exercise"]').exists()
+    const app = await open('2027-01-09', false)
+    expect(isOpen(app)).toBe(true)
+    await app.press('Did it: Rowing Machine')
+    await app.press('Add an exercise')
+    expect(isOpen(app)).toBe(true)
+    for (const [gone, back] of [[{ away: true }, { away: false }], [{ date: '2027-01-08' }, { date: '2027-01-09' }]]) {
+      await app.press('Edit the log').catch(() => undefined)
+      await app.wrapper.setProps(gone!)
+      await flushPromises()
+      expect(isOpen(app)).toBe(false)
+      await app.wrapper.setProps(back!)
+      await flushPromises()
+      expect([isOpen(app), app.wrapper.find('form').exists()]).toEqual([false, false])
+    }
+  })
+
+  it('clears away an empty exercise on leaving its day', async () => {
+    const app = await open('2026-12-30', true)
+    await app.type('Plank')
+    await app.wrapper.findAll('button').find((button) => button.text() === 'Plank')!.trigger('click')
+    await flushPromises()
+    expect(app.list()).toEqual(['Plank'])
+    await app.wrapper.setProps({ date: '2026-12-29' })
+    await flushPromises()
+    await app.wrapper.setProps({ date: '2026-12-30' })
+    await flushPromises()
+    expect(app.list()).toEqual([])
   })
 
   it('steps an RPE written by hand, from a half to the next whole number', async () => {
@@ -446,7 +478,6 @@ describe('LogBox', () => {
     await writeEditor({ id: 'p', date: '2026-12-29', exercise: { name: 'Squat', sets: '3' }, plan: { name: 'Squat' }, isNew: true })
     const app = await open('2026-12-29', false)
     expect([app.list(), app.wrapper.text().includes('Saved what was still in the form')]).toEqual([['Plank 1 min', 'Squat 3 sets'], true])
-    await app.press('Edit the log')
     await app.menu('Plank')
     await app.press('Delete Plank')
     expect((await open('2026-12-29', false)).list()).toEqual(['Squat 3 sets'])
@@ -741,7 +772,6 @@ describe('LogBox', () => {
   it('has the logged and the planned in one card', async () => {
     const app = await open('2027-01-09', false)
     await app.press('Did it: Rowing Machine')
-    await app.press('Edit the log')
     const cards = app.wrapper.findAll('.panel').filter((panel) => panel.find('[aria-label=Logged], [aria-label^=Planned]').exists())
     expect(cards).toHaveLength(1)
     expect(cards[0]!.find('h2').text()).toBe('Log')

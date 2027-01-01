@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { asOne, linesOf, nextValue, roundsOf, setsShown, type Lines, type Place, type RpeChange } from '../log/circuit'
-import { formatLoad, parseExercise, rpeStyle, tidyRpe, type Exercise } from '../log/exercise'
+import { formatLoad, parseExercise, type Exercise } from '../log/exercise'
 import { exerciseOf, type LastTime } from '../log/history'
 import { holdBuzz } from '../haptics'
 import type { LogEntry } from '../log/log'
@@ -43,8 +43,7 @@ const emit = defineEmits<{
   split: [entry: LogEntry]
   merge: [lines: Lines]
   rounds: [circuit: string, by: number]
-  /** Of one line, or of a whole circuit. */
-  rpe: [entries: LogEntry[], change: RpeChange]
+  rpe: [entry: LogEntry, change: RpeChange]
 }>()
 
 /** The kinds of numbers, each with its step for − and +. A time or distance is typed. */
@@ -59,15 +58,6 @@ type Column = keyof typeof COLUMNS
 type Key = 'sets' | 'reps' | 'weight'
 
 const fixed = computed(() => props.locked)
-
-/** A circuit has one RPE, which each of its exercises keeps. Older ones were rated one by one. */
-const rpeOf = (entries: LogEntry[]) => rpeIn(entries.flatMap((entry) => exerciseOf(entry) ?? []))
-function rpeIn(exercises: Exercise[]): string | undefined {
-  const found = exercises.flatMap(({ rpe }) => rpe ?? [])
-  if (new Set(found).size < 2) return found[0]
-  const numbers = found.map((rpe) => parseFloat(rpe.replace(',', '.'))).filter((rpe) => !Number.isNaN(rpe))
-  return tidyRpe(numbers.reduce((sum, rpe) => sum + rpe, 0) / numbers.length)
-}
 
 const MEASURES = ['reps', 'weight', 'distance', 'time'] as const
 type Measure = (typeof MEASURES)[number]
@@ -114,7 +104,6 @@ function cardOf(lines: Lines) {
   const exercise = exerciseOf(lines[0]!)
   const members = circuit ? props.entries.filter((entry) => entry.circuit === circuit) : []
   const rounds = circuit ? roundsOf(members) : undefined
-  const rpe = circuit ? rpeOf(members) : undefined
   // The circuit says how many rounds, and only an exercise that differs says so itself.
   const isByRound = !!rounds && lines.length > 1 && lines.every((line) => Number(exerciseOf(line)?.sets ?? 1) === 1)
   const isInRounds = !!rounds && (isByRound || (lines.length === 1 && Number(exercise?.sets ?? rounds) === rounds))
@@ -126,9 +115,8 @@ function cardOf(lines: Lines) {
     entries: lines,
     name: exercise?.name ?? raw_text,
     circuit,
-    rpe,
     columns,
-    /** They stand below each other from card to card, with the RPE always last. A circuit has one RPE, at its top. */
+    /** They stand below each other from card to card, with the RPE always last. A circuit has none. */
     grid: rounds ? `repeat(${Math.max(columns.length, 2)}, minmax(0, 1fr))` : [...[0, 1, 2].map((index) => widthOf(columns[index]?.key ?? (index === 2 ? 'weight' : 'reps'))), ...columns.slice(3).map(({ key }) => widthOf(key)), widthOf('reps')].join(' '),
     isNarrow: !rounds,
     hasSteps: columns.length < 4,
@@ -140,13 +128,13 @@ function cardOf(lines: Lines) {
     hints: fixed.value || !exercise ? [] : hintsOf(lines[0]!, exercise),
     lines: lines.map((entry, index) => {
       const did = exerciseOf(entry)
-      const own = circuit && did?.rpe && did.rpe !== rpe ? `RPE ${did.rpe}` : ''
       return {
         entry,
         exercise: did,
         /** "×3" is the same every round. */
         round: isByRound ? `R${index + 1}` : isInRounds && rounds! > 1 ? `×${rounds}` : undefined,
-        more: own,
+        /** Only from before it came into the circuit, where there is no box for it. */
+        rated: circuit && did?.rpe ? `RPE ${did.rpe}` : undefined,
         notes: did?.notes,
       }
     }),
@@ -177,16 +165,15 @@ interface Edge {
   circuit: string
   members: LogEntry[]
   rounds: number
-  rpe?: string
 }
 type Row = Card | (Edge & { kind: 'head' }) | (Edge & { kind: 'end' })
 const rows = computed((): Row[] => {
   const all = cards.value
   return all.flatMap((card, index): Row[] => {
-    const { circuit, rpe } = card
+    const { circuit } = card
     if (!circuit) return [card]
     const members = props.entries.filter((entry) => entry.circuit === circuit)
-    const edge = { circuit, members, rounds: roundsOf(members), ...(rpe && { rpe }) }
+    const edge = { circuit, members, rounds: roundsOf(members) }
     return [
       ...(all[index - 1]?.circuit !== circuit ? [{ kind: 'head' as const, key: `head ${circuit}`, ...edge }] : []),
       card,
@@ -309,12 +296,12 @@ function tapHandle(event: MouseEvent, id: string) {
   if (closed !== id) open.value = { what: 'menu', id }
   closed = undefined
 }
-const canStepRpe = (rpe: string | undefined, by: 1 | -1) => (by > 0 ? !rpe || parseFloat(rpe) < 10 : !!rpe && parseFloat(rpe) > 1)
-function clearRpe(entries: LogEntry[]) {
+const canStepRpe = (rpe: string | undefined, by: 1 | -1) => (by > 0 ? !rpe || parseFloat(rpe) < 10 : !!rpe)
+function clearRpe(entry: LogEntry) {
   // A second tap would land on what is under the small card.
   lastGone = performance.now()
   close()
-  emit('rpe', entries, { to: '' })
+  emit('rpe', entry, { to: '' })
 }
 
 const writeNote = (id: string) => (open.value = { what: 'note', id })
@@ -349,19 +336,11 @@ const canStep = (exercise: Exercise, key: Column, sign: 1 | -1) => sizeOf(key) >
       :style="styleOf(index)"
     >
       <div v-if="row.kind === 'head'" :class="gapOf(index)">
-        <div class="in-circuit relative flex min-h-9 items-center gap-1 text-sm font-semibold" role="group" aria-label="Circuit" @pointerdown="row.rpe && startHold($event, row.key)" @pointermove="moveHold" @pointerup="stopHold" @pointercancel="stopHold" @contextmenu="!fixed && $event.preventDefault()">
+        <div class="in-circuit relative flex min-h-9 items-center gap-1 text-sm font-semibold" role="group" aria-label="Circuit">
           <span class="mr-1">Circuit</span>
           <button v-if="!fixed" type="button" class="step press min-h-11 w-7" aria-label="Rounds down" :disabled="disabled || row.rounds === 1" @click="emit('rounds', row.circuit, -1)">−</button>
           <span class="whitespace-nowrap text-muted">{{ row.rounds }} {{ row.rounds === 1 ? 'round' : 'rounds' }}</span>
           <button v-if="!fixed" type="button" class="step press min-h-11 w-7" aria-label="Rounds up" :disabled="disabled" @click="emit('rounds', row.circuit, 1)">+</button>
-          <span v-if="fixed && row.rpe" class="rpe ml-auto shrink-0 rounded-xl px-2.5 py-1 leading-tight" :style="rpeStyle(row.rpe)">RPE {{ row.rpe }}</span>
-          <template v-else-if="!fixed">
-            <span class="mr-1 ml-auto text-xs font-normal text-muted" aria-hidden="true">RPE</span>
-            <NumberBox class="w-17 text-base" kind="rpe" :value="row.rpe" :text="row.rpe" label="RPE" of="the circuit" exercise="" steps narrow :can-down="canStepRpe(row.rpe, -1)" :can-up="canStepRpe(row.rpe, 1)" :fixed="false" :disabled="disabled" @step="emit('rpe', row.members, { by: $event })" @set="emit('rpe', row.members, { to: $event })" />
-          </template>
-          <div v-if="isOpen('line', row.key)" class="pop-card right-0" role="menu">
-            <button type="button" role="menuitem" class="press min-h-11 px-2 text-sm font-semibold whitespace-nowrap" :disabled="disabled" aria-label="Take away the RPE of the circuit" @click="clearRpe(row.members)">No RPE</button>
-          </div>
         </div>
       </div>
 
@@ -385,7 +364,7 @@ const canStep = (exercise: Exercise, key: Column, sign: 1 | -1) => sizeOf(key) >
             @click="tapHandle($event, row.key)"
             @contextmenu.prevent
           >
-            <svg class="size-5 stroke-current stroke-[2.6]" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14M5 15h14" /></svg>
+            <svg class="size-5 stroke-current stroke-[2.4]" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6.5h14M5 12h14M5 17.5h14" /></svg>
           </button>
           <div v-if="isOpen('menu', row.key)" class="pop-card right-8" role="menu">
             <button type="button" role="menuitem" class="icon-button" :disabled="disabled" :aria-label="`Write a note on ${row.name}`" @click="writeNote((row.lines.find(({ notes }) => notes) ?? row.lines[0]!).entry.id)"><LineIcon name="note" /></button>
@@ -402,7 +381,7 @@ const canStep = (exercise: Exercise, key: Column, sign: 1 | -1) => sizeOf(key) >
             <span v-if="!row.circuit" class="col-[-2/-1]">RPE</span>
           </div>
         </div>
-        <div v-for="{ entry, exercise, round, more, notes } in row.lines" :key="entry.id" :data-id="entry.id" :data-text="entry.raw_text">
+        <div v-for="{ entry, exercise, round, rated, notes } in row.lines" :key="entry.id" :data-id="entry.id" :data-text="entry.raw_text">
           <div v-if="row.columns.length > 0 || round || (!row.circuit && exercise?.rpe)" class="relative mt-1 flex items-center gap-1.5" @pointerdown="startHold($event, entry.id)" @pointermove="moveHold" @pointerup="stopHold" @pointercancel="stopHold" @contextmenu="!fixed && $event.preventDefault()">
             <!-- A tap on "×3" gives each round its own line, and back while they are still alike. -->
             <component
@@ -433,16 +412,16 @@ const canStep = (exercise: Exercise, key: Column, sign: 1 | -1) => sizeOf(key) >
                 @step="emit('step', entry, column as Key, $event * sizeOf(column))"
                 @set="setNumber(entry, column, $event)"
               />
-              <NumberBox v-if="!row.circuit" class="col-[-2/-1]" kind="rpe" :value="exercise?.rpe" :text="exercise?.rpe" label="RPE" :of="entry.raw_text" :exercise="row.name" :steps="row.hasSteps" narrow :can-down="canStepRpe(exercise?.rpe, -1)" :can-up="canStepRpe(exercise?.rpe, 1)" :fixed="fixed" :disabled="disabled" @step="emit('rpe', [entry], { by: $event })" @set="emit('rpe', [entry], { to: $event })" />
+              <NumberBox v-if="!row.circuit" class="col-[-2/-1]" kind="rpe" :value="exercise?.rpe" :text="exercise?.rpe" label="RPE" :of="entry.raw_text" :exercise="row.name" :steps="row.hasSteps" narrow :can-down="canStepRpe(exercise?.rpe, -1)" :can-up="canStepRpe(exercise?.rpe, 1)" :fixed="fixed" :disabled="disabled" @step="emit('rpe', entry, { by: $event })" @set="emit('rpe', entry, { to: $event })" />
             </div>
             <div v-if="isOpen('line', entry.id)" class="pop-card right-0" role="menu">
-              <button v-if="!row.circuit && exercise?.rpe" type="button" role="menuitem" class="press min-h-11 px-2 text-sm font-semibold whitespace-nowrap" :disabled="disabled" :aria-label="`Take away the RPE of ${entry.raw_text}`" @click="clearRpe([entry])">No RPE</button>
+              <button v-if="!row.circuit && exercise?.rpe" type="button" role="menuitem" class="press min-h-11 px-2 text-sm font-semibold whitespace-nowrap" :disabled="disabled" :aria-label="`Take away the RPE of ${entry.raw_text}`" @click="clearRpe(entry)">No RPE</button>
               <button type="button" role="menuitem" class="icon-button" :disabled="disabled" :aria-label="`Delete the line ${entry.raw_text}`" @click="remove([entry])"><LineIcon name="bin" /></button>
             </div>
           </div>
-          <p v-if="more" class="log-text mt-1 text-sm text-muted">{{ more }}</p>
+          <p v-if="rated" class="log-text mt-2 text-sm text-muted">{{ rated }}</p>
           <NoteBox v-if="isOpen('note', entry.id)" :text="notes ?? ''" :label="`Note on ${row.name}`" @save="emit('note', entry, $event)" @close="isOpen('note', entry.id) && close()" />
-          <component :is="fixed ? 'p' : 'button'" v-else-if="notes" :type="fixed ? undefined : 'button'" class="log-text mt-1 block text-left text-sm text-muted" :class="{ 'min-h-9': !fixed }" :aria-label="fixed ? undefined : `Change the note on ${row.name}: ${notes}`" @click="!fixed && writeNote(entry.id)">{{ notes }}</component>
+          <component :is="fixed ? 'p' : 'button'" v-else-if="notes" :type="fixed ? undefined : 'button'" class="log-text mt-2 block text-left text-sm text-muted" :class="{ 'min-h-9': !fixed }" :aria-label="fixed ? undefined : `Change the note on ${row.name}: ${notes}`" @click="!fixed && writeNote(entry.id)">{{ notes }}</component>
         </div>
         <div v-if="row.others.length > 0" class="mt-1.5 flex flex-wrap gap-2">
           <button v-for="key in row.others" :key="key" type="button" class="pill-button" :disabled="disabled" :aria-label="`Measure ${row.name} in ${key}`" @click="kept = { ...kept, [row.key]: [key] }">{{ COLUMNS[key].name }}</button>

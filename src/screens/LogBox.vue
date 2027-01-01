@@ -16,14 +16,14 @@ import { addChosen, addEntries, deleteEntry, saveEffort, saveOrder, saveSkipped,
 import { bareExercise } from '../program/bare'
 import { schedule } from '../program/current'
 import { addDays, formatDate } from '../program/program'
-import { mean, rpeSoFar } from '../progress/days'
+import { rpeSoFar } from '../progress/days'
 import settings from '../settings.json'
 import { readMinimumMode, writeMinimumMode } from '../log/minimumMode'
 import { minimumMoves } from '../watch/minimumWork'
 import { isLoggedByWatch } from '../watch/activity'
 import { dayProgress } from '../watch/workout'
 import MinimumList from './MinimumList.vue'
-import { asOne, byRound, heirOf, inPlaces, nextRpe, nextValue, roundsOf, setsShown, together, withRounds, typedRpe as typedRpeOf, withRpe, type Lines, type Place, type RpeChange } from '../log/circuit'
+import { asOne, byRound, heirOf, inPlaces, nextRpe, nextValue, roundsOf, setsShown, together, withRounds, typedRpe as typedRpeOf, type Lines, type Place, type RpeChange } from '../log/circuit'
 import DayGoals from './DayGoals.vue'
 import EntryEditor from './EntryEditor.vue'
 import HeartRate from './HeartRate.vue'
@@ -39,8 +39,8 @@ import { useForms } from './useForms'
 import WatchRow from './WatchRow.vue'
 import WorkoutSummary from './WorkoutSummary.vue'
 
-/** `date` is the day on screen. */
-const props = defineProps<{ today: string; date: string }>()
+/** `date` is the day on screen. `away` is while another page is, as this one is never taken down. */
+const props = defineProps<{ today: string; date: string; away?: boolean }>()
 
 const { editor, loaded: formsLoaded, error: editorError, setEditor, load: loadForms, leftOver, clearLeftOver } = useForms()
 const section = ref<HTMLElement>()
@@ -122,7 +122,6 @@ async function loadLog() {
 watch(
   () => props.date,
   () => {
-    stopEditing()
     offerUndo(undefined)
     message.value = ''
     actionError.value = ''
@@ -304,15 +303,20 @@ const stopEditing = () => {
   isEditing.value = false
   blanks.value = []
 }
-/** Done: exercises that were added and left empty go too. Only here, where they can be brought back. */
-const finish = async () => {
+/** Done, or off to another day or page: exercises that were added and left empty go too. Done can bring them back. */
+const finish = async (date = props.date) => {
   stopEditing()
+  // A box that was open saves itself when it goes.
+  await nextTick()
   // What was typed last is saved before.
   await refreshLog()
-  const all = exercises.value.map(({ id }) => id)
-  if (exercises.value.some(isEmpty)) await run(() => take((now) => now.filter(isEmpty), props.date, () => 'Empty rows removed'), 'Not tidied up.')
-  for (const id of all) fresh.delete(id)
-  typedIn.clear()
+  const all = exercisesOn(date)
+  if (all.some(isEmpty)) await run(() => take((now) => now.filter(isEmpty), date, () => 'Empty rows removed'), 'Not tidied up.')
+  for (const { id } of all) {
+    fresh.delete(id)
+    typedIn.delete(`sets ${id}`)
+    typedIn.delete(`reps ${id}`)
+  }
 }
 /** A whole workout is asked about. */
 const remove = (entry: LogEntry) =>
@@ -338,6 +342,15 @@ const bringBack = () => {
 
 // The log is only read until asked.
 const isEditing = ref(false)
+// Leaving is the same as Done. Today is ready to be filled in for as long as nothing is.
+watch(
+  () => (log.value && !props.away ? props.date : undefined),
+  (now, before) => {
+    if (before && isEditing.value) void finish(before)
+    if (now) isEditing.value = now === props.today && exercises.value.length + watched.value.length === 0
+  },
+  { immediate: true },
+)
 /** An empty card is there to add to. */
 const canAdd = computed(() => isEditing.value || (exercises.value.length === 0 && planned.value.length === 0 && watched.value.length === 0))
 
@@ -448,24 +461,14 @@ const place = (places: Place[]) => {
   }, 'The new order was not saved.')
 }
 
-/** One tap on an RPE, or another typed in its place. Of one row, or of a whole circuit, which has one. */
-async function changeRpe(lines: LogEntry[], change: RpeChange) {
-  actionError.value = ''
-  // Something else can still be brought back by the tap that ends the typing.
-  if ('by' in change || undo.value?.entries.some(({ id }) => lines.some((entry) => entry.id === id))) offerUndo(undefined)
-  const typed = 'to' in change ? typedRpeOf(change.to) : undefined
-  if (typed === null) return
-  try {
-    await addChosen(({ entries: all }) => {
-      const now = all.filter(({ id }) => lines.some((entry) => entry.id === id))
-      const rated = now.flatMap((entry) => parseFloat(exerciseOf(entry)?.rpe?.replace(',', '.') ?? '') || [])
-      const next = 'by' in change ? nextRpe(mean(rated), change.by) : typed
-      return now.map((entry) => withRpe(entry, next))
-    })
-    await loadLog()
-  } catch (cause) {
-    actionError.value = `Not saved. ${describe(cause)}`
-  }
+/** One tap on the RPE of a row, or another typed in its place. */
+const changeRpe = (entry: LogEntry, change: RpeChange) => {
+  if ('by' in change) offerUndo(undefined)
+  return adjust([entry], (exercise) => {
+    const before = parseFloat(exercise.rpe?.replace(',', '.') ?? '')
+    const next = 'by' in change ? nextRpe(Number.isNaN(before) ? undefined : before, change.by) : typedRpeOf(change.to)
+    return next === null ? undefined : { ...exercise, rpe: next === undefined ? '' : String(next) }
+  })
 }
 
 /** Goes up to draw the choice afresh when it was not stored. */
@@ -601,7 +604,7 @@ onMounted(load)
     <div class="panel">
       <div class="flex items-center justify-between gap-3">
         <h2 class="font-display text-xl">Log</h2>
-        <button v-if="isEditing || watched.length > 0 || exercises.length > 0 || planned.length > 0" type="button" class="press -my-2 min-h-12 px-2 text-sm font-semibold underline" :aria-label="isEditing ? 'Finish editing the log' : 'Edit the log'" @click="isEditing ? finish() : (isEditing = true)">{{ isEditing ? 'Done' : 'Edit' }}</button>
+        <button v-if="watched.length + exercises.length + planned.length + blanks.length > 0" type="button" class="press -my-2 min-h-12 px-2 text-sm font-semibold underline" :aria-label="isEditing ? 'Finish editing the log' : 'Edit the log'" @click="isEditing ? finish() : (isEditing = true)">{{ isEditing ? 'Done' : 'Edit' }}</button>
       </div>
       <ul v-if="watched.length > 0" aria-label="From the watch">
         <WatchRow v-for="entry in watched" :key="entry.id" :entry="entry" :locked="!isEditing" :disabled="busy || editor?.id === entry.id" @note="noteWatched(entry, $event)" />

@@ -293,7 +293,7 @@ onUnmounted(() => {
     <DebugScreen v-else-if="view === 'debug'" class="enter" :entries="entries" />
 
     <!-- These stay alive while hidden: the log box may be saving, and the settings schedule the notifications and log watch workouts. -->
-    <LogBox ref="logBox" v-show="canLog" :date="date > today ? today : date" :today="today" />
+    <LogBox ref="logBox" v-show="canLog" :date="date > today ? today : date" :today="today" :away="!canLog" />
     <section v-show="view === 'settings'" class="space-y-3">
       <h1 class="sr-only">Settings</h1>
       <ThemeSettings />

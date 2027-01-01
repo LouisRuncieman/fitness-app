@@ -40,8 +40,8 @@ const isWriting = ref(false)
       </div>
     </div>
     <NoteBox v-if="isWriting" :text="notes ?? ''" :label="`Note on ${name}`" @save="emit('note', $event)" @close="isWriting = false" />
-    <p v-else-if="locked && notes" class="log-text mt-1 text-sm text-muted">{{ notes }}</p>
-    <button v-else-if="!locked && notes" type="button" class="log-text mt-1 block min-h-9 text-left text-sm text-muted" :disabled="disabled" :aria-label="`Change the note on ${name}: ${notes}`" @click="isWriting = true">{{ notes }}</button>
+    <p v-else-if="locked && notes" class="log-text mt-2 text-sm text-muted">{{ notes }}</p>
+    <button v-else-if="!locked && notes" type="button" class="log-text mt-2 block min-h-9 text-left text-sm text-muted" :disabled="disabled" :aria-label="`Change the note on ${name}: ${notes}`" @click="isWriting = true">{{ notes }}</button>
     <button v-else-if="!locked" type="button" class="pill-button mt-1.5" :disabled="disabled" :aria-label="`Add a note on ${name}`" @click="isWriting = true">+ Note</button>
   </li>
 </template>
