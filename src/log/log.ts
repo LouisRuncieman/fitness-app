@@ -231,6 +231,16 @@ export function plansToKeep(program: ProgramDay[], { entries, plans }: LogConten
   return missing
 }
 
+/** A circuit has no RPE, so one saved on its moves from before is not kept. A move left on its own is not a circuit. */
+function dropCircuitRpe(entries: Iterable<LogEntry>) {
+  const circuits = new Map<string, LogEntry[]>()
+  for (const entry of entries) {
+    const key = entry.circuit && `${entry.date} ${entry.circuit}`
+    if (key) circuits.set(key, [...(circuits.get(key) ?? []), entry])
+  }
+  for (const moves of circuits.values()) if (moves.length > 1) for (const { exercise } of moves) delete exercise?.rpe
+}
+
 export function decodeLog(text: string): LogContents {
   const entries = new Map<string, LogEntry>()
   const plans = new Map<string, DayRecord>()
@@ -246,8 +256,6 @@ export function decodeLog(text: string): LogContents {
     if (line.trim() === '') continue
     const value = parseLine(line)
     if (isEntry(value)) {
-      // A circuit has no RPE. One saved on a move from before is not kept.
-      if (value.circuit) delete value.exercise?.rpe
       entries.set(value.id, value)
       seenIds.add(value.id)
     } else if (typeof value?.deleted === 'string') entries.delete(value.deleted)
@@ -267,6 +275,7 @@ export function decodeLog(text: string): LogContents {
     else if (typeof value?.restored === 'string') restored = true
     else unreadable++
   }
+  dropCircuitRpe(entries.values())
   return { entries: inOrder([...entries.values()], orders), efforts, nights, body, plans, skipped, unreadable, seenIds, restored }
 }
 
