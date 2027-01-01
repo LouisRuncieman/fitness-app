@@ -14,6 +14,7 @@ import {
   type ProfileField,
 } from '../profile/profile'
 import type { LogContents } from '../log/log'
+import BasicsList from './BasicsList.vue'
 import CompetitionList from './CompetitionList.vue'
 import GoalList from './GoalList.vue'
 
@@ -135,6 +136,8 @@ onUnmounted(() => clearTimeout(hiding))
         </fieldset>
       </div>
     </template>
+
+    <BasicsList v-if="loaded" />
 
     <!-- Stays in view, because the page is longer than the screen. -->
     <div v-if="saveError" class="pointer-events-none sticky bottom-3">

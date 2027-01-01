@@ -164,3 +164,15 @@ it('never reads the log halfway through a write', async () => {
   expect((await readLog()).entries).toHaveLength(1)
   await writing
 })
+
+it('picks a saved session for a day with no program', async () => {
+  phone.files.set('profile.json', JSON.stringify({ sessions: [{ date: '', session: 'Push-up ladder', type: 'calisthenics', effort: 1, goal: '', minimum: '100 push-ups', exercises: [] }] }))
+  // After the built-in program has ended.
+  vi.setSystemTime(new Date(2027, 1, 1, 12, 0))
+  await startApp()
+  await openToday()
+  await press('Push-up ladder')
+  const record = JSON.parse(stored('log.jsonl').trim().split('\n').at(-1)!)
+  expect(record).toMatchObject({ plan: '2027-02-01', day: null, edited: { date: '2027-02-01', session: 'Push-up ladder' } })
+  expect(main()).toContain('Push-up ladder')
+})

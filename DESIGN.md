@@ -14,6 +14,9 @@ Read this before changing anything on screen. When a change settles a design que
 - A training type's card has its colour and pattern.
 - The day's line belongs inside the day's card, under a divider.
 
+## Days with no program
+- The day's Plan offers the owner's saved sessions as buttons. Picking one makes it that day's plan.
+
 ## Entering numbers
 - Times step by 15 seconds with − and +. Tapping the time opens a number pad for any other, filled from the right as on Android's timer (87 gives 1:27).
 

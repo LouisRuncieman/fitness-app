@@ -95,6 +95,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 85. Export gives the whole program, also after the days left were changed.
 86. Plan with AI: choose the day a new program starts.
 87. Reminders as a program ends.
+88. Basics: saved sessions for days with no program.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.
