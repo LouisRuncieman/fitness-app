@@ -97,13 +97,21 @@ export function readOldLog(text: string, log: Pick<LogContents, 'entries' | 'see
   // There may be one table for each year.
   const starts = lines.flatMap((line, index) => (isHead(line) ? [index] : []))
   if (starts.length === 0) return { ...result, problems: [`There is no table in this. Its first line must be: ${COLUMNS.join(',')}`] }
-  const tables = starts.map((start) => {
+  const ranges = starts.map((start) => {
     const end = lines.findIndex((line, index) => index > start && (line.trim().startsWith('```') || isHead(line)))
-    return parseCsv(lines.slice(start, end < 0 ? undefined : end).join('\n'))
+    return [start, end < 0 ? lines.length : end] as const
   })
+  // Left out without a word, they would be missed, or seem to have been taken out of their day.
+  const loose = lines.filter((line, index) => /^"?\d{4}-\d\d-\d\d"?\s*,/.test(line.trim()) && !ranges.some(([from, to]) => index >= from && index < to))
+  if (loose.length > 0) return { ...result, problems: [`${loose.length} ${loose.length === 1 ? 'row stands' : 'rows stand'} outside the table, from "${loose[0]!.trim().slice(0, 40)}". Every block must begin with the first line, or all rows must be in one.`] }
+  const tables = ranges.map(([from, to]) => parseCsv(lines.slice(from, to).join('\n')))
   const namesOf = (head: string[] = []) => head.map((name) => name.trim().toLowerCase())
   const names = namesOf(tables[0]![0])
   if (tables.some(([head]) => namesOf(head).join() !== names.join())) return { ...result, problems: ['There are several tables in this, and their first lines differ.'] }
+  // Two versions of the same days would both be added.
+  const datesIn = tables.map(([, ...rest]) => new Set(rest.map((cells) => cells[names.indexOf('date')]?.trim() ?? '').filter(Boolean)))
+  const twice = [...new Set(datesIn.flatMap((dates, index) => [...dates].filter((date) => datesIn.some((other, at) => at > index && other.has(date)))))]
+  if (twice.length > 0) return { ...result, problems: [`${twice.slice(0, 5).join(', ')}${twice.length > 5 ? ` and ${twice.length - 5} more days` : ''} ${twice.length === 1 ? 'is' : 'are'} in more than one table. Keep only the last version, with each day in one table.`] }
   const rows = tables.flatMap(([, ...rest]) => rest)
   const missing = COLUMNS.filter((name) => !names.includes(name))
   if (missing.length > 0) return { ...result, problems: [`The first line has no column ${missing.join(', ')}.`] }
@@ -170,7 +178,7 @@ export function readOldLog(text: string, log: Pick<LogContents, 'entries' | 'see
     result.out += entries.length - fresh.length - known
     for (const { exercise } of fresh) if (!curatedName(exercise!.name)) unknown.add(exercise!.name)
   }
-  result.moved = movedDays(table, byDate(log.entries.filter((entry) => isOld(entry) && !table.has(entry.date))), before)
+  result.moved = movedDays(table, byDate(log.entries.filter((entry) => isOld(entry) && !table.has(entry.date) && !taken.has(entry.date))), before)
   return { ...result, changed: result.changed.sort(), taken: [...taken].sort(), unknown: [...unknown].sort() }
 }
 
