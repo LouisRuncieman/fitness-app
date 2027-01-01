@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { dayPlans, loadProgram, plansLoaded, program, programError, schedule } from '../program/current'
 import { EFFORT_LABELS, formatDate, lookUp, type ProgramDay } from '../program/program'
 import { savePlan } from '../log/storage'
+import { bareExercise } from '../program/bare'
 import { profile } from '../profile/profile'
 import type { LogEntry } from '../log/log'
 import settings from '../settings.json'
@@ -25,6 +26,9 @@ const canEdit = computed(() => props.date <= props.today && plansLoaded.value &&
 const editing = ref(!!readPlanDraft(props.date))
 const record = computed(() => dayPlans.value.get(props.date))
 const isOpen = ref(false)
+const bare = computed(() => bareExercise(plan.value))
+/** Each on its own line, which is easier to read than a paragraph. */
+const sentences = (text: string) => text.split(/(?<=[.!?])\s+(?=\p{Lu})/u).filter(Boolean)
 
 /** On a day with no program, one of the saved sessions can be its plan. */
 const basics = computed(() => (canEdit.value && !plan.value ? (profile.value.sessions ?? []) : []))
@@ -41,20 +45,31 @@ const pick = (session: ProgramDay) =>
   <section class="space-y-3">
     <DayCard :date="date" :today="today" :entries="entries" />
 
-    <div class="panel">
-      <h2 class="font-display text-xl">Plan</h2>
+    <template v-if="plan">
+      <p v-if="activity.replaced" class="px-2 font-medium">Planned: {{ plan.session }}</p>
+      <p v-if="record?.edited" class="px-2 text-sm">Changed by you. The program said: {{ record.day?.session ?? 'nothing' }}.</p>
+      <!-- A full prescription is long to read, so it waits until it is asked for. -->
+      <button class="press min-h-12 px-2 text-sm font-semibold underline" :aria-expanded="isOpen || editing" @click="isOpen = !isOpen">About this session</button>
+    </template>
+
+    <div v-if="!plan || isOpen || editing" class="panel space-y-4">
       <template v-if="plan">
-        <p v-if="activity.replaced" class="font-medium">Planned: {{ plan.session }}</p>
-        <template v-else>
-          <!-- One line until asked for, because a full prescription is long to read. -->
-          <button v-if="plan.goal" class="press flex min-h-12 w-full items-center gap-2 text-left" :aria-expanded="isOpen" @click="isOpen = !isOpen">
-            <span class="min-w-0 flex-1 leading-snug first-letter:uppercase" :class="isOpen ? 'log-text' : 'truncate'">{{ plan.goal }}</span>
-            <svg class="size-5 shrink-0 fill-none stroke-current stroke-[2.6]" :class="{ 'rotate-180': isOpen }" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" /></svg>
-          </button>
-          <p class="mt-1 text-sm text-muted first-letter:uppercase">{{ EFFORT_LABELS[plan.effort] }}</p>
-        </template>
+        <div v-if="plan.goal">
+          <h2 class="font-display text-lg">The goal</h2>
+          <p v-for="(sentence, index) in sentences(plan.goal)" :key="index" class="mt-1 wrap-anywhere first-letter:uppercase">{{ sentence }}</p>
+        </div>
+        <div v-if="plan.minimum || bare">
+          <h2 class="font-display text-lg">The minimum</h2>
+          <p v-if="bare" class="mt-1 font-semibold">{{ bare }}, {{ settings.minimumMinutes }} min</p>
+          <p v-for="(sentence, index) in sentences(plan.minimum)" :key="index" class="mt-1 wrap-anywhere first-letter:uppercase">{{ sentence }}</p>
+        </div>
+        <div>
+          <h2 class="font-display text-lg">How hard</h2>
+          <p class="mt-1 first-letter:uppercase">{{ EFFORT_LABELS[plan.effort] }}</p>
+        </div>
       </template>
-      <template v-else>
+      <div v-else>
+        <h2 class="font-display text-xl">Plan</h2>
         <p>No session planned</p>
         <p v-if="result.kind === 'before'" class="mt-1">The program starts on {{ formatDate(result.firstDay.date) }}.</p>
         <p v-else-if="result.kind === 'after'" class="mt-1">The program finished on {{ formatDate(result.lastDay.date) }}.</p>
@@ -63,13 +78,14 @@ const pick = (session: ProgramDay) =>
           <button v-for="(session, index) in basics" :key="index" class="plan-button-quiet" :class="`type-${session.type}`" :disabled="busy" @click="pick(session)">{{ session.session }}</button>
         </div>
         <p v-if="error" role="alert">{{ error }}</p>
-      </template>
-      <p v-if="activity.extras.length > 0" class="mt-3 flex flex-wrap gap-2">
-        <span v-for="extra in activity.extras" :key="extra.label" class="extra" :class="`type-${extra.type}`">+ {{ extra.label }}</span>
-      </p>
-      <p v-if="record?.edited" class="mt-3 text-sm">Changed by you. The program said: {{ record.day?.session ?? 'nothing' }}.</p>
-      <PlanEditor v-if="canEdit && editing" class="mt-4" :date="date" :plan="plan" @saved="editing = false" @cancel="editing = false" />
+        <p v-if="record?.edited" class="mt-3 text-sm">Changed by you. The program said: {{ record.day?.session ?? 'nothing' }}.</p>
+      </div>
+      <PlanEditor v-if="canEdit && editing" :date="date" :plan="plan" @saved="editing = false" @cancel="editing = false" />
       <button v-else-if="canEdit" class="press -mb-3 min-h-12 pr-4 text-sm font-semibold" @click="editing = true">Edit plan</button>
     </div>
+
+    <p v-if="activity.extras.length > 0" class="flex flex-wrap gap-2 px-2">
+      <span v-for="extra in activity.extras" :key="extra.label" class="extra" :class="`type-${extra.type}`">+ {{ extra.label }}</span>
+    </p>
   </section>
 </template>

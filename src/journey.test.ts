@@ -171,6 +171,7 @@ it('says on Home when Health Connect or Garmin no longer lets it in', async () =
 it('shows a changed plan on the widget at once', async () => {
   await startApp()
   await openToday()
+  await press('About this session')
   await press('Edit plan')
   const title = document.querySelector<HTMLInputElement>('main form input')!
   title.value = 'Sled day'
