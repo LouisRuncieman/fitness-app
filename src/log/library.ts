@@ -2,15 +2,15 @@ import { ref } from 'vue'
 import library from './library.json'
 
 /*
- * One name for each exercise, so that its history and bests stay together. The app has a list, and the
- * owner adds to it. Another way of writing a name points to it. Only what cannot mean anything else is
- * decided here; the rest is asked about.
+ * One name for each exercise, so that its history and bests stay together. The app ships a fixed list
+ * (library.json, by group, checked against the public-domain free-exercise-db), and the owner can add
+ * to it on the phone. Another way of writing a name points to it.
  */
 
 interface Owned {
   /** Names the owner added. */
   added: string[]
-  /** What else a name has been written as: by its match key, the name it means. */
+  /** Names that were pointed to another in earlier versions: by match key, the name meant. */
   aliases: Record<string, string>
 }
 
@@ -42,17 +42,30 @@ export const matchKey = (name: string) =>
 const SAME: [name: string, ...others: string[]][] = [
   ['Push-up', 'press up'],
   ['Romanian Deadlift', 'rdl'],
-  ['Overhead Press', 'ohp'],
+  ['Overhead Press', 'ohp', 'strict press', 'military press'],
   ['Shoulder to Overhead', 's2oh', 'stoh'],
+  ['Dumbbell Ground to Overhead', 'dumbbell gtoh', 'dumbbell g2oh'],
+  ['Ground to Overhead', 'gtoh', 'g2oh'],
   ['Dumbbell Bench Press', 'dumbbell bench'],
-  ['Bench Press', 'barbell bench press'],
+  ['Bench Press', 'bench', 'barbell bench press'],
+  ['Barbell Lunge', 'lunge'],
+  ['Burpee Over Bench', 'burpees over bench'],
+  ['Sandbag Squat', 'sandbag squats'],
+  ['Bulgarian Split Squat', 'rear foot elevated split squat', 'rfess'],
   ['Toes to Bar', 't2b', 'toes 2 bar'],
+  ['Chest-to-bar Pull-up', 'c2b', 'chest to bar'],
+  ['Handstand Push-up', 'hspu'],
+  ['Skull Crusher', 'skullcrusher'],
   ['Rowing', 'row erg', 'rower'],
+  ['Assault Bike', 'air bike', 'echo bike'],
   ['Skipping', 'jump rope'],
+  ['Farmer\'s Carry', 'farmer carry', 'farmer walk', 'farmers walk'],
 ]
 
+const shipped = Object.values(library as Record<string, string[]>).flat()
+
 const usual = new Map<string, string>([
-  ...(library as string[]).map((name): [string, string] => [matchKey(name), name]),
+  ...shipped.map((name): [string, string] => [matchKey(name), name]),
   ...SAME.flatMap(([name, ...others]) => others.map((other): [string, string] => [matchKey(other), name])),
 ])
 
@@ -72,7 +85,7 @@ export function keyNow(stored: string): string {
 }
 
 /** All there is to choose from. */
-export const libraryNames = () => [...new Set([...owned.value.added, ...(library as string[])])].sort()
+export const libraryNames = () => [...new Set([...owned.value.added, ...shipped])].sort()
 
 function write(next: Owned) {
   owned.value = next
@@ -81,5 +94,3 @@ function write(next: Owned) {
 
 /** The owner's own exercise. */
 export const addToLibrary = (name: string) => write({ ...owned.value, added: [...owned.value.added, name] })
-/** The owner says this is another way of writing that one. */
-export const sameAs = (other: string, name: string) => write({ ...owned.value, aliases: { ...owned.value.aliases, [matchKey(other)]: name } })

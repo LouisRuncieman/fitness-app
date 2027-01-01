@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { addToLibrary, libraryName } from '../log/library'
 
 /** An exercise's name, with the library searched as it is typed. Anything else typed is a new one. */
 const props = defineProps<{ name: string; names?: string[]; label: string; disabled?: boolean }>()
@@ -14,6 +15,13 @@ function type(event: Event) {
 function pick(name: string) {
   isSearching.value = false
   emit('change', name)
+}
+/** Typed, and not in the list under any name. */
+const isNew = computed(() => isSearching.value && props.name.trim().length > 2 && !libraryName(props.name))
+function add() {
+  const name = props.name.trim().replace(/^./, (letter) => letter.toUpperCase())
+  addToLibrary(name)
+  pick(name)
 }
 const matches = computed(() => {
   const words = props.name.trim().toLowerCase().split(/\s+/)
@@ -38,5 +46,9 @@ const matches = computed(() => {
         <button type="button" class="press min-h-12 w-full px-4 text-left font-semibold" :disabled="disabled" @click="pick(match)">{{ match }}</button>
       </li>
     </ul>
+    <div v-if="isNew">
+      <button type="button" class="button-quiet w-full whitespace-normal" :disabled="disabled" @click="add">Add “{{ name.trim() }}” as a new exercise</button>
+      <p class="mt-1 text-sm text-muted">Your own exercises are kept on this phone and in your backups. Back up before removing the app.</p>
+    </div>
   </div>
 </template>

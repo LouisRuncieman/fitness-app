@@ -27,11 +27,6 @@ import BottomBar from './screens/BottomBar.vue'
 import BackupSettings from './screens/BackupSettings.vue'
 import CelebrationSheet from './screens/CelebrationSheet.vue'
 import ConnectedApps from './screens/ConnectedApps.vue'
-import NamesToCheck from './screens/NamesToCheck.vue'
-import { exerciseKey } from './log/exercise'
-import { libraryName } from './log/library'
-import { isExercise } from './log/log'
-import CountingSettings from './screens/CountingSettings.vue'
 import DebugScreen from './screens/DebugScreen.vue'
 import DayGoals from './screens/DayGoals.vue'
 import DayPlan from './screens/DayPlan.vue'
@@ -71,12 +66,6 @@ const earliestLogged = computed(() => entries.value.map(({ date }) => date).sort
 const logBox = ref<InstanceType<typeof LogBox>>()
 // There is nothing to log on a day that has not come yet.
 const canLog = computed(() => view.value === 'day' && date.value <= today.value)
-const exerciseNames = computed(() => [...entries.value.filter(isExercise).flatMap((entry) => entry.exercise?.name ?? []), ...schedule.value.flatMap((day) => day.exercises.map(({ name }) => name))])
-/** Logged or planned under a name the library does not have. */
-const namesToCheck = computed(() => {
-  const used = exerciseNames.value
-  return [...new Map(used.filter((name) => !libraryName(name)).map((name) => [exerciseKey(name), name])).values()].sort()
-})
 const shownEntries = computed(() => (canLog.value ? entries.value.filter((entry) => entry.date === date.value) : []))
 // Also on every start and every new day, which keeps the widget's plan up to date.
 watch([log, schedule, today, () => choices.value.lines], () => {
@@ -277,9 +266,6 @@ onUnmounted(() => {
       </div>
       <template v-if="view === 'home'">
         <SafetyCard class="mb-3" />
-        <button v-if="log && namesToCheck.length > 0" class="panel mb-3 w-full text-left font-semibold" @click="show('settings')">
-          {{ namesToCheck.length }} exercise {{ namesToCheck.length === 1 ? 'name' : 'names' }} to check
-        </button>
         <UpdateCard class="mb-3" />
         <button v-for="problem in [garminProblem, healthProblem].filter(Boolean)" :key="problem" class="panel mb-3 w-full border-2 border-accent text-left" @click="show('settings')">{{ problem }}</button>
         <p v-if="logProblem" class="panel mb-3" role="alert">{{ logProblem }}</p>
@@ -303,7 +289,7 @@ onUnmounted(() => {
     <BasicsList v-else-if="view === 'basics'" class="enter" />
     <GoalHistory v-else-if="view === 'goals'" class="enter" :today="today" :log="log" />
     <AboutScreen v-else-if="view === 'about'" class="enter px-2" />
-    <DebugScreen v-else-if="view === 'debug'" class="enter" />
+    <DebugScreen v-else-if="view === 'debug'" class="enter" :entries="entries" />
 
     <!-- These stay alive while hidden: the log box may be saving, and the settings schedule the notifications and log watch workouts. -->
     <LogBox ref="logBox" v-show="canLog" :date="date > today ? today : date" :today="today" />
@@ -311,8 +297,6 @@ onUnmounted(() => {
       <h1 class="sr-only">Settings</h1>
       <ThemeSettings />
       <ConnectedApps @logged="refreshLog" @health-problem="healthProblem = $event" @garmin-problem="garminProblem = $event" />
-      <NamesToCheck :names="namesToCheck" :used="entries.flatMap((entry) => entry.exercise?.name ?? [])" @sorted="refreshLog" />
-      <CountingSettings :names="exerciseNames" />
       <NotificationSettings @problem="notificationProblem = $event" />
       <BackupSettings />
       <button class="button-quiet w-full" @click="show('debug')">Debug</button>
