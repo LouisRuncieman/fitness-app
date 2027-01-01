@@ -1,5 +1,5 @@
 import { exerciseOf, programProgress } from '../log/history'
-import { byDate, isWhole, type LogEntry } from '../log/log'
+import { byDate, isWhole, type LogEntry, isExercise } from '../log/log'
 import { addDays, type ProgramDay, type TrainingType } from '../program/program'
 import { counts, dayActivity } from '../watch/activity'
 import { dayProgress } from '../watch/workout'
@@ -69,7 +69,8 @@ function measure(date: string, entries: LogEntry[], plan: ProgramDay | undefined
     date,
     minutes,
     done,
-    load: sessions.some(({ rpe }) => rpe === undefined) ? undefined : sum(sessions.map((session) => session.minutes * session.rpe!)),
+    // Lifts with no time at all were not a rest day, so the load is unknown.
+    load: sessions.some(({ rpe }) => rpe === undefined) || (sessions.length === 0 && entries.some(isExercise)) ? undefined : sum(sessions.map((session) => session.minutes * session.rpe!)),
     efforts: sessions.flatMap(({ rpe, minutes }) => (rpe === undefined ? [] : { rpe, minutes })),
     types,
     ...(plan && { planned: plan.type }),
