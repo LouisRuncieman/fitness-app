@@ -29,7 +29,7 @@ import BackupSettings from './screens/BackupSettings.vue'
 import CelebrationSheet from './screens/CelebrationSheet.vue'
 import ConnectedApps from './screens/ConnectedApps.vue'
 import DebugScreen from './screens/DebugScreen.vue'
-import DayGoals from './screens/DayGoals.vue'
+import ComingUp from './screens/ComingUp.vue'
 import DayPlan from './screens/DayPlan.vue'
 import GoalHistory from './screens/GoalHistory.vue'
 import HomeScreen from './screens/HomeScreen.vue'
@@ -67,6 +67,7 @@ const earliestLogged = computed(() => entries.value.map(({ date }) => date).sort
 const logBox = ref<InstanceType<typeof LogBox>>()
 // There is nothing to log on a day that has not come yet.
 const canLog = computed(() => view.value === 'day' && date.value <= today.value)
+const comingPlan = computed(() => schedule.value.find((day) => day.date === date.value))
 const shownEntries = computed(() => (canLog.value ? entries.value.filter((entry) => entry.date === date.value) : []))
 // Also on every start and every new day, which keeps the widget's plan up to date.
 watch([log, schedule, today, () => choices.value.lines], () => {
@@ -273,8 +274,8 @@ onUnmounted(() => {
         <HomeScreen class="enter" :today="today" :log="log" @open="open" @show="show" />
       </template>
       <DayPlan v-else :key="date" class="enter" :date="date" :today="today" :entries="log && shownEntries" />
-      <!-- On other days it is part of the log. -->
-      <DayGoals v-if="view === 'day' && !canLog" class="mt-3" :date="date" :today="today" :entries="[]" />
+      <!-- Nothing can be done yet, so there are no goals, only what is planned. -->
+      <ComingUp v-if="view === 'day' && !canLog && comingPlan" :key="`coming ${date}`" class="mt-3" :date="date" :plan="comingPlan" />
     </template>
     <template v-else-if="view === 'history'">
       <DaysTrained v-if="log" class="enter" :entries="entries" :today="today" @open="open" />

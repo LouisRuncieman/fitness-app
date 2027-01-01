@@ -60,7 +60,7 @@ If it starts later, the days until then stay as they are.
 There are two sources:
 
 - **The program** says what is prescribed. It is imported whole and never edited in the app (`program.json`, with a backup beside it and the one before it, to go back to).
-- **The log** keeps its own copy of each day's plan, once the day has passed or something is logged on it. *Edit plan* changes that copy, not the program. So a new program only changes days that are still open.
+- **The log** keeps its own copy of each day's plan, once the day has passed, something is logged on it or it was changed by hand. *Edit plan*, and *Edit* in the Log of a day to come, change that copy, not the program. So a new program only changes days that are still open and were not changed by hand.
 
 ## Log format
 One entry per exercise: `id, date, logged_at, raw_text`, plus `exercise` with what was typed: name, sets, reps, weight, time, distance, RPE and notes. `raw_text` is the same as one readable line. Entries from before version 0.0.14 had only `raw_text`. Where that was a name of the list and its numbers, the app fills in `exercise`, keeps the words in `original_text` and marks it `fromWords`; the others wait on Debug. A day's plan is a line of its own: `plan` (the date), `day` as prescribed and `edited` if it was changed. So is a day's session RPE: `effort` (the date) and `rpe`, and the planned exercises that were crossed off: `skipped` (the date) and `exercises`, where the latest line counts. In the CSV, `prescribed`, `changed_plan` and `session_rpe` are next to each entry. It is in the app's private storage. The file (`log.jsonl`) is only ever added to; an edit or deletion is an extra line. Uninstalling the app deletes it, so make a backup first: Settings, then Backup.
@@ -107,6 +107,8 @@ Tools: for time (a stopwatch with an optional cap), AMRAP, EMOM and intervals, a
 ## Logging
 
 A day has one Log card: what was logged, then the planned exercises that are not, then the ways to add more. The tick logs a planned exercise with its numbers. Where the plan gives a range or no weight, it goes in with last time's, and the log turns to editing mode to change them. The pencil does that for any of them. The cross takes it off that day's list, with *Undo*. It does not count as done, and the program stays as it is. One button logs all planned exercises that need no numbers. In editing mode everything is changed where it stands and saved at once, and exercises logged often are one tap (`logging` in `src/settings.json`).
+
+A day to come has its planned exercises as its Log (`ComingUp.vue`). *Edit* changes that day's plan in the same way, and nothing in it counts as done.
 
 Weight moved counts both dumbbells and both sides (`src/log/counting.ts`).
 

@@ -8,8 +8,8 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { describe } from '../describe'
 import { successBuzz } from '../haptics'
 import type { Editor } from '../log/draft'
-import { EXERCISE_FIELDS, exerciseKey, formatExercise, isExact, LOAD_FIELDS, startFromPlan, type Exercise } from '../log/exercise'
-import { exerciseOf, isSame, lastTimes, mostLogged, stillToDo } from '../log/history'
+import { EXERCISE_FIELDS, exerciseKey, formatExercise, isExact, startFromPlan, type Exercise } from '../log/exercise'
+import { exerciseOf, isSame, lastTimes, likeLastTime, mostLogged, stillToDo } from '../log/history'
 import { createEntry, editEntry, isExercise, isWhole, type LogEntry } from '../log/log'
 import { log, logProblem, refreshLog } from '../log/current'
 import { addChosen, addEntries, deleteEntry, saveEffort, saveOrder, saveSkipped, updateEntry } from '../log/storage'
@@ -23,7 +23,7 @@ import { minimumMoves } from '../watch/minimumWork'
 import { isLoggedByWatch } from '../watch/activity'
 import { dayProgress } from '../watch/workout'
 import MinimumList from './MinimumList.vue'
-import { asOne, byRound, heirOf, inPlaces, nextRpe, nextValue, roundsOf, setsShown, together, withRounds, typedRpe as typedRpeOf, type Lines, type Place, type RpeChange } from '../log/circuit'
+import { asOne, byRound, heirOf, inPlaces, oneMore, roundsOf, together, withRounds, withRpe, withStep, type Lines, type Place, type RpeChange } from '../log/circuit'
 import DayGoals from './DayGoals.vue'
 import EntryEditor from './EntryEditor.vue'
 import HeartRate from './HeartRate.vue'
@@ -33,9 +33,9 @@ import PlannedList from './PlannedList.vue'
 import { words } from '../log/words'
 import SpokenLog from './SpokenLog.vue'
 import { curatedName, libraryNames } from '../log/library'
-import { asStored } from '../log/units'
 import { useAction } from './useAction'
 import { useForms } from './useForms'
+import UndoBar from './UndoBar.vue'
 import WatchRow from './WatchRow.vue'
 import WorkoutSummary from './WorkoutSummary.vue'
 
@@ -236,10 +236,7 @@ const typedIn = new Set<string>()
 /** An exercise is in the log as soon as it is chosen, with the numbers of last time to start from. */
 const choose = (id: string, name: string) =>
   run(async () => {
-    const typed = asStored({ name })
-    const before = typed.distance ? undefined : last(typed.name)?.exercises[0]
-    const numbers = Object.fromEntries(LOAD_FIELDS.flatMap((key) => (before?.[key] ? [[key, before[key]]] : [])))
-    await addEntries([createEntry(id, props.date, new Date(), { ...numbers, ...typed })])
+    await addEntries([createEntry(id, props.date, new Date(), likeLastTime(name, last))])
     fresh.add(id)
     dropBlank(id)
     await loadLog()
@@ -308,11 +305,22 @@ const finish = async (date = props.date) => {
   stopEditing()
   // A box that was open saves itself when it goes.
   await nextTick()
+  // Something added a moment ago may still be on its way.
+  if (busy.value)
+    await new Promise<void>((done) => {
+      const stop = watch(busy, () => {
+        stop()
+        done()
+      })
+    })
   // What was typed last is saved before.
   await refreshLog()
   const all = exercisesOn(date)
   if (all.some(isEmpty)) await run(() => take((now) => now.filter(isEmpty), date, () => 'Empty rows removed'), 'Not tidied up.')
+  const left = exercisesOn(date).filter(isEmpty)
   for (const { id } of all) {
+    // Not tidied up this time, so it is for the next.
+    if (left.some((entry) => entry.id === id)) continue
     fresh.delete(id)
     typedIn.delete(`sets ${id}`)
     typedIn.delete(`reps ${id}`)
@@ -342,12 +350,12 @@ const bringBack = () => {
 
 // The log is only read until asked.
 const isEditing = ref(false)
-// Leaving is the same as Done. Today is ready to be filled in for as long as nothing is.
+// Leaving is the same as Done. Today is ready to be filled in for as long as nothing is. A gym workout from the watch still needs its exercises, and a tick does not.
 watch(
   () => (log.value && !props.away ? props.date : undefined),
   (now, before) => {
     if (before && isEditing.value) void finish(before)
-    if (now) isEditing.value = now === props.today && exercises.value.length + watched.value.length === 0
+    if (now) isEditing.value = now === props.today && watched.value.length === 0 && shown.value.every(({ watch }) => watch)
   },
   { immediate: true },
 )
@@ -373,10 +381,7 @@ async function adjust(lines: LogEntry[], become: (exercise: Exercise) => Exercis
   }
 }
 const step = (entry: LogEntry, key: 'sets' | 'reps' | 'weight', by: number) =>
-  adjust([entry], (exercise) => {
-    const next = nextValue(key, key === 'sets' ? setsShown(exercise) : exercise[key], by)
-    return next === undefined ? undefined : { ...exercise, [key]: next }
-  })
+  adjust([entry], (exercise) => withStep(exercise, key, by))
 const set = (entry: LogEntry, key: keyof Exercise, value: string) => {
   if (key === 'sets' || key === 'reps') typedIn.add(`${key} ${entry.id}`)
   return adjust([entry], (exercise) => ({ ...exercise, [key]: value }))
@@ -424,8 +429,7 @@ const inCircuit = (circuit: string) => exercises.value.filter((entry) => entry.c
 /** Another line of the same exercise, for a set with other numbers. It starts as a copy. */
 const more = (entry: LogEntry) =>
   change([entry], ([now]) => {
-    const { rpe: _, notes: __, ...numbers } = exerciseOf(now!)!
-    const line = { ...createEntry(newId(), now!.date, new Date(), { ...numbers, ...(numbers.sets && { sets: '1' }) }), extra: true as const }
+    const line = { ...createEntry(newId(), now!.date, new Date(), oneMore(exerciseOf(now!)!)), extra: true as const }
     return { lines: [line], order: replaced([now!], [now!, line]) }
   })
 const split = (entry: LogEntry) =>
@@ -464,11 +468,7 @@ const place = (places: Place[]) => {
 /** One tap on the RPE of a row, or another typed in its place. */
 const changeRpe = (entry: LogEntry, change: RpeChange) => {
   if ('by' in change) offerUndo(undefined)
-  return adjust([entry], (exercise) => {
-    const before = parseFloat(exercise.rpe?.replace(',', '.') ?? '')
-    const next = 'by' in change ? nextRpe(Number.isNaN(before) ? undefined : before, change.by) : typedRpeOf(change.to)
-    return next === null ? undefined : { ...exercise, rpe: next === undefined ? '' : String(next) }
-  })
+  return adjust([entry], (exercise) => withRpe(exercise, change))
 }
 
 /** Goes up to draw the choice afresh when it was not stored. */
@@ -653,10 +653,7 @@ onMounted(load)
       <SpokenLog v-if="settings.ai && log && (words || canAdd)" class="mt-3" :date="date" :names="names" :disabled="busy" :seen-ids="log.seenIds" @save="saveSpoken" />
     </div>
 
-    <div v-if="undo" class="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 flex min-h-12 items-center justify-between gap-3 rounded-full bg-ink pr-2 pl-5 text-sm text-page" role="status">
-      <span class="truncate">{{ undo.text }}</span>
-      <button type="button" class="press min-h-12 shrink-0 px-4 font-semibold underline" :disabled="busy" @click="bringBack">Undo</button>
-    </div>
+    <UndoBar v-if="undo" :text="undo.text" :disabled="busy" @undo="bringBack" />
 
     <HeartRate v-for="entry in summaries.filter(({ watch }) => watch?.curve)" :key="entry.id" :entry="entry" :entries="entries" />
 

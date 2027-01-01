@@ -33,6 +33,7 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 
 ## Done
 - One circle for the day. A dotted circle with a tick is the minimum, a solid one the whole session, on the day, its card and its tile. The whole session counts as the day done, whatever the watch timed.
+- Until then, the circle counts the exercises: "3/10, Exercises done".
 - *Low energy?* is minimum mode.
 - The session RPE has no button: a tap on its circle opens the scale below it, and another closes it. Until it is filled in, the scale is open. The circle with the tick does nothing when tapped, because the words under it and the log already say it.
 
@@ -74,7 +75,7 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 - All-time bests are filled in from the log. A typed one stands, marked as typed, until something logged later beats it. A new best set today gets the celebration sheet; a first time does not.
 
 ## Dates and words
-- Every date is written "Tue 15th Dec", and under a chart, where there is little room, "15th Dec". The lines on the sheet are the "motivating quote".
+- Every date is written "Tue 15th Dec", and under a chart or in a widget, where there is little room, "15th Dec". The lines on the sheet are the "motivating quote".
 - Exporting the log is with the backup, in Settings.
 
 ## Starting
@@ -87,6 +88,10 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 ## Menu and plan
 - More is a button at the top right. Its drawer closes with a tap beside it or a drag to the right. No swipe from the edge to open it, because Android uses that for Back.
 - A day's plan is one line until tapped.
+
+## Days to come
+- A day that has not come has no circles for goals or RPE, because there is nothing to do yet. Its Log shows what is planned, with the numbers of last time.
+- *Edit* changes that plan in the same way as a log, for that day only, and *Back to the program's plan* undoes it. Nothing can be ticked off. A day changed by hand stays so when a new program is imported.
 
 ## Finding a day
 - Program opens on today. *All days*, at the top, shows the current program from its first day to its last. A pill that stays in view switches to All time; its year and month filter stays there too, folded to one line.

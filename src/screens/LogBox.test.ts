@@ -227,6 +227,16 @@ describe('LogBox', () => {
     }
   })
 
+  it('does not open for editing on today once the day was ticked off', async () => {
+    const app = await open('2027-01-09', false)
+    await app.wrapper.findAll('button').find((button) => button.text() === 'Did it all')!.trigger('click')
+    await flushPromises()
+    await app.wrapper.setProps({ away: true })
+    await app.wrapper.setProps({ away: false })
+    await flushPromises()
+    expect(app.wrapper.find('[aria-label="Edit the log"]').exists()).toBe(true)
+  })
+
   it('clears away an empty exercise on leaving its day', async () => {
     const app = await open('2026-12-30', true)
     await app.type('Plank')

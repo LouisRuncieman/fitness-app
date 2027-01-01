@@ -150,6 +150,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 140. The log: minus empties an RPE of 1, no RPE in circuits, notes with room, a three-line handle, and editing that ends on leaving.
 141. One way to write a date everywhere: Tue 15th Dec.
 142. A day's card keeps its background when it opens, and only says it was changed when the session is another one.
+143. Days to come show their planned exercises as their log, which can be edited, in place of the goals.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.

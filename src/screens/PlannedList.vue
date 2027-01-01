@@ -14,6 +14,8 @@ const props = defineProps<{
   /** Whether it can be logged without filling in numbers. */
   canTick: (plan: Exercise) => boolean
   disabled: boolean
+  /** For a day to come: only to see. */
+  readOnly?: boolean
 }>()
 const emit = defineEmits<{ did: [plan: Exercise, isChanged: boolean]; didAll: []; skip: [plan: Exercise]; unskip: [plan: Exercise] }>()
 
@@ -39,14 +41,14 @@ const lastText = (name: string) => {
             <p class="log-text">{{ formatExercise(plan) }}</p>
             <p v-if="lastText(plan.name)" class="text-sm">Last time: {{ lastText(plan.name) }}</p>
           </div>
-          <div class="ml-auto flex shrink-0">
+          <div v-if="!readOnly" class="ml-auto flex shrink-0">
             <button type="button" class="icon-button" :disabled="disabled" :aria-label="`Did it: ${plan.name}`" @click="emit('did', plan, false)"><LineIcon name="tick" /></button>
             <button type="button" class="icon-button" :disabled="disabled" :aria-label="`Not doing: ${plan.name}`" @click="emit('skip', plan)"><LineIcon name="cross" /></button>
             <button type="button" class="icon-button" :disabled="disabled" :aria-label="`Change: ${plan.name}`" @click="emit('did', plan, true)"><LineIcon name="edit" /></button>
           </div>
         </li>
       </ul>
-      <button v-if="ready > 1" class="button mt-1 w-full" :disabled="disabled" @click="emit('didAll')">Did {{ ready === plans.length ? 'all' : 'these' }} {{ ready }} as planned</button>
+      <button v-if="ready > 1 && !readOnly" class="button mt-1 w-full" :disabled="disabled" @click="emit('didAll')">Did {{ ready === plans.length ? 'all' : 'these' }} {{ ready }} as planned</button>
     </template>
     <ul v-if="skipped.length > 0" class="text-sm text-muted" :class="{ 'mt-3': plans.length > 0 }" aria-label="Not doing">
       <li v-for="(plan, index) in skipped" :key="index" class="flex items-center justify-between gap-3">

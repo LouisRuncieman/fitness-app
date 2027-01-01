@@ -129,6 +129,20 @@ it('exports the program being followed along with the one that comes after it', 
   expect(app.wholeProgram()[0]).toEqual(running[0])
 })
 
+it('takes an edited day to come back to the new program, and not to the one before', async () => {
+  const app = await open()
+  await app.loadProgram()
+  const dates = ['2027-01-01']
+  for (const date of dates) {
+    const day = app.program.value.find((other) => other.date === date)!
+    await app.savePlan(date, day, { ...day, session: 'Mine' })
+  }
+  await app.changeProgram(next)
+  expect(app.sessions(...dates)).toEqual(['Mine'])
+  for (const date of dates) app.dayPlans.value = await app.savePlan(date, undefined)
+  expect(app.sessions(...dates)).toEqual(['Swim'])
+})
+
 it('keeps an edited day through a new program, and can undo the edit', async () => {
   const app = await open()
   await app.loadProgram()

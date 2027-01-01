@@ -44,15 +44,17 @@ const state = computed(() => {
 })
 /** A workout on this day came from the watch. */
 const fromWatch = computed(() => props.entries?.some(({ watch }) => watch) ?? false)
+/** How far a blend at 115° goes over the closed part: its width times sin 115°, and its height times -cos 115°. */
+const CLOSED = '(90.63cqw + 42.26cqh)'
 const title = computed(() => activity.value?.label ?? (programError.value ? 'No program' : props.date === props.today && profile.value.sessions?.length ? 'Pick a session' : 'No plan'))
 </script>
 
 <template>
   <!-- Where the card opens its day, the button covers all of it, so a tap on the line does too. -->
-  <div class="day-card poster @container relative overflow-hidden rounded-[1.75rem]" :class="[activity ? `type-${activity.type}` : 'is-empty', { press: opens }]" :style="{ background: blend(day) }">
-    <!-- The pattern is as large as this part, whatever opens under it, and only carries on below. -->
+  <div class="day-card poster @container relative overflow-hidden rounded-[1.75rem]" :class="[activity ? `type-${activity.type}` : 'is-empty', { press: opens }]">
+    <!-- The colours and the pattern are as large as this part, whatever opens under it, and only carry on below. -->
     <div class="relative">
-    <div v-if="activity" class="pattern-box"><div class="pattern-below"><TypePattern :type="activity.type" class="h-[100cqh]! overflow-visible [mask-image:none]" /></div></div>
+    <div v-if="activity" class="pattern-box"><div class="absolute inset-0 -bottom-[150rem]" :style="{ background: blend(day, CLOSED) }" /><div class="pattern-below"><TypePattern :type="activity.type" class="h-[100cqh]! overflow-visible [mask-image:none]" /></div></div>
     <component :is="opens ? 'button' : 'div'" class="block w-full px-5 py-4 text-left" :class="{ 'after:absolute after:inset-0 after:z-[1]': opens }" @click="opens && emit('open')">
       <span class="relative block text-sm font-semibold">{{ fromToday(date, today) }}, {{ formatDate(date) }}</span>
       <span class="relative mt-4 flex min-h-5 flex-wrap items-center gap-x-1.5 text-sm font-semibold"><template v-for="type in typesOf(day)" :key="type"><LineIcon :name="type" /><span class="mr-2 first-letter:uppercase">{{ typeName(type) }}</span></template></span>

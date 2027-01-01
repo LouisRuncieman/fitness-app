@@ -1,7 +1,8 @@
 import { weightedName } from './library'
 import type { ProgramDay } from '../program/program'
 import { doneByWatch } from '../watch/plannedWork'
-import { exerciseKey, formatExercise, parseExercise, plannedExercise, sameExercise, type Exercise } from './exercise'
+import { asStored } from './units'
+import { exerciseKey, formatExercise, LOAD_FIELDS, parseExercise, plannedExercise, sameExercise, type Exercise } from './exercise'
 import { isExercise, type LogEntry } from './log'
 
 /** The exercise in an entry. Entries from before the log had fields are read from their text. */
@@ -47,6 +48,13 @@ export function mostLogged(entries: LogEntry[], from: string): string[] {
     found.set(exerciseKey(name), { name, days: days.add(entry.date) })
   }
   return [...found.values()].sort((a, b) => b.days.size - a.days.size).map(({ name }) => name)
+}
+
+/** An exercise that was just chosen, with the numbers of last time to start from. */
+export function likeLastTime(name: string, last: (name: string) => LastTime | undefined): Exercise {
+  const typed = asStored({ name })
+  const before = typed.distance ? undefined : last(typed.name)?.exercises[0]
+  return { ...Object.fromEntries(LOAD_FIELDS.flatMap((key) => (before?.[key] ? [[key, before[key]]] : []))), ...typed }
 }
 
 /** Planned exercises with no entry yet that day. Each entry covers one: the one it was logged from, or one of that name. */

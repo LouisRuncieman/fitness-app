@@ -26,6 +26,8 @@ const props = defineProps<{
   disabled: boolean
   /** Only read. */
   locked: boolean
+  /** A plan has no circuits. */
+  flat?: boolean
   /** All there are to choose from. */
   names: string[]
   last: (name: string) => LastTime | undefined
@@ -199,7 +201,7 @@ function join(from: number, onto: number) {
 /** One in a circuit takes others in by standing beside them. */
 const canJoin = (from: number, index: number) => {
   const [row, other] = [rows.value[from], rows.value[index]]
-  return row?.kind === 'card' && other?.kind === 'card' && !other.circuit
+  return !props.flat && row?.kind === 'card' && other?.kind === 'card' && !other.circuit
 }
 
 const list = ref<HTMLElement>()
