@@ -120,9 +120,10 @@ it('keeps what was crossed off, without it being an entry', () => {
 })
 
 it('keeps no RPE on a move of a circuit', () => {
-  const move = { ...entry('a', 'Row'), exercise: { name: 'Row', reps: '10', rpe: '7' }, circuit: 'c' }
-  const alone = { ...entry('b', 'Squat'), exercise: { name: 'Squat', rpe: '8' } }
-  const [row, squat] = decodeLog(encodeEntries([move, alone])).entries
-  expect(row!.exercise).toEqual({ name: 'Row', reps: '10' })
-  expect(squat!.exercise!.rpe).toBe('8')
+  const move = (id: string, name: string, circuit = 'c') => ({ ...entry(id, name), exercise: { name, reps: '10', rpe: '7' }, circuit })
+  const lone = move('c', 'Squat', 'left')
+  const [row, burpees, squat] = decodeLog(encodeEntries([move('a', 'Row'), move('b', 'Burpee'), lone])).entries
+  expect([row!.exercise, burpees!.exercise]).toEqual([{ name: 'Row', reps: '10' }, { name: 'Burpee', reps: '10' }])
+  // A move left on its own is an exercise like any other.
+  expect(squat!.exercise!.rpe).toBe('7')
 })
