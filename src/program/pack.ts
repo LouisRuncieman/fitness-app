@@ -4,6 +4,7 @@ import type { DayRecord, LogEntry } from '../log/log'
 import type { Profile, ProfileField } from '../profile/profile'
 import { check, competitionsAhead, TERMS, type Goal } from '../profile/goals'
 import { counts } from '../watch/activity'
+import { isDayDone } from '../watch/workout'
 import settings from '../settings.json'
 import { addDays, EFFORT_LABELS, formatShortDate, TRAINING_TYPES, type ProgramDay } from './program'
 
@@ -114,7 +115,8 @@ export function createPack(data: PackData, { kind, from, to, wishes }: Request):
   const { profile, program } = data
   const about = [...goals(data), ...PROFILE_LABELS.flatMap(([field, label, unit = '']) => (profile[field].trim() ? `- ${label}: ${flat(profile[field])}${unit}` : []))]
   const kinds = [...new Set(Object.values(counts).map(({ label }) => (label === 'HIIT' ? label : label.toLowerCase())))].join(', ')
-  const left = program.filter(({ date }) => date > data.today)
+  const isTodayOpen = !isDayDone(data.entries, data.today, settings.minimumMinutes)
+  const left = program.filter(({ date }) => date > data.today || (isTodayOpen && date === data.today))
   const minimum = settings.minimumMinutes
   const example = [
     ['2027-02-01', 'Mon', 'Squat', 'Squat 3×5 at 95kg, RPE 7. Rest 3 min.', `${minimum} min: warm up, then 3×5 at 80kg with 60 sec rests.`, 'powerlifting', '3', 'Squat 3×5 95kg RPE 7; Plank 0:45'],
@@ -146,7 +148,7 @@ ${about.length > 0 ? about.join('\n') : '- My profile is empty. Ask me about my 
 
 # The last ${HISTORY_DAYS / 7} weeks, planned and done
 ${history(data)}
-${left.length > 0 ? `\n# What is planned from tomorrow\n\`\`\`\n${csv([HEADER, ...left.map(toRow)])}\n\`\`\`\n` : ''}
+${left.length > 0 ? `\n# What is planned from ${isTodayOpen ? 'today, which is not done yet' : 'tomorrow'}\n\`\`\`\n${csv([HEADER, ...left.map(toRow)])}\n\`\`\`\n` : ''}
 # How to answer
 First say in a few lines what you changed and why. Then give the whole program as CSV in one code block, which I import into my app. The app is strict:
 - The first line is exactly: ${HEADER.join(',')}
