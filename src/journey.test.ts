@@ -12,12 +12,12 @@ const widget = () => JSON.parse((callsOf('TrainingWidget', 'update').at(-1) as {
 
 async function log(words: string) {
   if (document.querySelector('[aria-label="Edit the log"]')) await press('Edit the log')
-  if (!document.querySelector('[aria-label="New exercise"]')) await press('Add: log an exercise')
-  const input = document.querySelector<HTMLInputElement>('[aria-label="New exercise"] input')!
+  await press('Add an exercise')
+  const input = document.querySelector<HTMLInputElement>('[aria-label="Choose an exercise"] input')!
   input.value = words
   input.dispatchEvent(new Event('input'))
   await settle()
-  document.querySelector('[aria-label="New exercise"]')!.dispatchEvent(new Event('submit', { cancelable: true }))
+  document.querySelector('[aria-label="Choose an exercise"]')!.dispatchEvent(new Event('submit', { cancelable: true }))
   await settle()
 }
 
@@ -107,7 +107,8 @@ it('is not alarmed by a deletion, and starts even if no copy can be made', async
   await log('Zercher squat')
   await startApp()
   await press('Edit the log')
-  await press('Edit Zercher Squat')
+  document.querySelector<HTMLElement>('[aria-label^="Move Zercher Squat"]')!.click()
+  await settle()
   await press('Delete Zercher Squat')
   vi.setSystemTime(new Date(2026, 11, 31, 7, 0))
   phone.isBroken = (operation, path) => operation === 'write' && path.startsWith('safety')

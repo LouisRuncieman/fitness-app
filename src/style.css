@@ -33,17 +33,17 @@
   --conditioning-pattern: #5abef8;
   /* In a dark circle on any of these. */
   --on-full: #fffaf2;
-  /* Effort from 1 to 10: green to 4, orange to 7, then red, with 10 the darkest. Softer than the training colours, which matter more. */
+  /* Effort from 1 to 10, in even steps from green through orange to red. Softer than the training colours, which matter more. */
   --rpe-1: #b9d6ae;
-  --rpe-2: #a9cb9d;
-  --rpe-3: #98bf8c;
-  --rpe-4: #88b27c;
-  --rpe-5: #f0c98c;
+  --rpe-2: #c5d49c;
+  --rpe-3: #d3d08c;
+  --rpe-4: #dfc97e;
+  --rpe-5: #e8bf73;
   --rpe-6: #eeb36a;
   --rpe-7: #e89a4c;
   --rpe-8: #e37a4e;
   --rpe-9: #d65a45;
-  --rpe-10: #a92d2b;
+  --rpe-10: #c43c35;
 }
 :root {
   color-scheme: light;
@@ -254,6 +254,23 @@
   }
   .pill-button:disabled {
     opacity: 0.45;
+  }
+  /* Small choices over what they are about. */
+  .pop-card {
+    position: absolute;
+    top: 50%;
+    z-index: 2;
+    display: flex;
+    translate: 0 -50%;
+    gap: 0.25rem;
+    border-radius: 1rem;
+    background: var(--ink);
+    padding-inline: 0.5rem;
+  }
+  .pop-card .icon-button {
+    width: 2.75rem;
+    color: var(--page);
+    font-size: 1.25rem;
   }
   /* One line down the side of everything in a circuit. */
   .in-circuit {

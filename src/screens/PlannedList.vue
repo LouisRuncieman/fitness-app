@@ -14,10 +14,6 @@ const props = defineProps<{
   /** Whether it can be logged without filling in numbers. */
   canTick: (plan: Exercise) => boolean
   disabled: boolean
-  /** Something is open for editing, here or elsewhere. */
-  editing: boolean
-  /** The exercise the editor slot belongs to. */
-  editorFor?: Exercise
 }>()
 const emit = defineEmits<{ did: [plan: Exercise, isChanged: boolean]; didAll: []; skip: [plan: Exercise]; unskip: [plan: Exercise] }>()
 
@@ -25,7 +21,10 @@ const ready = computed(() => props.plans.filter(props.canTick).length)
 
 const lastText = (name: string) => {
   const last = props.last(name)
-  return last && (last.exercises.map((done) => formatExercise({ ...done, name: '' })).filter(Boolean).join(', ') || 'no numbers')
+  if (!last) return undefined
+  const loads = last.exercises.map((done) => formatExercise({ ...done, name: '', notes: '' })).filter(Boolean).join(', ') || 'no numbers'
+  const notes = [...new Set(last.exercises.flatMap(({ notes: note }) => note ?? []))].join(' · ')
+  return notes ? `${loads} · “${notes}”` : loads
 }
 </script>
 
@@ -40,20 +39,19 @@ const lastText = (name: string) => {
             <p class="log-text">{{ formatExercise(plan) }}</p>
             <p v-if="lastText(plan.name)" class="text-sm">Last time: {{ lastText(plan.name) }}</p>
           </div>
-          <div v-if="!editing" class="ml-auto flex shrink-0">
+          <div class="ml-auto flex shrink-0">
             <button type="button" class="icon-button" :disabled="disabled" :aria-label="`Did it: ${plan.name}`" @click="emit('did', plan, false)"><LineIcon name="tick" /></button>
             <button type="button" class="icon-button" :disabled="disabled" :aria-label="`Not doing: ${plan.name}`" @click="emit('skip', plan)"><LineIcon name="cross" /></button>
             <button type="button" class="icon-button" :disabled="disabled" :aria-label="`Change: ${plan.name}`" @click="emit('did', plan, true)"><LineIcon name="edit" /></button>
           </div>
-          <slot v-if="editorFor === plan" name="editor" />
         </li>
       </ul>
-      <button v-if="!editing && ready > 1" class="button mt-1 w-full" :disabled="disabled" @click="emit('didAll')">Did {{ ready === plans.length ? 'all' : 'these' }} {{ ready }} as planned</button>
+      <button v-if="ready > 1" class="button mt-1 w-full" :disabled="disabled" @click="emit('didAll')">Did {{ ready === plans.length ? 'all' : 'these' }} {{ ready }} as planned</button>
     </template>
     <ul v-if="skipped.length > 0" class="text-sm text-muted" :class="{ 'mt-3': plans.length > 0 }" aria-label="Not doing">
       <li v-for="(plan, index) in skipped" :key="index" class="flex items-center justify-between gap-3">
         <span class="log-text">Not doing: {{ formatExercise(plan) }}</span>
-        <button v-if="!editing" type="button" class="press min-h-12 shrink-0 px-2 font-semibold" :disabled="disabled" :aria-label="`Undo not doing: ${plan.name}`" @click="emit('unskip', plan)">Undo</button>
+        <button type="button" class="press min-h-12 shrink-0 px-2 font-semibold" :disabled="disabled" :aria-label="`Undo not doing: ${plan.name}`" @click="emit('unskip', plan)">Undo</button>
       </li>
     </ul>
   </div>

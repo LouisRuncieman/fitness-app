@@ -1,7 +1,7 @@
 import { EXERCISE_FIELDS, type Exercise } from './exercise'
 import { createEntry, type LogEntry } from './log'
 
-/** An exercise in the form that has not been saved to the log yet. */
+/** An exercise that was still in the form of version 0.0.284 or older. Now it is in the log from the start. */
 export interface Draft {
   /**
    * The entry id comes from this. It changes with every edit, so an id always means the same text:
@@ -13,7 +13,7 @@ export interface Draft {
   exercise: Exercise
 }
 
-/** A planned exercise or whole workout being logged, or a saved entry being changed. */
+/** A whole workout being logged or changed. Up to version 0.0.284 also an exercise. */
 export interface Editor {
   /** Of the entry that saving writes. */
   id: string
@@ -43,15 +43,7 @@ export const createDraft = (date: string, exercise: Exercise = { name: '' }): Dr
 
 export const isBlank = ({ exercise }: Draft) => EXERCISE_FIELDS.every((field) => !exercise[field]?.trim())
 
-/** Applies an edit. A draft belongs to the day its first text was typed. */
-export const editDraft = (draft: Draft, exercise: Exercise, today: string): Draft =>
-  createDraft(isBlank(draft) ? today : draft.date, exercise)
-
 export const draftEntry = (draft: Draft, now: Date): LogEntry => createEntry(`${draft.batch}-1`, draft.date, now, draft.exercise)
-
-/** Empties a draft that reached the log before the app closed or the form was cleared. */
-export const dropSaved = (draft: Draft, seenIds: Set<string>): Draft =>
-  seenIds.has(`${draft.batch}-1`) ? createDraft(draft.date) : draft
 
 /** `version` says which of the stored copies is newest. */
 export const encodeDraft = (draft: Draft, version: number) => JSON.stringify({ ...draft, version })

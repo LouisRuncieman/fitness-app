@@ -10,12 +10,16 @@ import { editEntry, type LogEntry } from './log'
 /** The lines of one exercise that stand together, such as 2×8 and then 3×4 heavier. */
 export type Lines = LogEntry[]
 
-/** The day's entries with every circuit in one piece, where its first exercise is. */
+/** The day's entries with every circuit in one piece, where its first exercise is. One exercise on its own is no circuit. */
 export function together(entries: LogEntry[]): LogEntry[] {
-  return entries.flatMap((entry, index) => {
+  return entries.flatMap((entry) => {
     if (!entry.circuit) return entry
-    const isFirst = entries.findIndex(({ circuit }) => circuit === entry.circuit) === index
-    return isFirst ? entries.filter(({ circuit }) => circuit === entry.circuit) : []
+    const inside = entries.filter(({ circuit }) => circuit === entry.circuit)
+    if (linesOf(inside).length === 1) {
+      const { circuit: _, ...alone } = entry
+      return alone
+    }
+    return inside[0] === entry ? inside : []
   })
 }
 
@@ -112,8 +116,11 @@ export function heirOf(entry: LogEntry, all: LogEntry[]): LogEntry | undefined {
 
 export const withRpe = (entry: LogEntry, rpe: number | undefined) => editEntry(entry, { ...exerciseOf(entry)!, rpe: rpe === undefined ? '' : String(rpe) })
 
-/** What one tap makes of a number. A minus from the last step empties it, which is the way back from a plus by mistake. */
-export const nextValue = (value: string | undefined, by: number) => stepped(value, undefined, by) ?? (by < 0 && stepped(value, undefined, 0) ? '' : undefined)
+/** What one tap makes of a number. There is no less than one set or rep, and a weight can go altogether. */
+export function nextValue(key: 'sets' | 'reps' | 'weight', value: string | undefined, by: number): string | undefined {
+  const next = stepped(value, undefined, by)
+  return next ?? (key === 'weight' && by < 0 && stepped(value, undefined, 0) ? '' : undefined)
+}
 
 /** Numbers without sets are one set. Only a name says nothing of how much. */
 export const setsShown = ({ sets, reps, weight, time, distance }: Exercise) => sets ?? (reps || weight || time || distance ? '1' : undefined)

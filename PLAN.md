@@ -140,6 +140,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 130. A theme in DESIGN.md, a dotted or solid circle for done, softer effort colours, and yoga for its planned time.
 131. Exercises are dragged into and out of a circuit, RPE steps in place, and the log has far fewer buttons.
 132. The log names its columns once, *+ Circuit* starts a circuit, deleting has Undo, and effort is green, orange and red.
+133. No form for exercises: everything in the log is typed in its place, an exercise dropped on another makes a circuit, and its handle offers a note and the bin.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.

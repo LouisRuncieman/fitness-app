@@ -20,7 +20,7 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 **Colour**
 - All of them are in `src/style.css`, never typed into a screen: `page` behind, `card` on it, `ink` for words, `muted` for what matters less, `line` for rules and empty rings, `accent` for the one main button.
 - The training colours are the brightest thing on the screen and only mean a type of training.
-- Effort has ten colours of its own (`--rpe-1` to `--rpe-10`), softer than those: green up to 4, orange up to 7, then red, with 10 the darkest. The same in the log and for the session.
+- Effort has ten colours of its own (`--rpe-1` to `--rpe-10`), softer than those, in even steps from green through orange to red, all with dark words. The same in the log and for the session.
 
 **Shape and space**
 - Cards are `.panel`: round corners, no border, 12px apart. Inside a card, a number sits in a small `bg-page` box, and boxes and rows have no border either.
@@ -28,7 +28,8 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 
 **Buttons**
 - As few as will do. Look for a tap, a drag or a − and + before adding a button, and use one or two words on it.
-- No row of icons on every line of a list. What is seldom needed, such as deleting, goes in the form that a tap opens.
+- No row of icons on every line of a list. What is seldom needed, such as deleting, comes up as a small dark card (`.pop-card`) when its handle is held or tapped.
+- No form for what can be changed where it stands.
 
 ## Done
 - One circle for the day. A dotted circle with a tick is the minimum, a solid one the whole session, on the day, its card and its tile. The whole session counts as the day done, whatever the watch timed.
@@ -66,7 +67,7 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 ## Circuits
 - A circuit is set in, with one line down its side and no box. The line stops where it ends, so two in a row are told apart.
 - It has one number of rounds and one RPE, at its top. Its exercises show reps and weight only, with *×3* beside them. A tap on that gives each round a line of its own: R1, R2, R3.
-- *+ Circuit* puts an empty one at the end, and exercises are dragged in and out by their handle, set in while they are over it. With nothing in it, it is not kept. An exercise done fewer or more times than the circuit keeps its own sets, shown beside its reps.
+- An exercise dropped on another makes a circuit of the two, as apps make a folder on a phone. The line comes down both while it is held over the other. Exercises are dragged in and out by their handle. One exercise on its own is no circuit. An exercise done fewer or more times than the circuit keeps its own sets, shown beside its reps.
 
 ## Bests
 - All-time bests are filled in from the log. A typed one stands, marked as typed, until something logged later beats it. A new best set today gets the celebration sheet; a first time does not.
@@ -110,11 +111,14 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 - A form with Save has Cancel beside it.
 
 ## Entering numbers
-- The log looks the same read and edited. Each number is a small box with no border round the exercise, and what it is (sets, reps, kg, distance, time) stands once above its column. Numbers without sets count as one set. A distance has a row for each go; *Edit* adds − and + inside the boxes, a handle, and *+ Add set*. *+ Add* is only there while editing, or when there is nothing in the log or the plan.
-- A tap on a name or number while editing opens the form, for a number many steps away, for notes, and to delete. A minus from the last set deletes that line.
+- The log has a viewing mode and an editing mode, which look the same. Each number is a small box with no border round the exercise, and what it is (sets, reps, kg, distance, time) stands once above its column. Numbers without sets count as one set. A distance has a row for each go. *Edit* adds − and + inside the boxes, a handle, *+ Add set* and *+ Add*.
+- A tap on a name, number or note while editing types another in its place, and it is saved on leaving the box. Minus stops at one set or rep.
+- Each tap on *+ Add* puts one more row at the end, to choose an exercise in. It starts with the numbers of last time. *Done* clears away the rows that are still empty, with *Undo*.
+- The handle, held still or tapped, offers a note and the bin for the exercise. A row of numbers, held, offers the bin for that row.
+- While editing, what was planned and what was done last time, with its note, stand under the name.
 - Deleting an exercise asks nothing. A bar at the bottom offers *Undo* for ten seconds. Only a whole workout is asked about.
 - RPE is a small coloured box beside the name. *+ RPE* starts it at 7 (`firstRpe` in the settings), with − and + in the box, and a tap on it takes it away. Most exercises go without.
-- Times step by 15 seconds with − and +. Tapping the time opens a number pad for any other, filled from the right as on Android's timer (87 gives 1:27).
+- A time is typed from the right, as on Android's timer (130 gives 1:30).
 
 ## Widgets
 - Cards side by side are alike and share one text size, the biggest that fits them all.

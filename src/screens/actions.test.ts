@@ -90,12 +90,13 @@ it('deletes an exercise at once, and brings it back', async () => {
   phone.files.set('log.jsonl', `${JSON.stringify({ id: 'a', date: TODAY, logged_at: '', raw_text: 'Squat 3×5' })}\n`)
   await startApp()
   await press('Edit the log')
-  await press('Edit Squat 3×5')
+  document.querySelector<HTMLElement>('[aria-label^="Move Squat"]')!.click()
+  await settle()
   await press('Delete Squat')
   expect(stored('log.jsonl')).toContain('"deleted":"a"')
   await press('Undo')
   await press('Finish editing the log')
-  expect(document.querySelector('[aria-label="Logged"]')!.textContent).toContain('Squat 3×5')
+  expect(document.querySelector('[aria-label="Logged"] [data-text="Squat 3×5"]')).not.toBeNull()
 })
 
 it('never takes a profile that cannot be read for a new one', async () => {
