@@ -34,6 +34,9 @@ Read this before changing anything on screen. When a change settles a design que
 - The date at the top of a day is short: "Tue 15th Dec". The lines on the sheet are the "motivating quote".
 - Exporting the log is with the backup, in Settings.
 
+## Starting
+- A fresh start opens on Home. Only when Android closed the app to free memory does it come back to the page it was on.
+
 ## AI
 - Nothing that needs AI shows until it is on (`ai` in `src/settings.json`). The spoken log is one: free speech cannot be put into the boxes reliably without it.
 
