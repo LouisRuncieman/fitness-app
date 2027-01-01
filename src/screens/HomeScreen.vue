@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
+import { bodyCards } from '../body/measures'
 import { programProgress } from '../log/history'
 import type { LogContents } from '../log/log'
 import type { View } from '../navigation'
@@ -91,6 +92,8 @@ const vo2Max = computed(() => {
   const change = latest.before === undefined ? undefined : Math.round((latest.value - latest.before) * 10) / 10
   return { value: Math.round(latest.value * 10) / 10, text: change === undefined ? formatDate(latest.date) : change === 0 ? 'the same as a month before' : `${change > 0 ? 'up' : 'down'} ${Math.abs(change)} from a month before` }
 })
+/** Only of what is measured. */
+const measured = computed(() => (props.log ? bodyCards(props.log.body, props.today) : []))
 onMounted(loadProfile)
 const targets = computed(() => profile.value.targets ?? [])
 /** The next one, if there is one. They are too rare to ask for. */
@@ -233,6 +236,12 @@ const training = computed(() => {
         <span class="home-label"><LineIcon name="vo2" />VO2 max</span>
         <span class="font-display text-2xl leading-tight">{{ vo2Max.value }}</span>
         <span class="text-sm">{{ vo2Max.text }}</span>
+      </button>
+      <button v-for="card in measured" :key="card.title" class="home-card" @click="emit('show', 'body')">
+        <span class="home-label"><LineIcon :name="card.icon" />{{ card.title }}</span>
+        <span class="font-display text-2xl leading-tight">{{ card.value }}</span>
+        <span class="text-sm">{{ card.text }}</span>
+        <span v-if="card.more" class="mt-auto pt-2 text-sm text-muted">{{ card.more }}</span>
       </button>
     </div>
   </section>

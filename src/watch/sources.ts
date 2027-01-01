@@ -7,12 +7,12 @@ import { ref } from 'vue'
  */
 
 export type Source = 'garmin' | 'health'
-export type Subject = 'workouts' | 'sleep' | 'steps'
+export type Subject = 'workouts' | 'sleep' | 'steps' | 'body'
 export const SOURCES: Record<Source, string> = { garmin: 'Garmin', health: 'Health Connect' }
-export const SUBJECTS: Record<Subject, string> = { workouts: 'Workouts', sleep: 'Sleep and HRV', steps: 'Steps' }
+export const SUBJECTS: Record<Subject, string> = { workouts: 'Workouts', sleep: 'Sleep and HRV', steps: 'Steps', body: 'Weight, calories and more' }
 
 /** A phone in the pocket counts steps the watch misses, and Health Connect adds the two together. */
-const DEFAULTS: Record<Subject, Source> = { workouts: 'garmin', sleep: 'garmin', steps: 'health' }
+const DEFAULTS: Record<Subject, Source> = { workouts: 'garmin', sleep: 'garmin', steps: 'health', body: 'garmin' }
 const KEY = 'sources'
 
 function load(): Record<Subject, Source> {

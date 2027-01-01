@@ -112,6 +112,20 @@ export interface BodyDay {
   /** Garmin's own training load of the day. */
   load?: number
   steps?: number
+  /** In kilograms. */
+  weight?: number
+  /** In percent. */
+  bodyFat?: number
+  /** Blood pressure, in mmHg. */
+  systolic?: number
+  diastolic?: number
+  /** Burned by moving, in kilocalories. */
+  calories?: number
+  floors?: number
+  /** A minute, on average. */
+  breaths?: number
+  /** In the blood, in percent, on average. */
+  oxygen?: number
 }
 
 export interface LogContents {

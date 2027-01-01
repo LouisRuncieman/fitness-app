@@ -135,7 +135,7 @@ onUnmounted(() => document.removeEventListener('visibilitychange', onVisible))
   <section class="panel space-y-3">
     <h2 class="font-display text-xl">Garmin</h2>
     <template v-if="isOn && !isRefused">
-      <p>Connected, and read when you open the app, at most every {{ settings.garmin.minutesBetween }} minutes. Body Battery, stress, sleep score, VO2 max and Garmin’s training load only come from here.</p>
+      <p>Connected, and read when you open the app, at most every {{ settings.garmin.minutesBetween }} minutes. Body Battery, stress, sleep score, VO2 max and Garmin’s training load only come from here. Blood pressure only comes from Health Connect.</p>
       <fieldset class="space-y-2" :disabled="busy">
         <legend class="font-semibold">Where the rest comes from</legend>
         <label v-for="(label, subject) in SUBJECTS" :key="subject" class="flex items-center justify-between gap-3">
@@ -158,7 +158,7 @@ onUnmounted(() => document.removeEventListener('visibilitychange', onVisible))
     </template>
     <template v-else>
       <p v-if="isRefused" class="font-semibold">Garmin no longer accepts your key, so it needs a new one.</p>
-      <p v-else>Reads your workouts, sleep and HRV straight from Garmin, and what Health Connect does not have: Body Battery, stress, sleep score, VO2 max and Garmin’s training load.</p>
+      <p v-else>Reads your workouts, sleep, HRV and weight straight from Garmin, and what Health Connect does not have: Body Battery, stress, sleep score, VO2 max and Garmin’s training load.</p>
       <ol class="list-decimal space-y-1 pl-5">
         <li>Open <a class="font-semibold underline" :href="KEY_PAGE" target="_blank" rel="noreferrer">Garmin’s key page</a> and sign in.</li>
         <li>Create a key. One year is the longest it can last.</li>

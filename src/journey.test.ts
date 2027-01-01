@@ -121,6 +121,39 @@ it('shows the steps of today from Health Connect', async () => {
   expect(phone.files.get('log.jsonl')).toContain('{"body":"2026-12-29","steps":8000}')
 })
 
+it('shows only the measurements there are, on Home and in Analytics', async () => {
+  // Settings is there too, but hidden, and names them as well.
+  const cards = () => [...document.querySelectorAll('.home-card')].map((card) => card.textContent).join(' ')
+  await startApp()
+  for (const title of ['Weight', 'Blood pressure', 'Active calories', 'Floors climbed', 'Breathing rate', 'Blood oxygen']) expect(cards()).not.toContain(title)
+  const sample = (dataType: string, day: number, hour: number, value: number, more = {}) => ({ dataType, startDate: at(day, hour), endDate: at(day, hour), value, sourceId: 'scale', ...more })
+  const midnight = (day: number) => new Date(2026, 11, day).toISOString()
+  phone.samples = [
+    sample('weight', 24, 8, 82.9),
+    sample('weight', 28, 20, 83.2),
+    sample('weight', 28, 7, 82.44),
+    sample('bloodPressure', 29, 8, 121, { systolic: 121, diastolic: 79 }),
+    { dataType: 'calories', startDate: midnight(29), endDate: midnight(30), value: 600, sourceId: '' },
+    { dataType: 'calories', startDate: midnight(30), endDate: midnight(31), value: 212.4, sourceId: '' },
+    sample('flightsClimbed', 29, 9, 30),
+    sample('oxygenSaturation', 20, 3, 95),
+  ]
+  await startApp()
+  expect(cards()).toContain('Weight83.2 kgMonday 28 December')
+  expect(cards()).toContain('Blood pressure121/79yesterday')
+  expect(cards()).toContain('Active calories212today600 on an average day')
+  // Counted by another app than the watch's, and from too long ago.
+  expect(cards()).not.toContain('Floors climbed')
+  expect(cards()).not.toContain('Blood oxygen')
+  expect(phone.files.get('log.jsonl')).toContain('{"body":"2026-12-20","oxygen":95}')
+  ;[...document.querySelectorAll<HTMLElement>('.home-card')].find((card) => card.textContent!.startsWith('Weight'))!.click()
+  await settle()
+  expect(document.body.textContent).toContain('Blood pressure, lower number')
+  const saved = phone.files.get('log.jsonl')
+  await startApp()
+  expect(phone.files.get('log.jsonl')).toBe(saved)
+})
+
 it('says on Home when Health Connect or Garmin no longer lets it in', async () => {
   await startApp()
   expect(home()).not.toContain('no longer')

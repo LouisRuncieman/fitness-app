@@ -8,9 +8,10 @@ import TrendChart, { weekLabel, type Point } from './TrendChart.vue'
 /** What only Garmin knows, for the days there is something. `about` says which of it belongs on this page. */
 const props = defineProps<{ body: ReadonlyMap<string, BodyDay>; about: 'recovery' | 'fitness' | 'load'; from: string; today: string }>()
 
+/** What can come from Health Connect, such as steps, does not make a day one of Garmin's. */
+const ONLY_GARMIN = ['battery', 'stress', 'sleepScore', 'hrvStatus', 'vo2Max', 'load'] as const
 /** From the first day Garmin told something, or the empty weeks before it would take up the chart. */
-/** Steps can come from Health Connect, so a day with nothing else is not one of Garmin's. */
-const days = computed(() => new Map([...props.body].filter(([, day]) => Object.keys(day).some((key) => key !== 'steps'))))
+const days = computed(() => new Map([...props.body].filter(([, day]) => ONLY_GARMIN.some((key) => day[key] !== undefined))))
 const from = computed(() => [props.from, [...days.value.keys()].sort()[0] ?? props.today].sort().at(-1)!)
 const dates = computed(() => {
   const list: string[] = []
