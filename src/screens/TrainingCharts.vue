@@ -22,7 +22,7 @@ const perDay = computed(() => {
   return past.length > 0 ? minutesIn(past) / past.length : 0
 })
 
-const isDaily = computed(() => props.weeks === 4)
+const isDaily = computed(() => props.weeks <= 4)
 const minutePoints = computed((): Point[] =>
   isDaily.value
     ? days.value.map(({ date, minutes }) => ({ label: formatDate(date), value: minutes, text: minutesText(minutes), partial: date === props.today }))
