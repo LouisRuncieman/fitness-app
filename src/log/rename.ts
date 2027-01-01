@@ -1,6 +1,6 @@
 import { formatExercise } from './exercise'
 import { exerciseOf } from './history'
-import { curatedName, libraryName } from './library'
+import { asShipped, curatedName, libraryName } from './library'
 import { isExercise, type LogEntry } from './log'
 import { asStored, onMachine } from './units'
 
@@ -16,7 +16,9 @@ function readText(entry: LogEntry) {
  * The entries whose exercise is written another way than it is kept now, as they should read.
  * The wording from before stays on each.
  */
-export const renamed = (entries: LogEntry[]): LogEntry[] =>
+export const renamed = (entries: LogEntry[]): LogEntry[] => asShipped(() => rewritten(entries))
+
+const rewritten = (entries: LogEntry[]): LogEntry[] =>
   entries.flatMap((entry) => {
     if (!isExercise(entry)) return []
     const exercise = entry.exercise ?? readText(entry)

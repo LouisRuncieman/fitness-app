@@ -73,5 +73,13 @@ it('takes a newer list from online, and keeps the one it has if that is broken',
   await refreshList()
   expect(libraryName('sissies')).toBe('Sissy Squat')
   expect((await import('./counting')).countingOf('Sissy Squat')).toEqual({ two: false, sides: true })
+  // What was logged is never saved again under a name that only the fetched list gives it.
+  expect(() => readList(`${head}\nSquat,Squat,,,sq\nFront Squat,Squat,,,sq`)).toThrow()
+  answer(bundled.replace(/^Front Squat,.*\n/m, '').replace(/^Squat,Squat,,,back squat$/m, 'Squat,Squat,,,back squat; front squat'))
+  localStorage.clear()
+  await refreshList()
+  expect(libraryName('Front Squat')).toBe('Squat')
+  const { renamed } = await import('./rename')
+  expect(renamed([{ id: 'a', date: '2026-12-01', logged_at: '', raw_text: 'Front Squat 5×5 60kg', exercise: { name: 'Front Squat', sets: '5', reps: '5', weight: '60' } }])).toEqual([])
   vi.unstubAllGlobals()
 })

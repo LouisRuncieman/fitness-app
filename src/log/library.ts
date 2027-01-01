@@ -59,7 +59,13 @@ export function readList(text: string) {
     names.push(name)
     byName.set(matchKey(name), name)
     counting.set(name, { two: flags[0] === 'yes', sides: flags[1] === 'yes' })
-    for (const other of others.split(';')) if (matchKey(other)) byOther.set(matchKey(other), name)
+    for (const other of others.split(';')) {
+      const key = matchKey(other)
+      if (!key) continue
+      // Which one it means would depend on the order of the rows.
+      if ((byOther.get(key) ?? name) !== name) throw new Error(`"${other.trim()}" is another name for two exercises`)
+      byOther.set(key, name)
+    }
   }
   if (names.length === 0) throw new Error('The list is empty')
   return { names, byName, usual: new Map([...byName, ...byOther]), counting }
@@ -88,6 +94,23 @@ function fetched(): { at: number; list: ReturnType<typeof readList> } | undefine
 const shippedList = readList(bundled)
 const list = shallowRef(fetched()?.list ?? shippedList)
 
+/** Set while only the list that came with the app may be used. */
+let only: typeof shippedList | undefined
+const current = () => only ?? list.value
+
+/**
+ * For what rewrites the log for good. A mistake in the fetched list can be put right there, but a name
+ * that was saved over another could not be.
+ */
+export function asShipped<T>(read: () => T): T {
+  only = shippedList
+  try {
+    return read()
+  } finally {
+    only = undefined
+  }
+}
+
 /** Fetches the latest list, at most once a day. Anything wrong with it leaves the one there is. */
 export async function refreshList(): Promise<void> {
   const saved = fetched()
@@ -107,25 +130,25 @@ export async function refreshList(): Promise<void> {
 }
 
 /** What the list says about how an exercise is counted. Nothing for one of the owner's own. */
-export const listedCounting = (name: string) => list.value.counting.get(libraryName(name) ?? '')
+export const listedCounting = (name: string) => current().counting.get(libraryName(name) ?? '')
 
 /** The name in the library that this one means, if there is no doubt. */
 export function libraryName(name: string): string | undefined {
   const key = matchKey(name)
   const { added, aliases } = owned.value
   // A name the app ships is always itself: an old saved choice must not move its history elsewhere.
-  const own = list.value.byName.get(key)
+  const own = current().byName.get(key)
   if (own) return own
   const alias = aliases[key]
   // What was pointed to may have been renamed since ("Back Squat" is now "Squat").
-  if (alias) return list.value.usual.get(matchKey(alias)) ?? alias
-  return added.find((other) => matchKey(other) === key) ?? list.value.usual.get(key)
+  if (alias) return current().usual.get(matchKey(alias)) ?? alias
+  return added.find((other) => matchKey(other) === key) ?? current().usual.get(key)
 }
 
 /** The name in the list the app ships, without what was added on the phone. Old free text has none. */
 export function curatedName(name: string): string | undefined {
   const known = libraryName(name)
-  return known && list.value.counting.has(known) ? known : undefined
+  return known && current().counting.has(known) ? known : undefined
 }
 
 /** With a weight added, these are another exercise. */
@@ -144,7 +167,7 @@ export function keyNow(stored: string): string {
 export const removeFromLibrary = (name: string) => write({ ...owned.value, added: owned.value.added.filter((other) => other !== name) })
 
 /** All there is to choose from. */
-export const libraryNames = () => [...new Set([...owned.value.added, ...list.value.names])].sort()
+export const libraryNames = () => [...new Set([...owned.value.added, ...current().names])].sort()
 
 function write(next: Owned) {
   owned.value = next
