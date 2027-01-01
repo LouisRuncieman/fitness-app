@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { programProgress } from '../log/history'
 import type { LogEntry } from '../log/log'
 import { dayLine } from '../notifications/today'
-import { competitionOn, typesFor } from '../profile/competitions'
+import { competitionOn, eventsOf, typesFor } from '../profile/competitions'
 import { bestDays } from '../profile/bestDays'
 import { profile } from '../profile/profile'
 import { programError, schedule } from '../program/current'
@@ -50,6 +50,8 @@ const state = computed(() => {
   return { text: text.charAt(0).toUpperCase() + text.slice(1), isTicked: done !== '', isFull }
 })
 const bests = computed(() => bestDays.value.get(props.date) ?? [])
+/** The same as its tile in All days. */
+const isMissed = computed(() => !!props.entries && props.date < props.today && !state.value.isTicked && !(competition.value && eventsOf(competition.value).some(({ result }) => result)))
 /** A workout on this day came from the watch. */
 const fromWatch = computed(() => props.entries?.some(({ watch }) => watch) ?? false)
 /** How far a blend at 115° goes over the closed part: its width times sin 115°, and its height times -cos 115°. */
@@ -59,7 +61,7 @@ const title = computed(() => activity.value?.label ?? (programError.value ? 'No 
 
 <template>
   <!-- Where the card opens its day, the button covers all of it, so a tap on the line does too. -->
-  <div class="day-card poster @container relative overflow-hidden rounded-[1.75rem]" :class="[activity ? `type-${activity.type}` : 'is-empty', { press: opens, 'is-gold': competition }]">
+  <div class="day-card poster @container relative overflow-hidden rounded-[1.75rem]" :class="[activity ? `type-${activity.type}` : 'is-empty', { press: opens, 'is-gold': competition, 'is-missed': isMissed }]">
     <!-- The colours and the pattern are as large as this part, whatever opens under it, and only carry on below. -->
     <div class="relative">
     <div v-if="activity" class="pattern-box"><div class="absolute inset-0 -bottom-[150rem]" :style="{ background: blendOf(types, CLOSED) }" /><div class="pattern-below"><TypePattern :type="activity.type" class="h-[100cqh]! overflow-visible [mask-image:none]" /></div></div>

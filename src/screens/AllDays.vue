@@ -11,7 +11,7 @@ const period = ref('')
 import { computed, nextTick, onMounted, watch } from 'vue'
 import { programProgress } from '../log/history'
 import { log, logProblem } from '../log/current'
-import { competitionOn, typesFor } from '../profile/competitions'
+import { competitionOn, eventsOf, typesFor } from '../profile/competitions'
 import { bestDays } from '../profile/bestDays'
 import { loadProfile, profile } from '../profile/profile'
 import { programSpan, schedule } from '../program/current'
@@ -97,6 +97,10 @@ const minimumDone = (day: Tile) => dayProgress(day.entries, settings.minimumMinu
 /** Not only the minimum. */
 const programDone = (day: Tile) => !!day.plan && !day.replaced && programProgress(day.plan, day.entries).done
 
+/** Planned or not, a day that is over without its minimum is grey. A competition with a result was done, even if nothing was logged. */
+const isMissed = (day: Tile) =>
+  !!log.value && day.date < props.today && !minimumDone(day) && !programDone(day) && !('competition' in day && eventsOf(day.competition).some(({ result }) => result))
+
 function describeDay(day: Tile) {
   const names = [day.main?.label ?? 'nothing planned', ...day.extras.map(({ label }) => label)].join(' and ')
   const parts = [names]
@@ -160,7 +164,7 @@ function describeDay(day: Tile) {
           class="press relative flex w-full flex-col justify-between gap-2 overflow-hidden rounded-[1.25rem] p-3 text-left"
           :class="[
             day.main ? `poster type-${day.main.type}` : 'bg-card',
-            { 'is-gold': 'competition' in day, faded: nothingLogged(day), 'outline-4 outline-offset-[-4px] outline-ink': day.date === today && !day.main },
+            { 'is-gold': 'competition' in day, 'is-missed': isMissed(day), 'outline-4 outline-offset-[-4px] outline-ink': day.date === today && !day.main },
           ]"
           :style="{ background: blendOf(day.types) }"
           :aria-label="describeDay(day)"
