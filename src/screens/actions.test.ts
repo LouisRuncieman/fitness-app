@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { chooseFile, callsOf, phone, press, settle, startApp, wipe } from '../testing/phone'
+import { chooseFile, callsOf, openToday, phone, press, settle, startApp, wipe } from '../testing/phone'
 import { beforeEach, expect, it, vi } from 'vitest'
 
 // Buttons that change what is stored, each from the tap to the file.
@@ -50,7 +50,7 @@ it('imports a program, and can go back with the days it kept', async () => {
 
 it('changes the plan of one day, and keeps what was prescribed', async () => {
   await startApp()
-  await open('Program')
+  await openToday()
   await press('Edit plan')
   await fill('Session', 'Hill run')
   await fill('Goal', 'Ten hills')
@@ -63,7 +63,7 @@ it('changes the plan of one day, and keeps what was prescribed', async () => {
 
   // It is still there after a restart, and the widget knows.
   await startApp()
-  await open('Program')
+  await openToday()
   expect(main()).toContain('Hill run')
   expect(widget().days.find(({ date }: { date: string }) => date === TODAY).title).toBe('Hill run')
 
@@ -71,7 +71,7 @@ it('changes the plan of one day, and keeps what was prescribed', async () => {
   await open('New program')
   await chooseFile('main', 'Mine.csv', `${HEADER}\n${TODAY},Wed,Swim,g,m,conditioning,2\n2027-01-10,Sun,Swim,g,m,conditioning,2`)
   await press('Use this program')
-  await open('Program')
+  await openToday()
   await press('Edit plan')
   await fill('Session', 'Beach run')
   document.querySelector('main form')!.dispatchEvent(new Event('submit', { cancelable: true }))
@@ -135,7 +135,7 @@ it('still shows and backs up the log when the program is damaged, and leaves the
 it('shows on the day itself what was logged, and tells the widget when the day changes', async () => {
   phone.files.set('log.jsonl', `${JSON.stringify({ id: 'a', date: TODAY, logged_at: '', raw_text: 'Yoga', watch: { kind: 'yoga', seconds: 1800 } })}\n`)
   await startApp()
-  await open('Program')
+  await openToday()
   // Beside the run that was planned.
   expect(document.querySelector('main .poster .extra')?.textContent).toBe('+ Yoga')
   vi.setSystemTime(new Date(2026, 11, 31, 0, 5))
@@ -144,9 +144,9 @@ it('shows on the day itself what was logged, and tells the widget when the day c
   expect(widget().numbers.date).toBe('2026-12-31')
 })
 
-it('goes back to the same place on All days', async () => {
+it('goes back to the same place on Program', async () => {
   await startApp()
-  await open('All days')
+  await open('Program')
   Object.defineProperty(window, 'scrollY', { value: 400, configurable: true })
   await press([...document.querySelectorAll('main li button')].at(-1)!.getAttribute('aria-label')!)
   const scrollTo = vi.spyOn(window, 'scrollTo')

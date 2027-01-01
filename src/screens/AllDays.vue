@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { programProgress } from '../log/history'
 import { log, logProblem } from '../log/current'
 import { schedule } from '../program/current'
@@ -24,7 +24,11 @@ const days = computed(() =>
 )
 type Tile = (typeof days.value)[number]
 
-// Where the page was can only be found again once it is all there.
+const list = ref<HTMLElement>()
+const showToday = () => list.value?.querySelector('[aria-current=date]')?.scrollIntoView({ block: 'center' })
+defineExpose({ showToday })
+
+// Today, or where the page was, can only be found once it is all there.
 watch(
   () => !!log.value || logProblem.value !== '',
   async (isReady) => {
@@ -57,13 +61,13 @@ function describeDay(day: Tile) {
 
 <template>
   <section>
-    <h1 class="sr-only">All days</h1>
+    <h1 class="sr-only">Program</h1>
     <p v-if="logProblem" class="mb-3" role="alert">{{ logProblem }}</p>
 
     <DaysTrained v-if="log" :entries="entries" :first="schedule[0]?.date ?? today" :today="today" @open="emit('open', $event)" />
 
     <!-- Tiles share each row in proportion to their effort, so the order never changes and no gaps appear. -->
-    <ol class="flex flex-wrap gap-2">
+    <ol ref="list" class="flex flex-wrap gap-2">
       <li
         v-for="day in days"
         :key="day.date"

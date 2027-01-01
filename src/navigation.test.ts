@@ -26,6 +26,18 @@ it('goes back page by page, to where each was scrolled', async () => {
   expect([back(), view.value, back()]).toEqual([true, 'home', false])
 })
 
+it('goes to the usual place of a page, unless Back led to it', () => {
+  const { go, back, onPageReady } = useNavigation('2026-12-30')
+  let usual = 0
+  go('all', '2026-12-30')
+  onPageReady(() => usual++)
+  go('day', '2026-12-28')
+  back()
+  // It was at the top, and stays there.
+  onPageReady(() => usual++)
+  expect(usual).toBe(1)
+})
+
 it('does not count the page that is already open, and forgets the way back at a fresh start', () => {
   const { view, date, go, back, startAt } = useNavigation('2026-12-30')
   go('home', '2026-12-30')

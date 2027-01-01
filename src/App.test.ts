@@ -75,7 +75,13 @@ const choose = async (item: string) => {
   await tap(item, BAR.includes(item) ? 'nav[aria-label="Main"]' : '[role=dialog]')
 }
 const step = async (days: 1 | -1) => {
-  await app.findAll('nav[aria-label="Days"] button')[days === 1 ? 2 : 0]!.trigger('click')
+  await app.findAll('nav[aria-label="Days"] button')[days === 1 ? 1 : 0]!.trigger('click')
+  await flushPromises()
+}
+/** Program is the list of all days, and today opens from it. */
+const openToday = async () => {
+  await choose('Program')
+  await app.find('.tile[aria-current] button').trigger('click')
   await flushPromises()
 }
 const logBoxShown = () => (app.find('[aria-label="Type it: log an exercise"]').element.closest('section') as HTMLElement).style.display !== 'none'
@@ -111,7 +117,7 @@ describe('the morning line', () => {
     const words = sheet().find('blockquote, p').text()
     await sheet().find('button').trigger('click')
     await flushPromises()
-    await choose('Program')
+    await openToday()
     expect([isOpen(), app.find('.day-line').text().includes(words)]).toEqual([false, true])
     await at(31, 9)
     expect(isOpen()).toBe(false)
@@ -122,7 +128,7 @@ describe('the morning line', () => {
     native.back()
     await flushPromises()
     expect([isOpen(), native.minimizeApp.mock.calls.length]).toEqual([false, 0])
-    await choose('Program')
+    await openToday()
     await step(1)
     expect(app.find('.day-line').exists()).toBe(false)
   })
@@ -240,13 +246,13 @@ describe('Home', () => {
     expect(card('Time trained').text()).toContain('this week, on 1 day')
     expect(card('Sleep').text()).toContain('No data yet')
     expect([await tap('Easy run'), await tap('Tomorrow'), await tap('Day streak'), await tap('Training status'), await tap('Sleep')]).toEqual([
-      'Easy run', 'Upper + core', 'All days', 'Training', 'Settings',
+      'Easy run', 'Upper + core', 'Program', 'Training', 'Settings',
     ])
   })
 })
 
 describe('moving between days', () => {
-  beforeEach(() => choose('Program'))
+  beforeEach(openToday)
 
   it('goes to a future plan and to a past day with its log', async () => {
     expect([heading(), logBoxShown()]).toEqual(['Easy run', true])
@@ -287,25 +293,25 @@ describe('moving between days', () => {
     expect(label()).toBe('Tomorrow')
     await step(1)
     expect(label()).toBe('+2 days')
-    await choose('Program')
+    await openToday()
     await step(-1)
     expect(label()).toBe('Yesterday')
   })
 
-  it('moves with the arrows, which stop at the ends of the plan', async () => {
-    const footer = () => app.findAll('nav[aria-label="Days"] button')
-    expect(footer().map((button) => button.attributes('aria-label') ?? button.text())).toEqual(['Previous day Tue 29 Dec', 'Today', 'Next day Thu 31 Dec'])
-    await footer()[0]!.trigger('click')
-    expect(heading()).toBe('Squat')
-    expect(footer()[0]!.attributes('disabled')).toBeDefined()
-    await footer()[1]!.trigger('click')
-    expect(heading()).toBe('Easy run')
+  it('moves with the arrows beside the date, which stop at the ends of the plan', async () => {
+    const arrows = () => app.findAll('nav[aria-label="Days"] button')
+    const shownDate = () => app.find('nav[aria-label="Days"] p').text()
+    expect(arrows().map((button) => button.attributes('aria-label'))).toEqual(['Previous day Tue 29 Dec', 'Next day Thu 31 Dec'])
+    expect(shownDate()).toContain('Wednesday 30 December')
+    await step(-1)
+    expect([heading(), shownDate()]).toEqual(['Squat', expect.stringContaining('Tuesday 29 December')])
+    expect(arrows()[0]!.attributes('disabled')).toBeDefined()
     await choose('Settings')
-    expect(footer()).toHaveLength(0)
+    expect(arrows()).toHaveLength(0)
   })
 
-  it('opens any day from the tiles', async () => {
-    await choose('All days')
+  it('opens any day from the tiles of Program', async () => {
+    await choose('Program')
     expect(app.findAll('.tile')).toHaveLength(26)
     expect(app.find('.tile[aria-current]').text()).toContain('Easy run')
     const label = (tile: number) => app.findAll('.tile button')[tile]!.attributes('aria-label')
@@ -314,6 +320,30 @@ describe('moving between days', () => {
     expect(app.findAll('.tile')[0]!.classes()).toContain('effort-3')
     await press('ATHX competition')
     expect(heading()).toBe('ATHX competition')
+    expect(app.find('nav[aria-label="Main"] [aria-current=page]').text()).toBe('Program')
+    await press('All days')
+    expect(heading()).toBe('Program')
+  })
+
+  it('scrolls to today each time Program is opened, but not when Back returns to it', async () => {
+    const scrolled: string[] = []
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this.querySelector('button')!.getAttribute('aria-label')!)
+    }
+    const times = async (action: () => unknown) => {
+      scrolled.length = 0
+      await action()
+      await flushPromises()
+      expect(scrolled.every((label) => label.endsWith('today'))).toBe(true)
+      return scrolled.length
+    }
+    expect(await times(() => choose('Program'))).toBe(1)
+    // Again while it is open.
+    expect(await times(() => choose('Program'))).toBe(1)
+    await press('ATHX competition')
+    expect(await times(native.back)).toBe(0)
+    await press('ATHX competition')
+    expect(await times(() => press('All days'))).toBe(1)
   })
 
   it('goes back page by page, then leaves the app', async () => {
@@ -323,13 +353,12 @@ describe('moving between days', () => {
       return heading()
     }
     native.minimizeApp.mockClear()
-    await choose('All days')
+    await choose('Program')
     await press('ATHX competition')
     await choose('About')
     await choose('About')
-    // About twice is one page.
-    expect([await back(), await back(), await back()]).toEqual(['ATHX competition', 'All days', 'Easy run'])
-    expect(await back()).toBe('Home')
+    expect([await back(), await back(), await back()]).toEqual(['ATHX competition', 'Program', 'Easy run'])
+    expect([await back(), await back()]).toEqual(['Program', 'Home'])
     expect(native.minimizeApp).not.toHaveBeenCalled()
     await back()
     expect(native.minimizeApp).toHaveBeenCalledOnce()
@@ -348,7 +377,7 @@ describe('moving between days', () => {
   })
 
   it('returns to Home when opened the next morning', async () => {
-    await choose('All days')
+    await choose('Program')
     vi.setSystemTime(new Date(2026, 11, 31, 7, 30))
     document.dispatchEvent(new Event('visibilitychange'))
     await flushPromises()
@@ -369,7 +398,7 @@ describe('the More drawer', () => {
   }
 
   it('opens over the page, and closes with More, a tap outside, Escape or Back', async () => {
-    await choose('Program')
+    await openToday()
     for (const close of [tapMore, () => app.find('.drawer-backdrop').trigger('click'), () => drawer().trigger('keydown', { key: 'Escape' }), back]) {
       await tapMore()
       expect([drawer().exists(), heading(), more().attributes('aria-expanded'), app.find('main').attributes('inert')]).toEqual([true, 'Easy run', 'true', ''])
@@ -380,7 +409,7 @@ describe('the More drawer', () => {
   })
 
   it('closes when a page is chosen, and Back goes to the page that was under it', async () => {
-    await choose('Program')
+    await openToday()
     await choose('About')
     expect([drawer().exists(), heading()]).toEqual([false, 'About'])
     await back()
@@ -405,16 +434,18 @@ describe('the More drawer', () => {
 
 describe('the bottom bar', () => {
   it('opens each screen, and shows where it is', async () => {
-    for (const [item, title] of [['All days', 'All days'], ['About', 'About'], ['Program', 'Easy run'], ['Tools', 'Tools']] as const) {
+    for (const [item, title] of [['Program', 'Program'], ['About', 'About'], ['Tools', 'Tools']] as const) {
       await choose(item)
       expect([heading(), app.find('nav [aria-current=page]').text()]).toEqual([title, BAR.includes(item) ? item : 'More'])
-      expect(logBoxShown()).toBe(item === 'Program')
+      expect(logBoxShown()).toBe(false)
     }
+    await openToday()
+    expect([app.find('nav [aria-current=page]').text(), logBoxShown()]).toEqual(['Program', true])
   })
 
   it('keeps the notification settings alive on every screen, but only shows them in Settings', async () => {
     const settings = () => app.findAll('main > section').find((section) => section.text().includes('notification settings'))!
-    for (const item of ['Program', 'All days', 'About', 'Settings']) {
+    for (const item of ['Program', 'About', 'Settings']) {
       await choose(item)
       expect(settings().attributes('style') ?? '').toBe(item === 'Settings' ? '' : 'display: none;')
     }

@@ -13,15 +13,15 @@ export function useNavigation(today: string) {
   const date = ref(today)
   /** Pages left behind, for the Back button. */
   let visited: { view: View; date: string; scroll: number }[] = []
-  /** Where the page was scrolled to. All days needs it again once the log has been read. */
-  let scrollBack = 0
+  /** Where the page was scrolled to, if Back led to it. All days needs it again once the log has been read. */
+  let scrollBack: number | undefined
 
   function go(target: View, day: string) {
     if (target === view.value && (target !== 'day' || day === date.value)) return
     visited.push({ view: view.value, date: date.value, scroll: window.scrollY })
     view.value = target
     date.value = day
-    scrollBack = 0
+    scrollBack = undefined
     window.scrollTo(0, 0)
   }
 
@@ -32,14 +32,15 @@ export function useNavigation(today: string) {
     view.value = page.view
     date.value = page.date
     scrollBack = page.scroll
-    void nextTick(() => window.scrollTo(0, scrollBack))
+    void nextTick(() => window.scrollTo(0, page.scroll))
     return true
   }
 
-  /** Once the page is as long as it was, it can go back to where it was scrolled. */
-  function onPageReady() {
-    if (scrollBack > 0) window.scrollTo(0, scrollBack)
-    scrollBack = 0
+  /** Once the page is as long as it was, it can go back to where it was scrolled, or else to its usual place. */
+  function onPageReady(usual?: () => void) {
+    if (scrollBack === undefined) usual?.()
+    else if (scrollBack > 0) window.scrollTo(0, scrollBack)
+    scrollBack = undefined
   }
 
   /** Opens a page as if the app was just started on it. Home is behind every other one. */

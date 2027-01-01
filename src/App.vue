@@ -12,7 +12,7 @@ import { loadProfile, profile } from './profile/profile'
 import { programError, schedule } from './program/current'
 import { addWords } from './log/words'
 import { log, logProblem, refreshLog } from './log/current'
-import { addDays, formatShortDate, localDate } from './program/program'
+import { addDays, formatDate, formatShortDate, fromToday, localDate } from './program/program'
 import AboutScreen from './screens/AboutScreen.vue'
 import AnalyticsScreen from './screens/AnalyticsScreen.vue'
 import AllDays from './screens/AllDays.vue'
@@ -45,6 +45,7 @@ const today = ref(localDate(new Date()))
 const { view, date, go, back: goBack, onPageReady, startAt } = useNavigation(today.value)
 const notificationProblem = ref(false)
 const pageTitle = ref<HTMLElement>()
+const allDays = ref<InstanceType<typeof AllDays>>()
 // The button that opened a page is often gone with the old one, and a screen reader would lose its place.
 watch(view, () => {
   if (document.activeElement === document.body) pageTitle.value?.focus({ preventScroll: true })
@@ -76,8 +77,9 @@ const celebration = computed(() => {
   return goalDue(checkedGoals.value, today.value, seenCelebrations.value) ?? celebrationDue(entries.value, today.value, seenCelebrations.value)
 })
 const title = computed(() => {
-  if (view.value === 'day') return 'Program'
-  return { home: 'Home', all: 'All days', analytics: 'Analytics', ...CATEGORIES, program: 'New program', tools: 'Tools', profile: 'Profile', goals: 'Goals by year', settings: 'Settings', about: 'About', debug: 'Debug' }[view.value]
+  // On a day, the way back to all of them takes its place.
+  if (view.value === 'day') return 'All days'
+  return { home: 'Home', all: 'Program', analytics: 'Analytics', ...CATEGORIES, program: 'New program', tools: 'Tools', profile: 'Profile', goals: 'Goals by year', settings: 'Settings', about: 'About', debug: 'Debug' }[view.value]
 })
 const planned = computed(() => schedule.value.map((day) => day.date))
 const first = computed(() => [today.value, earliestLogged.value ?? today.value, ...planned.value].sort()[0]!)
@@ -90,7 +92,7 @@ function open(day: string) {
   go('day', day)
 }
 function show(target: View) {
-  // Program always means today.
+  // A day asked for by no date is today.
   go(target, target === 'day' ? today.value : date.value)
 }
 
@@ -110,7 +112,7 @@ async function showFromMore(target: View) {
   pageTitle.value?.focus({ preventScroll: true })
 }
 
-/** A tap on the page that is already open goes back to its top. */
+/** A tap on the page that is already open goes back to its top, or to today on the program. */
 function choose(target: View | 'more') {
   if (target === 'more') {
     if (isMoreOpen.value) closeMore()
@@ -121,8 +123,9 @@ function choose(target: View | 'more') {
   const wasMoreOpen = isMoreOpen.value
   isMoreOpen.value = false
   if (wasMoreOpen && target === view.value) return
-  if (target === view.value && (target !== 'day' || onToday.value)) window.scrollTo({ top: 0, behavior: 'smooth' })
-  else show(target)
+  if (target !== view.value) show(target)
+  else if (target === 'all') allDays.value?.showToday()
+  else window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
 function back() {
@@ -202,14 +205,25 @@ onUnmounted(() => {
 <template>
   <header
     :inert="isMoreOpen"
-    class="sticky top-0 z-10 flex min-h-14 items-center gap-1 bg-page pt-[calc(0.25rem+env(safe-area-inset-top))] pr-[calc(0.5rem+env(safe-area-inset-right))] pb-1 pl-[calc(1.25rem+env(safe-area-inset-left))]"
+    class="sticky top-0 z-10 bg-page pt-[calc(0.25rem+env(safe-area-inset-top))] pr-[calc(0.5rem+env(safe-area-inset-right))] pb-1 pl-[calc(1.25rem+env(safe-area-inset-left))]"
   >
-    <span ref="pageTitle" class="min-w-0 truncate font-display text-[min(1.25rem,6.5vw)] outline-none" tabindex="-1">{{ title }}</span>
-    <nav v-if="view === 'day'" class="ml-auto flex shrink-0 text-sm font-semibold" aria-label="Days">
+    <div class="flex min-h-12 items-center">
+      <button v-if="view === 'day'" ref="pageTitle" class="press -ml-1.5 flex min-h-12 items-center gap-1 pr-3 font-display text-[min(1.25rem,6.5vw)]" @click="show('all')">
+        <svg class="size-6 shrink-0 fill-none stroke-current stroke-[2.6]" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+        {{ title }}
+      </button>
+      <span v-else ref="pageTitle" class="min-w-0 truncate font-display text-[min(1.25rem,6.5vw)] outline-none" tabindex="-1">{{ title }}</span>
+    </div>
+    <!-- The arrows are on either side of the date, so it is plain that they change it. -->
+    <nav v-if="view === 'day'" class="-ml-3 flex items-center" aria-label="Days">
       <button class="day-step" :disabled="date <= first" :aria-label="`Previous day ${previous}`.trim()" @click="step(-1)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
       </button>
-      <button class="day-step" :class="{ 'text-ink': onToday }" :aria-current="onToday ? 'date' : undefined" @click="open(today)">Today</button>
+      <p class="flex min-w-0 flex-1 flex-wrap items-center justify-center gap-x-2 text-center text-[min(1rem,4.2vw)] font-semibold" aria-live="polite">
+        <span>{{ formatDate(date) }}</span>
+        <!-- Makes it hard to mistake another day's session for today's. -->
+        <span class="from-today rounded-full border-2 border-current px-2.5 text-[0.85em]">{{ fromToday(date, today) }}</span>
+      </p>
       <button class="day-step" :disabled="date >= last" :aria-label="`Next day ${next}`.trim()" @click="step(1)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
       </button>
@@ -243,7 +257,7 @@ onUnmounted(() => {
       <!-- On other days it is part of the log. -->
       <DayGoals v-if="view === 'day' && !canLog" class="mt-3" :date="date" :today="today" :entries="[]" />
     </template>
-    <AllDays v-else-if="view === 'all'" class="enter" :today="today" @open="open" @ready="onPageReady" />
+    <AllDays v-else-if="view === 'all'" ref="allDays" class="enter" :today="today" @open="open" @ready="onPageReady(() => allDays?.showToday())" />
     <template v-else-if="view === 'analytics' || isCategory(view)">
       <p v-if="logProblem" class="panel" role="alert">{{ logProblem }}</p>
       <AnalyticsScreen v-else-if="log" :key="view" class="enter" :page="view" :log="log" :today="today" @open="open" @show="show" />
