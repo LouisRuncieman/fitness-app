@@ -3,7 +3,7 @@ import { LocalNotifications } from '@capacitor/local-notifications'
 import { localDate, type ProgramDay } from '../program/program'
 import { createQueue } from '../queue'
 import type { NotificationChoices } from './choices'
-import { findLeftovers, notificationText, planNotifications } from './plan'
+import { findLeftovers, notificationText, planNotifications, planReminders } from './plan'
 
 const CHANNEL_ID = 'training'
 /** Not a day's number, so it never takes the place of a real one. */
@@ -59,22 +59,24 @@ async function createChannel(): Promise<void> {
  * choices, today's old one goes too.
  * Returns the next one's time, or undefined if none are left or they are not allowed.
  */
-async function sync(program: ProgramDay[], choices: NotificationChoices, changed: boolean): Promise<Date | undefined> {
+async function sync(program: ProgramDay[], choices: NotificationChoices, changed: boolean, lastDay?: string): Promise<Date | undefined> {
   const status = await getStatus()
   if (!status.notificationsAllowed) return undefined
 
   const now = new Date()
-  const planned = planNotifications(program, choices, now)
+  const daily = planNotifications(program, choices, now)
+  const planned = [...daily, ...planReminders(lastDay, choices, now)]
   // Schedule before clearing leftovers, so being interrupted never leaves days without one.
   if (planned.length > 0) {
     await createChannel()
     await LocalNotifications.schedule({
-      notifications: planned.map(({ id, title, body, at }) => ({
+      notifications: planned.map(({ id, title, body, at, extra }) => ({
         id,
         title,
         body,
         largeBody: body,
         channelId: CHANNEL_ID,
+        ...(extra && { extra }),
         schedule: { at, allowWhileIdle: true },
         // Asking for an exact alarm without permission would open Android settings every time.
         isExactNotification: status.exactAlarmsAllowed,
@@ -86,14 +88,14 @@ async function sync(program: ProgramDay[], choices: NotificationChoices, changed
   const leftovers = findLeftovers(pending.map(({ id }) => id), planned, now, !changed)
   if (leftovers.length > 0) await LocalNotifications.cancel({ notifications: leftovers.map((id) => ({ id })) })
 
-  return planned[0]?.at
+  return daily[0]?.at
 }
 
 const inTurn = createQueue()
 
 /** Runs one sync at a time, because opening the app can trigger several at once. */
-export const scheduleNotifications = (program: ProgramDay[], choices: NotificationChoices, changed = false): Promise<Date | undefined> =>
-  inTurn(() => sync(program, choices, changed))
+export const scheduleNotifications = (program: ProgramDay[], choices: NotificationChoices, changed = false, lastDay?: string): Promise<Date | undefined> =>
+  inTurn(() => sync(program, choices, changed, lastDay))
 
 /** Shows today's notification at once, to try it out. The scheduled ones stay as they are. */
 export async function notifyNow(program: ProgramDay[], { lines }: NotificationChoices): Promise<void> {
@@ -106,8 +108,8 @@ export async function notifyNow(program: ProgramDay[], { lines }: NotificationCh
 }
 
 /** Calls back when a notification is tapped, including the tap that opened the app. */
-export function onNotificationTap(callback: () => void): () => void {
+export function onNotificationTap(callback: (view?: 'program') => void): () => void {
   if (!Capacitor.isNativePlatform()) return () => {}
-  const listener = LocalNotifications.addListener('localNotificationActionPerformed', callback)
+  const listener = LocalNotifications.addListener('localNotificationActionPerformed', ({ notification }) => callback((notification?.extra as { view?: 'program' } | undefined)?.view))
   return () => void listener.then((handle) => handle.remove())
 }
