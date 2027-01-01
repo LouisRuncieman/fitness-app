@@ -75,6 +75,13 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 65. Weight, body fat, blood pressure, active calories, floors, breathing rate and blood oxygen, from Garmin or Health Connect. Home only shows the ones that are measured.
 66. The icon's quarters are yoga, running, conditioning and strength, each a different colour.
 67. Program opens on All days at today, and a day's arrows sit beside its date.
+68. Every Analytics card has the same outline.
+69. More opens as a drawer from the right.
+70. One Log card on a day, with the planned exercises filled in and a tick, cross and pencil for each.
+71. The day's line is on today's card, which is a short summary, and a day's page starts with the same card.
+72. Workouts from Garmin are marked as such.
+73. One Connected apps card in Settings, with one choice of source.
+74. DESIGN.md, on how the app is designed.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.

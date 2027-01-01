@@ -1,6 +1,6 @@
 # Project guidance
 
-Read README.md first: it says what the app does and where the code is. The app is in daily use, so work on what is asked, on top of `main`. What is planned is in Notion. PLAN.md lists what was built, in order.
+Read README.md first: it says what the app does and where the code is. The app is in daily use, so work on what is asked, on top of `main`. What is planned is in Notion. PLAN.md lists what was built, in order. Before changing anything on screen, read DESIGN.md, and add to it what the change settles.
 Morning notification time: 07:30, phone local time.
 
 ## Rules for the app
