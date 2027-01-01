@@ -350,12 +350,12 @@ const bringBack = () => {
 
 // The log is only read until asked.
 const isEditing = ref(false)
-// Leaving is the same as Done. Today is ready to be filled in for as long as nothing is.
+// Leaving is the same as Done. Today is ready to be filled in for as long as nothing is. A gym workout from the watch still needs its exercises, and a tick does not.
 watch(
   () => (log.value && !props.away ? props.date : undefined),
   (now, before) => {
     if (before && isEditing.value) void finish(before)
-    if (now) isEditing.value = now === props.today && exercises.value.length + watched.value.length === 0
+    if (now) isEditing.value = now === props.today && watched.value.length === 0 && shown.value.every(({ watch }) => watch)
   },
   { immediate: true },
 )

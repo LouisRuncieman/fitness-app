@@ -14,7 +14,7 @@ import { exerciseOf, lastTimes, likeLastTime } from '../log/history'
 import { libraryNames } from '../log/library'
 import type { LogEntry } from '../log/log'
 import { savePlan } from '../log/storage'
-import { dayPlans, loadProgram, plansLoaded, program } from '../program/current'
+import { dayPlans, loadProgram, plansLoaded, program, schedule } from '../program/current'
 import type { ProgramDay } from '../program/program'
 import LoggedList from './LoggedList.vue'
 import NameSearch from './NameSearch.vue'
@@ -50,8 +50,11 @@ watch(undo, (offer) => {
 onUnmounted(() => clearTimeout(forget))
 const isEdited = computed(() => !!dayPlans.value.get(props.date)?.edited)
 
-function edit() {
-  rows.value = props.plan.exercises.map(toRow)
+async function edit() {
+  // The last change may still be on its way.
+  await saving
+  if (isEditing.value) return
+  rows.value = (unsaved.get(props.date) ?? (schedule.value.find(({ date }) => date === props.date) ?? props.plan).exercises).map(toRow)
   isEditing.value = true
 }
 async function finish() {
@@ -66,6 +69,8 @@ async function finish() {
   if (unsaved.has(props.date)) isEditing.value = true
 }
 
+/** In a program, a new line or a semicolon starts the next exercise. */
+const onOneLine = (notes: string) => notes.trim().replace(/\s*\n\s*/g, ', ').replace(/\s*;\s*/g, ', ')
 const sorted = (exercise: Exercise) => JSON.stringify(Object.entries(tidy(exercise)).sort())
 const isSamePlan = (a: ProgramDay, b: ProgramDay) => {
   const text = (day: ProgramDay) => JSON.stringify([day.session, day.type, day.effort, day.goal, day.minimum, day.minimumExercise ?? '', day.exercises.map(sorted)])
@@ -152,7 +157,7 @@ const reset = () =>
         :place="place"
         @set="(row, key, value) => change([row], (exercise) => ({ ...exercise, [key]: value }))"
         @step="(row, key, by) => change([row], (exercise) => withStep(exercise, key, by))"
-        @note="(row, notes) => change([row], (exercise) => ({ ...exercise, notes }))"
+        @note="(row, notes) => change([row], (exercise) => ({ ...exercise, notes: onOneLine(notes) }))"
         @rename="(lines, name) => change(lines, (exercise) => ({ ...exercise, name }))"
         @remove="remove"
         @more="more"

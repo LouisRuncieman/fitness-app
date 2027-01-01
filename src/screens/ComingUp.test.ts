@@ -114,6 +114,30 @@ it('keeps what could not be saved, also after leaving the day, until it is', asy
   expect([again.bench(), again.wrapper.find('[role=alert]').exists(), again.wrapper.find('[aria-label="Edit the plan"]').exists()]).toEqual(['22.5', false, true])
 })
 
+it('keeps a note on one line, as a program needs it, and a change made just before Edit', async () => {
+  files.clear()
+  const { schedule } = await import('../program/current')
+  const { wrapper, press, bench } = await open()
+  await press('Edit the plan')
+  await wrapper.find('[aria-label^="Move Dumbbell Bench Press"]').trigger('click')
+  await wrapper.find('[aria-label="Write a note on Dumbbell Bench Press"]').trigger('click')
+  await wrapper.find('textarea').setValue('Elbows in; slow\nAsk for a spot')
+  await wrapper.find('textarea').trigger('blur')
+  await flushPromises()
+  const notes = () => schedule.value.find(({ date }) => date === DATE)!.exercises.find(({ name }) => name === 'Dumbbell Bench Press')?.notes
+  expect(notes()).toBe('Elbows in, slow, Ask for a spot')
+  await wrapper.setProps({ plan: schedule.value.find(({ date }) => date === DATE)! })
+  // Plus, Done and Edit before anything is written.
+  const tap = (label: RegExp) => void wrapper.findAll('button').find((button) => label.test(button.attributes('aria-label') ?? ''))!.trigger('click')
+  tap(UP)
+  tap(/^Finish editing/)
+  await wrapper.vm.$nextTick()
+  tap(/^Edit the plan/)
+  await flushPromises()
+  await press(/^Reps up: Dumbbell Bench Press/)
+  expect(bench()).toBe('22.5')
+})
+
 it('is not put back by the log being read at the same time', async () => {
   files.clear()
   const { refreshLog } = await import('../log/current')
