@@ -19,8 +19,8 @@ const cards = computed(() => overview(props.log, props.all, schedule.value, prop
     <button
       v-for="card in cards"
       :key="card.page"
-      class="press relative block w-full overflow-hidden text-left"
-      :class="[card.type ? `poster rounded-[1.75rem] type-${card.type}` : 'panel', card.type && 'px-5 py-4']"
+      class="poster press relative block w-full overflow-hidden rounded-[1.75rem] px-5 py-4 text-left"
+      :class="card.type ? `type-${card.type}` : 'is-empty'"
       @click="emit('show', card.page)"
     >
       <TypePattern v-if="card.type" :type="card.type" />
