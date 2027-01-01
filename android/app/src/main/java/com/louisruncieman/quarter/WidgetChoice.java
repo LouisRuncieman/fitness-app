@@ -31,6 +31,7 @@ final class WidgetChoice {
         CIRCLES.put("steps", "Steps");
         CIRCLES.put("vo2", "VO2 max");
         CARDS.put(CARD_USUAL, "Today’s training");
+        CARDS.put("full", "Today in full, with the quote");
         CARDS.put("week", "Your week");
         CARDS.put("training", "Time trained");
         CARDS.put("running", "Running");
@@ -82,7 +83,8 @@ final class WidgetChoice {
     static RemoteViews draw(Context context, boolean isCircle, String kind, String data, LocalDate today, int width, int height) {
         StatWidgets.Base widget = widgetFor(kind);
         if (widget != null) return widget.build(context, data, today, width, height);
-        RemoteViews views = isCircle ? TimeWidget.build(context, data, today, width, height) : TrainingWidget.build(context, data, today, width, height);
+        RemoteViews views = isCircle ? TimeWidget.build(context, data, today, width, height)
+            : kind.equals("full") ? TrainingWidget.buildFull(context, data, today, width, height) : TrainingWidget.build(context, data, today, width, height);
         // The empty widget and the gap between two cards open the app too.
         views.setOnClickPendingIntent(R.id.widget, TrainingWidget.open(context, today));
         return views;

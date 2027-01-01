@@ -122,6 +122,14 @@ it('does not ask all the way back every time for what Garmin never has', async (
   await sync.syncBody(true)
   expect(asked('hrv/daily')).toHaveLength(1)
   expect(asked('hrv/daily')[0]!.url).toContain('/2026-12-14/2026-12-31')
+  // Months later too.
+  vi.setSystemTime(new Date(Date.now() + 100 * 86_400_000))
+  native.request.mockClear()
+  // Once to catch up, and then again only the last days.
+  await sync.syncBody(true)
+  native.request.mockClear()
+  await sync.syncBody(true)
+  expect(asked('hrv/daily')).toHaveLength(1)
 })
 
 it('asks again for days the watch had not sent yet', async () => {

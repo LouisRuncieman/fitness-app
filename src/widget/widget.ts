@@ -1,6 +1,8 @@
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import { isWhole, type LogContents, type LogEntry } from '../log/log'
 import type { Category } from '../navigation'
+import { choices } from '../notifications/choices'
+import { lineFor } from '../notifications/plan'
 import { addDays, EFFORT_LABELS, type ProgramDay, type TrainingType } from '../program/program'
 import { streaks, trainedDays } from '../progress/days'
 import { latestVo2Max } from '../progress/vo2'
@@ -17,6 +19,20 @@ export interface WidgetData {
   /** Yesterday and today. The widget finds them by date, so today's becomes yesterday's by itself. */
   logs: WidgetLog[]
   numbers: WidgetNumbers
+  /** The line of each day from today, for the card in full. Empty if lines are off. */
+  quotes: { date: string; text: string; by?: string }[]
+}
+
+/** As far ahead as the app may well be left unopened. */
+const QUOTE_DAYS = 60
+
+function quotesOf(program: ProgramDay[], today: string): WidgetData['quotes'] {
+  if (!choices.value.lines || program.length === 0) return []
+  return Array.from({ length: QUOTE_DAYS }, (_, i) => {
+    const date = addDays(today, i)
+    const { text, by } = lineFor(program, date)
+    return { date, text: text.replace('--', ' '), ...(by && { by }) }
+  })
 }
 
 /** For the widgets with numbers. StatWidgets.java reads it. */
@@ -118,6 +134,7 @@ export function widgetData(program: ProgramDay[], log: LogContents, today: strin
       })),
     logs: [yesterday, today].map((day) => dayLog(program, entries, day)),
     numbers: numbersOf(program, log, today),
+    quotes: quotesOf(program, today),
   }
 }
 

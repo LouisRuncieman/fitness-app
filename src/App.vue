@@ -7,6 +7,7 @@ import { closeCelebration, forcedCelebration, seenCelebrations } from './celebra
 import { CATEGORIES, isCategory, useNavigation, type View } from './navigation'
 import { onNotificationTap } from './notifications/notifications'
 import { checkTime, dayLine, isLineDue, isLineForced, isMorning, markSeen } from './notifications/today'
+import { choices } from './notifications/choices'
 import { check } from './profile/goals'
 import { loadProfile, profile } from './profile/profile'
 import { programError, schedule } from './program/current'
@@ -58,7 +59,7 @@ const logBox = ref<InstanceType<typeof LogBox>>()
 const canLog = computed(() => view.value === 'day' && date.value <= today.value)
 const shownEntries = computed(() => (canLog.value ? entries.value.filter((entry) => entry.date === date.value) : []))
 // Also on every start and every new day, which keeps the widget's plan up to date.
-watch([log, schedule, today], () => {
+watch([log, schedule, today, () => choices.value.lines], () => {
   // Before the log is read, a finished day would look undone. Without the program, it would look like a rest day.
   if (log.value && !programError.value) void updateWidget(widgetData(schedule.value, log.value, today.value))
 })

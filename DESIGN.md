@@ -17,6 +17,10 @@ Read this before changing anything on screen. When a change settles a design que
 ## Entering numbers
 - Times step by 15 seconds with − and +. Tapping the time opens a number pad for any other, filled from the right as on Android's timer (87 gives 1:27).
 
+## Widgets
+- Cards side by side are alike and share one text size, the biggest that fits them all.
+- A finished day has a tick. A quote keeps its large quotation mark, with a rule above it.
+
 ## Charts
 - The number above a chart is about the whole chart (average, latest or highest, and says which). A tap never changes it.
 - A tapped bar or dot shows its value and date in a small label just above it. Tapping it again puts it away.
