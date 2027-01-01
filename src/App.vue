@@ -252,7 +252,7 @@ onUnmounted(() => {
         <p v-if="logProblem" class="panel mb-3" role="alert">{{ logProblem }}</p>
         <HomeScreen class="enter" :today="today" :log="log" @open="open" @show="show" />
       </template>
-      <DayPlan v-else :key="date" class="enter" :date="date" :today="today" :entries="shownEntries" />
+      <DayPlan v-else :key="date" class="enter" :date="date" :today="today" :entries="log && shownEntries" />
       <!-- On other days it is part of the log. -->
       <DayGoals v-if="view === 'day' && !canLog" class="mt-3" :date="date" :today="today" :entries="[]" />
     </template>

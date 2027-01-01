@@ -1,0 +1,28 @@
+# How Quarter is designed
+
+Read this before changing anything on screen. When a change settles a design question, or the owner says how they want something, add it here in the same PR.
+
+## Principles
+- **One thing, one place.** Don't show the same thing twice in different forms. Home's card and the card at the top of a day are one component (`DayCard.vue`). What was planned and what was done are one Log.
+- **A card sums up, its page explains.** Keep a card glanceable: date, type, name, how far it is done, the day's line. Numbers and detail are a tap away.
+- **Say what a control changes.** Arrows that change the date sit either side of the date.
+- **Keep context.** Something small, like the More menu, opens over the page (a drawer from the right), not as a new screen.
+- **Group by what the user is doing**, not by how it works inside: one *Connected apps* card, one choice of source.
+
+## Cards
+- Anything that opens a page looks like a link. In a group of such cards (Analytics), all of them have the outline, with or without a training colour.
+- A training type's card has its colour and pattern.
+- The day's line belongs inside the day's card, under a divider.
+
+## Buttons and icons
+- Icons are small, calm, line-based and match the patterns (`LineIcon.vue`).
+- Actions on a row in a list are bare icons, with no circle or border: tick, cross, pencil. The space around each is still big enough for a finger, and each has a spoken label.
+- One main button per card, if any.
+
+## Colour
+- Running is always red and yoga always green.
+- The app icon's four quarters are four clearly different colours: yoga, running, conditioning, strength.
+- Colours come from `src/style.css`, never typed into a screen.
+
+## Other brands
+- Data from Garmin is marked with a small blue triangle and the word Garmin. Don't redraw anyone's logo.

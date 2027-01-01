@@ -60,7 +60,8 @@ const WAS_ON = 'healthConnectOn'
 const isLost = ref(false)
 async function report() {
   if (hasWorkouts.value) localStorage.setItem(WAS_ON, '1')
-  if (access.value) setHealthConnected(isOn.value)
+  // Steps or weight alone still count as a source, though the card asks for the rest.
+  if (access.value) setHealthConnected(isOn.value || hasSteps.value || measureAccess.value.length > 0)
   const isCovered = preferred.value === 'garmin' && (await isConnected().catch(() => false))
   isLost.value = access.value === 'none' && localStorage.getItem(WAS_ON) !== null && !isCovered
   emit('problem', isLost.value ? 'Health Connect no longer lets the app read your workouts. Tap to allow it again in Settings.' : errors.value.length > 0 ? 'Health Connect could not be read, so something may be missing. Tap to see why in Settings.' : '')
