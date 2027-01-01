@@ -6,7 +6,7 @@ import type { View } from '../navigation'
 import { check, competitionsAhead, daysUntil, suggested } from '../profile/goals'
 import { loaded as profileLoaded, loadProfile, profile } from '../profile/profile'
 import { schedule } from '../program/current'
-import { addDays, formatDate, formatShortDate } from '../program/program'
+import { addDays, formatDate } from '../program/program'
 import { LEAST_KNOWN_DAYS, loads, loadStatus, mean, minutesIn, minutesText, settled, streaks, trainedDays, weekOf } from '../progress/days'
 import { latestVo2Max } from '../progress/vo2'
 import { compared, hoursText, recoveryOn } from '../recovery/usual'
@@ -105,7 +105,7 @@ const training = computed(() => {
     <button v-if="tomorrow" class="poster press relative flex w-full items-center justify-between gap-3 overflow-hidden rounded-[1.25rem] px-5 py-3 text-left" :class="`type-${tomorrow.type}`" @click="emit('open', addDays(today, 1))">
       <TypePattern :type="tomorrow.type" />
       <span class="relative min-w-0">
-        <span class="block text-sm font-semibold">Tomorrow, {{ formatShortDate(addDays(today, 1)) }}</span>
+        <span class="block text-sm font-semibold">Tomorrow, {{ formatDate(addDays(today, 1)) }}</span>
         <span class="block font-display text-xl leading-tight">{{ tomorrow.label }}</span>
       </span>
     </button>

@@ -11,7 +11,7 @@ import { choices } from '../notifications/choices'
 import { notifyNow } from '../notifications/notifications'
 import { showLineNow } from '../notifications/today'
 import { loadProgram, schedule } from '../program/current'
-import { formatShortDate } from '../program/program'
+import { formatDate } from '../program/program'
 
 /** Tools for trying things out on the phone. Nothing here changes the log or the program. */
 const props = defineProps<{ entries: LogEntry[] }>()
@@ -64,7 +64,7 @@ async function trigger() {
       <template v-else>
         <p>The app does not know which exercise these were. Say what they were, or open the day and tap the name to choose one.</p>
         <ul class="space-y-1 select-text">
-          <li v-for="({ date, text }, index) in unsure" :key="index" class="wrap-anywhere"><span class="text-sm text-muted">{{ formatShortDate(date) }}</span> {{ text }}</li>
+          <li v-for="({ date, text }, index) in unsure" :key="index" class="wrap-anywhere"><span class="text-sm text-muted">{{ formatDate(date) }}</span> {{ text }}</li>
         </ul>
       </template>
     </div>

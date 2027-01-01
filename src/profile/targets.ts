@@ -2,7 +2,7 @@ import { exerciseKey, minutesOf } from '../log/exercise'
 import { exerciseOf } from '../log/history'
 import { weightedName } from '../log/library'
 import type { LogEntry } from '../log/log'
-import { formatShortDate, type ProgramDay, type TrainingType } from '../program/program'
+import { formatDate, type ProgramDay, type TrainingType } from '../program/program'
 import { trainedDays } from '../progress/days'
 import { kilos, repsIn } from '../progress/lifts'
 import { FASTEST_PACE, LEAST_KM, runDaysIn, runsIn, type Run } from '../progress/runs'
@@ -186,8 +186,8 @@ export function checker({ entries: all, schedule, today }: CheckData): (target: 
     const best = isNow(target) ? list.at(-1) : top(before ? list.filter(({ date }) => date >= since) : list)
     return {
       ...(reached && { reachedOn: reached.date }),
-      ...(best && best.part > 0 && { text: isNow(target) ? `Now: ${best.text}` : `Best so far: ${best.text}, ${formatShortDate(best.date)}`, part: Math.min(best.part, 1) }),
-      ...(before && { before: `${before.text}, ${formatShortDate(before.date)}` }),
+      ...(best && best.part > 0 && { text: isNow(target) ? `Now: ${best.text}` : `Best so far: ${best.text}, ${formatDate(best.date)}`, part: Math.min(best.part, 1) }),
+      ...(before && { before: `${before.text}, ${formatDate(before.date)}` }),
     }
   }
 }

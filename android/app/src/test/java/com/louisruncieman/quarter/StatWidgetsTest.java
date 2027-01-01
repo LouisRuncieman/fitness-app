@@ -73,7 +73,7 @@ public class StatWidgetsTest {
         assertEquals("Running: 52.5 km, last 4 weeks", view.findViewById(R.id.tile1).getContentDescription());
         draw("analytics-low", new StatWidgets.Analytics(), DATA, TODAY, 360, 110);
         View later = draw("analytics-later", new StatWidgets.Analytics(), DATA, TODAY.plusDays(1), 360, 220);
-        assertEquals("Training: 2 h 5, as of 31 Dec", later.findViewById(R.id.tile0).getContentDescription());
+        assertEquals("Training: 2 h 5, as of 31st Dec", later.findViewById(R.id.tile0).getContentDescription());
     }
 
     @Test

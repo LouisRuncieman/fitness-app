@@ -50,11 +50,11 @@ it('offers the usual exercises, and those of the log and the program, as lifts o
 it('finds the first day a lift was reached', () => {
   const log = [entry('2026-12-28', 'Deadlift 3×3 190kg'), entry('2026-12-30', 'Deadlift 1×1 205kg'), entry('2026-12-29', 'deadlifts 1×1 200kg'), entry('2027-02-01', 'Deadlift 1×1 300kg'), entry('2026-12-20', 'Deadlift 1×0 220kg')]
   const lift = (kg: number, name = 'Deadlift'): Target => ({ kind: 'lift', name, kg })
-  expect(check(lift(200), log)).toEqual({ reachedOn: '2026-12-29', text: 'Best so far: 205 kg, Wed 30 Dec', part: 1 })
+  expect(check(lift(200), log)).toEqual({ reachedOn: '2026-12-29', text: 'Best so far: 205 kg, Wed 30th Dec', part: 1 })
   expect(check(lift(200), log, '2026-12-30').reachedOn).toBe('2026-12-30')
   // It starts again for someone who did it before.
-  expect(check(lift(200), log, '2026-12-31')).toEqual({ before: '200 kg, Tue 29 Dec' })
-  expect(check(lift(410), log)).toEqual({ text: 'Best so far: 205 kg, Wed 30 Dec', part: 0.5 })
+  expect(check(lift(200), log, '2026-12-31')).toEqual({ before: '200 kg, Tue 29th Dec' })
+  expect(check(lift(410), log)).toEqual({ text: 'Best so far: 205 kg, Wed 30th Dec', part: 0.5 })
   expect(check(lift(100, 'Squat'), log)).toEqual({})
   // Without reps.
   expect(check(lift(100, 'Squat'), [entry(TODAY, '', { exercise: { name: 'Squat', weight: '100' } })]).reachedOn).toBe(TODAY)
@@ -62,16 +62,16 @@ it('finds the first day a lift was reached', () => {
 
 it('counts one set, or one hold', () => {
   const log = [entry('2026-12-28', 'Pull-ups 5×8'), entry('2026-12-29', 'Plank 2:30')]
-  expect(check({ kind: 'reps', name: 'Pull-ups', reps: 10 }, log)).toEqual({ text: 'Best so far: 8 reps, Mon 28 Dec', part: 0.8 })
-  expect(check({ kind: 'hold', name: 'Plank', seconds: 150 }, log)).toMatchObject({ reachedOn: '2026-12-29', text: 'Best so far: 2:30, Tue 29 Dec' })
+  expect(check({ kind: 'reps', name: 'Pull-ups', reps: 10 }, log)).toEqual({ text: 'Best so far: 8 reps, Mon 28th Dec', part: 0.8 })
+  expect(check({ kind: 'hold', name: 'Plank', seconds: 150 }, log)).toMatchObject({ reachedOn: '2026-12-29', text: 'Best so far: 2:30, Tue 29th Dec' })
   expect(check({ kind: 'hold', name: 'Plank', seconds: 151 }, log).reachedOn).toBeUndefined()
   // The time is that of all sets together.
   const sets = (time: string) => entry(TODAY, '', { exercise: { name: 'Plank', sets: '3', time } })
-  expect(check({ kind: 'hold', name: 'Plank', seconds: 180 }, [sets('3 min')])).toMatchObject({ text: 'Best so far: 1:00, Thu 31 Dec' })
+  expect(check({ kind: 'hold', name: 'Plank', seconds: 180 }, [sets('3 min')])).toMatchObject({ text: 'Best so far: 1:00, Thu 31st Dec' })
   expect(check({ kind: 'hold', name: 'Plank', seconds: 123 }, [entry(TODAY, 'Plank 2:03')]).reachedOn).toBe(TODAY)
   for (const [reps, best] of [['20 in 60 sec', undefined], ['8 (RPE 9)', undefined], ['8, 9, 7', '9 reps'], ['10/10', '10 reps'], ['5–8', '5 reps']] as const) {
     const { text } = check({ kind: 'reps', name: 'Lunge', reps: 50 }, [entry(TODAY, '', { exercise: { name: 'Lunges', reps } })])
-    expect(text).toBe(best && `Best so far: ${best}, Thu 31 Dec`)
+    expect(text).toBe(best && `Best so far: ${best}, Thu 31st Dec`)
   }
 })
 
@@ -79,7 +79,7 @@ it('takes runs from the watch, also when they stop a little short', () => {
   const log = [run('2026-12-21', 4000, 1100), run('2026-12-22', 4980, 1510), run('2026-12-24', 10_000, 2950)]
   expect(check({ kind: 'run', km: 5 }, log).reachedOn).toBe('2026-12-22')
   // Ten kilometres at a pace that is fast enough for five.
-  expect(check({ kind: 'run', km: 5, seconds: 1500 }, log)).toMatchObject({ reachedOn: '2026-12-24', text: 'Best so far: 24:35, Thu 24 Dec' })
+  expect(check({ kind: 'run', km: 5, seconds: 1500 }, log)).toMatchObject({ reachedOn: '2026-12-24', text: 'Best so far: 24:35, Thu 24th Dec' })
   expect(check({ kind: 'run', km: 5, seconds: 1440 }, log).reachedOn).toBeUndefined()
   // A pace, not the time of the whole run. The distance still counts, as it does without any time.
   for (const text of ['Run 10 km at 5:00/km', 'Run 10 km']) {

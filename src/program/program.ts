@@ -87,7 +87,7 @@ export function parseProgram(csv: string): ProgramDay[] {
       // Without quotes, the text would end up in the wrong columns.
       if (row.length > header.length) throw new Error(`The program has too many commas on ${date}. Put text with commas in quotes.`)
       const named = (row[weekday] ?? '').trim().slice(0, 3).toLowerCase()
-      const actual = formatShortDate(date).slice(0, 3)
+      const actual = formatDate(date).slice(0, 3)
       if (named && named !== actual.toLowerCase()) throw new Error(`The program says ${date} is ${row[weekday]}, but it is ${actual}`)
       if (!row[at.session]?.trim()) throw new Error(`The program has no session name on ${date}`)
       const type = typeFrom(row[at.type])
@@ -156,18 +156,17 @@ export function addDays(date: string, days: number): string {
   return localDate(moved)
 }
 
-export const formatDate = (date: string) =>
-  atNoon(date).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
+/** "15th" */
+function ordinal(day: number): string {
+  return day + (day % 10 === 1 && day !== 11 ? 'st' : day % 10 === 2 && day !== 12 ? 'nd' : day % 10 === 3 && day !== 13 ? 'rd' : 'th')
+}
 
-export const formatShortDate = (date: string) =>
-  atNoon(date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+const monthOf = (at: Date) => at.toLocaleDateString('en-GB', { month: 'short' })
 
-/** "Tue 15th Dec" */
-export function formatDayTitle(date: string): string {
+/** "Tue 15th Dec", which is how every date in the app is written. */
+export function formatDate(date: string): string {
   const at = atNoon(date)
-  const day = at.getDate()
-  const ending = day % 10 === 1 && day !== 11 ? 'st' : day % 10 === 2 && day !== 12 ? 'nd' : day % 10 === 3 && day !== 13 ? 'rd' : 'th'
-  return `${at.toLocaleDateString('en-GB', { weekday: 'short' })} ${day}${ending} ${at.toLocaleDateString('en-GB', { month: 'short' })}`
+  return `${at.toLocaleDateString('en-GB', { weekday: 'short' })} ${ordinal(at.getDate())} ${monthOf(at)}`
 }
 
 /** How far a day is from today, e.g. "Tomorrow", "+3 days", "+1 week, 3 days" or "2 days ago". */
@@ -188,4 +187,4 @@ const withYear = (text: string, date: string, today: string) => (date.slice(0, 4
 export const pointDate = (date: string, today: string) => withYear(formatDate(date), date, today)
 
 /** For under a chart, where the day of the week says nothing. */
-export const axisDate = (date: string, today: string) => withYear(atNoon(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), date, today)
+export const axisDate = (date: string, today: string) => withYear(`${ordinal(atNoon(date).getDate())} ${monthOf(atNoon(date))}`, date, today)

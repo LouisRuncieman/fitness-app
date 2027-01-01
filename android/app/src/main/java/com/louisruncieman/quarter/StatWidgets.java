@@ -479,7 +479,11 @@ public class StatWidgets {
 
     private static String asOf(JSONObject numbers, LocalDate today, String line) throws JSONException {
         if (isFrom(numbers, today)) return line;
-        return "as of " + LocalDate.parse(numbers.getString("date")).format(DateTimeFormatter.ofPattern("d MMM", Locale.UK));
+        LocalDate date = LocalDate.parse(numbers.getString("date"));
+        int day = date.getDayOfMonth();
+        // As the app writes it: 31st Dec.
+        String ending = day % 10 == 1 && day != 11 ? "st" : day % 10 == 2 && day != 12 ? "nd" : day % 10 == 3 && day != 13 ? "rd" : "th";
+        return "as of " + day + ending + " " + date.format(DateTimeFormatter.ofPattern("MMM", Locale.UK));
     }
 
     /** A dash once a day has passed that the app knows nothing about. */

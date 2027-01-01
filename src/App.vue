@@ -19,7 +19,7 @@ import { loadProfile, profile } from './profile/profile'
 import { programError, schedule } from './program/current'
 import { addWords } from './log/words'
 import { log, logProblem, refreshLog } from './log/current'
-import { addDays, formatDayTitle, formatShortDate, fromToday, localDate } from './program/program'
+import { addDays, formatDate, fromToday, localDate } from './program/program'
 import AiSettings from './screens/AiSettings.vue'
 import AboutScreen from './screens/AboutScreen.vue'
 import AnalyticsScreen from './screens/AnalyticsScreen.vue'
@@ -96,8 +96,8 @@ const planned = computed(() => schedule.value.map((day) => day.date))
 const first = computed(() => [today.value, earliestLogged.value ?? today.value, ...planned.value].sort()[0]!)
 const last = computed(() => [today.value, ...planned.value].sort().at(-1)!)
 
-const previous = computed(() => (date.value > first.value ? formatShortDate(addDays(date.value, -1)) : ''))
-const next = computed(() => (date.value < last.value ? formatShortDate(addDays(date.value, 1)) : ''))
+const previous = computed(() => (date.value > first.value ? formatDate(addDays(date.value, -1)) : ''))
+const next = computed(() => (date.value < last.value ? formatDate(addDays(date.value, 1)) : ''))
 
 function open(day: string) {
   go('day', day)
@@ -238,7 +238,7 @@ onUnmounted(() => {
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
       </button>
       <p class="flex min-w-0 flex-1 flex-wrap items-center justify-center gap-x-2 text-center text-[min(1rem,4.2vw)] font-semibold" aria-live="polite">
-        <span>{{ formatDayTitle(date) }}</span>
+        <span>{{ formatDate(date) }}</span>
         <!-- Makes it hard to mistake another day's session for today's. -->
         <span class="from-today rounded-full border-2 border-current px-2.5 text-[0.85em]">{{ fromToday(date, today) }}</span>
       </p>

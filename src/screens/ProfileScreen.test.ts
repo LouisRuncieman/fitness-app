@@ -257,7 +257,7 @@ describe('goals and competitions', () => {
     const page = mount(GoalHistory, { props: { today: '2026-12-31', log } }).text()
     expect(page).toContain('2026')
     expect(page).toContain('1 of 2 reached. Well done!')
-    expect(page).toContain('Set on 1 March 2026Reached on 31 December 2026')
+    expect(page).toContain('Set on Sun 1st Mar 2026Reached on Thu 31st Dec 2026')
   })
 
   it('gives what an older version left half typed to the right form, and ignores what makes no sense', async () => {

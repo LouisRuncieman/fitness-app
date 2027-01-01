@@ -143,7 +143,7 @@ it('shows only the measurements there are, on Home and in Analytics', async () =
     sample('oxygenSaturation', 20, 3, 95),
   ]
   await startApp()
-  expect(cards()).toContain('Weight83.2 kgMonday 28 December')
+  expect(cards()).toContain('Weight83.2 kgMon 28th Dec')
   expect(cards()).toContain('Blood pressure121/79yesterday')
   expect(cards()).toContain('Active calories212today600 on an average day')
   // Counted by another app than the watch's, and from too long ago.
@@ -215,7 +215,7 @@ it('says on Home when Garmin has not worked since another day, until told to sto
   expect(home()).not.toContain('Garmin’s data')
   vi.setSystemTime(new Date(2026, 11, 31, 7, 0))
   await startApp()
-  expect(home()).toContain('Some of Garmin’s data could not be read since Wednesday 30 December.')
+  expect(home()).toContain('Some of Garmin’s data could not be read since Wed 30th Dec.')
   await press('Stop reminding me on Home')
   await startApp()
   expect(home()).not.toContain('Garmin’s data')

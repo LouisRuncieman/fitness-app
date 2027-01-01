@@ -5,13 +5,14 @@ import { check, goalsByYear, type CheckedGoal } from '../profile/goals'
 import { profile } from '../profile/profile'
 import { LOOKS } from '../profile/targets'
 import { schedule } from '../program/current'
+import { formatDate } from '../program/program'
 import TypePattern from './TypePattern.vue'
 
 /** Every goal by the year it was set in, with when it was reached. `log` is undefined until it has been read. */
 const props = defineProps<{ today: string; log?: LogContents }>()
 
 const years = computed(() => (props.log ? goalsByYear(check(profile.value.targets ?? [], { entries: props.log.entries, schedule: schedule.value, today: props.today })) : []))
-const day = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+const day = (date: string) => `${formatDate(date)} ${date.slice(0, 4)}`
 const type = ({ target, isReached }: CheckedGoal) => (target && isReached ? LOOKS[target.kind] : undefined)
 
 function summary(list: CheckedGoal[]): string {
