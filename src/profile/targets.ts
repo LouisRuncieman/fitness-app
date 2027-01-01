@@ -1,5 +1,6 @@
 import { exerciseKey, minutesOf } from '../log/exercise'
 import { exerciseOf } from '../log/history'
+import { weightedName } from '../log/library'
 import type { LogEntry } from '../log/log'
 import { formatShortDate, type ProgramDay, type TrainingType } from '../program/program'
 import { trainedDays } from '../progress/days'
@@ -128,7 +129,11 @@ export function checker({ entries: all, schedule, today }: CheckData): (target: 
     const exercise = exerciseOf(entry)
     return exercise ? [{ date: entry.date, key: exerciseKey(exercise.name), exercise }] : []
   })
-  const named = (name: string) => exercises.filter(({ key }) => key === exerciseKey(name))
+  // A pull-up with a weight is logged as a weighted one, and counts for a goal of pull-ups.
+  const named = (name: string) => {
+    const keys = [exerciseKey(name), exerciseKey(weightedName(name))]
+    return exercises.filter(({ key }) => keys.includes(key))
+  }
   let days: { date: string; done: boolean }[] | undefined
 
   const tries = (target: Target): Try[] => {

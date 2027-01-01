@@ -2,7 +2,8 @@
 import { afterEach, expect, it } from 'vitest'
 import { exerciseKey, properName } from './exercise'
 import { addToLibrary, keyNow, libraryName, libraryNames, owned } from './library'
-import { renamed } from './rename'
+import { createEntry } from './log'
+import { renamed, unclear } from './rename'
 
 afterEach(() => {
   localStorage.clear()
@@ -45,4 +46,21 @@ it('follows what the owner once pointed at, under its new name', () => {
 it('never sends a shipped name elsewhere, so renaming twice changes nothing more', () => {
   owned.value = { added: [], aliases: { squat: 'Goblet Squat' } }
   expect(['back squat', 'Squat'].map(libraryName)).toEqual(['Squat', 'Squat'])
+})
+
+it('puts right old entries of only words, and lists those it cannot be sure of', () => {
+  const old = (raw_text: string, index: number) => ({ id: `${index}`, date: `2026-12-1${index}`, logged_at: '', raw_text })
+  const texts = ['Jerk press, 3×5 60kg', 'Row: 2 min warm up. 45 Cals', 'Felt odd today', 'Pull-ups 3×5 10kg', 'Squat 3×5 90kg RPE 7']
+  const before = texts.map(old)
+  const after = renamed(before)
+  expect(after.map(({ raw_text }) => raw_text)).toEqual(['Jerk Press 3×5 60kg', 'Weighted Pull-up 3×5 10kg', 'Squat 3×5 90kg · RPE 7'])
+  expect(after[0]).toMatchObject({ id: '0', date: '2026-12-10', original_text: texts[0] })
+  expect(renamed(after)).toEqual([])
+  expect(unclear([...before.slice(1, 3), ...after]).map(({ text }) => text)).toEqual([texts[2], texts[1]])
+})
+
+it('calls a pull-up with a weight a weighted one, and only then', () => {
+  const nameOf = (name: string, weight?: string) => createEntry('1', '2027-01-01', new Date(), { name, reps: '5', ...(weight && { weight }) }).exercise!.name
+  expect(['10', '+2.5 kg', 'bodyweight + 10', 'bodyweight', '-20', '0', undefined].map((weight) => nameOf('pull ups', weight))).toEqual(['Weighted Pull-up', 'Weighted Pull-up', 'Weighted Pull-up', 'Pull-up', 'Pull-up', 'Pull-up', 'Pull-up'])
+  expect([nameOf('Dips', '10'), nameOf('Ring Dip', '10')]).toEqual(['Weighted Dip', 'Ring Dip'])
 })

@@ -1,3 +1,4 @@
+import { weightedName } from './library'
 import type { ProgramDay } from '../program/program'
 import { doneByWatch } from '../watch/plannedWork'
 import { exerciseKey, formatExercise, parseExercise, plannedExercise, sameExercise, type Exercise } from './exercise'
@@ -59,7 +60,8 @@ export function notDone(plans: Exercise[], logged: LogEntry[]): Exercise[] {
   const others = logged.filter(({ planned, extra }) => !extra && (!planned || !take((plan) => formatExercise(plan) === planned)))
   for (const entry of others) {
     const name = exerciseOf(entry)?.name
-    if (name) take((plan) => sameExercise(plan.name, name))
+    // Done with a weight, it is the planned one and more.
+    if (name && !take((plan) => sameExercise(plan.name, name))) take((plan) => sameExercise(weightedName(plan.name), name))
   }
   return left
 }

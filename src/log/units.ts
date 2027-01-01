@@ -1,4 +1,5 @@
 import { properName, type Exercise } from './exercise'
+import { nameWith } from './library'
 
 /** Distances are kept in one unit for each kind of cardio: metres on a machine, km for running. */
 const MACHINE = /\b(rowing machine|ski erg|assault bike|stationary bike|elliptical)\b/i
@@ -41,6 +42,7 @@ const BODY = /^(?!.*\b(?:weighted|assisted|machine|band\w*)\b).*\b(?:(?:pull|chi
 export function measuresOf(name: string): ('reps' | 'weight' | 'distance' | 'time')[] {
   if (LOADED_CARRY.test(name)) return ['weight', 'distance']
   if (MACHINE.test(name) || RUNNING.test(name) || SHORT_RUN.test(name) || COVERED.test(name)) return ['distance', 'time']
+  if (HELD.test(name) && /\b(weighted|sandbag|plate|dumbbell|kettlebell)\b/i.test(name)) return ['weight', 'time']
   return HELD.test(name) || TIMED.test(name) ? ['time'] : BODY.test(name) ? ['reps'] : ['reps', 'weight']
 }
 
@@ -59,6 +61,6 @@ export function asStored(typed: Exercise): Exercise {
     const isDistance = amount && (/[km]$/i.test(amount) || Number(amount.replace(',', '.')) >= 100)
     if (rest && isDistance && isMachine(properName(rest))) [name, distance] = [rest, amount]
   }
-  name = properName(name)
+  name = nameWith(properName(name), typed.weight)
   return { ...typed, name, ...(distance && { distance: inUsualUnit(name, distance) }) }
 }

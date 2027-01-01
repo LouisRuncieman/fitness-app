@@ -89,6 +89,14 @@ export function curatedName(name: string): string | undefined {
   return known && shipped.includes(known) ? known : undefined
 }
 
+/** These have a name of their own once a weight is added. */
+const WEIGHTED: Record<string, string> = { 'Pull-up': 'Weighted Pull-up', 'Chin-up': 'Weighted Chin-up', Dip: 'Weighted Dip' }
+/** The one with a weight, or the same name where there is no such thing. */
+export const weightedName = (name: string): string => WEIGHTED[libraryName(name) ?? ''] ?? name
+/** "10", "+10 kg" and "bodyweight + 10" are added. "bodyweight" alone is not, and "-20" is help. */
+const ADDED = /^(?:(?:bodyweight|bw)\s*\+|\+)?\s*(?=[\d.,]*[1-9])\d/i
+export const nameWith = (name: string, weight: string | undefined) => (weight && ADDED.test(weight.trim()) ? weightedName(name) : name)
+
 /** A key that was saved before the library, or before the owner said what a name means. */
 export function keyNow(stored: string): string {
   const name = stored.replace(/^(db|kb|bb)/, (short) => SHORT[short]!)

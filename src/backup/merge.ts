@@ -1,3 +1,4 @@
+import { renamed } from '../log/rename'
 import { asStored } from '../log/units'
 import { exerciseKey, type Exercise } from '../log/exercise'
 import { decodeLog, encodeEntries, encodeRestored, type LogEntry } from '../log/log'
@@ -33,12 +34,18 @@ function unnamed({ raw_text: _, original_text: __, ...entry }: LogEntry, exercis
   return JSON.stringify({ ...entry, exercise: { ...kept, name: exerciseKey(kept.name) } })
 }
 
+/** One of only words is written with fields by the app, when it knows the exercise. */
+function typedState(entry: LogEntry, line: string): string {
+  const next = entry.exercise ? entry : (renamed([entry])[0] ?? entry)
+  return next.exercise ? unnamed(next, next.exercise) : line
+}
+
 function read(line: string): { kind: Kind; id: string; state: string; entry?: LogEntry } {
   const { entries, plans, unreadable } = decodeLog(line)
   const [entry] = entries
   if (entry) {
     // The watch's own numbers can change later, and that is not the user's doing.
-    const state = entry.watch ? (entry.exercise ? JSON.stringify(entry.exercise) : AUTOMATIC) : entry.exercise ? unnamed(entry, entry.exercise) : line
+    const state = entry.watch ? (entry.exercise ? JSON.stringify(entry.exercise) : AUTOMATIC) : typedState(entry, line)
     return { kind: 'entry', id: entry.id, state, entry }
   }
   const [plan] = plans

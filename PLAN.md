@@ -145,6 +145,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 135. A run or yoga from the watch stands in the log too, where a note can be added.
 136. Only exercises from the curated list are suggested, and planks and plain pull-ups have no kg.
 137. Each row of the log has its own RPE, as its last column, with quieter − and +.
+138. Old entries take the names of the curated list, and the unclear ones are listed on Debug.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.

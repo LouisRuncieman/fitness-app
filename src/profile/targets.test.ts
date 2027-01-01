@@ -93,3 +93,10 @@ it('counts days in a row', () => {
   expect(check({ kind: 'streak', days: 3 }, log).reachedOn).toBe('2026-12-30')
   expect(check({ kind: 'streak', days: 4 }, log)).toEqual({ text: 'Now: 3 days', part: 0.75 })
 })
+
+it('counts weighted pull-ups for a goal of pull-ups', () => {
+  const weighted = [entry(TODAY, 'Weighted Pull-up 3×5 20kg')]
+  expect(check({ kind: 'lift', name: 'Pull-ups', kg: 20 }, weighted).reachedOn).toBe(TODAY)
+  expect(check({ kind: 'reps', name: 'Pull-ups', reps: 5 }, weighted).reachedOn).toBe(TODAY)
+  expect(check({ kind: 'reps', name: 'Push-ups', reps: 5 }, weighted).reachedOn).toBeUndefined()
+})

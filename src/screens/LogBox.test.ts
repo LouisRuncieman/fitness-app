@@ -212,7 +212,7 @@ describe('LogBox', () => {
     files.set('log.jsonl', JSON.stringify({ id: '0', date: '2026-12-30', logged_at: '', raw_text: 'Squat 3×5 90kg RPE 7.5' }) + '\n')
     const app = await open('2026-12-30', false)
     await app.press('Edit the log')
-    await app.press('RPE up: Squat 3×5 90kg RPE 7.5')
+    await app.press('RPE up: Squat 3×5 90kg · RPE 7.5')
     expect(app.list()).toEqual(['Squat 3×5 90kg · RPE 8'])
   })
 
@@ -310,7 +310,7 @@ describe('LogBox', () => {
   })
 
   it('shows a range of sets of a distance, and kg beside bodyweight', async () => {
-    const all = [{ name: 'Rowing Machine', sets: '4–6', distance: '400 m' }, { name: 'Pull-up', reps: '5', weight: 'bodyweight' }, { name: 'Pull-up', reps: '5', weight: '20' }]
+    const all = [{ name: 'Rowing Machine', sets: '4–6', distance: '400 m' }, { name: 'Ring Dip', reps: '5', weight: 'bodyweight' }, { name: 'Ring Dip', reps: '5', weight: '20' }]
     files.set('log.jsonl', all.map((exercise, index) => JSON.stringify({ id: `${index}`, date: '2026-12-30', logged_at: '', raw_text: `${index}`, exercise }) + '\n').join(''))
     const text = (await open('2026-12-30', false)).wrapper.get('[aria-label="Logged"]').text()
     expect([text.includes('4–6'), text.includes('20 kg')]).toEqual([true, true])
