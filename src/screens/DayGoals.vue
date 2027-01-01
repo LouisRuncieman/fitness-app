@@ -54,6 +54,7 @@ const heading = computed(() => {
   if (props.entries.length === 0) return 'Minimum'
   if (!showMinutes.value) return 'Logged'
   if (progress.value.done === 1) return 'Minimum done'
+  if (progress.value.missing) return `${progress.value.missing} not logged`
   return `${settings.minimumMinutes - (progress.value.minutes ?? 0)} min to go`
 })
 </script>

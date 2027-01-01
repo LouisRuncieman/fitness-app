@@ -256,7 +256,7 @@ public class TrainingWidget extends AppWidgetProvider {
         Look look = lookOf(context, shown.type);
         paintCard(context, views, look, shown.type, width, height);
         String status = done >= 1 ? "Minimum done" + (log.has("minutes") ? ", " + log.getInt("minutes") + " min" : "")
-            : done > 0 ? (minimum - log.optInt("minutes")) + " min to go" : minimum + " min to do";
+            : done > 0 ? (minimum > log.optInt("minutes") ? (minimum - log.optInt("minutes")) + " min to go" : "Log the work") : minimum + " min to do";
         // The plan's name says its type, so not once something else was done.
         String label = plan == null || !shown.type.equals(plan.getString("type")) ? "" : plan.getString("label");
         views.setTextViewText(R.id.label, label.isEmpty() ? "Today" : "Today · " + label);
@@ -350,7 +350,7 @@ public class TrainingWidget extends AppWidgetProvider {
         paintCard(context, views, look, type, width, height);
 
         String title = isDone ? log.getString("title") : plan == null ? "No session planned" : plan.getString("title");
-        String status = isDone ? "Minimum done" : done > 0 ? (minimum - log.optInt("minutes")) + " min to go" : minimum + " min to do";
+        String status = isDone ? "Minimum done" : done > 0 ? (minimum > log.optInt("minutes") ? (minimum - log.optInt("minutes")) + " min to go" : "Log the work") : minimum + " min to do";
 
         if (isToday) {
             int size = layout == R.layout.widget_tiny ? Math.min(width, height) : 44;

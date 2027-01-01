@@ -33,7 +33,8 @@ const state = computed(() => {
   const reached = [...(isDone.value ? ['minimum'] : []), ...(programProgress(plan.value?.exercises ?? [], props.entries).done ? ['program'] : [])]
   const done = reached.length > 0 ? `${reached.join(' and ')} done` : ''
   const isToday = props.date === props.today
-  const short = minutes ? (isToday ? `${settings.minimumMinutes - minutes} min to go` : `${minutes} min`) : done ? '' : isToday ? 'Not done yet' : 'Not done'
+  const { missing } = progress.value
+  const short = missing ? `${minutes} min, ${missing.toLowerCase()} not logged` : minutes ? (isToday ? `${settings.minimumMinutes - minutes} min to go` : `${minutes} min`) : done ? '' : isToday ? 'Not done yet' : 'Not done'
   const text = [done, isDone.value ? '' : short].filter(Boolean).join(', ')
   return { text: text.charAt(0).toUpperCase() + text.slice(1), isTicked: done !== '' }
 })

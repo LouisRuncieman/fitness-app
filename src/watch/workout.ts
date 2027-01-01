@@ -1,8 +1,10 @@
 import { isExercise, isTick, isWhole, type HeartCurve, type LogContents, type LogEntry, type WatchDetails } from '../log/log'
 import { minutesOf } from '../log/exercise'
 import { exerciseOf } from '../log/history'
+import { schedule } from '../program/current'
 import { localDate, type TrainingType } from '../program/program'
 import { counts } from './activity'
+import { minimumMissing } from './minimumWork'
 
 /** How each kind of workout is shown. Kinds that are not listed, such as walking, do not count. */
 export type Counts = Record<string, { label: string; type: TrainingType; distance: boolean }>
@@ -116,6 +118,8 @@ export interface DayProgress {
   done: number
   /** Whole minutes from the watch or typed in, if there are any. */
   minutes?: number
+  /** The time is there, but this of the day's minimum exercise is not in the log. */
+  missing?: string
 }
 
 /** Days before this keep the rule they were logged under, so history does not change. */
@@ -129,7 +133,11 @@ function timedProgress(entries: LogEntry[], minimumMinutes: number): DayProgress
       sum(entries.filter(({ summary }) => summary).map(({ exercise }) => minutesOf(exercise?.time) ?? 0)),
     ),
   )
-  const done = entries.some(({ minimum }) => minimum) ? 1 : Math.min(1, minutes / minimumMinutes)
+  const isTicked = entries.some(({ minimum }) => minimum)
+  const done = isTicked ? 1 : Math.min(1, minutes / minimumMinutes)
+  const missing = !isTicked && done === 1 ? minimumMissing(schedule.value.find(({ date }) => date === entries[0]!.date), entries) : undefined
+  // Not all of the ring, until the work is there too.
+  if (missing) return { done: 0.75, minutes, missing }
   // After a tick, a shorter time on record is not how long it was.
   return minutes > 0 && (done < 1 || minutes >= minimumMinutes) ? { done, minutes } : { done }
 }

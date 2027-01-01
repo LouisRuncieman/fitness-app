@@ -129,6 +129,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 119. A circuit is a box in the log with its own Add.
 120. A day with several types of training blends their colours.
 121. Metres on machines, km for runs; pull-ups and dips count bodyweight in volume.
+122. The minimum needs its work logged, as well as its time.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.
