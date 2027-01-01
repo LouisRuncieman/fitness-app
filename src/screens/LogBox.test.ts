@@ -42,7 +42,7 @@ async function open(date = '2026-12-30', isTyping = true) {
   }
   // It closes after each save.
   const openForm = async () => {
-    if (wrapper.find('[aria-label="Type it: log an exercise"]').exists()) await press('Type it: log an exercise')
+    if (wrapper.find('[aria-label="Add: log an exercise"]').exists()) await press('Add: log an exercise')
   }
   if (isTyping) await openForm()
   return {
@@ -103,7 +103,7 @@ describe('LogBox', () => {
   it('logs to a past day, and only shows it there', async () => {
     const app = await open('2026-12-30')
     await app.wrapper.setProps({ date: '2026-12-29' })
-    await app.press('Type it: log an exercise')
+    await app.press('Add: log an exercise')
     await app.type('Squat')
     await app.save()
     expect(app.list()).toEqual(['Squat'])
@@ -129,6 +129,55 @@ describe('LogBox', () => {
     { id: 'b', date: '2026-12-30', logged_at: '', raw_text: 'Plank', exercise: { name: 'Plank' } },
   ]
   const seed = () => files.set('log.jsonl', stored.map((entry) => JSON.stringify(entry) + '\n').join(''))
+
+  it('builds a circuit in its own box, with what is added standing together', async () => {
+    seed()
+    const app = await open('2026-12-30', false)
+    const tap = async (label: string) => {
+      await app.wrapper.get(`[aria-label="${label}"]`).trigger('click')
+      await flushPromises()
+    }
+    await tap('Add a circuit or superset')
+    await tap('Add to the circuit')
+    await app.type('Push-ups')
+    await app.save()
+    await tap('Sets up: Push-up')
+    await app.press('Add: log an exercise')
+    await app.type('Run')
+    await app.save()
+    await tap('Add to the circuit')
+    await app.type('Dips')
+    await app.save()
+    expect(app.list()).toEqual(['Squat 2×8 60kg', 'Plank', 'Push-up 1 sets', 'Dip 1 sets', 'Run'])
+    const [first, second] = app.entries().filter((entry: { circuit?: string }) => entry.circuit)
+    expect(second!.circuit).toBe(first!.circuit)
+    // Rounds are the whole circuit's.
+    await tap('Sets up: Dip 1 sets')
+    expect(app.list().slice(2, 4)).toEqual(['Push-up 2 sets', 'Dip 2 sets'])
+  })
+
+  it('keeps a circuit’s form in sight on a day that is over, and removing an empty box keeps other typing', async () => {
+    seed()
+    const app = await open('2026-12-30', false)
+    const tap = async (label: string) => {
+      await app.wrapper.get(`[aria-label="${label}"]`).trigger('click')
+      await flushPromises()
+    }
+    await tap('Add a circuit or superset')
+    await app.press('Add: log an exercise')
+    await app.type('Curl')
+    await tap('Remove the empty circuit')
+    expect(app.box()).toBe('Curl')
+    await app.save()
+    await tap('Add a circuit or superset')
+    await tap('Add to the circuit')
+    await app.type('Dips')
+    await app.save()
+    await app.wrapper.setProps({ today: '2026-12-31' })
+    await tap('Add to the circuit')
+    await app.type('Plank')
+    expect(app.box()).toBe('Plank')
+  })
 
   it('steps the numbers in place, and adds different sets under the same name', async () => {
     seed()
@@ -347,12 +396,12 @@ describe('LogBox', () => {
     files.set('log.jsonl', JSON.stringify(run))
     const app = await open('2026-12-30', false)
     expect(app.wrapper.find('form').exists()).toBe(false)
-    await app.press('Type it: log an exercise')
+    await app.press('Add: log an exercise')
     await app.type('Plank')
     await app.save()
     expect([app.list(), app.box()]).toEqual([['Plank'], ''])
     expect(app.wrapper.find('form').exists()).toBe(false)
-    await app.press('Type it: log an exercise')
+    await app.press('Add: log an exercise')
     await app.press('Cancel')
     expect(app.wrapper.find('form').exists()).toBe(false)
     await app.press('Say it: what you did')
@@ -498,7 +547,7 @@ describe('LogBox', () => {
     const cards = app.wrapper.findAll('.panel').filter((panel) => panel.find('[aria-label=Logged], [aria-label^=Planned]').exists())
     expect(cards).toHaveLength(1)
     expect(cards[0]!.find('h2').text()).toBe('Log')
-    expect(cards[0]!.find('[aria-label="Type it: log an exercise"]').exists()).toBe(true)
+    expect(cards[0]!.find('[aria-label="Add: log an exercise"]').exists()).toBe(true)
   })
 
   it('fills in what is logged often with one tap', async () => {

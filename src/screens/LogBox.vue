@@ -7,19 +7,18 @@ import { exerciseKey, formatExercise, isExact, startFromPlan, stepped, type Exer
 import { exerciseOf, isSame, lastTimes, mostLogged, programProgress, stillToDo } from '../log/history'
 import { createEntry, editEntry, isExercise, isWhole, type LogEntry } from '../log/log'
 import { log, logProblem, refreshLog } from '../log/current'
-import { addEntries, deleteEntry, saveEffort, saveOrder, saveSkipped, updateEntry } from '../log/storage'
+import { addChosen, addEntries, deleteEntry, saveEffort, saveOrder, saveSkipped, updateEntry } from '../log/storage'
 import { schedule } from '../program/current'
 import { addDays, formatDate } from '../program/program'
 import { rpeSoFar } from '../progress/days'
 import settings from '../settings.json'
 import { moved } from '../reorder'
-import { circuitEntries, emptyCircuit, readCircuit, writeCircuit, type Circuit } from '../log/circuit'
-import CircuitForm from './CircuitForm.vue'
+import { readCircuit, writeCircuit, type EmptyCircuit } from '../log/circuit'
 import DayGoals from './DayGoals.vue'
 import EntryEditor from './EntryEditor.vue'
-import ExerciseForm from './ExerciseForm.vue'
 import HeartRate from './HeartRate.vue'
 import LoggedList from './LoggedList.vue'
+import NewExercise from './NewExercise.vue'
 import PlannedList from './PlannedList.vue'
 import { words } from '../log/words'
 import SpokenLog from './SpokenLog.vue'
@@ -52,12 +51,17 @@ const typedRpe = computed(() => rpeSoFar(shown.value))
 const isOtherDay = computed(() => !isBlank(draft.value) && draft.value.date !== props.date)
 /** Once the workout is in, there is mostly nothing left to type. */
 const adding = ref(false)
-const formTitle = ref<HTMLElement>()
-async function type() {
+const form = ref<InstanceType<typeof NewExercise>>()
+async function type(circuit?: string) {
   adding.value = true
+  if (draft.value.circuit !== circuit) {
+    const { batch, date, exercise } = draft.value
+    // What was typed goes along to where it is now being added.
+    void setDraft({ batch, date: isBlank(draft.value) ? props.date : date, exercise, ...(circuit && { circuit }) })
+  }
   // The button is gone, so a screen reader would lose its place.
   await nextTick()
-  formTitle.value?.focus()
+  form.value?.focus()
 }
 const formOpen = computed(() => adding.value || !isBlank(draft.value) || draftError.value !== '')
 // The library, and nothing else: what is not in it is asked about.
@@ -103,25 +107,28 @@ async function openEditor(next: Editor) {
   section.value?.querySelector('.editor')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
 }
 
-const circuit = ref(readCircuit())
-function setCircuit(next: Circuit | undefined) {
-  circuit.value = next
+const emptyBox = ref(readCircuit())
+function setEmptyBox(next: EmptyCircuit | undefined) {
+  emptyBox.value = next
   writeCircuit(next)
 }
-const saveCircuit = () =>
-  run(async () => {
-    const next = circuit.value!
-    await addEntries(circuitEntries(next, new Date()))
-    successBuzz()
-    if (next.date !== props.date) message.value = `Saved for ${formatDate(next.date)}.`
-    setCircuit(undefined)
-    await loadLog()
-  }, 'Not saved. It is still in the form.')
+/** A circuit with nothing in it yet, on the day on screen. */
+const box = computed(() => (emptyBox.value?.date === props.date && !exercises.value.some(({ circuit }) => circuit === emptyBox.value!.id) ? emptyBox.value.id : undefined))
+/** The circuit the form stands in, if that one is on screen. */
+const addingTo = computed(() => {
+  const { circuit } = draft.value
+  return circuit && (circuit === box.value || exercises.value.some((entry) => entry.circuit === circuit)) ? circuit : undefined
+})
+function removeBox() {
+  // What is being typed elsewhere stays.
+  if (draft.value.circuit === box.value) cancelNew()
+  setEmptyBox(undefined)
+}
 
 /** Puts the form away, and what was in it. */
 function cancelNew() {
   adding.value = false
-  if (!isBlank(draft.value)) void setDraft(createDraft(props.date, { name: '' }))
+  if (!isBlank(draft.value) || draft.value.circuit) void setDraft(createDraft(props.date, { name: '' }))
 }
 
 const onDraftChange = (exercise: Exercise) => {
@@ -156,8 +163,19 @@ const load = () =>
 
 const save = () =>
   run(async () => {
-    const { date } = draft.value
-    await addEntries([draftEntry(draft.value, new Date())])
+    const { date, circuit } = draft.value
+    const entry = draftEntry(draft.value, new Date())
+    const others = entries.value.filter((other) => other.date === date && isExercise(other))
+    const last = circuit ? others.map((other) => other.circuit).lastIndexOf(circuit) : -1
+    // Its rounds are the circuit's, unless others were typed.
+    const rounds = others.find((other) => circuit && other.circuit === circuit)?.exercise?.sets
+    await addEntries([rounds && !entry.exercise!.sets ? { ...createEntry(entry.id, date, new Date(), { ...entry.exercise!, sets: rounds }), circuit: circuit! } : entry])
+    // In with the rest of its circuit, not at the end of the day.
+    if (last !== -1) {
+      const ids = others.map(({ id }) => id)
+      ids.splice(last + 1, 0, entry.id)
+      await saveOrder(date, ids)
+    }
     successBuzz()
     if (date !== props.date) message.value = `Saved for ${formatDate(date)}.`
     await setDraft(createDraft(props.date))
@@ -238,7 +256,26 @@ const quick = computed(() => {
 })
 const pickQuick = (name: string) => {
   const { rpe: _, notes: __, ...numbers } = last(name)?.exercises[0] ?? { name }
+  // In a circuit the rounds are the circuit's, not those of last time.
+  if (draft.value.circuit) delete numbers.sets
   onDraftChange({ ...numbers, name })
+}
+
+const formProps = computed(() => ({
+  draft: draft.value,
+  date: props.date,
+  quick: quick.value,
+  names: names.value,
+  last: last(draft.value.exercise.name, isOtherDay.value ? draft.value.date : props.date),
+  disabled: busy.value || !draftLoaded.value,
+  error: draftError.value,
+}))
+const formEvents = {
+  change: onDraftChange,
+  quick: pickQuick,
+  move: () => void setDraft(createDraft(props.date, draft.value.exercise)),
+  save: () => void save(),
+  cancel: cancelNew,
 }
 
 const addSummary = () =>
@@ -284,11 +321,16 @@ const canLock = computed(() => props.date !== props.today || isDone.value)
 async function step(entry: LogEntry, key: 'sets' | 'reps' | 'weight', by: number) {
   actionError.value = ''
   try {
-    await updateEntry(entry.id, (old) => {
-      const exercise = exerciseOf(old)
+    // Rounds belong to the whole circuit.
+    const isRounds = key === 'sets' && !!entry.circuit && !entry.extra
+    await addChosen(({ entries: all }) => {
+      const tapped = all.find(({ id }) => id === entry.id)
+      const before = tapped && exerciseOf(tapped)
       // A minus from the last step empties the box, which is the way back from a plus by mistake.
-      const next = exercise && (stepped(exercise[key], undefined, by) ?? (by < 0 && stepped(exercise[key], undefined, 0) ? '' : undefined))
-      return next === undefined ? old : editEntry(old, { ...exercise!, [key]: next })
+      const next = before && (stepped(before[key], undefined, by) ?? (by < 0 && stepped(before[key], undefined, 0) ? '' : undefined))
+      if (next === undefined) return []
+      const together = isRounds ? all.filter((other) => other.date === entry.date && other.circuit === entry.circuit && !other.extra) : [tapped!]
+      return together.map((old) => editEntry(old, { ...exerciseOf(old)!, [key]: next }))
     })
     await loadLog()
   } catch (cause) {
@@ -425,13 +467,27 @@ onMounted(load)
         :editor-for="typeof editorPlace === 'string' ? editorPlace : undefined"
         :reorder="reorder"
         :locked="locked"
+        :adding-to="addingTo"
+        :adding="formOpen"
+        @add="type"
         @step="step"
         @more="more"
         @edit="edit"
         @remove="remove"
       >
         <template #editor><EntryEditor v-if="editorProps" v-bind="editorProps" v-on="editorEvents" /></template>
+        <template #form><NewExercise v-if="!editor && formOpen" ref="form" v-bind="formProps" v-on="formEvents" /></template>
       </LoggedList>
+
+      <div v-if="box" class="mt-2 rounded-2xl border-2 border-line p-3" role="group" aria-label="New circuit">
+        <p class="text-sm font-semibold text-muted">Circuit</p>
+        <NewExercise v-if="!editor && formOpen && addingTo === box" ref="form" v-bind="formProps" v-on="formEvents" />
+        <div v-else-if="!editor" class="mt-2 flex gap-2">
+          <button type="button" class="button-quiet min-h-11 flex-1 py-1" aria-label="Add to the circuit" @click="type(box)">+ Add</button>
+          <button type="button" class="press min-h-11 px-3 text-sm" aria-label="Remove the empty circuit" @click="removeBox">Remove</button>
+        </div>
+      </div>
+
 
       <PlannedList
         v-if="planned.length > 0 || remaining.skipped.length > 0"
@@ -453,33 +509,15 @@ onMounted(load)
       </PlannedList>
 
       <!-- Words that were not logged yet stay in sight, also next to an unfinished form. -->
-      <div v-if="!editor && (!formOpen || (settings.ai && words))" class="mt-3" :class="{ 'grid grid-cols-2 gap-3': settings.ai && !words }">
+      <div v-if="!editor && (!formOpen || (settings.ai && words))" class="mt-3 grid grid-cols-2 gap-2">
         <!-- With AI off, words kept from before wait, and are in nobody's way. -->
-        <button v-if="!settings.ai || !words" :class="{ 'w-full': !settings.ai }" class="button-quiet flex items-center justify-center gap-2" aria-label="Type it: log an exercise" @click="type">
-          <svg class="size-5 fill-none stroke-current stroke-[2.4]" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19zM13.5 7l3.5 3.5" /></svg>
-          Type it
-        </button>
-        <SpokenLog v-if="settings.ai && log" :date="date" :names="names" :disabled="busy" :seen-ids="log.seenIds" @save="saveSpoken" />
-      </div>
-      <button v-if="!editor && !formOpen && !circuit" type="button" class="press mt-1 min-h-12 w-full text-sm font-semibold underline" @click="setCircuit(emptyCircuit(date))">Circuit or superset</button>
-      <CircuitForm v-if="!editor && circuit" :circuit="circuit" :date="date" :names="names" :disabled="busy" @change="setCircuit" @save="saveCircuit" @cancel="setCircuit(undefined)" />
-      <form v-if="!editor && formOpen" aria-label="New exercise" class="mt-4 space-y-3 border-t border-line pt-4" @submit.prevent="save">
-        <h3 ref="formTitle" class="font-semibold outline-none" tabindex="-1">Log an exercise</h3>
-        <div v-if="quick.length > 0 && isBlank(draft)" class="flex flex-wrap gap-2" role="group" aria-label="Often logged">
-          <button v-for="name in quick" :key="name" type="button" class="button-quiet min-h-11 px-4" :disabled="busy || !draftLoaded" @click="pickQuick(name)">{{ name }}</button>
-        </div>
-        <ExerciseForm :exercise="draft.exercise" :disabled="busy || !draftLoaded" :names="names" :last="last(draft.exercise.name, isOtherDay ? draft.date : date)" @change="onDraftChange" />
-        <template v-if="isOtherDay">
-          <p>This will be logged for {{ formatDate(draft.date) }}, the day you started it on.</p>
-          <button type="button" class="button-quiet" :disabled="busy" @click="setDraft(createDraft(date, draft.exercise))">Log it for {{ formatDate(date) }} instead</button>
+        <template v-if="!formOpen && (!settings.ai || !words)">
+          <button type="button" class="button-quiet min-h-11 py-1" aria-label="Add: log an exercise" @click="type()">+ Add</button>
+          <button type="button" class="button-quiet min-h-11 py-1" aria-label="Add a circuit or superset" :disabled="!!box" @click="setEmptyBox({ id: newId(), date })">+ Circuit</button>
         </template>
-        <p v-if="!isBlank(draft) && draft.exercise.name.trim() === ''">Add the exercise name to save it.</p>
-        <div class="flex gap-3">
-          <button class="button flex-1" :disabled="busy || draft.exercise.name.trim() === ''">Save</button>
-          <button type="button" class="button-quiet" :disabled="busy" @click="cancelNew">Cancel</button>
-        </div>
-        <p v-if="draftError" role="alert">{{ draftError }}</p>
-      </form>
+        <SpokenLog v-if="settings.ai && log" class="col-span-full" :date="date" :names="names" :disabled="busy" :seen-ids="log.seenIds" @save="saveSpoken" />
+      </div>
+      <NewExercise v-if="!editor && formOpen && !addingTo" ref="form" v-bind="formProps" v-on="formEvents" />
     </div>
 
     <HeartRate v-for="entry in summaries.filter(({ watch }) => watch?.curve)" :key="entry.id" :entry="entry" :entries="entries" />
