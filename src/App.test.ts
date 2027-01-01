@@ -65,13 +65,13 @@ const press = async (label: string) => {
   await app.findAll('button').find((button) => button.text().includes(label))!.trigger('click')
   await flushPromises()
 }
-const BAR = ['Home', 'Program', 'Analytics', 'Tools', 'More']
+const BAR = ['Home', 'Program', 'Analytics', 'Tools']
 const choose = async (item: string) => {
   const tap = async (label: string, within: string) => {
     await app.findAll(`${within} button`).find((button) => button.text().startsWith(label))!.trigger('click')
     await flushPromises()
   }
-  if (!BAR.includes(item)) await tap('More', 'nav[aria-label="Main"]')
+  if (!BAR.includes(item)) await tap('More', 'header')
   await tap(item, BAR.includes(item) ? 'nav[aria-label="Main"]' : '[role=dialog]')
 }
 const step = async (days: 1 | -1) => {
@@ -389,7 +389,7 @@ describe('moving between days', () => {
 
 describe('the More drawer', () => {
   const drawer = () => app.find('[role=dialog]')
-  const more = () => app.find('nav [aria-haspopup=dialog]')
+  const more = () => app.find('header [aria-haspopup=dialog]')
   const tapMore = async () => {
     await more().trigger('click')
     await flushPromises()
@@ -438,7 +438,8 @@ describe('the bottom bar', () => {
   it('opens each screen, and shows where it is', async () => {
     for (const [item, title] of [['Program', 'Program'], ['About', 'About'], ['Tools', 'Tools']] as const) {
       await choose(item)
-      expect([heading(), app.find('nav [aria-current=page]').text()]).toEqual([title, BAR.includes(item) ? item : 'More'])
+      const marked = app.find('nav[aria-label="Main"] [aria-current=page]')
+      expect([heading(), marked.exists() ? marked.text() : '']).toEqual([title, BAR.includes(item) ? item : ''])
       expect(logBoxShown()).toBe(false)
     }
     await openToday()

@@ -102,12 +102,13 @@ function show(target: View) {
 }
 
 const isMoreOpen = ref(false)
-const bottomBar = ref<InstanceType<typeof BottomBar>>()
+const moreButton = ref<HTMLButtonElement>()
 
 /** Closes the drawer without going anywhere, and hands the focus back to More. */
 function closeMore() {
   isMoreOpen.value = false
-  bottomBar.value?.focusMore()
+  // Once the header can be used again.
+  void nextTick(() => moreButton.value?.focus({ preventScroll: true }))
 }
 
 async function showFromMore(target: View) {
@@ -118,12 +119,7 @@ async function showFromMore(target: View) {
 }
 
 /** A tap on the page that is already open goes back to its top, or to today on the program. */
-function choose(target: View | 'more') {
-  if (target === 'more') {
-    if (isMoreOpen.value) closeMore()
-    else isMoreOpen.value = true
-    return
-  }
+function choose(target: View) {
   // Under the drawer, a tap on the open page only closes it.
   const wasMoreOpen = isMoreOpen.value
   isMoreOpen.value = false
@@ -223,7 +219,12 @@ onUnmounted(() => {
       </button>
       <span v-else ref="pageTitle" class="min-w-0 truncate font-display text-[min(1.25rem,6.5vw)] outline-none" tabindex="-1">{{ title }}</span>
       <!-- The quick way back after going through the days. -->
-      <button v-if="view === 'day' && date !== today" class="press mr-2 ml-auto min-h-10 rounded-full bg-ink px-4 text-sm font-semibold text-page" @click="date = today">Today</button>
+      <button v-if="view === 'day' && date !== today" class="press ml-auto min-h-10 rounded-full bg-ink px-4 text-sm font-semibold text-page" @click="date = today">Today</button>
+      <!-- Opens over the page from the side it is on. -->
+      <button ref="moreButton" class="press grid size-12 shrink-0 place-items-center" :class="{ 'ml-auto': !(view === 'day' && date !== today) }" aria-haspopup="dialog" :aria-expanded="isMoreOpen" @click="isMoreOpen = !isMoreOpen">
+        <svg class="size-6 fill-none stroke-current stroke-[2.4] [stroke-linecap:round]" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16" /></svg>
+        <span class="sr-only">More</span>
+      </button>
     </div>
     <!-- The arrows are on either side of the date, so it is plain that they change it. -->
     <nav v-if="view === 'day'" class="-ml-3 flex items-center" aria-label="Days">
@@ -311,5 +312,5 @@ onUnmounted(() => {
   <Transition name="drawer">
     <MoreDrawer v-if="isMoreOpen" @show="showFromMore" @close="closeMore" />
   </Transition>
-  <BottomBar ref="bottomBar" :current="view" :more-open="isMoreOpen" @choose="choose" />
+  <BottomBar :current="view" :more-open="isMoreOpen" @choose="choose" />
 </template>

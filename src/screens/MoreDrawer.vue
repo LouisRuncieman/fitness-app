@@ -5,11 +5,30 @@ import { exportLog } from '../log/export'
 import type { View } from '../navigation'
 import { localDate } from '../program/program'
 
-/** Slides in over the page. The bottom bar stays on top of it, so More can close it again. */
+/** Slides in over the page. A tap beside it, or a drag back to the right, closes it. */
 const emit = defineEmits<{ show: [view: View]; close: [] }>()
 
 const panel = ref<HTMLElement>()
 onMounted(() => panel.value?.focus({ preventScroll: true }))
+
+/** How far the panel has been dragged towards where it came from. */
+const dragged = ref(0)
+let from: { x: number; y: number } | undefined
+/** Further than this closes it. */
+const CLOSES = 80
+
+const start = (event: PointerEvent) => (from = { x: event.clientX, y: event.clientY })
+function move(event: PointerEvent) {
+  if (!from) return
+  const [x, y] = [event.clientX - from.x, event.clientY - from.y]
+  // Up and down is scrolling.
+  dragged.value = x > Math.abs(y) ? x : 0
+}
+function end() {
+  if (dragged.value > CLOSES) emit('close')
+  from = undefined
+  dragged.value = 0
+}
 
 const items: { view: View; label: string; about: string }[] = [
   { view: 'program', label: 'Program setup', about: 'About you, your basics, a new program' },
@@ -42,10 +61,15 @@ async function exportCsv() {
     <div class="drawer-backdrop absolute inset-0 touch-none bg-black/55" @click="emit('close')" />
     <div
       ref="panel"
-      class="drawer-panel absolute inset-y-0 right-0 w-[min(21rem,85vw)] space-y-3 overflow-y-auto overscroll-contain rounded-l-[1.75rem] border-l border-line bg-card pt-[calc(1.25rem+env(safe-area-inset-top))] pr-[calc(1.25rem+env(safe-area-inset-right))] pb-[calc(6rem+env(safe-area-inset-bottom))] pl-5 outline-none"
+      class="drawer-panel touch-pan-y absolute inset-y-0 right-0 w-[min(21rem,85vw)] space-y-3 overflow-y-auto overscroll-contain rounded-l-[1.75rem] border-l border-line bg-card pt-[calc(1.25rem+env(safe-area-inset-top))] pr-[calc(1.25rem+env(safe-area-inset-right))] pb-[calc(6rem+env(safe-area-inset-bottom))] pl-5 outline-none"
       role="dialog"
       aria-labelledby="more-title"
       tabindex="-1"
+      :style="dragged ? { translate: `${dragged}px 0`, transition: 'none' } : undefined"
+      @pointerdown="start"
+      @pointermove="move"
+      @pointerup="end"
+      @pointercancel="end"
     >
       <h2 id="more-title" class="font-display text-xl">More</h2>
       <ul class="divide-y divide-line">

@@ -488,7 +488,7 @@
     align-items: center;
     gap: 0.125rem;
     color: var(--muted);
-    /* Five have to fit, whatever the text size in Android. */
+    /* Four have to fit, whatever the text size in Android. */
     font-size: min(0.8125rem, 3.4vw);
     font-weight: 650;
   }

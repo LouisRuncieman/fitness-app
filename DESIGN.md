@@ -17,6 +17,10 @@ Read this before changing anything on screen. When a change settles a design que
 - They are separate. The 15 minutes is time spent: from the watch, a time typed for a whole workout, or the owner's tick. Never guessed from exercises.
 - The program is what was done in it.
 
+## Menu and plan
+- More is a button at the top right. Its drawer closes with a tap beside it or a drag to the right. No swipe from the edge to open it, because Android uses that for Back.
+- A day's plan is one line until tapped.
+
 ## Finding a day
 - Program shows only the program being worked on, from its first day to its last.
 - All days ever are under Analytics (the streak on Home leads there): pick a year and a month.
