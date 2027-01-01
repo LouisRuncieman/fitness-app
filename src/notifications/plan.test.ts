@@ -99,3 +99,8 @@ it('asks for the next program as this one ends, and cancels that when there is a
   expect(planned[0]).toMatchObject({ title: 'Your program ends tomorrow', extra: { view: 'program' } })
   expect(findLeftovers([1, 120270122, 120270124], [], new Date(2027, 0, 20), false)).toEqual([120270122, 120270124])
 })
+
+it('does not call a long gap before a new program rest days', () => {
+  const later = [...program, { ...program[0]!, date: '2027-02-15' }]
+  expect(planNotifications(later, daily, new Date(2027, 0, 30, 5, 0))[0]!.title).toBe('Time to train')
+})

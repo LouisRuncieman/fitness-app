@@ -107,6 +107,12 @@ it('exports the whole program after the days left were changed', async () => {
   expect(whole.at(-1)!.session).toBe('Changed')
 })
 
+it('exports a later program from its own first day', async () => {
+  const app = await open()
+  await app.changeProgram({ name: 'Later', csv: `${HEADER}\n2027-01-05,Tue,Yoga,g,m,yoga,1`, kept: [...(await app.loadProgram(), app.program.value.filter(({ date }) => date < '2027-01-05'))] })
+  expect(app.wholeProgram().map(({ date }) => date)).toEqual(['2027-01-05'])
+})
+
 it('keeps an edited day through a new program, and can undo the edit', async () => {
   const app = await open()
   await app.loadProgram()

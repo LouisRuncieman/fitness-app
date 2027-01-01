@@ -27,7 +27,12 @@ function linePosition(program: ProgramDay[], date: string, kind: LineKind): numb
   return dayNumber(date)
 }
 
-const isRest = (program: ProgramDay[], date: string) => date < (program.at(-1)?.date ?? '') && !program.some((day) => day.date === date)
+/** A few empty days between sessions are rest. A longer gap is time with no program. */
+function isRest(program: ProgramDay[], date: string): boolean {
+  const before = program.filter((day) => day.date < date).at(-1)
+  const after = program.find((day) => day.date > date)
+  return !!before && !!after && !program.some((day) => day.date === date) && after.date <= addDays(before.date, 4)
+}
 
 /** The line that belongs to a day, in its notification and in the app. */
 export function lineFor(program: ProgramDay[], date: string): Line {

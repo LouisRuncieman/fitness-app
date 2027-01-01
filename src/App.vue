@@ -11,7 +11,7 @@ import { onNotificationTap } from './notifications/notifications'
 import { checkTime, dayLine, isLineDue, isLineForced, isMorning, markSeen } from './notifications/today'
 import { choices } from './notifications/choices'
 import { check } from './profile/goals'
-import { loadProfile, profile, loaded } from './profile/profile'
+import { loadProfile, profile } from './profile/profile'
 import { programError, schedule } from './program/current'
 import { addWords } from './log/words'
 import { log, logProblem, refreshLog } from './log/current'
@@ -274,7 +274,7 @@ onUnmounted(() => {
     <ProgramScreen v-else-if="view === 'program'" class="enter" :today="today" @profile="swap('profile')" />
     <ToolsScreen v-else-if="view === 'tools'" @leave="show('day')" />
     <ProfileScreen v-else-if="view === 'profile'" class="enter" :today="today" :log="log" @history="show('goals')" />
-    <BasicsList v-else-if="view === 'basics' && loaded" class="enter" />
+    <BasicsList v-else-if="view === 'basics'" class="enter" />
     <GoalHistory v-else-if="view === 'goals'" class="enter" :today="today" :log="log" />
     <AboutScreen v-else-if="view === 'about'" class="enter px-2" />
     <DebugScreen v-else-if="view === 'debug'" class="enter" />
