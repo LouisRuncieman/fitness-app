@@ -20,5 +20,6 @@ it('puts right what was logged before', () => {
 it('leaves alone what it cannot be sure of', () => {
   for (const name of ['20 min assault bike', '10 cal ski erg', '1 min ski erg', 'Ski Erg intervals 5', 'rower 5']) expect(asStored({ name }).distance).toBeUndefined()
   expect(['5', '20'].map((typed) => inUsualUnit('Stationary Bike', typed))).toEqual(['5', '20'])
+  expect(inUsualUnit('Rowing Machine', '2,000 m')).toBe('2,000 m')
   expect([inUsualUnit('Sprint', '40'), inUsualUnit('Shuttle Run', '20 m'), inUsualUnit('Rowing sprint', '500 m')]).toEqual(['40', '20 m', '500 m'])
 })

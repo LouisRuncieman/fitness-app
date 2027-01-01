@@ -15,7 +15,8 @@ const isMachine = (name: string) => MACHINE.exec(name)?.[0].length === name.leng
  */
 export function inUsualUnit(name: string, distance: string): string {
   const match = /^(\d+(?:[.,]\d+)?)\s*(km|k|m)?$/i.exec(distance.trim())
-  if (!match) return distance
+  // "2,000 m" is two thousand, not 2.
+  if (!match || /,\d{3}(?!\d)/.test(distance)) return distance
   const number = Number(match[1]!.replace(',', '.'))
   const unit = match[2]?.toLowerCase()
   if (MACHINE.test(name)) {
