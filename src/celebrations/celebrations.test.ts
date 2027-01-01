@@ -1,6 +1,6 @@
-import { bestDue, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 import { addDays } from '../program/program'
-import { celebrationDue, celebrationOn, goalDue } from './celebrations'
+import { bestDue, celebrationDue, celebrationOn, goalDue } from './celebrations'
 
 const TODAY = '2026-12-30'
 /** One sign a day, up to today: x is done, o is started, - is nothing. */
