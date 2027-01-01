@@ -1,6 +1,6 @@
 import { nextTick, ref } from 'vue'
 
-export type View = 'home' | 'day' | 'all' | 'analytics' | Category | 'program' | 'tools' | 'profile' | 'basics' | 'history' | 'goals' | 'settings' | 'about' | 'debug'
+export type View = 'home' | 'day' | 'all' | 'analytics' | Category | 'program' | 'tools' | 'profile' | 'basics' | 'history' | 'goals' | 'competitions' | 'competition' | 'settings' | 'about' | 'debug'
 
 /** The pages behind the Analytics overview. */
 export const CATEGORIES = { training: 'Training', running: 'Running', strength: 'Strength', recovery: 'Recovery', body: 'Body', records: 'Personal bests' }
@@ -15,16 +15,19 @@ const KEPT_MS = 60 * 60_000
 export function useNavigation(today: string) {
   const view = ref<View>('home')
   const date = ref(today)
+  /** The id of what is shown, on a page that shows one of several. */
+  const item = ref('')
   /** Pages left behind, for the Back button. */
-  let visited: { view: View; date: string; scroll: number }[] = []
+  let visited: { view: View; date: string; item: string; scroll: number }[] = []
   /** Where the page was scrolled to, if Back led to it. All days needs it again once the log has been read. */
   let scrollBack: number | undefined
 
-  function go(target: View, day: string) {
+  function go(target: View, day: string, id = '') {
     if (target === view.value && (target !== 'day' || day === date.value)) return
-    visited.push({ view: view.value, date: date.value, scroll: window.scrollY })
+    visited.push({ view: view.value, date: date.value, item: item.value, scroll: window.scrollY })
     view.value = target
     date.value = day
+    item.value = id
     scrollBack = undefined
     window.scrollTo(0, 0)
   }
@@ -42,6 +45,7 @@ export function useNavigation(today: string) {
     if (!page) return false
     view.value = page.view
     date.value = page.date
+    item.value = page.item
     scrollBack = page.scroll
     void nextTick(() => window.scrollTo(0, page.scroll))
     return true
@@ -55,14 +59,14 @@ export function useNavigation(today: string) {
   }
 
   /** Opens a page as if the app was just started on it. Home is behind every other one. */
-  function startAt(target: View, day: string) {
-    go(target, day)
-    visited = target === 'home' ? [] : [{ view: 'home', date: day, scroll: 0 }]
+  function startAt(target: View, day: string, id = '') {
+    go(target, day, id)
+    visited = target === 'home' ? [] : [{ view: 'home', date: day, item: '', scroll: 0 }]
   }
   /** Android may close the app while it is out of sight, so the page is noted down on the way out. */
   function remember() {
     try {
-      localStorage.setItem(PLACE, JSON.stringify({ view: view.value, date: date.value, today, at: Date.now() }))
+      localStorage.setItem(PLACE, JSON.stringify({ view: view.value, date: date.value, item: item.value, today, at: Date.now() }))
     } catch {
       // It opens on Home instead, which does no harm.
     }
@@ -71,11 +75,11 @@ export function useNavigation(today: string) {
   /** Back on that page, if the app was left only a while ago and it is still the same day. */
   function recall() {
     try {
-      const left = JSON.parse(localStorage.getItem(PLACE) ?? 'null') as { view: View; date: string; today: string; at: number } | null
-      if (left && left.today === today && Date.now() - left.at < KEPT_MS) startAt(left.view, left.date)
+      const left = JSON.parse(localStorage.getItem(PLACE) ?? 'null') as { view: View; date: string; item?: string; today: string; at: number } | null
+      if (left && left.today === today && Date.now() - left.at < KEPT_MS) startAt(left.view, left.date, left.item)
     } catch {
       // Damaged, so Home.
     }
   }
-  return { view, date, go, swap, back, onPageReady, startAt, remember, recall }
+  return { view, date, item, go, swap, back, onPageReady, startAt, remember, recall }
 }

@@ -28,6 +28,7 @@ function end() {
 }
 
 const items: { view: View; label: string; about: string }[] = [
+  { view: 'competitions', label: 'Competitions', about: 'What is coming, and how they went' },
   { view: 'program', label: 'Program setup', about: 'About you, your basics, a new program' },
   { view: 'settings', label: 'Settings', about: 'Notifications, connected apps, exercises, backup' },
   { view: 'about', label: 'About', about: 'Version and updates' },

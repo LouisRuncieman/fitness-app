@@ -29,6 +29,8 @@ import BackupSettings from './screens/BackupSettings.vue'
 import CelebrationSheet from './screens/CelebrationSheet.vue'
 import ConnectedApps from './screens/ConnectedApps.vue'
 import DebugScreen from './screens/DebugScreen.vue'
+import CompetitionScreen from './screens/CompetitionScreen.vue'
+import CompetitionsScreen from './screens/CompetitionsScreen.vue'
 import ComingUp from './screens/ComingUp.vue'
 import DayPlan from './screens/DayPlan.vue'
 import GoalHistory from './screens/GoalHistory.vue'
@@ -49,7 +51,7 @@ import { dayActivity } from './watch/activity'
 import { isRunning, isTiming, moment, run as clock, shown } from './tools/runner'
 
 const today = ref(localDate(new Date()))
-const { view, date, go, swap, back: goBack, onPageReady, startAt, remember, recall } = useNavigation(today.value)
+const { view, date, item, go, swap, back: goBack, onPageReady, startAt, remember, recall } = useNavigation(today.value)
 // Not if a widget or notification has already opened a page.
 ifRestored(() => view.value === 'home' && recall())
 const rememberOnLeaving = () => void (document.visibilityState === 'hidden' && remember())
@@ -91,7 +93,7 @@ const celebration = computed(() => {
 const title = computed(() => {
   // On a day, the way back to all of them takes its place.
   if (view.value === 'day') return 'Program'
-  return { home: 'Home', all: 'Program', analytics: 'Analytics', ...CATEGORIES, program: 'Program setup', tools: 'Tools', profile: 'Program setup', basics: 'Program setup', history: 'Days trained', goals: 'Goals by year', settings: 'Settings', about: 'About', debug: 'Debug' }[view.value]
+  return { home: 'Home', all: 'Program', analytics: 'Analytics', ...CATEGORIES, program: 'Program setup', tools: 'Tools', profile: 'Program setup', basics: 'Program setup', history: 'Days trained', goals: 'Goals by year', competitions: 'Competitions', competition: 'Competition', settings: 'Settings', about: 'About', debug: 'Debug' }[view.value]
 })
 const planned = computed(() => schedule.value.map((day) => day.date))
 const first = computed(() => [today.value, earliestLogged.value ?? today.value, ...planned.value].sort()[0]!)
@@ -103,6 +105,7 @@ const next = computed(() => (date.value < last.value ? formatDate(addDays(date.v
 function open(day: string) {
   go('day', day)
 }
+const openCompetition = (id: string) => go('competition', date.value, id)
 function show(target: View) {
   // A day asked for by no date is today.
   go(target, target === 'day' ? today.value : date.value)
@@ -271,16 +274,16 @@ onUnmounted(() => {
         <UpdateCard class="mb-3" />
         <button v-for="problem in [garminProblem, healthProblem].filter(Boolean)" :key="problem" class="panel mb-3 w-full border-2 border-accent text-left" @click="show('settings')">{{ problem }}</button>
         <p v-if="logProblem" class="panel mb-3" role="alert">{{ logProblem }}</p>
-        <HomeScreen class="enter" :today="today" :log="log" @open="open" @show="show" />
+        <HomeScreen class="enter" :today="today" :log="log" @open="open" @show="show" @competition="openCompetition" />
       </template>
-      <DayPlan v-else :key="date" class="enter" :date="date" :today="today" :entries="log && shownEntries" />
+      <DayPlan v-else :key="date" class="enter" :date="date" :today="today" :entries="log && shownEntries" @competition="openCompetition" />
       <!-- Nothing can be done yet, so there are no goals, only what is planned. -->
       <ComingUp v-if="view === 'day' && !canLog && comingPlan" :key="`coming ${date}`" class="mt-3" :date="date" :plan="comingPlan" />
     </template>
     <template v-else-if="view === 'history'">
       <DaysTrained v-if="log" class="enter" :entries="entries" :today="today" @open="open" />
     </template>
-    <AllDays v-else-if="view === 'all'" ref="allDays" class="enter" :today="today" @open="open" @ready="onPageReady(() => allDays?.showToday())" />
+    <AllDays v-else-if="view === 'all'" ref="allDays" class="enter" :today="today" @open="open" @competition="openCompetition" @ready="onPageReady(() => allDays?.showToday())" />
     <template v-else-if="view === 'analytics' || isCategory(view)">
       <p v-if="logProblem" class="panel" role="alert">{{ logProblem }}</p>
       <AnalyticsScreen v-else-if="log" :key="view" class="enter" :page="view" :log="log" :today="today" @open="open" @show="show" />
@@ -290,6 +293,8 @@ onUnmounted(() => {
     <ProfileScreen v-else-if="view === 'profile'" class="enter" :today="today" :log="log" @history="show('goals')" />
     <BasicsList v-else-if="view === 'basics'" class="enter" />
     <GoalHistory v-else-if="view === 'goals'" class="enter" :today="today" :log="log" />
+    <CompetitionsScreen v-else-if="view === 'competitions'" class="enter" :today="today" @open="openCompetition" />
+    <CompetitionScreen v-else-if="view === 'competition'" :key="item" class="enter" :id="item" :today="today" @open="open" @gone="back" />
     <AboutScreen v-else-if="view === 'about'" class="enter px-2" />
     <DebugScreen v-else-if="view === 'debug'" class="enter" :entries="entries" />
 

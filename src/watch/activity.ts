@@ -70,7 +70,7 @@ export const typesOf = ({ main, extras }: Pick<DayActivity, 'main' | 'extras'>):
     .filter((type, index, found) => found.findIndex((other) => typeName(other) === typeName(type)) === index)
 
 /** Their colours run into each other, over `length` if that is not the whole box. Undefined for one type, which has its own colour. */
-export function blend(day: Pick<DayActivity, 'main' | 'extras'>, length?: string): string | undefined {
-  const types = typesOf(day)
+export const blend = (day: Pick<DayActivity, 'main' | 'extras'>, length?: string) => blendOf(typesOf(day), length)
+export function blendOf(types: TrainingType[], length?: string): string | undefined {
   return types.length > 1 ? `linear-gradient(115deg, ${types.map((type, index) => `var(--${type})${length ? ` calc(${length} * ${index / (types.length - 1)})` : ''}`).join(', ')})` : undefined
 }

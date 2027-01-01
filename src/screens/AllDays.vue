@@ -11,37 +11,45 @@ const period = ref('')
 import { computed, nextTick, onMounted, watch } from 'vue'
 import { programProgress } from '../log/history'
 import { log, logProblem } from '../log/current'
+import { competitionOn, typesFor } from '../profile/competitions'
 import { loadProfile, profile } from '../profile/profile'
 import { programSpan, schedule } from '../program/current'
 import { tileSizes } from '../program/tiles'
-import { listDays } from '../program/days'
+import { listDays, withCompetitions } from '../program/days'
 import { formatDate } from '../program/program'
 import settings from '../settings.json'
-import { blend, dayActivity } from '../watch/activity'
+import { blendOf, dayActivity, typesOf } from '../watch/activity'
 import { dayProgress } from '../watch/workout'
 import DoneTick from './DoneTick.vue'
+import GoldStars from './GoldStars.vue'
 import TypePattern from './TypePattern.vue'
 
 const props = defineProps<{ today: string }>()
-const emit = defineEmits<{ open: [date: string]; ready: [] }>()
+const emit = defineEmits<{ open: [date: string]; competition: [id: string]; ready: [] }>()
 
 onMounted(loadProfile)
 const entries = computed(() => log.value?.entries ?? [])
 
 const span = computed(programSpan)
-const everything = computed(() => listDays(schedule.value, entries.value, props.today))
+const targets = computed(() => profile.value.targets ?? [])
+const everything = computed(() => withCompetitions(listDays(schedule.value, entries.value, props.today), targets.value))
+/** And the competitions after it, which it may be leading up to. */
+const isInProgram = (date: string) => date === props.today || (date >= span.value.first && date <= span.value.last) || (date > props.today && date > span.value.last)
 const days = computed(() =>
   everything.value
     // The program being worked on has today too, so there is always a way to it.
-    .filter(({ date }) => (isAllTime.value ? date.startsWith(period.value) : date === props.today || (date >= span.value.first && date <= span.value.last)))
-    .map((day) => ({
-      ...day,
-      ...dayActivity(day.plan, day.entries, day.date < props.today),
-    })),
+    .filter(({ date }) => (isAllTime.value ? date.startsWith(period.value) : isInProgram(date)))
+    .map((day) => {
+      const activity = dayActivity(day.plan, day.entries, day.date < props.today)
+      const competition = competitionOn(targets.value, day.plan, day.date)
+      if (!competition) return { ...day, ...activity, types: typesOf(activity) }
+      // Named and coloured after the competition, whatever was logged.
+      const types = typesFor(competition, day.plan)
+      return { ...day, competition, types, main: { label: day.plan?.session ?? competition.title, type: types[0]! }, extras: [], replaced: false }
+    }),
 )
-const competitions = computed(() => new Set((profile.value.targets ?? []).flatMap(({ isCompetition, date }) => (isCompetition && date ? [date] : []))))
 /** All the same, apart from the days to find at once: today and competitions. */
-const sizes = computed(() => tileSizes(days.value.map(({ date, main }) => date === props.today || (!!main && competitions.value.has(date)))))
+const sizes = computed(() => tileSizes(days.value.map((day) => day.date === props.today || 'competition' in day)))
 const years = computed(() => [...new Set(everything.value.map(({ date }) => date.slice(0, 4)))])
 const year = computed(() => period.value.slice(0, 4))
 const months = computed(() => [...new Set(everything.value.filter(({ date }) => date.startsWith(year.value)).map(({ date }) => date.slice(0, 7)))])
@@ -70,6 +78,9 @@ watch(
   },
   { immediate: true },
 )
+
+/** A competition on a day with nothing else to show opens its own page. */
+const choose = (day: Tile) => ('competition' in day && day.competition.id && !day.plan && day.date > props.today ? emit('competition', day.competition.id) : emit('open', day.date))
 
 const nothingLogged = (day: Tile) => !!log.value && day.date < props.today && day.entries.length === 0
 
@@ -140,13 +151,14 @@ function describeDay(day: Tile) {
           class="press relative flex w-full flex-col justify-between gap-2 overflow-hidden rounded-[1.25rem] p-3 text-left"
           :class="[
             day.main ? `poster type-${day.main.type}` : 'bg-card',
-            { faded: nothingLogged(day), 'outline-4 outline-offset-[-4px] outline-ink': day.date === today && !day.main },
+            { 'is-gold': 'competition' in day, faded: nothingLogged(day), 'outline-4 outline-offset-[-4px] outline-ink': day.date === today && !day.main },
           ]"
-          :style="{ background: blend(day) }"
+          :style="{ background: blendOf(day.types) }"
           :aria-label="describeDay(day)"
-          @click="emit('open', day.date)"
+          @click="choose(day)"
         >
           <TypePattern v-if="day.main" :type="day.main.type" />
+          <GoldStars v-if="'competition' in day" />
           <span class="relative flex w-full justify-between gap-1 text-[0.8125rem] leading-tight font-semibold">
             <span :class="{ 'is-today': day.date === today && day.main }">{{ day.date === today ? 'Today' : dateOf(day.date) }}</span>
             <!-- A dotted circle for the minimum, a solid one for the session. -->

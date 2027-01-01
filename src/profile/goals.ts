@@ -1,8 +1,17 @@
-import { addDays, type ProgramDay } from '../program/program'
+import { addDays, type ProgramDay, type TrainingType } from '../program/program'
 import { checker, isTarget, type CheckData, type Progress, type Target } from './targets'
 
 export const TERMS = { short: 'Short term', medium: 'Medium term', long: 'Long term' } as const
 export type Term = keyof typeof TERMS
+
+/** A part of a competition, in the user's own words. */
+export interface CompetitionEvent {
+  id: string
+  name: string
+  /** Such as "under 22 min". */
+  target?: string
+  result?: string
+}
 
 /** Something to train for: a competition, or a goal. */
 export interface Goal {
@@ -11,6 +20,13 @@ export interface Goal {
   /** What the goal is. Those from before version 0.0.86 have only a title, so the user ticks them off. */
   target?: Target
   isCompetition?: true
+  /** Of a competition: the kinds of training in it, where and when, who with, and its events. Read these with `competitions.ts`. */
+  types?: TrainingType[]
+  place?: string
+  /** HH:MM */
+  start?: string
+  team?: string
+  events?: CompetitionEvent[]
   /** YYYY-MM-DD. For a goal, when it should be done by. */
   date?: string
   notes?: string
