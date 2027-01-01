@@ -350,7 +350,7 @@ describe('LogBox', () => {
   it('asks for the real weight when the plan gives a range', async () => {
     const app = await open('2026-12-29')
     expect(app.planned()).toEqual(['Squat 3×5 90–100kg · RPE 6'])
-    await app.press('Did it')
+    await app.press('Did it: Squat')
     expect(app.list()).toEqual([])
     await app.type('95', 'Weight', '.editor')
     await app.press('Save')
@@ -359,20 +359,20 @@ describe('LogBox', () => {
 
   it('keeps an unfinished planned exercise through a restart and a change of day', async () => {
     const app = await open('2026-12-29')
-    await app.press('Did it')
+    await app.press('Did it: Squat')
     await app.type('97.5', 'Weight', '.editor')
     const again = await open('2026-12-31')
     expect(again.wrapper.find('form').exists()).toBe(false)
     expect(again.wrapper.text()).toContain('Tuesday 29 December')
     await again.press('Save')
     expect(again.wrapper.text()).toContain('Saved for Tuesday 29 December')
-    expect(again.wrapper.findAll('button').some((button) => button.text() === 'Did it')).toBe(true)
+    expect(again.wrapper.findAll('button').some((button) => button.attributes('aria-label')?.startsWith('Did it: '))).toBe(true)
     expect((await open('2026-12-29')).list()).toEqual(['Squat 3×5 97.5kg'])
   })
 
   it('does not offer a planned exercise again if closed just after saving it', async () => {
     const app = await open('2026-12-29')
-    await app.press('Did it')
+    await app.press('Did it: Squat')
     failOn('write', 'editor')
     await app.press('Save')
     works()
@@ -382,9 +382,9 @@ describe('LogBox', () => {
 
   it('logs an exact plan with one tap, once each', async () => {
     const app = await open('2027-01-09')
-    await app.press('Did it')
+    await app.press('Did it: Row')
     // The next exercise is now under the finger.
-    await app.press('Did it')
+    await app.press(app.wrapper.get('[aria-label^="Did it: "]').attributes('aria-label')!)
     expect(app.list()).toEqual(['Row 45 cal'])
     expect(app.planned()).toHaveLength(6)
     expect(app.planned().at(-1)).toBe('Row 45 cal')
@@ -411,6 +411,44 @@ describe('LogBox', () => {
     expect(app.planned().length + app.list().length).toBe(before + 1)
     expect(app.list().length).toBeGreaterThan(2)
     expect((await open('2027-01-09')).list()).toEqual(app.list())
+  })
+
+  it('crosses off a planned exercise without counting it as done, and takes that back', async () => {
+    let app = await open('2027-01-09')
+    const before = app.planned()
+    const program = () => app.goals().text().match(/\d+\/\d+/)?.[0]
+    const progress = program()
+    await app.press('Not doing: Row')
+    // A double tap would cross off the next one too.
+    await app.press(app.wrapper.get('[aria-label^="Not doing: "]').attributes('aria-label')!)
+    app = await open('2027-01-09')
+    // Only one of the rows, and nothing is logged.
+    expect([app.planned(), app.list(), app.entries()]).toEqual([before.slice(1), [], []])
+    expect(program()).toBe(progress)
+    expect(app.wrapper.get('[aria-label="Not doing"]').text()).toContain('Row 45 cal')
+    await app.press('Undo not doing: Row')
+    app = await open('2027-01-09')
+    expect([app.planned().length, app.wrapper.find('[aria-label="Not doing"]').exists()]).toEqual([before.length, false])
+  })
+
+  it('leaves a crossed off exercise out of Did all, and keeps the program open', async () => {
+    const app = await open('2027-01-09')
+    await app.press('Not doing: Row')
+    const later = vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 1000)
+    await app.wrapper.findAll('button').find((button) => /as planned/.test(button.text()))!.trigger('click')
+    await flushPromises()
+    later.mockRestore()
+    expect(app.wrapper.find('[aria-label="Not doing"]').exists()).toBe(true)
+    expect(app.goals().text()).not.toContain('Program done')
+  })
+
+  it('has the logged and the planned in one card', async () => {
+    const app = await open('2027-01-09', false)
+    await app.press('Did it: Row')
+    const cards = app.wrapper.findAll('.panel').filter((panel) => panel.find('[aria-label=Logged], [aria-label^=Planned]').exists())
+    expect(cards).toHaveLength(1)
+    expect(cards[0]!.find('h2').text()).toBe('Log')
+    expect(cards[0]!.find('[aria-label="Type it: log an exercise"]').exists()).toBe(true)
   })
 
   it('fills in what is logged often with one tap', async () => {

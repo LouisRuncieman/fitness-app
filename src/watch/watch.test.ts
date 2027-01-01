@@ -14,7 +14,7 @@ vi.mock('../log/storage', () => ({
   addChosen: async (choose: (contents: LogContents) => LogEntry[]) => {
     const seenIds = new Set([...log.entries.map(({ id }) => id), ...log.deleted])
     const before = log.entries.length
-    return log.entries.push(...choose({ entries: log.entries, efforts: new Map(), nights: new Map(), body: new Map(), plans: new Map(), unreadable: 0, seenIds, restored: false })) - before
+    return log.entries.push(...choose({ entries: log.entries, efforts: new Map(), nights: new Map(), body: new Map(), plans: new Map(), skipped: new Map(), unreadable: 0, seenIds, restored: false })) - before
   },
 }))
 const { getAccess, syncWorkouts } = await import('./watch')

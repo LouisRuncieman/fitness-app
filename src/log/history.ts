@@ -62,6 +62,19 @@ export function notDone(plans: Exercise[], logged: LogEntry[]): Exercise[] {
   return left
 }
 
+/**
+ * What is not logged yet, apart from what will not be done. A skipped exercise is not a done one, so it
+ * only matters here and never to the progress. One that was logged after all no longer counts as skipped.
+ */
+export function stillToDo(plans: Exercise[], logged: LogEntry[], skipped: readonly string[]): { todo: Exercise[]; skipped: Exercise[] } {
+  const todo = notDone(plans, logged)
+  const out = skipped.flatMap((text) => {
+    const index = todo.findIndex((plan) => formatExercise(plan) === text)
+    return index === -1 ? [] : todo.splice(index, 1)
+  })
+  return { todo, skipped: out }
+}
+
 export interface ProgramProgress {
   /** Every planned exercise is logged, or the session was ticked off. */
   done: boolean

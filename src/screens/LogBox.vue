@@ -3,10 +3,10 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { successBuzz } from '../haptics'
 import { createDraft, draftEntry, editDraft, isBlank, type Editor } from '../log/draft'
 import { exerciseKey, formatExercise, isExact, startFromPlan, type Exercise } from '../log/exercise'
-import { exerciseOf, lastTimes, mostLogged, notDone } from '../log/history'
+import { exerciseOf, lastTimes, mostLogged, stillToDo } from '../log/history'
 import { createEntry, editEntry, isExercise, isWhole, type LogEntry } from '../log/log'
 import { log, logProblem, refreshLog } from '../log/current'
-import { addEntries, deleteEntry, saveEffort, saveOrder, updateEntry } from '../log/storage'
+import { addEntries, deleteEntry, saveEffort, saveOrder, saveSkipped, updateEntry } from '../log/storage'
 import { schedule } from '../program/current'
 import { addDays, formatDate } from '../program/program'
 import { rpeSoFar } from '../progress/days'
@@ -36,11 +36,12 @@ const { busy, message, error: actionError, run } = useAction()
 const shown = computed(() => entries.value.filter((entry) => entry.date === props.date))
 const summaries = computed(() => shown.value.filter(isWhole))
 const exercises = computed(() => shown.value.filter(isExercise))
-const planned = computed(() => {
+const remaining = computed(() => {
   const plans = schedule.value.find((day) => day.date === props.date)?.exercises ?? []
   // Before the log is read, everything would wrongly look undone. Without the program, it would look like a rest day.
-  return log.value ? notDone(plans, shown.value) : []
+  return log.value ? stillToDo(plans, shown.value, log.value.skipped.get(props.date) ?? []) : { todo: [], skipped: [] }
 })
+const planned = computed(() => remaining.value.todo)
 /** Up to version 0.0.25 it was typed on the workout itself. */
 const rpe = computed(() => log.value?.efforts.get(props.date) ?? typedRpe.value.whole)
 const typedRpe = computed(() => rpeSoFar(shown.value))
@@ -175,6 +176,26 @@ const didAll = () => {
   }, 'Not saved.')
 }
 
+const writeSkipped = (texts: string[]) => {
+  const { date } = props
+  return run(async () => {
+    await saveSkipped(date, texts)
+    lastDone = performance.now()
+    await loadLog()
+  }, 'Not saved.')
+}
+const skippedTexts = () => log.value?.skipped.get(props.date) ?? []
+const skip = (plan: Exercise) => {
+  // The next one moves up under the finger, as after a tick.
+  if (performance.now() - lastDone < DOUBLE_TAP_MS) return
+  return writeSkipped([...skippedTexts(), formatExercise(plan)])
+}
+const unskip = (plan: Exercise) => {
+  const texts = [...skippedTexts()]
+  texts.splice(texts.indexOf(formatExercise(plan)), 1)
+  return writeSkipped(texts)
+}
+
 const saveSpoken = (list: LogEntry[]) =>
   run(async () => {
     const { date } = list[0]!
@@ -187,7 +208,7 @@ const saveSpoken = (list: LogEntry[]) =>
 /** What is done often and not logged yet today. One tap fills in the numbers of last time. */
 const quick = computed(() => {
   if (!log.value) return []
-  const today = new Set([...exercises.value.map((entry) => exerciseOf(entry)?.name ?? ''), ...planned.value.map(({ name }) => name)].map(exerciseKey))
+  const today = new Set([...exercises.value.map((entry) => exerciseOf(entry)?.name ?? ''), ...[...planned.value, ...remaining.value.skipped].map(({ name }) => name)].map(exerciseKey))
   return mostLogged(entries.value, addDays(props.date, -settings.logging.quickDays)).filter((name) => !today.has(exerciseKey(name))).slice(0, settings.logging.quickExercises)
 })
 const pickQuick = (name: string) => {
@@ -329,24 +350,10 @@ onMounted(load)
 
     <DayGoals v-if="summaries.length > 0" v-bind="goalProps" v-on="goalEvents" />
 
-    <PlannedList
-      v-if="planned.length > 0"
-      :title="shown.some(({ program }) => program) ? 'Not logged yet' : 'Not done yet'"
-      :plans="planned"
-      :last="last"
-      :disabled="busy"
-      :editing="!!editor"
-      :editor-for="typeof editorPlace === 'object' ? editorPlace : undefined"
-      :can-tick="canTick"
-      @did="didPlanned"
-      @did-all="didAll"
-    >
-      <template #editor><EntryEditor v-if="editorProps" class="w-full" v-bind="editorProps" v-on="editorEvents" /></template>
-    </PlannedList>
-
     <p v-if="message" class="panel" role="status">{{ message }}</p>
 
-    <div v-if="exercises.length > 0 || !editor" class="panel">
+    <!-- One card: what was done, what the plan still has ready to log, and the ways to add more. -->
+    <div v-if="exercises.length > 0 || planned.length > 0 || !editor" class="panel">
       <h2 class="font-display text-xl">Log</h2>
       <LoggedList
         v-if="exercises.length > 0"
@@ -360,6 +367,25 @@ onMounted(load)
       >
         <template #editor><EntryEditor v-if="editorProps" v-bind="editorProps" v-on="editorEvents" /></template>
       </LoggedList>
+
+      <PlannedList
+        v-if="planned.length > 0 || remaining.skipped.length > 0"
+        :class="exercises.length > 0 ? 'border-t border-line pt-3' : 'mt-3'"
+        :title="shown.some(({ program }) => program) ? 'Not logged yet' : 'Not done yet'"
+        :plans="planned"
+        :skipped="remaining.skipped"
+        :last="last"
+        :disabled="busy"
+        :editing="!!editor"
+        :editor-for="typeof editorPlace === 'object' ? editorPlace : undefined"
+        :can-tick="canTick"
+        @did="didPlanned"
+        @did-all="didAll"
+        @skip="skip"
+        @unskip="unskip"
+      >
+        <template #editor><EntryEditor v-if="editorProps" class="w-full" v-bind="editorProps" v-on="editorEvents" /></template>
+      </PlannedList>
 
       <!-- Words that were not logged yet stay in sight, also next to an unfinished form. -->
       <div v-if="!editor && (!formOpen || words)" class="mt-3" :class="{ 'grid grid-cols-2 gap-3': !words }">
