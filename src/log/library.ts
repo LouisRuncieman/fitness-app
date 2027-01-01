@@ -66,7 +66,9 @@ export function libraryName(name: string): string | undefined {
 /** A key that was saved before the library, or before the owner said what a name means. */
 export function keyNow(stored: string): string {
   const name = stored.replace(/^(db|kb|bb)/, (short) => SHORT[short]!)
-  return matchKey(libraryName(name) ?? name)
+  // A key has lost its last "s" already ("legpres"), so it must not lose another.
+  const known = libraryName(name) ?? libraryName(`${name}s`)
+  return known ? matchKey(known) : name
 }
 
 /** All there is to choose from. */

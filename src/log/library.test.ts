@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, expect, it } from 'vitest'
 import { exerciseKey, properName } from './exercise'
-import { libraryName, libraryNames, owned, sameAs } from './library'
+import { keyNow, libraryName, libraryNames, owned, sameAs } from './library'
 import { renamed } from './rename'
 
 afterEach(() => {
@@ -26,4 +26,8 @@ it('rewrites old entries once the owner has said, and keeps the old wording', ()
 
 it('leaves every name of the library as it is, so nothing is rewritten twice', () => {
   expect(libraryNames().filter((name) => properName(name) !== name)).toEqual([])
+})
+
+it('finds a key saved before, also for a name ending in "ss"', () => {
+  expect(['legpres', 'pushpres', 'dbshoulderpres', 'madeupmovepres'].map(keyNow)).toEqual(['legpres', 'pushpres', 'dumbbellshoulderpres', 'madeupmovepres'])
 })
