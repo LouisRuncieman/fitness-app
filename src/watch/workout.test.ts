@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { decodeLog, encodeDeletion, encodeEntries } from '../log/log'
+import { decodeLog, editEntry, encodeDeletion, encodeEntries } from '../log/log'
 import { renamed } from '../log/rename'
 import { counts } from './activity'
 import { dayProgress, formatDuration, newEntries, summaryStats, withKnownIds, workoutEntry, type WatchWorkout } from './workout'
@@ -147,4 +147,14 @@ it('keeps a day from before 2027 as it was once its old words are read', () => {
     expect(now).toMatchObject({ original_text: text, fromWords: true })
     for (const others of [[], [summary]]) expect(dayProgress([now!, ...others], 15)).toEqual(dayProgress([old, ...others], 15))
   }
+})
+
+it('keeps an old day done when only the name of its words is put right', () => {
+  const old = { id: '1', date: '2026-12-20', logged_at: '', raw_text: 'Row: 2 min warm up. 45 Cals' }
+  const named = editEntry(old, { name: 'Rowing Machine', time: '2' })
+  expect(named).toMatchObject({ original_text: old.raw_text, exercise: { name: 'Rowing Machine' } })
+  expect(dayProgress([named], 15)).toEqual(dayProgress([old], 15))
+  expect(dayProgress([editEntry(named, { name: 'Ski Erg', time: '2' })], 15).done).toBe(1)
+  // A time the owner types is how long it was.
+  expect(dayProgress([editEntry(named, { name: 'Rowing Machine', time: '20' })], 15)).toMatchObject({ minutes: 20 })
 })

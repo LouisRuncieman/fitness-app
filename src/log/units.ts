@@ -1,5 +1,5 @@
 import { properName, type Exercise } from './exercise'
-import { nameWith } from './library'
+import { namedByWeight } from './library'
 
 /** Distances are kept in one unit for each kind of cardio: metres on a machine, km for running. */
 const MACHINE = /\b(rowing machine|ski erg|assault bike|stationary bike|elliptical)\b/i
@@ -61,6 +61,6 @@ export function asStored(typed: Exercise): Exercise {
     const isDistance = amount && (/[km]$/i.test(amount) || Number(amount.replace(',', '.')) >= 100)
     if (rest && isDistance && isMachine(properName(rest))) [name, distance] = [rest, amount]
   }
-  name = nameWith(properName(name), typed.weight)
-  return { ...typed, name, ...(distance && { distance: inUsualUnit(name, distance) }) }
+  name = properName(name)
+  return namedByWeight({ ...typed, name, ...(distance && { distance: inUsualUnit(name, distance) }) })
 }

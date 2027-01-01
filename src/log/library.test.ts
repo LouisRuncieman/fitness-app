@@ -64,3 +64,18 @@ it('calls a pull-up with a weight a weighted one, and only then', () => {
   expect(['10', '+2.5 kg', 'bodyweight + 10', 'bodyweight', '-20', '0', undefined].map((weight) => nameOf('pull ups', weight))).toEqual(['Weighted Pull-up', 'Weighted Pull-up', 'Weighted Pull-up', 'Pull-up', 'Pull-up', 'Pull-up', 'Pull-up'])
   expect([nameOf('Dips', '10'), nameOf('Ring Dip', '10')]).toEqual(['Weighted Dip', 'Ring Dip'])
 })
+
+it('takes the body’s own weight off a pull-up, and asks about a dip', () => {
+  const old = (name: string, weight: string) => ({ id: name + weight, date: '2026-12-10', logged_at: '', raw_text: `${name} 3×8 ${weight}kg`, exercise: { name, sets: '3', reps: '8', weight } })
+  const [pullUp, words, dip] = [old('Pull-up', '80'), { id: 'w', date: '2026-12-10', logged_at: '', raw_text: 'Pull ups 3×8 79.5kg' }, old('Dip', '80')]
+  const next = renamed([pullUp, words, dip])
+  expect(next.map(({ raw_text, original_text }) => [raw_text, original_text])).toEqual([['Pull-up 3×8', 'Pull-up 3×8 80kg'], ['Pull-up 3×8', 'Pull ups 3×8 79.5kg']])
+  expect(renamed(next)).toEqual([])
+  expect(unclear([...next, dip]).map(({ text }) => text)).toEqual(['Dip 3×8 80kg'])
+  // Another heavy weight may have been on a belt.
+  const heavy = old('Pull-up', '60')
+  expect([renamed([heavy]), unclear([heavy]).length, unclear([old('Weighted Pull-up', '60')]).length]).toEqual([[], 1, 0])
+  const band = old('Pull-up', '20')
+  expect(renamed([{ ...band, exercise: { ...band.exercise, notes: 'band assisted' } }])).toEqual([])
+  expect(createEntry('1', '2027-01-01', new Date(), { name: 'Weighted Pull-up', weight: '80' }).exercise!.weight).toBe('80')
+})

@@ -1,4 +1,5 @@
 import { ref } from 'vue'
+import settings from '../settings.json'
 import library from './library.json'
 
 /*
@@ -95,7 +96,30 @@ const WEIGHTED: Record<string, string> = { 'Pull-up': 'Weighted Pull-up', 'Chin-
 export const weightedName = (name: string): string => WEIGHTED[libraryName(name) ?? ''] ?? name
 /** "10", "+10 kg" and "bodyweight + 10" are added. "bodyweight" alone is not, and "-20" is help. */
 const ADDED = /^(?:(?:bodyweight|bw)\s*\+|\+)?\s*(?=[\d.,]*[1-9])\d/i
-export const nameWith = (name: string, weight: string | undefined) => (weight && ADDED.test(weight.trim()) ? weightedName(name) : name)
+/**
+ * The body's own weight used to be written down for a plain pull-up, to count the volume. "own" is surely that.
+ * "ask" may be that or a heavy weight on a belt, which only the owner knows.
+ */
+export function bodyIn(name: string, weight = ''): 'own' | 'ask' | undefined {
+  const known = libraryName(name) ?? ''
+  if (!(known in WEIGHTED) || !/^\d+(?:[.,]\d+)?\s*(?:kgs?)?$/i.test(weight.trim())) return undefined
+  const { from, to, askFrom } = settings.logging.ownWeight
+  const kg = parseFloat(weight.trim().replace(',', '.'))
+  if (known !== 'Dip' && kg >= from && kg <= to) return 'own'
+  return kg >= askFrom ? 'ask' : undefined
+}
+
+/** A pull-up with a weight has another name, and one with the body's own weight has none: volume counts that by itself. */
+export function namedByWeight<T extends { name: string; weight?: string; notes?: string }>(exercise: T): T {
+  const { name, weight, notes = '' } = exercise
+  // The kilos of a band are help.
+  if (!weight || !ADDED.test(weight.trim()) || /\b(band|assist)/i.test(notes)) return exercise
+  const body = bodyIn(name, weight)
+  if (body === 'ask') return exercise
+  if (!body) return { ...exercise, name: weightedName(name) }
+  const { weight: _, ...rest } = exercise
+  return rest as T
+}
 
 /** A key that was saved before the library, or before the owner said what a name means. */
 export function keyNow(stored: string): string {

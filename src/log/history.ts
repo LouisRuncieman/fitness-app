@@ -57,7 +57,7 @@ export function notDone(plans: Exercise[], logged: LogEntry[]): Exercise[] {
     if (index !== -1) left.splice(index, 1)
     return index !== -1
   }
-  const others = logged.filter(({ planned, extra }) => !extra && (!planned || !take((plan) => formatExercise(plan) === planned)))
+  const others = logged.filter(({ planned, extra }) => !extra && (!planned || !take((plan) => isSame(plan, planned))))
   for (const entry of others) {
     const name = exerciseOf(entry)?.name
     // Done with a weight, it is the planned one and more.
