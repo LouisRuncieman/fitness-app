@@ -44,8 +44,8 @@ export interface OldLog {
   gone: string[]
   /** The order of the days that changed, as their ids. */
   orders: [date: string, ids: string[]][]
-  /** Days that were added before, are not in this table, and have the same exercises as a new day in it: perhaps its date was wrong. */
-  moved: { date: string; ids: string[] }[]
+  /** Days that were added before and are not in this table, but may be the day `to` in it, if their date was wrong. */
+  moved: { date: string; to: string; ids: string[] }[]
   /** How many of the entries were taken out before. */
   returned: number
   /** Days that were added before and are different now. */
@@ -56,8 +56,33 @@ export interface OldLog {
   taken: string[]
   /** Names that are not in the list. */
   unknown: string[]
-  /** How many were added before, also if they were deleted since. */
+  /** How many were added before and were deleted since. They stay out. */
+  out: number
+  /** How many were added before. */
   known: number
+}
+
+/** The old day that a new one seems to be, with its date put right. The same routine on two days is common, so there must be no other like it, and a reason to think of that date. */
+function movedDays(table: Map<string, LogEntry[]>, others: Map<string, LogEntry[]>, before: ReadonlyMap<string, unknown>): OldLog['moved'] {
+  const like = (days: [string, LogEntry[]][]) => {
+    const found = new Map<string, [string, LogEntry[]][]>()
+    for (const day of days) {
+      const key = day[1].map(({ raw_text }) => raw_text).sort().join('\n')
+      found.set(key, [...(found.get(key) ?? []), day])
+    }
+    return found
+  }
+  const now = like([...table])
+  const [first, last] = [[...table.keys()].sort()[0]!, [...table.keys()].sort().at(-1)!]
+  return [...like([...others])].flatMap(([key, olds]) => {
+    const news = now.get(key) ?? []
+    if (olds.length !== 1 || news.length !== 1 || before.has(news[0]![0])) return []
+    const [[date, entries]] = olds as [[string, LogEntry[]]]
+    const [year, month, day] = date.split('-')
+    const to = news[0]![0]
+    const isSlip = to.slice(5) === date.slice(5) || to === `${year}-${day}-${month}` || (date > first && date < last)
+    return isSlip ? [{ date, to, ids: entries.map(({ id }) => id) }] : []
+  })
 }
 
 /**
@@ -65,14 +90,21 @@ export interface OldLog {
  * the app. Whole days that were logged in the app are left alone.
  */
 export function readOldLog(text: string, log: Pick<LogContents, 'entries' | 'seenIds'>, today: string): OldLog {
-  const result: OldLog = { entries: [], gone: [], orders: [], moved: [], returned: 0, changed: [], problems: [], taken: [], unknown: [], known: 0 }
+  const result: OldLog = { entries: [], gone: [], orders: [], moved: [], returned: 0, out: 0, changed: [], problems: [], taken: [], unknown: [], known: 0 }
   // An answer that was copied whole may have the marks of a code block, or words around it.
   const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/)
-  const start = lines.findIndex((line) => /^"?date"?\s*,/i.test(line.trim()))
-  if (start < 0) return { ...result, problems: [`There is no table in this. Its first line must be: ${COLUMNS.join(',')}`] }
-  const end = lines.findIndex((line, index) => index > start && line.trim().startsWith('```'))
-  const [head = [], ...rows] = parseCsv(lines.slice(start, end < 0 ? undefined : end).join('\n'))
-  const names = head.map((name) => name.trim().toLowerCase())
+  const isHead = (line: string) => /^"?date"?\s*,\s*"?[a-z]+"?\s*(,|$)/i.test(line.trim())
+  // There may be one table for each year.
+  const starts = lines.flatMap((line, index) => (isHead(line) ? [index] : []))
+  if (starts.length === 0) return { ...result, problems: [`There is no table in this. Its first line must be: ${COLUMNS.join(',')}`] }
+  const tables = starts.map((start) => {
+    const end = lines.findIndex((line, index) => index > start && (line.trim().startsWith('```') || isHead(line)))
+    return parseCsv(lines.slice(start, end < 0 ? undefined : end).join('\n'))
+  })
+  const namesOf = (head: string[] = []) => head.map((name) => name.trim().toLowerCase())
+  const names = namesOf(tables[0]![0])
+  if (tables.some(([head]) => namesOf(head).join() !== names.join())) return { ...result, problems: ['There are several tables in this, and their first lines differ.'] }
+  const rows = tables.flatMap(([, ...rest]) => rest)
   const missing = COLUMNS.filter((name) => !names.includes(name))
   if (missing.length > 0) return { ...result, problems: [`The first line has no column ${missing.join(', ')}.`] }
 
@@ -133,13 +165,12 @@ export function readOldLog(text: string, log: Pick<LogContents, 'entries' | 'see
     result.returned += fresh.filter(({ id }) => log.seenIds.has(id)).length
     result.gone.push(...gone)
     result.entries.push(...fresh)
-    result.known += entries.length - fresh.length
+    const known = entries.filter(({ id }) => there?.has(id)).length
+    result.known += known
+    result.out += entries.length - fresh.length - known
     for (const { exercise } of fresh) if (!curatedName(exercise!.name)) unknown.add(exercise!.name)
   }
-  const sameDay = (entries: LogEntry[]) => entries.map(({ raw_text }) => raw_text).sort().join('\n')
-  const newDays = new Set([...table].filter(([date]) => !before.has(date)).map(([, entries]) => sameDay(entries)))
-  const others = byDate(log.entries.filter((entry) => isOld(entry) && !table.has(entry.date)))
-  result.moved = [...others].filter(([, entries]) => newDays.has(sameDay(entries))).map(([date, entries]) => ({ date, ids: entries.map(({ id }) => id) }))
+  result.moved = movedDays(table, byDate(log.entries.filter((entry) => isOld(entry) && !table.has(entry.date))), before)
   return { ...result, changed: result.changed.sort(), taken: [...taken].sort(), unknown: [...unknown].sort() }
 }
 

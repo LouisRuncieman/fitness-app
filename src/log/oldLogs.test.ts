@@ -60,7 +60,7 @@ it('corrects a day that was added before, and keeps what was changed or deleted 
   expect(readOldLog(`${HEAD}\n${table(100)}`, log, TODAY)).toMatchObject({ gone: [fixed.entries[0]!.id], entries: [{ id: first[0]!.id }] })
   // One that was deleted by hand does not come back with the same table.
   const without = decodeLog(encodeEntries(first) + encodeDeletion(first[0]!.id))
-  expect(readOldLog(`${HEAD}\n${table(100)}`, without, TODAY)).toMatchObject({ entries: [], gone: [], changed: [], known: 3 })
+  expect(readOldLog(`${HEAD}\n${table(100)}`, without, TODAY)).toMatchObject({ entries: [], gone: [], changed: [], known: 2, out: 1 })
 })
 
 it('reads many years in a moment', () => {
@@ -73,9 +73,24 @@ it('reads many years in a moment', () => {
 it('notices that a corrected table has the same workouts on another date', () => {
   const first = read('2024-03-18,Squat,3,5,100,,,,,\n2024-03-25,Plank,,,,1:00,,,,').entries
   const found = read('2023-03-18,Squat,3,5,100,,,,,', first)
-  expect(found).toMatchObject({ gone: [], moved: [{ date: '2024-03-18', ids: [first[0]!.id] }] })
+  expect(found).toMatchObject({ gone: [], moved: [{ date: '2024-03-18', to: '2023-03-18', ids: [first[0]!.id] }] })
   expect(read('2023-04-01,Squat,3,5,90,,,,,', first).moved).toEqual([])
   expect(read('1024-03-18,Squat,3,5,100,,,,,').problems).toHaveLength(1)
+})
+
+it('takes no routine that is done again for a wrong date', () => {
+  const run = (...dates: string[]) => dates.map((date) => `${date},Run,,,,30,5 km,,,`).join('\n')
+  const first = read(run('2023-03-01', '2023-03-08')).entries
+  expect(read(run('2024-05-01'), first).moved).toEqual([])
+  expect(read(run('2024-03-01'), first).moved).toEqual([])
+  expect(read(run('2024-05-01'), first.slice(0, 1)).moved).toEqual([])
+  // Day and month were swapped.
+  expect(read(run('2023-01-03'), first.slice(0, 1)).moved).toMatchObject([{ date: '2023-03-01', to: '2023-01-03' }])
+})
+
+it('reads every table of an answer with one for each year', () => {
+  const block = (date: string) => `\`\`\`csv\n${HEAD}\n${date},Squat,3,5,100,,,,,\n\`\`\``
+  expect(readOldLog(`2023:\n${block('2023-03-18')}\n2024:\n${block('2024-03-18')}`, empty, TODAY).entries.map(({ date }) => date)).toEqual(['2023-03-18', '2024-03-18'])
 })
 
 it('keeps the order of the table on a day that is corrected', () => {

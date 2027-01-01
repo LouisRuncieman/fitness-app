@@ -12,8 +12,8 @@ const { busy, message, error, run } = useAction()
 
 const text = ref('')
 const found = ref<ReturnType<typeof readOldLog>>()
-/** Whether the days that seem to have had a wrong date go. */
-const takesMoved = ref(false)
+/** The days of which the date was wrong. */
+const wrong = ref<string[]>([])
 const added = computed(() => log.value?.entries.filter(isOld).length ?? 0)
 const SHOWN = 8
 
@@ -49,7 +49,7 @@ const add = () =>
     // Looked at again, in case something was logged since.
     const { entries, gone } = await changeChosen((contents) => {
       const read = readOldLog(text.value, contents, props.today)
-      return takesMoved.value ? { ...read, gone: [...read.gone, ...read.moved.flatMap(({ ids }) => ids)] } : read
+      return { ...read, gone: [...read.gone, ...read.moved.flatMap(({ date, ids }) => (wrong.value.includes(date) ? ids : []))] }
     })
     await refreshLog()
     cancel()
@@ -66,7 +66,7 @@ const remove = () =>
 
 function cancel() {
   found.value = undefined
-  takesMoved.value = false
+  wrong.value = []
   text.value = ''
 }
 </script>
@@ -87,10 +87,11 @@ function cancel() {
         <p v-else-if="found.gone.length === 0">There is nothing new in this.</p>
         <p v-if="found.changed.length > 0" class="text-sm">Added before, and different now: {{ found.changed.map(dateOf).join(', ') }}. The table's version replaces what was there{{ found.gone.length > 0 ? `, and ${many(found.gone.length, 'exercise')} ${found.gone.length === 1 ? 'goes' : 'go'}` : '' }}.</p>
         <p v-if="found.known > 0" class="text-sm text-muted">{{ many(found.known, 'exercise') }} {{ found.known === 1 ? 'was' : 'were' }} added before.</p>
+        <p v-if="found.out > 0" class="text-sm">{{ many(found.out, 'exercise') }} {{ found.out === 1 ? 'was' : 'were' }} taken out before, and {{ found.out === 1 ? 'stays' : 'stay' }} out. To bring everything back, take the old workouts out again and then add this.</p>
         <p v-if="found.returned > 0" class="text-sm">{{ many(found.returned, 'exercise') }} of these {{ found.returned === 1 ? 'was' : 'were' }} taken out before, and {{ found.returned === 1 ? 'comes' : 'come' }} back.</p>
         <div v-if="found.moved.length > 0" class="space-y-2 text-sm">
-          <p>The same workouts were added before on {{ found.moved.map(({ date }) => dateOf(date)).join(', ') }}. If that date was wrong, take them out there, or they count twice.</p>
-          <label class="flex min-h-11 items-center gap-3 font-semibold"><input v-model="takesMoved" type="checkbox" class="size-6 shrink-0 accent-[var(--accent)]" />Take them out there</label>
+          <p>Did an earlier table have a wrong date? These days look the same. Tick one only if it is the same workout, and it goes from the wrong day.</p>
+          <label v-for="{ date, to } in found.moved" :key="date" class="flex min-h-11 items-center gap-3 font-semibold"><input v-model="wrong" type="checkbox" :value="date" class="size-6 shrink-0 accent-[var(--accent)]" />{{ dateOf(date) }} should be {{ dateOf(to) }}</label>
         </div>
         <p v-if="found.taken.length > 0" class="text-sm">Left out, because you logged {{ found.taken.length === 1 ? 'that day' : 'those days' }} in the app: {{ found.taken.map(dateOf).join(', ') }}.</p>
         <p v-if="found.unknown.length > 0" class="text-sm wrap-anywhere">Not in the list of exercises, and added under these names: {{ found.unknown.join(', ') }}.</p>
