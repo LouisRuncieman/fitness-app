@@ -14,8 +14,7 @@ import { log, logProblem } from '../log/current'
 import { competitionOn, eventsOf, typesFor } from '../profile/competitions'
 import { bestDays } from '../profile/bestDays'
 import { loadProfile, profile } from '../profile/profile'
-import { programSpan, schedule } from '../program/current'
-import { tileSizes } from '../program/tiles'
+import { schedule, shownSpan } from '../program/current'
 import { listDays, withCompetitions } from '../program/days'
 import { formatDate } from '../program/program'
 import settings from '../settings.json'
@@ -33,11 +32,11 @@ const emit = defineEmits<{ open: [date: string]; competition: [id: string]; read
 onMounted(loadProfile)
 const entries = computed(() => log.value?.entries ?? [])
 
-const span = computed(programSpan)
+const span = computed(shownSpan)
 const targets = computed(() => profile.value.targets ?? [])
 const everything = computed(() => withCompetitions(listDays(schedule.value, entries.value, props.today), targets.value))
-/** And the competitions after it, which it may be leading up to. */
-const isInProgram = (date: string) => date === props.today || (date >= span.value.first && date <= span.value.last) || (date > props.today && date > span.value.last)
+/** Only this program: what comes after it is under All time. */
+const isInProgram = (date: string) => date === props.today || (date >= span.value.first && date <= span.value.last)
 const days = computed(() =>
   everything.value
     // The program being worked on has today too, so there is always a way to it.
@@ -51,8 +50,6 @@ const days = computed(() =>
       return { ...day, competition, types, main: { label: day.plan?.session ?? competition.title, type: types[0]! }, extras: [], replaced: false }
     }),
 )
-/** All the same, apart from the days to find at once: today and competitions. */
-const sizes = computed(() => tileSizes(days.value.map((day) => day.date === props.today || 'competition' in day)))
 const years = computed(() => [...new Set(everything.value.map(({ date }) => date.slice(0, 4)))])
 const year = computed(() => period.value.slice(0, 4))
 const months = computed(() => [...new Set(everything.value.filter(({ date }) => date.startsWith(year.value)).map(({ date }) => date.slice(0, 7)))])
@@ -72,6 +69,17 @@ function pick(next: string, keepOpen: boolean) {
 }
 const dateOf = (date: string) => (date.slice(0, 4) === props.today.slice(0, 4) ? formatDate(date) : `${formatDate(date)} ${date.slice(0, 4)}`)
 type Tile = (typeof days.value)[number]
+
+/**
+ * How big a day was, by the RPE of its session. A competition has a row of its own. What is still to come is all
+ * one size; a day that is over or rated stretches to fill its row.
+ */
+function sizeOf(day: Tile) {
+  if ('competition' in day) return 'wide'
+  const rpe = log.value?.efforts.get(day.date)
+  if (rpe === undefined) return day.date < props.today ? '' : 'is-ahead'
+  return rpe >= 8 ? 'high' : rpe >= 5 ? 'mid' : ''
+}
 
 const list = ref<HTMLElement>()
 const showToday = () => list.value?.querySelector('[aria-current=date]')?.scrollIntoView({ block: 'center' })
@@ -155,10 +163,10 @@ function describeDay(day: Tile) {
     <!-- Always in order, and without gaps. -->
     <ol ref="list" class="flex flex-wrap gap-2">
       <li
-        v-for="(day, index) in days"
+        v-for="day in days"
         :key="day.date"
         class="tile flex"
-        :class="[sizes[index], { 'is-empty': !day.main }]"
+        :class="[sizeOf(day), { 'is-empty': !day.main }]"
         :aria-current="day.date === today ? 'date' : undefined"
       >
         <button

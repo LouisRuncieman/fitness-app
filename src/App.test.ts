@@ -321,8 +321,9 @@ describe('moving between days', () => {
     const label = (tile: number) => app.findAll('.tile button')[tile]!.attributes('aria-label')
     expect(label(0)).toBe('Open Tue 29th Dec: Squat, program done')
     expect(label(1)).toBe('Open Wed 30th Dec: Easy run, today')
-    expect(app.findAll('.tile')[0]!.classes()).toContain('half')
-    expect(app.find('.tile[aria-current=date]').classes()).toContain('wide')
+    // A day with no RPE is small. Today is as small as what is still to come, until it is rated.
+    expect(app.findAll('.tile')[0]!.classes()).toEqual(['tile', 'flex'])
+    expect(app.find('.tile[aria-current=date]').classes()).toContain('is-ahead')
     await press('ATHX competition')
     expect(heading()).toBe('ATHX competition')
     expect(app.find('nav[aria-label="Main"] [aria-current=page]').text()).toBe('Program')

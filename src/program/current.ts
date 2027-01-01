@@ -141,6 +141,14 @@ function startOfProgram(): string {
 /** The first and last day of the program in use. */
 export const programSpan = () => ({ first: startOfProgram(), last: endOf(source.value) ?? '' })
 
+/** The same, but ending where it does while the next one has been imported and has not begun. */
+export function shownSpan() {
+  const { first, last } = programSpan()
+  const { kept, lead } = source.value
+  const isNext = lead && ownFirst(source.value) > localDate(new Date()) && previous.value && endOf(previous.value) !== last
+  return { first, last: (isNext && kept?.at(-1)?.date) || last }
+}
+
 /** Every day of the program in use, the past ones as the log has them. */
 export function wholeProgram(): ProgramDay[] {
   const { first, last } = programSpan()
