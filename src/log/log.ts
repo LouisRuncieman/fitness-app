@@ -34,6 +34,8 @@ export interface LogEntry {
   exercise?: Exercise
   /** Everything that was said, if it was logged by voice. */
   spoken?: string
+  /** Shared by the moves of one circuit or superset. */
+  circuit?: string
   /** The planned exercise this was logged from, as one line. */
   planned?: string
   /** The first free text of an entry from before the log had fields, once it has been edited. */

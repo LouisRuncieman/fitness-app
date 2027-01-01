@@ -24,6 +24,9 @@ Read this before changing anything on screen. When a change settles a design que
 - App names are set smaller than the card's title, each with a small icon.
 - One list says where each kind of data comes from, and only offers apps that have it. A second app takes over everything it has when it is connected, steps included.
 
+## Circuits and supersets
+- Logged as one block: rounds, then the moves. Each move is kept as an exercise with the rounds as its sets, shown together with a line down the side. Two moves are a superset.
+
 ## Bests
 - All-time bests are filled in from the log. A typed one stands, marked as typed, until something logged later beats it. A new best set today gets the celebration sheet; a first time does not.
 

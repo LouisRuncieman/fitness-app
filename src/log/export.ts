@@ -14,7 +14,7 @@ function planText(day: ProgramDay | null | undefined): string {
 
 export const logToCsv = (entries: LogEntry[], plans: ReadonlyMap<string, DayRecord> = new Map(), efforts: ReadonlyMap<string, number> = new Map()) =>
   formatCsv([
-    [...COLUMNS, 'exercise', ...EXERCISE_FIELDS.slice(1), 'original_text', 'prescribed', 'changed_plan', 'session_rpe'],
+    [...COLUMNS, 'exercise', ...EXERCISE_FIELDS.slice(1), 'original_text', 'prescribed', 'changed_plan', 'session_rpe', 'circuit'],
     ...entries.map((entry) => [
       ...COLUMNS.map((column) => entry[column]),
       ...EXERCISE_FIELDS.map((field) => entry.exercise?.[field] ?? ''),
@@ -22,6 +22,7 @@ export const logToCsv = (entries: LogEntry[], plans: ReadonlyMap<string, DayReco
       planText(plans.get(entry.date)?.day),
       planText(plans.get(entry.date)?.edited),
       String(efforts.get(entry.date) ?? ''),
+      entry.circuit ?? '',
     ]),
   ])
 

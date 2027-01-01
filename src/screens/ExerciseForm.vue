@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, ref, useId } from 'vue'
+import { computed, useId } from 'vue'
 import { formatLoad, LOAD_FIELDS, stepped, type Exercise } from '../log/exercise'
 import type { LastTime } from '../log/history'
 import { formatDate } from '../program/program'
 import settings from '../settings.json'
+import NameSearch from './NameSearch.vue'
 
 const props = defineProps<{
   exercise: Exercise
@@ -41,42 +42,11 @@ function copyLast(from: Exercise) {
   for (const field of LOAD_FIELDS) copy[field] = from[field] ?? ''
   emit('change', copy)
 }
-
-/** Only while a name is being typed, not once one is picked. */
-const isSearching = ref(false)
-function typeName(event: Event) {
-  isSearching.value = true
-  set('name', event)
-}
-function pick(name: string) {
-  isSearching.value = false
-  emit('change', { ...props.exercise, name })
-}
-const matches = computed(() => {
-  const words = props.exercise.name.trim().toLowerCase().split(/\s+/)
-  const typed = words.join(' ')
-  const names = props.names ?? []
-  if (props.only || !typed || !isSearching.value) return []
-  // Every word somewhere in it, and those that start with what was typed first.
-  const found = names.filter((name) => words.every((word) => name.toLowerCase().includes(word)))
-  // Nothing to choose if all that is found is what is already there.
-  if (found.length === 1 && found[0]!.toLowerCase() === typed) return []
-  return found.sort((a, b) => Number(b.toLowerCase().startsWith(typed)) - Number(a.toLowerCase().startsWith(typed))).slice(0, 8)
-})
 </script>
 
 <template>
   <div class="space-y-3">
-    <label v-if="!only" class="field-label">
-      Exercise
-      <input class="field" :value="exercise.name" :readonly="disabled" autocapitalize="sentences" autocomplete="off" placeholder="Squat, row, yoga…" @input="typeName" />
-    </label>
-    <!-- Typing searches the known names. Anything else typed is a new one. -->
-    <ul v-if="matches.length > 0" class="max-h-64 divide-y divide-line overflow-y-auto rounded-2xl border-2 border-line" aria-label="Known exercises">
-      <li v-for="name in matches" :key="name">
-        <button type="button" class="press min-h-12 w-full px-4 text-left font-semibold" :disabled="disabled" @click="pick(name)">{{ name }}</button>
-      </li>
-    </ul>
+    <NameSearch v-if="!only" label="Exercise" :name="exercise.name" :names="names" :disabled="disabled" @change="emit('change', { ...exercise, name: $event })" />
     <div v-if="last" class="rounded-2xl border-2 border-line p-3">
       <p class="text-sm text-muted">Last time, {{ formatDate(last.date) }}</p>
       <div v-for="(done, index) in last.exercises" :key="index" class="flex flex-wrap items-center justify-between gap-x-3">
