@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { preferred, SOURCES, type Source } from '../watch/sources'
+import { preferred, SOURCES, stepsSource, type Source } from '../watch/sources'
 import GarminSettings from './GarminSettings.vue'
 import HealthSettings from './HealthSettings.vue'
 
@@ -10,6 +10,8 @@ defineEmits<{ logged: []; healthProblem: [text: string]; garminProblem: [text: s
 const garmin = ref<InstanceType<typeof GarminSettings>>()
 const hasHealth = ref(false)
 const hasGarmin = ref(false)
+// The choice does not move steps, so it is not followed.
+const isStepsFromHealth = stepsSource() === 'health'
 </script>
 
 <template>
@@ -25,9 +27,10 @@ const hasGarmin = ref(false)
         </select>
       </label>
       <p class="text-sm text-muted">
-        For workouts, sleep and HRV, steps, weight, calories and more. For workouts and sleep, the other one fills in what is missing. Blood pressure only comes from Health Connect. Garmin’s steps are
-        the watch’s alone, while Health Connect adds the phone’s. What is in your log already stays.
+        For workouts, sleep and HRV, weight, calories and more. For workouts and sleep, the other one fills in what is missing. Blood pressure only comes from Health Connect. What is in your log
+        already stays.
       </p>
+      <p v-if="isStepsFromHealth" class="text-sm text-muted">Steps still come from Health Connect, which counts your phone too.</p>
     </div>
   </section>
 </template>

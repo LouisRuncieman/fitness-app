@@ -209,11 +209,13 @@ it('leaves to Health Connect what was chosen to come from there, and reads it al
   await sync.syncBody()
   const first = await log()
   expect([first.entries, first.nights.size, first.body.get('2026-12-30')]).toEqual([[], 0, { load: 40 }])
+  expect(asked('steps/daily')).toEqual([])
   chooseSource('garmin')
   await sync.readAgain()
   await sync.syncBody()
   const second = await log()
-  expect([second.entries.length, second.nights.size, second.body.get('2026-12-30')?.steps]).toEqual([1, 1, 9000])
+  // Steps are not part of the choice.
+  expect([second.entries.length, second.nights.size, second.body.get('2026-12-30')?.steps]).toEqual([1, 1, undefined])
 })
 
 it('takes everything from Garmin without Health Connect, whatever was preferred', async () => {

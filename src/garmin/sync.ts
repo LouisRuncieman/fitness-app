@@ -4,7 +4,7 @@ import { addDays, localDate } from '../program/program'
 import { createQueue } from '../queue'
 import settings from '../settings.json'
 import { counts } from '../watch/activity'
-import { fromGarmin } from '../watch/sources'
+import { fromGarmin, stepsFromGarmin } from '../watch/sources'
 import { newEntries, withKnownIds, workoutEntry, type WatchWorkout } from '../watch/workout'
 import { cleanKey, fetchJson, fetchToken, GarminError } from './api'
 import { fitnessDays, hrvDays, loadDays, measureDays, sleepDays, stepDays, summaryDays, weightDays, type Days } from './numbers'
@@ -34,7 +34,7 @@ const REQUESTS: Request[] = [
   { name: 'variability', path: (from, to) => `/hrv-service/hrv/daily/${from}/${to}`, read: hrvDays, nights: nightHrvFrom },
   { name: 'fitness', path: (from, to) => `/metrics-service/metrics/maxmet/daily/${from}/${to}`, read: fitnessDays },
   { name: 'activities', path: (from, to) => `/activitylist-service/activities/search/activities?startDate=${from}&endDate=${to}&start=0&limit=200`, read: loadDays, workouts: workoutsFrom },
-  { name: 'steps', path: (from, to) => `/usersummary-service/stats/steps/daily/${from}/${to}`, read: stepDays, isNeeded: fromGarmin },
+  { name: 'steps', path: (from, to) => `/usersummary-service/stats/steps/daily/${from}/${to}`, read: stepDays, isNeeded: stepsFromGarmin },
   // The same answer as above, but under its own name, so it starts from the beginning once it is chosen.
   { name: 'measures', path: (from, to) => `/usersummary-service/v2/dailysummaries?startDate=${from}&endDate=${to}`, read: measureDays, isNeeded: fromGarmin },
   // Few numbers that change slowly, so a whole year at once.

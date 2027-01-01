@@ -21,7 +21,7 @@ async function open(isGarmin = true) {
   return wrapper
 }
 const saved = () => JSON.parse(localStorage.getItem('sources') ?? 'null')
-const all = (source: string) => ({ workouts: source, sleep: source, steps: source, body: source })
+const all = (source: string, steps = 'health') => ({ workouts: source, sleep: source, steps, body: source })
 
 enableAutoUnmount(afterEach)
 beforeEach(() => {
@@ -59,4 +59,19 @@ it('makes one choice of mixed ones from before, going by the one for workouts', 
   localStorage.setItem('sources', JSON.stringify({ workouts: 'health', sleep: 'garmin' }))
   expect((await open()).find('select').element.value).toBe('health')
   expect([saved(), api.readAgain.mock.calls.length]).toEqual([all('health'), 1])
+})
+
+it('leaves steps as they were, and says when they come from Health Connect', async () => {
+  const LINE = 'Steps still come from Health Connect'
+  api.canReadSteps.mockResolvedValue(true)
+  api.syncSteps.mockResolvedValue({ added: 0, found: 1 })
+  const wrapper = await open()
+  expect(wrapper.text()).toContain(LINE)
+  expect(api.syncSteps).toHaveBeenCalledOnce()
+  localStorage.setItem('sources', JSON.stringify(all('garmin', 'garmin')))
+  const chosen = await open()
+  expect(chosen.text()).not.toContain(LINE)
+  await chosen.find('select').setValue('health')
+  await flushPromises()
+  expect(saved()).toEqual(all('health', 'garmin'))
 })

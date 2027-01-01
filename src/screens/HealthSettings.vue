@@ -7,7 +7,7 @@ import { getRecoveryAccess, NIGHT_DATA, syncRecovery, type RecoveryAccess, type 
 import { isConnected } from '../garmin/sync'
 import settings from '../settings.json'
 import { requestHealthAccess } from '../watch/access'
-import { fromGarmin, preferred, setHealthConnected } from '../watch/sources'
+import { fromGarmin, preferred, setHealthConnected, stepsFromGarmin } from '../watch/sources'
 import { canReadSteps, syncSteps, type StepsResult } from '../watch/steps'
 import { getAccess, openHealthSettings, syncWorkouts, type SyncResult, type WatchAccess } from '../watch/watch'
 
@@ -90,7 +90,7 @@ async function run(before?: () => Promise<void>): Promise<number> {
     attempt('Steps could not be read.', async () => {
       hasSteps.value = await canReadSteps()
       steps.value = undefined
-      if (!hasSteps.value || (fromGarmin() && (await isConnected()))) return 0
+      if (!hasSteps.value || (stepsFromGarmin() && (await isConnected()))) return 0
       steps.value = await syncSteps()
       return steps.value.added
     }),
