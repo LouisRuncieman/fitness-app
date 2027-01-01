@@ -33,4 +33,5 @@ Read this before changing anything on screen. When a change settles a design que
 
 ## Other brands
 - Data from Garmin is marked with Garmin's logo on a white pill; Health Connect has its own icon beside its name.
+- Both are small and subtle: they say where data came from, not more.
 - Use the maker's real logo from their download page or Simple Icons, never a redrawn one.
