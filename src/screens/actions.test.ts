@@ -86,19 +86,16 @@ it('changes the plan of one day, and keeps what was prescribed', async () => {
   expect(plans().at(-1)).toMatchObject({ day: first.day, edited: { session: 'Beach run' } })
 })
 
-it('asks before it deletes, and keeps the entry if the answer is no', async () => {
+it('deletes an exercise at once, and brings it back', async () => {
   phone.files.set('log.jsonl', `${JSON.stringify({ id: 'a', date: TODAY, logged_at: '', raw_text: 'Squat 3×5' })}\n`)
   await startApp()
-  const answer = vi.fn(() => false)
-  window.confirm = answer
   await press('Edit the log')
   await press('Edit Squat 3×5')
   await press('Delete Squat')
-  expect(answer).toHaveBeenCalledOnce()
-  expect(stored('log.jsonl')).not.toContain('deleted')
-  answer.mockReturnValue(true)
-  await press('Delete Squat')
   expect(stored('log.jsonl')).toContain('"deleted":"a"')
+  await press('Undo')
+  await press('Finish editing the log')
+  expect(document.querySelector('[aria-label="Logged"]')!.textContent).toContain('Squat 3×5')
 })
 
 it('never takes a profile that cannot be read for a new one', async () => {

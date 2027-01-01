@@ -1,4 +1,4 @@
-import { exerciseKey, parseExercise, stepped } from './exercise'
+import { exerciseKey, parseExercise, stepped, type Exercise } from './exercise'
 import { exerciseOf } from './history'
 import { editEntry, type LogEntry } from './log'
 
@@ -71,6 +71,9 @@ export function asOne(lines: Lines): LogEntry | undefined {
   return others.every((entry) => entry.raw_text === first!.raw_text) ? withSets(first!, sumOf(lines)) : undefined
 }
 
+/** Three rows of 500 m are three sets, also where none says so. */
+const counted = (lines: Lines): Lines => (lines.length > 1 ? lines.map((entry) => (exerciseOf(entry)?.sets ? entry : withSets(entry, 1))) : lines)
+
 /** An exercise and the circuit it stands in, if any. */
 export interface Place {
   lines: Lines
@@ -83,12 +86,12 @@ export interface Place {
  */
 export function inPlaces(places: Place[]): LogEntry[] {
   const roundsIn = (circuit: string) => {
-    const inside = places.filter((place) => place.circuit === circuit).flatMap(({ lines }) => lines)
+    const inside = places.filter((place) => place.circuit === circuit).flatMap(({ lines }) => counted(lines))
     const before = inside.filter((entry) => entry.circuit === circuit)
     return roundsOf(before.length > 0 ? before : inside)
   }
   return places.flatMap(({ lines, circuit }) =>
-    lines.map((entry) => {
+    (circuit ? counted(lines) : lines).map((entry) => {
       if (entry.circuit === circuit) return entry
       const { circuit: _, ...rest } = entry
       return circuit ? { ...(exerciseOf(entry)?.sets ? rest : withSets(rest, roundsIn(circuit))), circuit } : rest
@@ -111,3 +114,6 @@ export const withRpe = (entry: LogEntry, rpe: number | undefined) => editEntry(e
 
 /** What one tap makes of a number. A minus from the last step empties it, which is the way back from a plus by mistake. */
 export const nextValue = (value: string | undefined, by: number) => stepped(value, undefined, by) ?? (by < 0 && stepped(value, undefined, 0) ? '' : undefined)
+
+/** Numbers without sets are one set. Only a name says nothing of how much. */
+export const setsShown = ({ sets, reps, weight, time, distance }: Exercise) => sets ?? (reps || weight || time || distance ? '1' : undefined)

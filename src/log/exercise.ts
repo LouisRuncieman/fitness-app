@@ -182,7 +182,11 @@ export function stepped(text: string | undefined, hint: string | undefined, step
 }
 
 /** Its colour, from the ten in style.css. An average or "7–8" takes the nearest. */
-export const rpeStyle = (rpe: number | string) => ({ background: `var(--rpe-${Math.min(10, Math.max(1, Math.round(parseFloat(String(rpe).replace(',', '.')) || 1)))})` })
+export function rpeStyle(rpe: number | string) {
+  const step = Math.min(10, Math.max(1, Math.round(parseFloat(String(rpe).replace(',', '.')) || 1)))
+  // The darkest needs light text.
+  return { background: `var(--rpe-${step})`, ...(step === 10 && { color: 'var(--on-full)' }) }
+}
 
 /** An average has more decimals than anyone wants to read. */
 export const tidyRpe = (rpe: number) => String(Math.round(rpe * 10) / 10)
