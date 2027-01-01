@@ -20,6 +20,24 @@ export const LOAD_FIELDS = ['sets', 'reps', 'weight', 'time', 'distance'] as con
 const isNumber = (value: string) => /^[\d.,–-]+$/.test(value)
 const isRange = (value: string) => /\d\s*[–-]\s*\d/.test(value)
 
+const SMALL_WORDS = new Set(['a', 'an', 'and', 'for', 'of', 'on', 'the', 'to', 'with'])
+
+/** "jerk press," as "Jerk Press": each word with a capital, and no punctuation left over. */
+export const cleanName = (name: string) =>
+  name
+    .replace(/^[\s,;·:]+|[\s,;·:]+$/g, '')
+    .split(/\s+/)
+    .map((word, index) => (index > 0 && SMALL_WORDS.has(word.toLowerCase()) ? word.toLowerCase() : word.replace(/^\p{Ll}/u, (letter) => letter.toUpperCase())))
+    .join(' ')
+
+/** A line of a program, with its name written one way. What follows a comma says how, not what. */
+export function plannedExercise(line: string): Exercise {
+  const exercise = parseExercise(line)
+  const [movement = exercise.name, ...how] = exercise.name.split(/,\s+/)
+  const notes = [...how, exercise.notes].filter(Boolean).join(' ')
+  return { ...exercise, name: cleanName(movement), ...(notes && { notes }) }
+}
+
 /** Drops empty fields and outer spaces. */
 export function tidy(exercise: Exercise): Exercise {
   const result: Exercise = { name: exercise.name.trim() }

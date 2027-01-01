@@ -29,10 +29,10 @@ beforeEach(() => {
 it('keeps a logged day through a restart, a backup and a new phone', async () => {
   await startApp()
   await log('Zercher squat')
-  expect(logged()).toContain('Zercher squat')
-  expect(widget().logs[1].lines).toEqual(['Zercher squat'])
+  expect(logged()).toContain('Zercher Squat')
+  expect(widget().logs[1].lines).toEqual(['Zercher Squat'])
   await startApp()
-  expect(logged()).toContain('Zercher squat')
+  expect(logged()).toContain('Zercher Squat')
 
   localStorage.setItem('notifications', '{"time":"06:15","mode":"program","restDays":true,"lines":true,"days":[1]}')
   await press('Back up now')
@@ -47,7 +47,7 @@ it('keeps a logged day through a restart, a backup and a new phone', async () =>
   // The restore itself is done at the next start, which then loads once more.
   expect(await startApp()).toBe(true)
   expect(await startApp()).toBe(false)
-  expect(logged()).toContain('Zercher squat')
+  expect(logged()).toContain('Zercher Squat')
   expect(localStorage.getItem('notifications')).toContain('06:15')
 })
 
@@ -81,23 +81,23 @@ it('makes a copy before a new version or a new day writes anything, and puts bac
   await startApp()
   await log('Zercher squat')
   await startApp()
-  expect(copy().log).toContain('Zercher squat')
+  expect(copy().log).toContain('Zercher Squat')
   await log('Sled push')
-  expect(copy().log).not.toContain('Sled push')
+  expect(copy().log).not.toContain('Sled Push')
 
   // A bad version loses the first exercise, and more is logged after it.
-  const [, ...lines] = phone.files.get('log.jsonl')!.split('\n').filter((line) => !line.includes('Zercher squat'))
+  const [, ...lines] = phone.files.get('log.jsonl')!.split('\n').filter((line) => !line.includes('Zercher Squat'))
   phone.files.set('log.jsonl', lines.join('\n'))
   vi.setSystemTime(new Date(2026, 11, 31, 7, 0))
   await startApp()
   expect(home()).toContain('Something is missing from your log.')
-  expect(copy().log).toContain('Zercher squat')
+  expect(copy().log).toContain('Zercher Squat')
   await press('Put it back')
   expect(await startApp()).toBe(true)
   await startApp()
   expect(home()).not.toContain('Something is missing')
-  expect(phone.files.get('log.jsonl')).toMatch(/Zercher squat[^]*Sled push|Sled push[^]*Zercher squat/)
-  expect(copy().log).toContain('Sled push')
+  expect(phone.files.get('log.jsonl')).toMatch(/Zercher Squat[^]*Sled Push|Sled Push[^]*Zercher Squat/)
+  expect(copy().log).toContain('Sled Push')
 })
 
 it('is not alarmed by a deletion, and starts even if no copy can be made', async () => {
@@ -105,7 +105,7 @@ it('is not alarmed by a deletion, and starts even if no copy can be made', async
   await startApp()
   await log('Zercher squat')
   await startApp()
-  await press('Delete Zercher squat')
+  await press('Delete Zercher Squat')
   vi.setSystemTime(new Date(2026, 11, 31, 7, 0))
   phone.isBroken = (operation, path) => operation === 'write' && path.startsWith('safety')
   await startApp()

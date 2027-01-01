@@ -1,5 +1,5 @@
 import { parseCsv } from '../csv'
-import { parseExercise, type Exercise } from '../log/exercise'
+import { plannedExercise, type Exercise } from '../log/exercise'
 
 /** Each kind of training has its own colour and pattern. */
 export const TRAINING_TYPES = ['running', 'powerlifting', 'calisthenics', 'bodybuilding', 'yoga', 'conditioning'] as const
@@ -89,7 +89,7 @@ export function parseProgram(csv: string): ProgramDay[] {
         exercises: (row[exercises] ?? '')
           .split(/[;\n]/)
           .filter((line) => line.trim() !== '')
-          .map(parseExercise),
+          .map(plannedExercise),
       }
     })
     .sort((a, b) => a.date.localeCompare(b.date))

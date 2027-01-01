@@ -307,7 +307,7 @@ describe('LogBox', () => {
     expect([app.list(), app.box()]).toEqual([['Plank'], ''])
     expect(app.wrapper.find('form').exists()).toBe(false)
     await app.press('Type it: log an exercise')
-    await app.press('Close')
+    await app.press('Cancel')
     expect(app.wrapper.find('form').exists()).toBe(false)
     await app.press('Say it: what you did')
     await app.wrapper.find('textarea').setValue('squat 3 by 3')
@@ -490,7 +490,7 @@ describe('LogBox', () => {
     expect(app.wrapper.find('form').text()).toContain('Last time, Tuesday 29 December')
     await app.press('Use these')
     await app.save()
-    expect(app.list()).toEqual(['squat 3×5 95kg'])
+    expect(app.list()).toEqual(['Squat 3×5 95kg'])
   })
 
   it('undoes a tick without touching the workout, and can tick again', async () => {
