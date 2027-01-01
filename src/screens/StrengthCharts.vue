@@ -1,5 +1,12 @@
+<script lang="ts">
+import { ref } from 'vue'
+
+/** The lift last looked at, kept until the app is closed. */
+const chosen = ref('')
+</script>
+
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted } from 'vue'
 import type { LogEntry } from '../log/log'
 import { liftBests, USUAL } from '../profile/bests'
 import { loadProfile, profile } from '../profile/profile'
@@ -15,7 +22,6 @@ onMounted(loadProfile)
 const lifts = computed(() => liftsIn(props.entries).filter(({ date }) => date >= props.from && date <= props.today))
 /** Only what an estimate can be made for, and no more than fits. */
 const names = computed(() => liftNames(lifts.value.filter(({ max }) => max)).slice(0, 8))
-const chosen = ref('')
 const key = computed(() => (names.value.some((lift) => lift.key === chosen.value) ? chosen.value : names.value[0]?.key))
 
 const kg = (value: number) => `${Math.round(value * 10) / 10} kg`
