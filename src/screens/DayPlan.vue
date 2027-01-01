@@ -1,15 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { dayLine } from '../notifications/today'
 import { dayPlans, plansLoaded, programError, schedule } from '../program/current'
 import { EFFORT_LABELS, formatDate, lookUp } from '../program/program'
 import type { LogEntry } from '../log/log'
-import { titleSize } from '../titleSize'
 import { dayActivity } from '../watch/activity'
-import LineIcon from './LineIcon.vue'
-import LineText from './LineText.vue'
+import DayCard from './DayCard.vue'
 import PlanEditor, { readPlanDraft } from './PlanEditor.vue'
-import TypePattern from './TypePattern.vue'
 
 const props = defineProps<{ date: string; today: string; entries: LogEntry[] }>()
 
@@ -22,47 +18,33 @@ const canEdit = computed(() => props.date <= props.today && plansLoaded.value &&
 /** Open again if the app closed halfway through a change to this day. */
 const editing = ref(!!readPlanDraft(props.date))
 const record = computed(() => dayPlans.value.get(props.date))
-
-// The line of a day to come is kept for that morning.
-const line = computed(() => (props.date <= props.today ? dayLine(props.date) : undefined))
 </script>
 
 <template>
-  <section>
-    <div class="poster overflow-hidden rounded-[1.75rem]">
-      <div class="@container relative flex flex-col overflow-hidden px-5 py-4" :class="activity.main ? `type-${activity.main.type}` : 'bg-card'">
-        <TypePattern v-if="activity.main" :type="activity.main.type" />
-        <template v-if="activity.main">
-          <div class="relative flex items-center gap-1.5 text-sm font-semibold">
-            <LineIcon :name="activity.main.type" />
-            <p class="first-letter:uppercase">
-              {{ activity.main.type }}<template v-if="plan && !activity.replaced"> · {{ EFFORT_LABELS[plan.effort] }}</template>
-            </p>
-          </div>
-          <h1 class="relative font-display leading-[0.95]" :style="{ fontSize: titleSize(activity.main.label) }">
-            {{ activity.main.label }}
-          </h1>
-          <p v-if="activity.extras.length > 0" class="relative mt-3 flex flex-wrap gap-2">
-            <span v-for="extra in activity.extras" :key="extra.label" class="extra" :class="`type-${extra.type}`">+ {{ extra.label }}</span>
-          </p>
-          <p v-if="plan && activity.replaced" class="relative mt-3 font-medium">Planned: {{ plan.session }}</p>
-          <template v-else-if="plan">
-            <h2 class="sr-only">Goal</h2>
-            <p class="relative mt-2 leading-snug font-medium first-letter:uppercase">{{ plan.goal }}</p>
-          </template>
-        </template>
-        <template v-else>
-          <h1 class="font-display text-3xl leading-none">No session planned</h1>
-          <p v-if="result.kind === 'before'" class="mt-3">The program starts on {{ formatDate(result.firstDay.date) }}.</p>
-          <p v-else-if="result.kind === 'after'" class="mt-3">The program finished on {{ formatDate(result.lastDay.date) }}.</p>
-          <p v-else class="mt-3">The program has nothing for this day.</p>
-        </template>
-        <p v-if="record?.edited" class="relative mt-3 text-sm">Changed by you. The program said: {{ record.day?.session ?? 'nothing' }}.</p>
-        <PlanEditor v-if="canEdit && editing" class="relative mt-4" :date="date" :plan="plan" @saved="editing = false" @cancel="editing = false" />
-        <button v-else-if="canEdit" class="press relative -mb-3 min-h-12 self-start pr-4 text-sm font-semibold" @click="editing = true">Edit plan</button>
-      </div>
-    </div>
+  <section class="space-y-3">
+    <DayCard :date="date" :today="today" :entries="entries" />
 
-    <LineText v-if="line" class="day-line mt-1 px-3 pt-4 pb-3" quote-class="font-display text-base leading-snug" :line="line" :type="activity.main?.type" />
+    <div class="panel">
+      <h2 class="font-display text-xl">Plan</h2>
+      <template v-if="plan">
+        <p v-if="activity.replaced" class="font-medium">Planned: {{ plan.session }}</p>
+        <template v-else>
+          <p class="leading-snug first-letter:uppercase">{{ plan.goal }}</p>
+          <p class="mt-1 text-sm text-muted first-letter:uppercase">{{ EFFORT_LABELS[plan.effort] }}</p>
+        </template>
+      </template>
+      <template v-else>
+        <p>No session planned</p>
+        <p v-if="result.kind === 'before'" class="mt-1">The program starts on {{ formatDate(result.firstDay.date) }}.</p>
+        <p v-else-if="result.kind === 'after'" class="mt-1">The program finished on {{ formatDate(result.lastDay.date) }}.</p>
+        <p v-else class="mt-1">The program has nothing for this day.</p>
+      </template>
+      <p v-if="activity.extras.length > 0" class="mt-3 flex flex-wrap gap-2">
+        <span v-for="extra in activity.extras" :key="extra.label" class="extra" :class="`type-${extra.type}`">+ {{ extra.label }}</span>
+      </p>
+      <p v-if="record?.edited" class="mt-3 text-sm">Changed by you. The program said: {{ record.day?.session ?? 'nothing' }}.</p>
+      <PlanEditor v-if="canEdit && editing" class="mt-4" :date="date" :plan="plan" @saved="editing = false" @cancel="editing = false" />
+      <button v-else-if="canEdit" class="press -mb-3 min-h-12 pr-4 text-sm font-semibold" @click="editing = true">Edit plan</button>
+    </div>
   </section>
 </template>

@@ -54,18 +54,19 @@ it('counts down to the next competition only, and shows how goals are going', as
   expect(card('Goals', contents)).toBe('GoalsDeadlift 200 kgTouch my toes')
 })
 
-it('shows a finished day as the widget does, and tomorrow right below it', () => {
+it('sums today up in a line, and shows tomorrow right below it', () => {
   program.value = [
     { date: TODAY, session: 'Easy run', type: 'running', effort: 1, goal: '', minimum: '', exercises: [{ name: 'Plank', time: '1:00' }] },
     { date: addDays(TODAY, 1), session: 'Upper + core', type: 'calisthenics', effort: 2, goal: '', minimum: '', exercises: [] },
   ] as unknown as ProgramDay[]
   const run: LogEntry = { id: 'a', date: TODAY, logged_at: '', raw_text: 'Run', watch: { kind: 'running', seconds: 1651, metres: 5020, heartRate: 152 } }
   const cards = (...entries: LogEntry[]) => mount(HomeScreen, { props: { today: TODAY, log: { ...log(0), entries } } }).findAll('button').map((button) => button.text())
-  expect(cards()[0]).toMatch(/Easy run15 min to do$/)
+  expect(cards()[0]).toBe('Today, Thursday 31 DecemberrunningEasy runNot done yet')
   const [today, tomorrow] = cards(run)
-  expect(today).toContain('27minMinimum done 27:31Time5.02kmDistance5:29/kmPace152bpmAverage heart rate')
+  expect(today).toMatch(/Easy runMinimum done$/)
+  expect(cards({ ...run, watch: { kind: 'running', seconds: 480 } })[0]).toMatch(/7 min to go$/)
   // Something else than planned.
-  expect(cards({ ...run, watch: { kind: 'yoga', seconds: 1200 } })[0]).toContain('yogaYoga20min')
+  expect(cards({ ...run, watch: { kind: 'yoga', seconds: 1200 } })[0]).toContain('yogaYogaMinimum done')
   expect(tomorrow).toContain('Upper + core')
-  expect(cards(run, { id: 'b', date: TODAY, logged_at: '', raw_text: 'Plank 1:00', exercise: { name: 'Plank', time: '1:00' } })[0]).toMatch(/Minimum done ?Program done/)
+  expect(cards(run, { id: 'b', date: TODAY, logged_at: '', raw_text: 'Plank 1:00', exercise: { name: 'Plank', time: '1:00' } })[0]).toMatch(/Minimum and program done$/)
 })

@@ -137,7 +137,7 @@ it('shows on the day itself what was logged, and tells the widget when the day c
   await startApp()
   await openToday()
   // Beside the run that was planned.
-  expect(document.querySelector('main .poster .extra')?.textContent).toBe('+ Yoga')
+  expect(document.querySelector('main .extra')?.textContent).toBe('+ Yoga')
   vi.setSystemTime(new Date(2026, 11, 31, 0, 5))
   document.dispatchEvent(new Event('visibilitychange'))
   await settle()
