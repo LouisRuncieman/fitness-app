@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { describe } from '../describe'
 import { successBuzz } from '../haptics'
 import { createDraft, draftEntry, editDraft, isBlank, type Editor } from '../log/draft'
-import { exerciseKey, formatExercise, isExact, startFromPlan, type Exercise } from '../log/exercise'
-import { exerciseOf, isSame, lastTimes, mostLogged, stillToDo } from '../log/history'
+import { exerciseKey, formatExercise, isExact, startFromPlan, stepped, type Exercise } from '../log/exercise'
+import { exerciseOf, isSame, lastTimes, mostLogged, programProgress, stillToDo } from '../log/history'
 import { createEntry, editEntry, isExercise, isWhole, type LogEntry } from '../log/log'
 import { log, logProblem, refreshLog } from '../log/current'
 import { addEntries, deleteEntry, saveEffort, saveOrder, saveSkipped, updateEntry } from '../log/storage'
@@ -138,6 +139,7 @@ watch(
   () => props.date,
   () => {
     adding.value = false
+    isEditing.value = false
     message.value = ''
     actionError.value = ''
   },
@@ -272,6 +274,40 @@ const remove = (entry: LogEntry) =>
     await loadLog()
   }, 'Not deleted.')
 
+// A day that is over, or done as planned, is only read until asked.
+const isEditing = ref(false)
+const isDone = computed(() => programProgress(schedule.value.find((day) => day.date === props.date)?.exercises ?? [], shown.value).done)
+const locked = computed(() => !isEditing.value && (props.date !== props.today || isDone.value))
+const canLock = computed(() => props.date !== props.today || isDone.value)
+
+/** One tap on a plus or minus. Taps are written in turn, so none is lost to another. */
+async function step(entry: LogEntry, key: 'sets' | 'reps' | 'weight', by: number) {
+  actionError.value = ''
+  try {
+    await updateEntry(entry.id, (old) => {
+      const exercise = exerciseOf(old)
+      // A minus from the last step empties the box, which is the way back from a plus by mistake.
+      const next = exercise && (stepped(exercise[key], undefined, by) ?? (by < 0 && stepped(exercise[key], undefined, 0) ? '' : undefined))
+      return next === undefined ? old : editEntry(old, { ...exercise!, [key]: next })
+    })
+    await loadLog()
+  } catch (cause) {
+    actionError.value = `Not saved. ${describe(cause)}`
+  }
+}
+
+/** Another line of the same exercise, for sets with other numbers. It starts as a copy. */
+const more = (entry: LogEntry) =>
+  run(async () => {
+    const { rpe: _, notes: __, ...numbers } = exerciseOf(entry)!
+    const id = newId()
+    const ids = exercises.value.map((other) => other.id)
+    ids.splice(ids.indexOf(entry.id) + 1, 0, id)
+    await addEntries([{ ...createEntry(id, entry.date, new Date(), numbers), extra: true as const, ...(entry.circuit && { circuit: entry.circuit }) }])
+    await saveOrder(entry.date, ids)
+    await loadLog()
+  }, 'Not saved.')
+
 const reorder = (from: number, to: number) => {
   const { date } = props
   const ids = moved(exercises.value, from, to).map(({ id }) => id)
@@ -377,7 +413,10 @@ onMounted(load)
 
     <!-- One card: what was done, what the plan still has ready to log, and the ways to add more. -->
     <div v-if="exercises.length > 0 || planned.length > 0 || !editor" class="panel">
-      <h2 class="font-display text-xl">Log</h2>
+      <div class="flex items-center justify-between gap-3">
+        <h2 class="font-display text-xl">Log</h2>
+        <button v-if="canLock && exercises.length > 0" type="button" class="press -my-2 min-h-12 px-2 text-sm font-semibold underline" :aria-label="isEditing ? 'Finish editing the log' : 'Edit the log'" @click="isEditing = !isEditing">{{ isEditing ? 'Done' : 'Edit' }}</button>
+      </div>
       <LoggedList
         v-if="exercises.length > 0"
         :entries="exercises"
@@ -385,6 +424,9 @@ onMounted(load)
         :editing="!!editor"
         :editor-for="typeof editorPlace === 'string' ? editorPlace : undefined"
         :reorder="reorder"
+        :locked="locked"
+        @step="step"
+        @more="more"
         @edit="edit"
         @remove="remove"
       >

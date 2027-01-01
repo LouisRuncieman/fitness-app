@@ -61,7 +61,7 @@ async function open(date = '2026-12-30', isTyping = true) {
       await flushPromises()
     },
     box: () => wrapper.find('form').exists() ? wrapper.find('form').find('input').element.value : '',
-    list: () => wrapper.findAll('[aria-label=Logged] span.log-text').map((item) => item.text()),
+    list: () => wrapper.findAll('[aria-label=Logged] li').map((item) => item.attributes('data-text')!),
     ticks: () => log.value!.entries.filter(({ minimum, program }) => minimum || program).map(({ raw_text }) => raw_text),
     planned: () => wrapper.findAll('[aria-label^=Planned] li').map((item) => item.find('.log-text').text()),
     summary: () => wrapper.find('[aria-label="Workout summary"]').text(),
@@ -122,6 +122,52 @@ describe('LogBox', () => {
     // It is the whole workout, so it is not listed as an exercise.
     expect([app.box(), app.list()]).toEqual(['Plank', []])
     expect(app.summary()).toMatch(/Run ?Garmin ?via ?Health Connect/)
+  })
+
+  const stored = [
+    { id: 'a', date: '2026-12-30', logged_at: '', raw_text: 'Squat 2×8 60kg', exercise: { name: 'Squat', sets: '2', reps: '8', weight: '60' } },
+    { id: 'b', date: '2026-12-30', logged_at: '', raw_text: 'Plank', exercise: { name: 'Plank' } },
+  ]
+  const seed = () => files.set('log.jsonl', stored.map((entry) => JSON.stringify(entry) + '\n').join(''))
+
+  it('steps the numbers in place, and adds different sets under the same name', async () => {
+    seed()
+    const app = await open()
+    const tap = async (label: string) => {
+      await app.wrapper.get(`[aria-label="${label}"]`).trigger('click')
+      await flushPromises()
+    }
+    await tap('Sets up: Squat 2×8 60kg')
+    await tap('Add different sets of Squat')
+    await tap('Reps down: Squat 3×8 60kg')
+    expect(app.list()).toEqual(['Squat 3×7 60kg', 'Squat 3×8 60kg', 'Plank'])
+    expect((await open()).list()).toEqual(app.list())
+  })
+
+  it('empties a box with a minus from its last step, and extra sets tick nothing off the plan', async () => {
+    seed()
+    const app = await open()
+    const tap = async (label: string) => {
+      await app.wrapper.get(`[aria-label="${label}"]`).trigger('click')
+      await flushPromises()
+    }
+    await tap('Weight up: Plank')
+    await tap('Weight down: Plank 2.5kg')
+    await tap('Add different sets of Squat')
+    expect(app.list()).toEqual(['Squat 2×8 60kg', 'Squat 2×8 60kg', 'Plank'])
+    expect(app.entries()).toContainEqual(expect.objectContaining({ extra: true }))
+  })
+
+  it('only reads a day that is over until asked to edit it', async () => {
+    seed()
+    const app = await open('2026-12-30')
+    await app.wrapper.setProps({ today: '2026-12-31' })
+    const steppers = () => app.wrapper.findAll('[aria-label^="Sets up:"]').length
+    expect([steppers(), app.wrapper.find('[aria-label^="Delete "]').exists()]).toEqual([0, false])
+    await app.press('Edit the log')
+    expect(steppers()).toBe(2)
+    await app.press('Finish editing the log')
+    expect(steppers()).toBe(0)
   })
 
   it('keeps a deleted entry deleted', async () => {

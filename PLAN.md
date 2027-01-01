@@ -124,6 +124,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 114. Each day's minimum names its exercise, kept with the program.
 115. The Plan card is now an "About this session" button.
 116. Minimums are a small version of the day's session.
+117. The log steps sets, reps and weight in place, and only reads a finished day until Edit.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.
