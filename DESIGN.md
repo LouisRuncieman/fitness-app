@@ -39,7 +39,9 @@ Read this before changing anything on screen. When a change settles a design que
 
 ## Finding a day
 - Program shows only the program being worked on, from its first day to its last.
-- All days ever are under Analytics (the streak on Home leads there): pick a year and a month.
+- All days ever are under Analytics (the streak on Home leads there): pick a year to see all of it small, or a month.
+- A trained day has its training type's colour (an outline if the minimum was not reached), and keeps its date with the tick.
+- What was picked on an analytics page is still picked on coming back.
 - Away from today, a day has a *Today* button at the top.
 
 ## Cards
