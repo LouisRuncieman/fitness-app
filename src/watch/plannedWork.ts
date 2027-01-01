@@ -1,5 +1,6 @@
 import type { LogEntry } from '../log/log'
 import type { ProgramDay } from '../program/program'
+import settings from '../settings.json'
 
 /** Days before this were only done in full by a tick, and stay so. */
 const FROM = '2027-01-01'
@@ -20,18 +21,23 @@ function asked(goal: string, unit: string): number {
   return [...work.matchAll(amount)].reduce((total, [, times, from]) => total + Number(times ?? 1) * Number(from), 0)
 }
 
+const minutesIn = (goal: string) => asked(goal, MINUTES) + asked(goal, '(?:h|hours?)') * 60
+
 /**
  * Whether the watch shows that a run or yoga day was done as planned, as there are no exercises to log.
- * Any yoga counts. A run has to reach the distance and the time its goal names.
+ * Yoga has to last as long as planned, and never less than the minimum. A run has to reach the distance and the time its goal names.
  */
 export function doneByWatch(plan: ProgramDay | undefined, entries: LogEntry[]): boolean {
   if (!plan || plan.date < FROM || plan.exercises.length > 0) return false
-  if (plan.type === 'yoga') return entries.some(({ watch }) => watch?.kind === 'yoga')
+  if (plan.type === 'yoga') {
+    const seconds = entries.reduce((sum, { watch }) => sum + (watch?.kind === 'yoga' ? watch.seconds : 0), 0)
+    return seconds >= Math.max(minutesIn(plan.goal), settings.minimumMinutes) * 60 - 30
+  }
   if (plan.type !== 'running') return false
   const runs = entries.flatMap(({ watch }) => (watch?.kind.startsWith('running') ? watch : []))
   if (runs.length === 0) return false
   const metres = asked(plan.goal, 'km') * 1000 + asked(plan.goal, 'm')
-  const minutes = asked(plan.goal, MINUTES) + asked(plan.goal, '(?:h|hours?)') * 60
+  const minutes = minutesIn(plan.goal)
   // A little short is the GPS, or stopping the watch a moment early.
   const isFar = runs.reduce((sum, run) => sum + (run.metres ?? 0), 0) >= metres * 0.98
   const isLong = runs.reduce((sum, { seconds }) => sum + seconds, 0) >= minutes * 60 - 30

@@ -31,6 +31,19 @@
   --yoga-pattern: #dcfe85;
   --conditioning: #9a82f8;
   --conditioning-pattern: #5abef8;
+  /* In a dark circle on any of these. */
+  --on-full: #fffaf2;
+  /* Effort from 1 to 10: green, yellow by 4, orange by 7 and red at 10. Softer than the training colours, which matter more. */
+  --rpe-1: #a9cfa4;
+  --rpe-2: #c0d49c;
+  --rpe-3: #d8d993;
+  --rpe-4: #ead98c;
+  --rpe-5: #f0cd82;
+  --rpe-6: #f0bf7a;
+  --rpe-7: #eead73;
+  --rpe-8: #ea9a6d;
+  --rpe-9: #e48668;
+  --rpe-10: #dc7164;
 }
 :root {
   color-scheme: light;
@@ -242,10 +255,16 @@
   .pill-button:disabled {
     opacity: 0.45;
   }
-  /* Effort from 1 to 10: green through yellow and orange to red. Alike in light and dark. */
+  /* How hard it was. Its background is one of the ten colours above. */
   .rpe {
-    background: hsl(calc(135 - (var(--rpe) - 1) * 14.4) 78% 62%);
     color: var(--on-type);
+  }
+  .done-tick .on-full {
+    stroke: var(--card);
+  }
+  /* On a day's own colour the circle is always dark. */
+  .poster .done-tick .on-full {
+    stroke: var(--on-full);
   }
   /* A round button with only an icon. */
   /* Only the icon shows. The space around it is for the finger. */
