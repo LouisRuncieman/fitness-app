@@ -67,7 +67,7 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 
 ## Circuits
 - A circuit is set in, with one line down its side and no box. The line stops where it ends, so two in a row are told apart.
-- It has one number of rounds and one RPE, at its top. Its exercises show reps and weight only, with *×3* beside them. A tap on that gives each round a line of its own: R1, R2, R3.
+- It has one number of rounds, at its top, and no RPE, neither there nor by round. Its exercises show reps and weight only, with *×3* beside them. A tap on that gives each round a line of its own: R1, R2, R3.
 - An exercise dropped on another makes a circuit of the two, as apps make a folder on a phone. The line comes down both while it is held over the other. Exercises are dragged in and out by their handle. One exercise on its own is no circuit. An exercise done fewer or more times than the circuit keeps its own sets, shown beside its reps.
 
 ## Bests
@@ -121,9 +121,12 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 - The handle, held still or tapped, offers a note and the bin for the exercise. A row of numbers, held, offers the bin for that row.
 - While editing, what was planned and what was done last time, with its note, stand under the name.
 - Deleting an exercise asks nothing. A bar at the bottom offers *Undo* for ten seconds. Only a whole workout is asked about.
-- RPE belongs to a row, not to the exercise: a top set can have one and the sets after it none. Its box is always the last column, empty and grey until it is filled in, then in its effort colour. The first + gives 1. A tap types another and never takes it away; holding the row offers that. A circuit keeps one RPE, at its top.
+- RPE belongs to a row, not to the exercise: a top set can have one and the sets after it none. Its box is always the last column, empty and grey until it is filled in, then in its effort colour. The first + gives 1, and − from 1 empties it again. Holding the row offers *No RPE*. Circuits have none.
 - − and + are smaller and quieter than the number, beside it in its box, in all four columns, also on a narrow phone. The weight's column is a little wider.
 - There is more space above an exercise than inside it. That alone tells them apart: no larger names, lines or boxes.
+- The handle is three short lines: it drags, and a tap on it opens a menu.
+- A note stands a little away from the numbers above it. While it is typed, its box has no outline.
+- Leaving the day, for another or another page, is the same as *Done*. Only today is open for editing by itself, for as long as nothing is logged.
 - A tap on a handle whose menu is open closes it.
 - What an exercise is measured in comes from its numbers, the plan or its name: reps and weight, reps alone, distance and time, a weight for a distance, or time alone. While nothing is filled in, a small button under it switches to another.
 - A time is typed from the right, as on Android's timer (130 gives 1:30).

@@ -26,5 +26,5 @@ onMounted(() => area.value!.focus())
 </script>
 
 <template>
-  <textarea ref="area" class="field mt-1.5 block resize-none py-2 text-sm" rows="2" :value="saved" :aria-label="label" placeholder="How it felt, which setting…" @blur="leave" />
+  <textarea ref="area" class="field mt-3 block resize-none py-2 text-sm outline-none" rows="2" :value="saved" :aria-label="label" placeholder="How it felt, which setting…" @blur="leave" />
 </template>
