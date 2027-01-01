@@ -5,6 +5,7 @@ Morning notification time: 07:30, phone local time.
 
 ## Rules for the app
 - Keep minimum minutes, training days and what counts as exercise as settings, not code.
+- Build the app for anyone, not only the owner. What is true of the owner alone (bodyweight, strength, pace, habits) never goes into the code: it is a setting they can change, or nothing. Before adding a rule, ask whether it would be right for another user. Old data that needs the owner's own knowledge is corrected once, as data.
 - Owner's profile: train every day, at least 15 minutes. A day's minimum is not meant to be hard: it is as specific to that day's session as possible and doable in 15 minutes (a lift: technique and one or two weighted sets; a run: a jog).
 - Counts: running, focused yoga (about once a week), dumbbells, gym, push-ups, calisthenics. Walking does not count.
 - The app always prompts to train. Skipping is the user's choice. Missed days are not rescheduled.
