@@ -38,8 +38,12 @@ const set = (change: Partial<Goal>) => editCompetition(props.id, change)
 function rename(event: Event) {
   if (textOf(event).trim()) set({ title: textOf(event) })
 }
-/** An emptied name comes back. */
-const putBack = (event: Event) => ((event.target as HTMLInputElement).value = goal.value!.title)
+/** An emptied name comes back whole, not as its last letter. */
+let nameBefore = ''
+function putBack(event: Event) {
+  if (!textOf(event).trim()) set({ title: nameBefore })
+  ;(event.target as HTMLInputElement).value = goal.value!.title
+}
 
 function toggle(type: TrainingType) {
   const chosen = types.value.includes(type) ? types.value.filter((other) => other !== type) : [...types.value, type]
@@ -76,7 +80,7 @@ function remove() {
           <button type="button" class="press -my-2 min-h-12 px-2 text-sm font-semibold underline" :aria-label="isEditing ? 'Finish editing' : 'Edit the competition'" @click="isEditing ? finish() : (isEditing = true)">{{ isEditing ? 'Done' : 'Edit' }}</button>
         </div>
         <template v-if="isEditing">
-          <label class="field-label">Name<input class="field" :value="goal.title" autocomplete="off" autocapitalize="sentences" @input="rename" @blur="putBack" /></label>
+          <label class="field-label">Name<input class="field" :value="goal.title" autocomplete="off" autocapitalize="sentences" @focus="nameBefore = goal.title" @input="rename" @blur="putBack" /></label>
           <div class="grid grid-cols-[repeat(auto-fit,minmax(min(8rem,100%),1fr))] gap-3">
             <label class="field-label">Date<input class="field" type="date" :value="goal.date ?? ''" @input="set({ date: textOf($event) })" /></label>
             <label class="field-label">Start<input class="field" type="time" :value="goal.start ?? ''" @input="set({ start: textOf($event) })" /></label>
