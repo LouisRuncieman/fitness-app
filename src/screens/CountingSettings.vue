@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { exerciseKey } from '../log/exercise'
 import { choices, countingOf, setCounting } from '../log/counting'
 
 /** How what is written for an exercise adds up to the weight moved. One switch for each kind, not one per exercise. */
@@ -11,7 +12,7 @@ const QUESTIONS = [
 ] as const
 
 const applies = computed(() => {
-  const all = [...new Set(props.names)].sort((a, b) => a.localeCompare(b))
+  const all = [...new Map(props.names.map((name) => [exerciseKey(name), name])).values()].sort((a, b) => a.localeCompare(b))
   return { two: all.filter((name) => countingOf(name).two), sides: all.filter((name) => countingOf(name).sides) }
 })
 </script>

@@ -139,7 +139,7 @@ function choose(target: View) {
   isMoreOpen.value = false
   if (wasMoreOpen && target === view.value) return
   if (target !== view.value) show(target)
-  else if (target === 'all') allDays.value?.showToday()
+  else if (target === 'all') void allDays.value?.goToToday()
   else window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
