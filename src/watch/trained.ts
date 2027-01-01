@@ -3,31 +3,28 @@ import { addDays } from '../program/program'
 import { dayProgress } from './workout'
 
 export type DayState = 'done' | 'part' | 'none' | 'later' | 'outside'
-const WEEKS = 5
 
-/** Whole weeks, Monday first, up to this one. Today counts against the total only once it is done. */
-export function trainedWeeks(entries: LogEntry[], first: string, today: string, minimumMinutes: number) {
+/**
+ * One month as whole weeks, Monday first. Days before the first one planned or logged are outside, as are
+ * those of the months around it. Today counts against the total only once it is done.
+ */
+export function trainedMonth(entries: LogEntry[], first: string, today: string, month: string, minimumMinutes: number) {
   const byDay = byDate(entries)
   const start = [first, today, ...byDay.keys()].sort()[0]!
   const isDone = (date: string) => dayProgress(byDay.get(date) ?? [], minimumMinutes).done === 1
   const stateOf = (date: string): DayState => {
-    if (date < start) return 'outside'
+    if (date < start || !date.startsWith(month)) return 'outside'
     if (date > today) return 'later'
     if (isDone(date)) return 'done'
     return byDay.has(date) ? 'part' : 'none'
   }
 
-  let done = 0
-  let total = 0
-  for (let date = start; date <= today; date = addDays(date, 1)) {
-    if (isDone(date)) done++
-    if (date < today || isDone(date)) total++
+  const one = `${month}-01`
+  const weekday = (new Date(`${one}T12:00:00`).getDay() + 6) % 7
+  const days: { date: string; state: DayState }[] = []
+  for (let date = addDays(one, -weekday); date.slice(0, 7) <= month || days.length % 7 > 0; date = addDays(date, 1)) {
+    days.push({ date, state: stateOf(date) })
   }
-
-  const weekday = (new Date(`${today}T12:00:00`).getDay() + 6) % 7
-  const monday = addDays(today, -weekday)
-  const days = Array.from({ length: WEEKS * 7 }, (_, index) => addDays(monday, index - (WEEKS - 1) * 7))
-  // Weeks from before the start would be empty rows.
-  const from = days.findIndex((_, index) => index % 7 === 6 && days[index]! >= start) - 6
-  return { done, total, days: days.slice(from).map((date) => ({ date, state: stateOf(date) })) }
+  const counted = days.filter(({ state, date }) => state === 'done' || ((state === 'part' || state === 'none') && date < today))
+  return { start, done: counted.filter(({ state }) => state === 'done').length, total: counted.length, days }
 }

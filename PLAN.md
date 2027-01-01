@@ -98,6 +98,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 88. Basics: saved sessions for days with no program.
 89. One Program setup page.
 90. The 15 minutes is only ticked by time or by you, not by logged exercises.
+91. Program shows this program only, every month is behind the streak, and a day has a Today button.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.

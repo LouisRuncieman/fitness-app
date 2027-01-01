@@ -2,13 +2,12 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { programProgress } from '../log/history'
 import { log, logProblem } from '../log/current'
-import { schedule } from '../program/current'
+import { programSpan, schedule } from '../program/current'
 import { listDays } from '../program/days'
 import { EFFORT_LABELS, formatDate, formatShortDate } from '../program/program'
 import settings from '../settings.json'
 import { dayActivity } from '../watch/activity'
 import { dayProgress } from '../watch/workout'
-import DaysTrained from './DaysTrained.vue'
 import TypePattern from './TypePattern.vue'
 
 const props = defineProps<{ today: string }>()
@@ -16,11 +15,16 @@ const emit = defineEmits<{ open: [date: string]; ready: [] }>()
 
 const entries = computed(() => log.value?.entries ?? [])
 
+// Only the program being worked on. Older days are behind the streak on Home.
+const span = computed(programSpan)
 const days = computed(() =>
-  listDays(schedule.value, entries.value, props.today).map((day) => ({
-    ...day,
-    ...dayActivity(day.plan, day.entries, day.date < props.today),
-  })),
+  listDays(schedule.value, entries.value, props.today)
+    // Today too, so there is always a way to it.
+    .filter(({ date }) => date === props.today || (date >= span.value.first && date <= span.value.last))
+    .map((day) => ({
+      ...day,
+      ...dayActivity(day.plan, day.entries, day.date < props.today),
+    })),
 )
 type Tile = (typeof days.value)[number]
 
@@ -64,8 +68,7 @@ function describeDay(day: Tile) {
     <h1 class="sr-only">Program</h1>
     <p v-if="logProblem" class="mb-3" role="alert">{{ logProblem }}</p>
 
-    <DaysTrained v-if="log" :entries="entries" :first="schedule[0]?.date ?? today" :today="today" @open="emit('open', $event)" />
-
+    <p v-if="span.last < today" class="panel mb-3">This program has finished. Set up the next one under More, Program setup.</p>
     <!-- Tiles share each row in proportion to their effort, so the order never changes and no gaps appear. -->
     <ol ref="list" class="flex flex-wrap gap-2">
       <li

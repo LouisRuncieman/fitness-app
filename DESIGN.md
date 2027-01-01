@@ -17,6 +17,11 @@ Read this before changing anything on screen. When a change settles a design que
 - They are separate. The 15 minutes is time spent: from the watch, a time typed for a whole workout, or the owner's tick. Never guessed from exercises.
 - The program is what was done in it.
 
+## Finding a day
+- Program shows only the program being worked on, from its first day to its last.
+- All days ever are behind the streak on Home: pick a year and a month.
+- Away from today, a day has a *Today* button at the top.
+
 ## Cards
 - Anything that opens a page looks like a link. In a group of such cards (Analytics), all of them have the outline, with or without a training colour.
 - A training type's card has its colour and pattern.
