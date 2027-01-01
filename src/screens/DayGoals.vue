@@ -70,7 +70,7 @@ const heading = computed(() => {
           </template>
         </QuarterRing>
         <h2 class="my-2 font-display leading-tight">{{ heading }}</h2>
-        <button v-if="showMinutes && date <= today && progress.done < 1" class="button-quiet mt-auto px-3 text-sm" :disabled="disabled" @click="emit('tick', 'minimum')">Tick it off</button>
+        <button v-if="date <= today && progress.done < 1" class="button-quiet mt-auto px-3 text-sm" :disabled="disabled" @click="emit('tick', 'minimum')">Tick it off</button>
         <button v-else-if="isTicked" class="press mt-auto min-h-12 px-4 text-sm font-semibold" aria-label="Undo the minimum’s tick" :disabled="disabled" @click="emit('untick', 'minimum')">Undo</button>
       </div>
       <div v-if="plan || whole.ticked" class="goal flex flex-col items-center text-center">

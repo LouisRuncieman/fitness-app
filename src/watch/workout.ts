@@ -118,12 +118,29 @@ export interface DayProgress {
   minutes?: number
 }
 
+/** Days before this keep the rule they were logged under, so history does not change. */
+const OWN_TIME_FROM = '2027-01-01'
+
+/** Only the watch, a time typed for a whole workout, or the owner's tick. Exercises say nothing about the time. */
+function timedProgress(entries: LogEntry[], minimumMinutes: number): DayProgress {
+  const minutes = wholeMinutes(
+    Math.max(
+      sum(entries.map(({ watch }) => (watch?.seconds ?? 0) / 60)),
+      sum(entries.filter(({ summary }) => summary).map(({ exercise }) => minutesOf(exercise?.time) ?? 0)),
+    ),
+  )
+  const done = entries.some(({ minimum }) => minimum) ? 1 : Math.min(1, minutes / minimumMinutes)
+  // After a tick, a shorter time on record is not how long it was.
+  return minutes > 0 && (done < 1 || minutes >= minimumMinutes) ? { done, minutes } : { done }
+}
+
 /**
- * The watch, or a workout typed in as a whole, says how long the training took. Exercises are only
+ * For the older days. The watch, or a workout typed in as a whole, says how long the training took. Exercises are only
  * parts of it. Without either, an exercise without a readable time counts as done, because there is no
  * telling how long it took. Times of the same workout overlap, so the longest is used, not the sum.
  */
 export function dayProgress(entries: LogEntry[], minimumMinutes: number): DayProgress {
+  if (entries.some(({ date }) => date >= OWN_TIME_FROM)) return timedProgress(entries, minimumMinutes)
   const ticked = entries.some(isTick)
   const exercises = entries.filter(isExercise)
   // Next to a whole workout, a time in old free text is worth reading. Alone, such an entry is a done day.
