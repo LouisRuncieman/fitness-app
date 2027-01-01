@@ -45,7 +45,7 @@ const EACH_SIDE = /\blunges?\b|\bsplit squats?\b|\bstep[ -]?ups?\b|\bpistol|\b(?
 
 /** Going by the name, until the owner says otherwise. */
 export const usualCounting = (name: string): Counting => ({
-  two: PAIRED.test(name) && !ONE_ARM.test(name) && !ONE_WEIGHT.test(name),
+  two: PAIRED.test(name) && !/\bcable\b/i.test(name) && !ONE_ARM.test(name) && !ONE_WEIGHT.test(name),
   sides: EACH_SIDE.test(name),
 })
 
