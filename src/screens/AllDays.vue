@@ -57,6 +57,12 @@ const year = computed(() => period.value.slice(0, 4))
 const months = computed(() => [...new Set(everything.value.filter(({ date }) => date.startsWith(year.value)).map(({ date }) => date.slice(0, 7)))])
 const monthName = (month: string) => new Date(`${month}-01T12:00:00`).toLocaleDateString('en-GB', { month: 'short' })
 const isFilterOpen = ref(false)
+/** So many tiles take long to draw, so a long log opens on this year. Everything is one tap away. */
+const MANY = 800
+function show(all: boolean) {
+  if (all && !isAllTime.value && !period.value && everything.value.length > MANY) period.value = props.today.slice(0, 4)
+  isAllTime.value = all
+}
 const shownPeriod = computed(() => (period.value === '' ? 'Everything' : period.value.length === 4 ? period.value : `${monthName(period.value)} ${year.value}`))
 /** A year stays open, to pick one of its months. */
 function pick(next: string, keepOpen: boolean) {
@@ -119,7 +125,7 @@ function describeDay(day: Tile) {
     <div class="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-10 -mx-1 mb-1 space-y-2 bg-page px-1 py-2">
       <div class="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Which days">
         <label v-for="all in [false, true]" :key="String(all)" class="choice range-choice press relative flex min-h-12 items-center justify-center rounded-full px-2 text-center font-semibold">
-          <input class="sr-only" type="radio" name="scope" :checked="isAllTime === all" @change="isAllTime = all" />
+          <input class="sr-only" type="radio" name="scope" :checked="isAllTime === all" @change="show(all)" />
           {{ all ? 'All time' : 'Current program' }}
         </label>
       </div>

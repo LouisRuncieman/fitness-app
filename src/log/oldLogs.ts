@@ -2,7 +2,7 @@ import { parseCsv } from '../csv'
 import { isDate } from '../program/program'
 import { EXERCISE_FIELDS, minutesOf, properName, type Exercise } from './exercise'
 import { curatedName, libraryNames, weightedName } from './library'
-import { createEntry, isExercise, type LogContents, type LogEntry } from './log'
+import { byDate, createEntry, isExercise, type LogContents, type LogEntry } from './log'
 
 /*
  * Workouts from before the app, in any shape: the user's own AI app turns them into a table, asking what is unclear,
@@ -42,6 +42,12 @@ export interface OldLog {
   entries: LogEntry[]
   /** The ids of earlier rows that a corrected table no longer has. */
   gone: string[]
+  /** The order of the days that changed, as their ids. */
+  orders: [date: string, ids: string[]][]
+  /** Days that were added before, are not in this table, and have the same exercises as a new day in it: perhaps its date was wrong. */
+  moved: { date: string; ids: string[] }[]
+  /** How many of the entries were taken out before. */
+  returned: number
   /** Days that were added before and are different now. */
   changed: string[]
   /** What must be put right first. Nothing is added until then. */
@@ -59,7 +65,7 @@ export interface OldLog {
  * the app. Whole days that were logged in the app are left alone.
  */
 export function readOldLog(text: string, log: Pick<LogContents, 'entries' | 'seenIds'>, today: string): OldLog {
-  const result: OldLog = { entries: [], gone: [], changed: [], problems: [], taken: [], unknown: [], known: 0 }
+  const result: OldLog = { entries: [], gone: [], orders: [], moved: [], returned: 0, changed: [], problems: [], taken: [], unknown: [], known: 0 }
   // An answer that was copied whole may have the marks of a code block, or words around it.
   const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/)
   const start = lines.findIndex((line) => /^"?date"?\s*,/i.test(line.trim()))
@@ -86,6 +92,7 @@ export function readOldLog(text: string, log: Pick<LogContents, 'entries' | 'see
     const problem = (what: string) => result.problems.push(`${where}: ${what}`)
     if (cells.length !== names.length) return problem(`has ${cells.length} cells instead of ${names.length}. A cell with a comma needs quotes.`)
     if (!isDate(date)) return problem('the date must be a real day, written like 2024-03-18.')
+    if (date < '1950') return problem('the year cannot be right.')
     if (date >= today) return problem(`the date must be before today, ${today}.`)
     if (!at('exercise')) return problem('there is no exercise.')
     const name = properName(at('exercise'))
@@ -119,12 +126,20 @@ export function readOldLog(text: string, log: Pick<LogContents, 'entries' | 'see
     // A row that is missing but was there once was deleted in the app, unless more of the day is different.
     const isSame = !!there && gone.length === 0 && entries.every(({ id }) => log.seenIds.has(id))
     const fresh = isSame ? [] : entries.filter(({ id }) => !there?.has(id))
-    if (there && !isSame) result.changed.push(date)
+    if (there && !isSame) {
+      result.changed.push(date)
+      result.orders.push([date, entries.map(({ id }) => id)])
+    }
+    result.returned += fresh.filter(({ id }) => log.seenIds.has(id)).length
     result.gone.push(...gone)
     result.entries.push(...fresh)
     result.known += entries.length - fresh.length
     for (const { exercise } of fresh) if (!curatedName(exercise!.name)) unknown.add(exercise!.name)
   }
+  const sameDay = (entries: LogEntry[]) => entries.map(({ raw_text }) => raw_text).sort().join('\n')
+  const newDays = new Set([...table].filter(([date]) => !before.has(date)).map(([, entries]) => sameDay(entries)))
+  const others = byDate(log.entries.filter((entry) => isOld(entry) && !table.has(entry.date)))
+  result.moved = [...others].filter(([, entries]) => newDays.has(sameDay(entries))).map(([date, entries]) => ({ date, ids: entries.map(({ id }) => id) }))
   return { ...result, changed: result.changed.sort(), taken: [...taken].sort(), unknown: [...unknown].sort() }
 }
 
