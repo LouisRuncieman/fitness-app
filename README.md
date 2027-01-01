@@ -50,7 +50,7 @@ Colours are set in `src/style.css`, and again for the widgets in `colors.xml`. E
 
 ### Importing another one
 
-Menu, then New program: choose a CSV file or paste the text, see what changes, then use it. The columns are the same. `Day` is optional, but if it is there it must match the date, which catches a program with its dates one off. The app starts with `program.csv`, which is bundled at build time.
+More, then New program: choose a CSV file or paste the text, see what changes, then use it. The columns are the same. `Day` is optional, but if it is there it must match the date, which catches a program with its dates one off. The app starts with `program.csv`, which is bundled at build time.
 
 If it starts later, the days until then stay as they are.
 
@@ -101,7 +101,7 @@ There are two home screen widgets, a *Circle* and a *Card*. Android asks what ea
 
 ## Workout clock
 
-Menu, then Tools: for time (a stopwatch with an optional cap), AMRAP, EMOM and intervals, as on a CrossFit gym's wall clock. It beeps 3, 2, 1 before every change, keeps the screen on, and carries on while another page is open or if Android closes the app. Beeps need the app to be on screen. Rounds and times are not saved to the log.
+Tools: for time (a stopwatch with an optional cap), AMRAP, EMOM and intervals, as on a CrossFit gym's wall clock. It beeps 3, 2, 1 before every change, keeps the screen on, and carries on while another page is open or if Android closes the app. Beeps need the app to be on screen. Rounds and times are not saved to the log.
 
 ## Logging
 
@@ -114,6 +114,10 @@ Menu, then Tools: for time (a stopwatch with an optional cap), AMRAP, EMOM and i
 Goals and competitions are on the Profile page (`src/profile/goals.ts`, both stored in the profile as `targets`). Home shows only the next competition, and up to three goals. Competitions in the program are suggested. Both are part of the message for planning a new program.
 
 A goal is chosen from lists (`src/profile/targets.ts`), so the log can always tell whether it was reached: a max weight (strength), a distance or a distance within a time (running), reps in one set or a hold (calisthenics), or days in a row (training). It ticks itself off when the log shows it, from the day it was set. That is worked out each time and never stored, so correcting the log corrects the goal. Each goal keeps the day it was set, and *Look back at all goals* shows them by year with when they were reached. Another target for a goal that was reached makes a new one, so the old one stays. Goals in words from before version 0.0.86 stay, and are ticked off by hand. Writing goals freely waits for the AI integration.
+
+## Getting around
+
+The bar at the bottom (`BottomBar.vue`) has Home, Program, Tools, Analytics and More. Everything else is behind More (`MoreScreen.vue`). The arrows at the top of Program go to the day before and after. Android's Back goes through the pages in the order they were opened (`navigation.ts`).
 
 ## Home
 
