@@ -100,7 +100,7 @@ class TypePattern {
                 }
                 break;
             case "yoga":
-                for (int ring = 0; ring < 15; ring++) addPetals(path, 56 + ring * 40, Math.min(46, 19 + ring * 9));
+                for (int ring = 0; ring < 12; ring++) addPetals(path, 58 + ring * 52, Math.min(60, 20 + ring * 12));
                 break;
             default:
                 for (int y = 0; y <= 130; y += 26) {

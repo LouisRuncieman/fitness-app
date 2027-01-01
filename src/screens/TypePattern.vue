@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { TrainingType } from '../program/program'
-import { FLOWER } from './flower'
+import { flower } from './flower'
 
 defineProps<{ type: TrainingType }>()
 
@@ -20,7 +20,7 @@ const paths: Record<TrainingType, string> = {
   calisthenics: lanes((x, y) => `M${x} ${y}`, (x, y) => `L${x + 54} ${y - 140}`),
   // The old name for the same.
   bodybuilding: [22, 46, 70, 94, 118].map((r) => `M${180 - r} 10a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`).join(''),
-  // A flower has a size of its own, below.
+  // The flower has a size of its own, below.
   yoga: '',
   // Zigzags.
   conditioning: range(32).map((i) => `M70 ${i * 26}l24 -24l24 24l24 -24l24 24l24 -24l24 24`).join(''),
@@ -29,7 +29,7 @@ const paths: Record<TrainingType, string> = {
 
 <template>
   <div v-if="type === 'yoga'" class="pattern flower-box pointer-events-none absolute inset-0" aria-hidden="true">
-    <svg class="pattern-middle is-flower"><path :d="FLOWER" /></svg>
+    <svg class="pattern-middle is-flower"><path :d="flower(600)" /></svg>
   </div>
   <svg
     v-else

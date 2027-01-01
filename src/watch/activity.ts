@@ -97,6 +97,9 @@ export function blendOf(types: TrainingType[]): string | undefined {
   return `linear-gradient(${DEGREES}, ${stops.join(', ')})`
 }
 
+/** For a phone whose web view cannot mix colours as above. It takes the last of the two that it knows. */
+export const plainBlendOf = (types: TrainingType[]) => `linear-gradient(${DEGREES}, ${types.map((type) => `var(--${type})`).join(', ')})`
+
 /** What shows of the lines of one column, as a mask: they fade where its colour does. */
 export function zoneOf(index: number, columns: number): string {
   const edge = (after: number, isIn: boolean) => range.map((part) => `rgb(0 0 0 / ${(isIn ? ease(part) : 1 - ease(part)).toFixed(3)}) ${stop(after, part, columns)}`)

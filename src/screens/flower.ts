@@ -19,5 +19,5 @@ function petals(radius: number, depth: number): string {
   }).join('')}z`
 }
 
-const RINGS = 15
-export const FLOWER = Array.from({ length: RINGS }, (_, ring) => petals(56 + ring * 40, Math.min(46, 19 + ring * 9))).join('')
+/** With its outermost petals at least `reach` from its middle. */
+export const flower = (reach: number) => Array.from({ length: Math.ceil((reach - 58) / 52) + 1 }, (_, ring) => petals(58 + ring * 52, Math.min(60, 20 + ring * 12))).join('')
