@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { getMeasureAccess, MEASURE_DATA, ONLY_HEALTH, syncMeasures, type MeasureResult } from '../body/health'
 import { MEASURE_KEYS, MEASURES } from '../body/measures'
 import { describe } from '../describe'
@@ -7,12 +7,12 @@ import { getRecoveryAccess, NIGHT_DATA, syncRecovery, type RecoveryAccess, type 
 import { isConnected } from '../garmin/sync'
 import settings from '../settings.json'
 import { requestHealthAccess } from '../watch/access'
-import { sources } from '../watch/sources'
+import { fromGarmin, preferred, setHealthConnected } from '../watch/sources'
 import { canReadSteps, syncSteps, type StepsResult } from '../watch/steps'
 import { getAccess, openHealthSettings, syncWorkouts, type SyncResult, type WatchAccess } from '../watch/watch'
 
 // This also does the reading, so keep it mounted even while its screen is hidden.
-const emit = defineEmits<{ logged: []; problem: [text: string] }>()
+const emit = defineEmits<{ logged: []; problem: [text: string]; connected: [isOn: boolean] }>()
 
 const watchName = settings.watch.name
 const access = ref<WatchAccess>()
@@ -35,6 +35,7 @@ const errors = ref<string[]>([])
 const hasWorkouts = computed(() => access.value === 'full' || access.value === 'partial')
 const isAllowed = (type: (typeof NIGHT_DATA)[number]) => nightAccess.value.includes(type)
 const isOn = computed(() => hasWorkouts.value || isAllowed('sleep'))
+watch(isOn, (value) => emit('connected', value))
 const isWhole = computed(() => access.value === 'full' && hasSteps.value && NIGHT_DATA.every(isAllowed) && MEASURE_DATA.every((type) => measureAccess.value.includes(type)))
 
 /** One failing or taking long should not keep the others from being read. Gives the number of things added. */
@@ -59,8 +60,9 @@ const WAS_ON = 'healthConnectOn'
 const isLost = ref(false)
 async function report() {
   if (hasWorkouts.value) localStorage.setItem(WAS_ON, '1')
-  const fromGarmin = sources.value.workouts === 'garmin' && (await isConnected().catch(() => false))
-  isLost.value = access.value === 'none' && localStorage.getItem(WAS_ON) !== null && !fromGarmin
+  if (access.value) setHealthConnected(isOn.value)
+  const isCovered = preferred.value === 'garmin' && (await isConnected().catch(() => false))
+  isLost.value = access.value === 'none' && localStorage.getItem(WAS_ON) !== null && !isCovered
   emit('problem', isLost.value ? 'Health Connect no longer lets the app read your workouts. Tap to allow it again in Settings.' : errors.value.length > 0 ? 'Health Connect could not be read, so something may be missing. Tap to see why in Settings.' : '')
 }
 
@@ -88,7 +90,7 @@ async function run(before?: () => Promise<void>): Promise<number> {
     attempt('Steps could not be read.', async () => {
       hasSteps.value = await canReadSteps()
       steps.value = undefined
-      if (!hasSteps.value || (sources.value.steps === 'garmin' && (await isConnected()))) return 0
+      if (!hasSteps.value || (fromGarmin() && (await isConnected()))) return 0
       steps.value = await syncSteps()
       return steps.value.added
     }),
@@ -97,7 +99,7 @@ async function run(before?: () => Promise<void>): Promise<number> {
       measureAccess.value = granted
       measures.value = undefined
       if (granted.length === 0) return 0
-      const isGarmin = sources.value.body === 'garmin' && (await isConnected())
+      const isGarmin = fromGarmin() && (await isConnected())
       measures.value = await syncMeasures(isGarmin ? granted.filter((type) => ONLY_HEALTH.includes(type)) : granted)
       if (measures.value.problem) errors.value.push(`Not everything could be read. ${measures.value.problem}`)
       return measures.value.added
@@ -152,8 +154,8 @@ const isMissing = computed(() => (hasWorkouts.value && workouts.value?.found ===
 </script>
 
 <template>
-  <section class="panel space-y-3">
-    <h2 class="font-display text-xl">Health Connect</h2>
+  <div class="space-y-3">
+    <h3 class="font-display text-lg">Health Connect</h3>
     <p v-if="access === 'unsupported'">Health Connect is not available here, so workouts, sleep, steps and weight cannot be read.</p>
     <template v-else-if="access">
       <template v-if="!isOn">
@@ -186,5 +188,5 @@ const isMissing = computed(() => (hasWorkouts.value && workouts.value?.found ===
       </template>
     </template>
     <p v-for="error in errors" :key="error" role="alert">{{ error }}</p>
-  </section>
+  </div>
 </template>
