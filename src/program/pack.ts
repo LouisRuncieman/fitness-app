@@ -124,8 +124,8 @@ export function createPack(data: PackData, { kind, from, to, wishes }: Request):
   const left = program.filter(({ date }) => date > data.today || (isTodayOpen && date === data.today))
   const minimum = settings.minimumMinutes
   const example = [
-    ['2027-02-01', 'Mon', 'Squat', 'Squat 3×5 at 95kg, RPE 7. Rest 3 min.', `${minimum} min: warm up, then 3×5 at 80kg with 60 sec rests.`, 'Light squats', 'powerlifting', '3', 'Squat 3×5 95kg RPE 7; Plank 0:45'],
-    ['2027-02-02', 'Tue', 'Easy run', '30 min easy, able to talk.', `${minimum} min at a pushing pace. No walking.`, 'Jog', 'running', '1', ''],
+    ['2027-02-01', 'Mon', 'Squat', 'Squat 3×5 at 95kg, RPE 7. Rest 3 min.', `${minimum} min: warm up, then 1–2 sets of 5 at 95kg.`, 'Squat technique, 1–2 work sets', 'powerlifting', '3', 'Squat 3×5 95kg RPE 7; Plank 0:45'],
+    ['2027-02-02', 'Tue', 'Easy run', '30 min easy, able to talk.', `${minimum} min jog. No walking.`, 'Jog', 'running', '1', ''],
   ]
   return `${kind === 'next' ? 'Write my next training program.' : 'Adjust the days that are left of my training program to what I have really been doing.'}
 
@@ -136,8 +136,8 @@ You are my strength and running coach. Everything you need is below. If somethin
 
 # How I train
 - A little and often. I train every day, for at least ${minimum} minutes, and have little time.
-- Every day needs a ${minimum}-minute minimum for when that is all I can do. It must be genuinely hard, unless the day is for recovery.
-- "Minimum exercise" names the one thing to do in that time, in a few words. On a running day it is "Jog". On a lifting day it is light technique work with the bar, such as "Light squats".
+- Every day needs a ${minimum}-minute minimum for when that is all I can do. It is a small version of that day's session that fits in the time, not a hard workout.
+- "Minimum exercise" names the one thing to do in that time, in a few words. On a running day it is "Jog". On a lifting day it is technique and one or two weighted sets, such as "Squat technique, 1–2 work sets".
 - What counts: ${kinds}, push-ups and dumbbells. Walking does not count. One focused yoga session a week.
 - Missed days are gone. Do not move them.
 

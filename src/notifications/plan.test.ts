@@ -30,7 +30,7 @@ describe('planNotifications', () => {
   it('goes on after the program', () => {
     const planned = planNotifications(program, daily, new Date(2027, 0, 23, 8, 0))
     expect(planned).toHaveLength(27)
-    expect(planned[0]).toMatchObject({ id: 20270124, title: 'Time to train', body: 'At least 15 minutes, and make it hard.' })
+    expect(planned[0]).toMatchObject({ id: 20270124, title: 'Time to train', body: 'At least 15 minutes.' })
   })
 
   it('keeps to the chosen days and time', () => {

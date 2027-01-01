@@ -42,7 +42,7 @@ const plan = computed(() => {
   const result = lookUp(schedule.value, props.date)
   return result.kind === 'session' ? result.day : undefined
 })
-const minimum = computed(() => plan.value?.minimum ?? `Train for at least ${settings.minimumMinutes} minutes, and make it hard.`)
+const minimum = computed(() => plan.value?.minimum ?? `Train for at least ${settings.minimumMinutes} minutes.`)
 const bare = computed(() => bareExercise(plan.value))
 // Not on competition day, whose minimum asks for no extra training.
 const showMinutes = computed(() => new RegExp(`\\b${settings.minimumMinutes} min`).test(minimum.value))
