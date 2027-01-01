@@ -16,7 +16,6 @@ const curve = computed(() => props.entry.watch!.curve!)
 const points = computed(() =>
   curve.value.bpm.map((bpm, index): Point => ({ label: `${formatDuration(index * curve.value.every)} in`, value: bpm ?? undefined, text: `${bpm} bpm` })),
 )
-const highest = computed(() => curve.value.bpm.indexOf(Math.max(...curve.value.bpm.map((bpm) => bpm ?? 0))))
 
 const max = computed(() => maxHeartRate(profile.value.maxHeartRate, props.entries)!)
 const rows = computed(() => {
@@ -41,7 +40,7 @@ const rows = computed(() => {
       :title="`${summaryTitle(entry, counts)}, highest ${entry.watch!.maxHeartRate} bpm`"
       kind="line"
       :points="points"
-      :first="highest"
+      summary="highest"
       :steps="[10, 15, 20, 25, 30, 40, 50, 60]"
       :ends="['Start', formatDuration(curve.bpm.length * curve.every)]"
       :format="(value) => String(Math.round(value))"

@@ -16,8 +16,8 @@ it('counts up without an end, or to the time cap', () => {
 
 it('counts down before the start', () => {
   const amrap = phases({ mode: 'amrap', leadIn: true })
-  expect(momentAt(amrap, 0)).toMatchObject({ phase: { kind: 'ready' }, left: 10 })
-  expect(momentAt(amrap, 10_000)).toMatchObject({ phase: { kind: 'work' }, left: 900 })
+  expect(momentAt(amrap, 0)).toMatchObject({ phase: { kind: 'ready' }, left: 3 })
+  expect(momentAt(amrap, 3000)).toMatchObject({ phase: { kind: 'work' }, left: 900 })
 })
 
 it('goes through the rounds', () => {
@@ -34,9 +34,10 @@ it('goes through the rounds', () => {
 it('beeps three times before every change, once each', () => {
   const tabata = phases({ mode: 'intervals', leadIn: true, rounds: 2 })
   const cues = []
-  for (let ms = 0; ms < 65_000; ms += 100) cues.push(...cuesBetween(tabata, ms, ms + 100))
+  for (let ms = 0; ms < 58_000; ms += 100) cues.push(...cuesBetween(tabata, ms, ms + 100))
   const change = (cue: string) => ['tick', 'tick', 'tick', cue]
-  expect(cues).toEqual(['go', 'rest', 'go', 'end'].flatMap(change))
+  // The first beep of the countdown is at its very start, which the runner plays.
+  expect(cues).toEqual(['go', 'rest', 'go', 'end'].flatMap(change).slice(1))
   // After the phone was asleep, nothing old.
   expect(cuesBetween(tabata, 0, 45_000)).toEqual([])
   expect(cuesBetween(phases({}), 0, 1000)).toEqual([])

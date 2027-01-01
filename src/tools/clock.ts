@@ -30,7 +30,7 @@ export const DEFAULTS: ClockSettings = {
   rounds: 8,
 }
 
-export const LEAD_IN = 10
+export const LEAD_IN = 3
 
 export interface Phase {
   kind: 'ready' | 'work' | 'rest'
@@ -86,10 +86,11 @@ export function cuesBetween(phases: Phase[], from: number, to: number): Cue[] {
     if (at > from && at <= to && to - at < LATE_MS) cues.push(cue)
   }
   let end = 0
-  phases.forEach(({ seconds }, index) => {
+  phases.forEach(({ kind, seconds }, index) => {
     end += seconds * 1000
     const next = phases[index + 1]
-    if (seconds > 3) for (const before of [3, 2, 1]) add('tick', end - before * 1000)
+    // The countdown beeps through, however short.
+    if (seconds > 3 || kind === 'ready') for (const before of [3, 2, 1]) add('tick', end - before * 1000)
     add(!next ? 'end' : next.kind === 'rest' ? 'rest' : 'go', end)
   })
   return cues

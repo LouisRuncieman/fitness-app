@@ -64,7 +64,7 @@ const headline = computed(() => {
   const kind = props.summary ?? 'average'
   if (kind === 'latest') return known.at(-1)!.text
   if (kind === 'highest') return known.reduce((best, point) => (point.value! > best.value! ? point : best)).text
-  const over = known.filter((point) => !(point.partial ?? point.label === THIS_WEEK))
+  const over = known.filter((point) => !(point.partial || point.label === THIS_WEEK))
   const values = (over.length > 0 ? over : known).map(({ value }) => value!)
   return (props.say ?? props.format)(props.average ?? values.reduce((sum, value) => sum + value, 0) / values.length)
 })
