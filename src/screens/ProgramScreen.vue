@@ -4,10 +4,10 @@ import { describe } from '../describe'
 import { log } from '../log/current'
 import settings from '../settings.json'
 import { isDayDone } from '../watch/workout'
-import { changeProgram, dayPlans, previous, program, programError, schedule, shownName, source, type Source } from '../program/current'
+import { changeProgram, dayPlans, previous, program, programError, schedule, shownName, source, wholeProgram, type Source } from '../program/current'
 import { previewProgram, type Preview } from '../program/import'
 import { programCsv } from '../program/pack'
-import { formatDate, formatShortDate, parseProgram } from '../program/program'
+import { formatDate, formatShortDate } from '../program/program'
 import { shareFile } from '../share'
 import ProgramPack from './ProgramPack.vue'
 import { useAction } from './useAction'
@@ -70,8 +70,7 @@ const undo = () => check(previous.value!.name, previous.value!.csv, previous.val
 async function share() {
   error.value = ''
   try {
-    const { kept, csv: own } = source.value
-    const csv = kept ? programCsv([...kept, ...parseProgram(own)]) : own
+    const csv = programCsv(wholeProgram())
     await shareFile(`program-${props.today}.csv`, csv, 'Export program')
   } catch (cause) {
     error.value = `The program could not be exported. ${describe(cause)}`

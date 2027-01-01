@@ -94,6 +94,19 @@ it('changes today if what is logged does not reach the minimum', async () => {
   expect(app.sessions('2026-12-31')).toEqual(['Yoga'])
 })
 
+it('exports the whole program after the days left were changed', async () => {
+  const app = await open()
+  await app.loadProgram()
+  const before = app.program.value
+  app.dayPlans.value = (await app.keepPlans(before, '2026-12-31')).plans
+  const rows = before.filter(({ date }) => date >= '2026-12-31').map((day) => `${day.date},,Changed,g,m,yoga,1`)
+  await app.changeProgram({ name: 'Rest', csv: `${HEADER}\n${rows.join('\n')}` })
+  const whole = app.wholeProgram()
+  expect([whole[0]!.date, whole.at(-1)!.date, whole.length]).toEqual([before[0]!.date, before.at(-1)!.date, before.length])
+  expect(whole[0]).toEqual(before[0])
+  expect(whole.at(-1)!.session).toBe('Changed')
+})
+
 it('keeps an edited day through a new program, and can undo the edit', async () => {
   const app = await open()
   await app.loadProgram()
