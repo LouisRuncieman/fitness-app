@@ -21,4 +21,13 @@
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
         <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
     </style>
+
+    <!-- To choose what a widget shows. -->
+    <style name="WidgetSettings" parent="android:Theme.DeviceDefault.Light.NoActionBar">
+        <item name="android:windowBackground">@color/page</item>
+        <item name="android:statusBarColor">@color/page</item>
+        <item name="android:navigationBarColor">@color/page</item>
+        <item name="android:windowLightStatusBar">@bool/is_light</item>
+        <item name="android:windowLightNavigationBar">@bool/is_light</item>
+    </style>
 </resources>

@@ -11,11 +11,12 @@ const home = () => document.querySelector('main')!.textContent!
 const widget = () => JSON.parse((callsOf('TrainingWidget', 'update').at(-1) as { data: string }).data)
 
 async function log(words: string) {
-  const input = document.querySelector<HTMLInputElement>('form input')!
+  if (!document.querySelector('[aria-label="New exercise"]')) await press('Type it: log an exercise')
+  const input = document.querySelector<HTMLInputElement>('[aria-label="New exercise"] input')!
   input.value = words
   input.dispatchEvent(new Event('input'))
   await settle()
-  document.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }))
+  document.querySelector('[aria-label="New exercise"]')!.dispatchEvent(new Event('submit', { cancelable: true }))
   await settle()
 }
 
@@ -73,4 +74,121 @@ it('shows what the watch did as soon as it is read, with nights and notification
   document.dispatchEvent(new Event('visibilitychange'))
   await settle()
   expect(phone.pending.length).toBeGreaterThan(20)
+})
+
+it('makes a copy before a new version or a new day writes anything, and puts back what goes missing', async () => {
+  const copy = () => JSON.parse(phone.files.get('safety-copy.json') ?? '{}') as { log?: string }
+  await startApp()
+  await log('Zercher squat')
+  await startApp()
+  expect(copy().log).toContain('Zercher squat')
+  await log('Sled push')
+  expect(copy().log).not.toContain('Sled push')
+
+  // A bad version loses the first exercise, and more is logged after it.
+  const [, ...lines] = phone.files.get('log.jsonl')!.split('\n').filter((line) => !line.includes('Zercher squat'))
+  phone.files.set('log.jsonl', lines.join('\n'))
+  vi.setSystemTime(new Date(2026, 11, 31, 7, 0))
+  await startApp()
+  expect(home()).toContain('Something is missing from your log.')
+  expect(copy().log).toContain('Zercher squat')
+  await press('Put it back')
+  expect(await startApp()).toBe(true)
+  await startApp()
+  expect(home()).not.toContain('Something is missing')
+  expect(phone.files.get('log.jsonl')).toMatch(/Zercher squat[^]*Sled push|Sled push[^]*Zercher squat/)
+  expect(copy().log).toContain('Sled push')
+})
+
+it('is not alarmed by a deletion, and starts even if no copy can be made', async () => {
+  vi.stubGlobal('confirm', () => true)
+  await startApp()
+  await log('Zercher squat')
+  await startApp()
+  await press('Delete Zercher squat')
+  vi.setSystemTime(new Date(2026, 11, 31, 7, 0))
+  phone.isBroken = (operation, path) => operation === 'write' && path.startsWith('safety')
+  await startApp()
+  expect(home()).not.toContain('Something is missing')
+  expect(home()).toContain('Day streak')
+})
+
+it('shows the steps of today from Health Connect', async () => {
+  const midnight = (day: number) => new Date(2026, 11, day).toISOString()
+  phone.samples = [[29, 8000], [30, 1234]].map(([day, value]) => ({ dataType: 'steps', startDate: midnight(day!), endDate: midnight(day! + 1), value: value!, sourceId: '' }))
+  await startApp()
+  expect(home()).toContain('Steps1,234today8,000 on an average day')
+  expect(phone.files.get('log.jsonl')).toContain('{"body":"2026-12-29","steps":8000}')
+})
+
+it('says on Home when Health Connect or Garmin no longer lets it in', async () => {
+  await startApp()
+  expect(home()).not.toContain('no longer')
+  phone.healthAllowed = false
+  await startApp()
+  expect(home()).toContain('Health Connect no longer lets the app read your workouts.')
+  // Workouts come from Garmin now, so only that one matters.
+  phone.secret = '{"key":"old"}'
+  phone.answer = () => ({ status: 401, data: '' })
+  await startApp()
+  expect(home()).toContain('Garmin no longer accepts your key.')
+  expect(home()).not.toContain('Health Connect no longer')
+})
+
+it('shows a changed plan on the widget at once', async () => {
+  await startApp()
+  await press('Program')
+  await press('Edit plan')
+  const title = document.querySelector<HTMLInputElement>('main form input')!
+  title.value = 'Sled day'
+  title.dispatchEvent(new Event('input'))
+  await settle()
+  await press('Save')
+  expect(widget().days.find(({ date }: { date: string }) => date === '2026-12-30').title).toBe('Sled day')
+})
+
+it('reads the steps of a day again that was not over yet', async () => {
+  const steps = (day: number, value: number) => ({ dataType: 'steps', startDate: at(day, 0), endDate: at(day + 1, 0), value, sourceId: GARMIN })
+  vi.setSystemTime(new Date(2026, 11, 20, 9, 0))
+  phone.samples = [steps(20, 1200)]
+  await startApp()
+  expect(phone.files.get('log.jsonl')).toContain('"steps":1200')
+  vi.setSystemTime(new Date(2026, 11, 27, 9, 0))
+  phone.samples = [steps(20, 11000)]
+  await startApp()
+  expect(phone.files.get('log.jsonl')).toContain('"steps":11000')
+  // Not a zero, before the first ones of today are in.
+  expect(home()).toContain('not in yet today')
+})
+
+it('does not blame Garmin for a phone that is offline', async () => {
+  phone.secret = JSON.stringify({ key: 'key', token: 'token', until: new Date(2027, 0, 5).getTime() })
+  await startApp()
+  vi.setSystemTime(new Date(2026, 11, 31, 7, 0))
+  await startApp()
+  expect(home()).toContain('Day streak')
+  expect(home()).not.toContain('Garmin’s data')
+})
+
+it('says on Home when Garmin has not worked since another day, until told to stop', async () => {
+  phone.secret = '{"key":"key"}'
+  phone.answer = () => ({ status: 500, data: '' })
+  await startApp()
+  expect(home()).not.toContain('Garmin’s data')
+  vi.setSystemTime(new Date(2026, 11, 31, 7, 0))
+  await startApp()
+  expect(home()).toContain('Some of Garmin’s data could not be read since Wednesday 30 December.')
+  await press('Stop reminding me on Home')
+  await startApp()
+  expect(home()).not.toContain('Garmin’s data')
+})
+
+it('knows a profile that an undo took away from one that went missing', async () => {
+  const gone = async (savedAt: string) => {
+    phone.files.set('safety-copy.json', JSON.stringify({ version: '', date: '2026-12-29', madeAt: '2026-12-29T08:00:00Z', log: '', profile: '{"version":1}', program: null }))
+    phone.files.set('before-restore.json', JSON.stringify({ savedAt, files: {}, settings: {}, log: '', next: { files: { 'profile.json': null }, settings: {} } }))
+    await startApp()
+    return home().includes('Something is missing from your profile')
+  }
+  expect([await gone('2026-12-29T09:00:00Z'), await gone('2026-12-01T09:00:00Z')]).toEqual([false, true])
 })

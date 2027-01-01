@@ -3,6 +3,7 @@ import { inStorage, readText } from '../files'
 import { createQueue } from '../queue'
 import { decodeDraft, decodeEditor, encodeDraft, type Draft, type Editor } from './draft'
 import type { ProgramDay } from '../program/program'
+import { isPartOf } from '../recovery/night'
 import { decodeLog, encodeBody, encodeDeletion, encodeEffort, encodeEntries, encodeNights, encodeOrder, encodePlanDrop, encodePlans, plansToDrop, plansToKeep, type BodyDay, type DayRecord, type LogContents, type LogEntry, type Night } from './log'
 
 export const LOG = inStorage('log.jsonl')
@@ -41,12 +42,30 @@ export const saveNights = (found: ReadonlyMap<string, Night>) =>
     const { nights } = await read()
     const changed = [...found].flatMap(([date, night]): [string, Night][] => {
       const old = nights.get(date)
-      const merged = { ...old, ...night }
+      // Garmin's own numbers stay. Health Connect then only adds what is missing, and the heart rate it was read for.
+      const isOlder = old?.source === 'garmin' && night.source !== 'garmin'
+      const merged = isOlder ? { ...night, ...old, ...(night.pulse !== undefined && { pulse: night.pulse }), settled: night.settled } : { ...old, ...night }
       return old && Object.entries(merged).every(([key, value]) => old[key as keyof Night] === value) ? [] : [[date, merged]]
     })
     if (changed.length > 0) await Filesystem.appendFile({ ...LOG, data: encodeNights(changed) })
     return changed.length
   })
+
+/** The nights as Garmin has them. What belongs to a night, such as its HRV, is only kept if there is one. */
+export async function saveGarminNights(found: ReadonlyMap<string, Partial<Night>>): Promise<number> {
+  const { nights } = await readLog()
+  const isWhole = (night: Partial<Night>): night is Night => night.asleep !== undefined && night.from !== undefined && night.to !== undefined
+  return saveNights(
+    new Map(
+      [...found].flatMap(([date, night]): [string, Night][] => {
+        // Saved under another date, in another time zone.
+        if (isWhole(night)) return [[[...nights].find(([, old]) => isPartOf(night, old))?.[0] ?? date, night]]
+        const old = nights.get(date)
+        return old?.source === 'garmin' ? [[date, { ...old, ...night }]] : []
+      }),
+    ),
+  )
+}
 
 /** Adds what is new about each day. Returns how many changed. */
 export const saveBody = (found: ReadonlyMap<string, BodyDay>) =>

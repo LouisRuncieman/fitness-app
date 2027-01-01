@@ -6,7 +6,7 @@ defineProps<{ name: keyof typeof ICONS }>()
 import type { TrainingType } from '../program/program'
 
 /** On a grid of 24. Each training type has the lines of its own pattern (TypePattern.vue), and the rest are drawn in the same way. */
-const ICONS: Record<TrainingType | 'goal' | 'streak' | 'sleep' | 'status' | 'week' | 'battery' | 'vo2', string> = {
+const ICONS: Record<TrainingType | 'goal' | 'streak' | 'sleep' | 'status' | 'week' | 'battery' | 'vo2' | 'steps', string> = {
   // Waves.
   running: 'M3 21C3 12 10 12 10 3M9 21C9 12 16 12 16 3M15 21C15 12 22 12 22 3',
   // Plates on a bar, seen from the end.
@@ -31,6 +31,8 @@ const ICONS: Record<TrainingType | 'goal' | 'streak' | 'sleep' | 'status' | 'wee
   week: 'M4 10L7 2.5M9.5 10l3-7.5M15 10l3-7.5M2 21.5L5 14M7.5 21.5l3-7.5M13 21.5l3-7.5M18.5 21.5l3-7.5',
   // A battery.
   battery: 'M2 5.5h17v13H2zM22.5 9.5v5M6 15.5l2.5-7M11 15.5l2.5-7',
+  // Stairs.
+  steps: 'M1.5 14H7V8.5h5.5V3H18M4.5 21.5H11V16h5.5v-5.5h6',
   // Breaths.
   vo2: 'M2 6c4-5 6 5 10 0s6 5 10 0M2 12.5c4-5 6 5 10 0s6 5 10 0M2 19c4-5 6 5 10 0s6 5 10 0',
 }

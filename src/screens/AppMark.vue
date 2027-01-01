@@ -1,11 +1,22 @@
 <template>
-  <!-- A clock face whose first quarter is fifteen marks, one a minute. The launcher icon in res/drawable has the same shapes. -->
+  <!-- Four equal quarters, each in the colours and pattern of a training type. The launcher icon in res/drawable has the same shapes. -->
   <svg viewBox="0 0 100 100" aria-hidden="true">
+    <defs>
+      <clipPath id="quarter-running"><path d="M52.5 47.5V10.08A40 40 0 0 1 89.92 47.5z" /></clipPath>
+      <clipPath id="quarter-calisthenics"><path d="M52.5 52.5H89.92A40 40 0 0 1 52.5 89.92z" /></clipPath>
+      <clipPath id="quarter-powerlifting"><path d="M47.5 52.5V89.92A40 40 0 0 1 10.08 52.5z" /></clipPath>
+      <clipPath id="quarter-bodybuilding"><path d="M47.5 47.5H10.08A40 40 0 0 1 47.5 10.08z" /></clipPath>
+    </defs>
     <circle cx="50" cy="50" r="50" fill="#17100d" />
-    <path d="M50,50V18A32,32 0,1 0,82 50z" fill="#fff6ea" />
-    <path
-      d="M50.36,33L50.73,15.01L52.93,15.12L51.42,33.06zM52.13,33.13L54.39,15.28L56.56,15.62L53.19,33.3zM53.88,33.45L57.99,15.92L60.12,16.49L54.91,33.73zM55.59,33.95L61.51,16.95L63.56,17.73L56.59,34.33zM57.24,34.62L64.9,18.33L66.86,19.33L58.19,35.1zM58.81,35.46L68.13,20.06L69.97,21.26L59.7,36.04zM60.28,36.46L71.16,22.12L72.87,23.51L61.11,37.13zM61.64,37.61L73.96,24.49L75.51,26.04L62.39,38.36zM62.87,38.89L76.49,27.13L77.88,28.84L63.54,39.72zM63.96,40.3L78.74,30.03L79.94,31.87L64.54,41.19zM64.9,41.81L80.67,33.14L81.67,35.1L65.38,42.76zM65.67,43.41L82.27,36.44L83.05,38.49L66.05,44.41zM66.27,45.09L83.51,39.88L84.08,42.01L66.55,46.12zM66.7,46.81L84.38,43.44L84.72,45.61L66.87,47.87zM66.94,48.58L84.88,47.07L84.99,49.27L67,49.64z"
-      fill="#ff4b36"
-    />
+    <g fill="none" stroke-width="5">
+      <path d="M52.5 47.5V10.08A40 40 0 0 1 89.92 47.5z" fill="#fb6656" />
+      <g clip-path="url(#quarter-running)"><path d="M50 50C50 30 63 27 63 5M62 50C62 30 75 27 75 5M74 50C74 30 87 27 87 5M86 50C86 30 99 27 99 5" stroke="#fcdc62" /></g>
+      <path d="M52.5 52.5H89.92A40 40 0 0 1 52.5 89.92z" fill="#5abef8" />
+      <g clip-path="url(#quarter-calisthenics)"><path d="M40 95L62 50M52 95L74 50M64 95L86 50M76 95L98 50" stroke="#ffffff" /></g>
+      <path d="M47.5 52.5V89.92A40 40 0 0 1 10.08 52.5z" fill="#fcdc62" />
+      <g clip-path="url(#quarter-powerlifting)"><path d="M39.5 52.5a8 8 0 1 0 16 0a8 8 0 1 0 -16 0M27.5 52.5a20 20 0 1 0 40 0a20 20 0 1 0 -40 0M15.5 52.5a32 32 0 1 0 64 0a32 32 0 1 0 -64 0" stroke="#fb88bd" /></g>
+      <path d="M47.5 47.5H10.08A40 40 0 0 1 47.5 10.08z" fill="#fb88bd" />
+      <g clip-path="url(#quarter-bodybuilding)"><path d="M3 28l25-19 25 19M3 41l25-19 25 19M3 54l25-19 25 19" stroke="#fcdc62" /></g>
+    </g>
   </svg>
 </template>

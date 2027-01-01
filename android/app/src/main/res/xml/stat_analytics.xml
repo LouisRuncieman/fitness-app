@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Only for home screens that already have it. New ones are a circle or a card. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-    android:description="@string/stat_analytics_description"
     android:initialLayout="@layout/widget_empty"
     android:minWidth="180dp"
     android:minHeight="100dp"
     android:minResizeWidth="100dp"
     android:minResizeHeight="40dp"
-    android:previewImage="@drawable/stat_analytics_preview"
     android:resizeMode="horizontal|vertical"
     android:targetCellWidth="4"
     android:targetCellHeight="2"
     android:updatePeriodMillis="7200000"
-    android:widgetCategory="home_screen" />
+    android:widgetCategory="home_screen"
+    android:widgetFeatures="hide_from_picker" />

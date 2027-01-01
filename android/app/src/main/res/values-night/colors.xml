@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="page">#120D0B</color>
+    <color name="on_page">#FFFAF2</color>
     <color name="widget_box">@color/box_light</color>
     <color name="on_widget_box">@color/box_dark</color>
 </resources>

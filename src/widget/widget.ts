@@ -3,6 +3,7 @@ import { isWhole, type LogContents, type LogEntry } from '../log/log'
 import type { Category } from '../navigation'
 import { addDays, EFFORT_LABELS, type ProgramDay, type TrainingType } from '../program/program'
 import { streaks, trainedDays } from '../progress/days'
+import { latestVo2Max } from '../progress/vo2'
 import { overview } from '../progress/overview'
 import settings from '../settings.json'
 import { counts, dayActivity, family } from '../watch/activity'
@@ -31,6 +32,12 @@ export interface WidgetNumbers {
   sleep?: string
   /** Body Battery, and when the watch said so, such as "18:05". */
   battery?: { value: number; at: string }
+  /** Of last night, from 1 to 100. */
+  sleepScore?: number
+  /** Today, so far. */
+  steps?: number
+  /** The latest of the last 60 days. */
+  vo2Max?: number
   cards: { page: Category; title: string; value: string; line: string; bars: number[] }[]
 }
 
@@ -76,7 +83,8 @@ export function dayLog(program: ProgramDay[], entries: LogEntry[], day: string):
 function numbersOf(program: ProgramDay[], log: LogContents, today: string): WidgetNumbers {
   const all = trainedDays(log.entries, program, today, settings.minimumMinutes, log.efforts)
   const asleep = log.nights.get(today)?.asleep
-  const { batteryNow, batteryAt } = log.body.get(today) ?? {}
+  const { batteryNow, batteryAt, sleepScore, steps } = log.body.get(today) ?? {}
+  const vo2Max = latestVo2Max(log.body, today)?.value
   return {
     date: today,
     streak: streaks(all).current,
@@ -87,6 +95,9 @@ function numbersOf(program: ProgramDay[], log: LogContents, today: string): Widg
     }),
     ...(asleep !== undefined && { sleep: `${Math.floor(Math.round(asleep) / 60)}:${String(Math.round(asleep) % 60).padStart(2, '0')}` }),
     ...(batteryNow !== undefined && batteryAt && { battery: { value: batteryNow, at: new Date(batteryAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) } }),
+    ...(sleepScore !== undefined && { sleepScore }),
+    ...(steps !== undefined && { steps }),
+    ...(vo2Max !== undefined && { vo2Max }),
     // "2 h 5" instead of "2 h 5 min", which does not fit.
     cards: overview(log, all, program, today).map(({ page, title, value, lines, bars }) => ({ page, title, value: value.replace(/( h \d+) min$/, '$1'), line: lines[0]!, bars: bars.map((share) => Math.round(share * 100) / 100) })),
   }

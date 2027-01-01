@@ -27,22 +27,28 @@ vi.mock('@capacitor/filesystem', () => ({
 }))
 
 /** Opens the app afresh, as after Android has closed it. */
-async function open(date = '2026-12-30') {
+async function open(date = '2026-12-30', isTyping = true) {
   vi.resetModules()
   const { default: LogBox } = await import('./LogBox.vue')
   const { log, refreshLog } = await import('../log/current')
   const wrapper = mount(LogBox, { props: { date, today: date } })
   await flushPromises()
   const press = async (label: string) => {
-    await wrapper.findAll('button').find((button) => button.text() === label)!.trigger('click')
+    await wrapper.findAll('button').find((button) => button.text() === label || button.attributes('aria-label') === label)!.trigger('click')
     await flushPromises()
   }
+  // It closes after each save.
+  const openForm = async () => {
+    if (wrapper.find('[aria-label="Type it: log an exercise"]').exists()) await press('Type it: log an exercise')
+  }
+  if (isTyping) await openForm()
   return {
     wrapper,
     refreshLog,
     entries: () => log.value!.entries,
     press,
     type: async (text: string, field = 'Exercise', within = 'form') => {
+      if (within === 'form') await openForm()
       const label = wrapper.findAll(`${within} label`).find((item) => item.text().startsWith(field))!
       await label.find('input, textarea').setValue(text)
       await flushPromises()
@@ -51,7 +57,7 @@ async function open(date = '2026-12-30') {
       await wrapper.find('form').trigger('submit')
       await flushPromises()
     },
-    box: () => wrapper.find('form').find('input').element.value,
+    box: () => wrapper.find('form').exists() ? wrapper.find('form').find('input').element.value : '',
     list: () => wrapper.findAll('[aria-label=Logged] span.log-text').map((item) => item.text()),
     ticks: () => log.value!.entries.filter(({ minimum, program }) => minimum || program).map(({ raw_text }) => raw_text),
     planned: () => wrapper.findAll('[aria-label^=Planned] li').map((item) => item.find('.log-text').text()),
@@ -93,6 +99,7 @@ describe('LogBox', () => {
   it('logs to a past day, and only shows it there', async () => {
     const app = await open('2026-12-30')
     await app.wrapper.setProps({ date: '2026-12-29' })
+    await app.press('Type it: log an exercise')
     await app.type('Squat')
     await app.save()
     expect(app.list()).toEqual(['Squat'])
@@ -285,20 +292,29 @@ describe('LogBox', () => {
     expect(app.goals().text()).toMatch(/–RPE$|–RPE(?!Edit)/)
   })
 
-  it('folds the form away once the workout is in, but never with something in it', async () => {
+  it('opens the form only when asked, and never folds it away with something in it', async () => {
     const run = { id: 'watch-1', date: '2026-12-30', logged_at: '', raw_text: 'Run', watch: { kind: 'running', seconds: 1200 } }
     files.set('log.jsonl', JSON.stringify(run))
-    const app = await open()
+    const app = await open('2026-12-30', false)
     expect(app.wrapper.find('form').exists()).toBe(false)
-    await app.press('Log an exercise')
+    await app.press('Type it: log an exercise')
     await app.type('Plank')
     await app.save()
     expect([app.list(), app.box()]).toEqual([['Plank'], ''])
+    expect(app.wrapper.find('form').exists()).toBe(false)
+    await app.press('Type it: log an exercise')
     await app.press('Close')
     expect(app.wrapper.find('form').exists()).toBe(false)
-    await app.press('Log an exercise')
-    await app.type('Squat')
-    const again = await open()
+    await app.press('Say it: what you did')
+    await app.wrapper.find('textarea').setValue('squat 3 by 3')
+    const again = await open('2026-12-30', false)
+    await again.press('Cancel')
+    await again.type('Squat')
+    // Both at once, as after an update.
+    const { setWords } = await import('../log/words')
+    setWords('plank 1 minute', '2026-12-30')
+    await flushPromises()
+    expect([again.box(), again.wrapper.find('[aria-label="To be logged"]').text()]).toEqual(['Squat', 'Plank 1 min'])
     expect(again.box()).toBe('Squat')
     await again.type('')
     expect(again.box()).toBe('')
@@ -409,8 +425,8 @@ describe('LogBox', () => {
   })
 
   it('logs what was said, once, and keeps the words until then', async () => {
-    const app = await open()
-    await app.press('Say what you did')
+    const app = await open('2026-12-30', false)
+    await app.press('Say it: what you did')
     await app.wrapper.find('textarea').setValue('squat 3 sets of 5 at 95 then plank one minute')
     const again = await open()
     expect(again.wrapper.find('[aria-label="To be logged"]').text()).toBe('Squat 3×5 95kgPlank 1 min')
@@ -421,7 +437,7 @@ describe('LogBox', () => {
     await again.press('Log these 2')
     expect(again.list()).toEqual(['Squat 3×5 95kg', 'Plank 1 min'])
     expect(files.get('log.jsonl')).toContain('"spoken":"squat 3 sets of 5 at 95 then plank one minute"')
-    expect((await open()).wrapper.findAll('button').some((button) => button.text() === 'Say what you did')).toBe(true)
+    expect((await open('2026-12-30', false)).wrapper.findAll('button').some((button) => button.text() === 'Say it')).toBe(true)
   })
 
   it('shows last time and copies its numbers, but not how it felt', async () => {

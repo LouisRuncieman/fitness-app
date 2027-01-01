@@ -65,22 +65,20 @@ const press = async (label: string) => {
   await app.findAll('button').find((button) => button.text().includes(label))!.trigger('click')
   await flushPromises()
 }
+const BAR = ['Home', 'Program', 'Tools', 'Analytics', 'More']
 const choose = async (item: string) => {
-  if (item === 'All days') {
-    await app.find('header .button-quiet').trigger('click')
+  const tap = async (label: string, within: string) => {
+    await app.findAll(`${within} button`).find((button) => button.text().startsWith(label))!.trigger('click')
     await flushPromises()
-    return
   }
-  await app.find('.menu-button').trigger('click')
-  await app.findAll('.menu nav button').find((button) => button.text() === item)!.trigger('click')
-  await flushPromises()
+  if (!BAR.includes(item)) await tap('More', 'nav[aria-label="Main"]')
+  await tap(item, BAR.includes(item) ? 'nav[aria-label="Main"]' : 'main')
 }
-const menuOpen = () => app.find('dialog').element.open
 const step = async (days: 1 | -1) => {
   await app.findAll('nav[aria-label="Days"] button')[days === 1 ? 2 : 0]!.trigger('click')
   await flushPromises()
 }
-const logBoxShown = () => (app.find('textarea').element.closest('section') as HTMLElement).style.display !== 'none'
+const logBoxShown = () => (app.find('[aria-label="Type it: log an exercise"]').element.closest('section') as HTMLElement).style.display !== 'none'
 
 beforeEach(async () => {
   vi.useFakeTimers({ now: new Date(2026, 11, 30, 12, 0), toFake: ['Date'] })
@@ -294,9 +292,9 @@ describe('moving between days', () => {
     expect(label()).toBe('Yesterday')
   })
 
-  it('moves with the footer, which stops at the ends of the plan', async () => {
+  it('moves with the arrows, which stop at the ends of the plan', async () => {
     const footer = () => app.findAll('nav[aria-label="Days"] button')
-    expect(footer().map((button) => button.text())).toEqual(['Tue 29 Dec', 'Today', 'Thu 31 Dec'])
+    expect(footer().map((button) => button.attributes('aria-label') ?? button.text())).toEqual(['Previous day Tue 29 Dec', 'Today', 'Next day Thu 31 Dec'])
     await footer()[0]!.trigger('click')
     expect(heading()).toBe('Squat')
     expect(footer()[0]!.attributes('disabled')).toBeDefined()
@@ -329,7 +327,8 @@ describe('moving between days', () => {
     await press('ATHX competition')
     await choose('About')
     await choose('About')
-    expect([await back(), await back(), await back()]).toEqual(['ATHX competition', 'All days', 'Easy run'])
+    expect([await back(), await back(), await back()]).toEqual(['More', 'About', 'More'])
+    expect([await back(), await back(), await back(), await back()]).toEqual(['ATHX competition', 'All days', 'More', 'Easy run'])
     expect(await back()).toBe('Home')
     expect(native.minimizeApp).not.toHaveBeenCalled()
     await back()
@@ -348,15 +347,6 @@ describe('moving between days', () => {
     expect(native.minimizeApp).toHaveBeenCalledOnce()
   })
 
-  it('closes the open menu on Back without changing the screen', async () => {
-    await choose('About')
-    await app.find('.menu-button').trigger('click')
-    expect(menuOpen()).toBe(true)
-    native.back()
-    await flushPromises()
-    expect([menuOpen(), heading()]).toEqual([false, 'About'])
-  })
-
   it('returns to Home when opened the next morning', async () => {
     await choose('All days')
     vi.setSystemTime(new Date(2026, 11, 31, 7, 30))
@@ -367,18 +357,18 @@ describe('moving between days', () => {
 })
 
 describe('export', () => {
-  it('is in the menu, and says when there is nothing to export', async () => {
-    await app.find('.menu-button').trigger('click')
+  it('is behind More, and says when there is nothing to export', async () => {
+    await choose('More')
     await press('Export log')
-    expect(app.find('dialog [role=status], dialog [role=alert]').exists()).toBe(true)
+    expect(app.find('main [role=status], main [role=alert]').exists()).toBe(true)
   })
 })
 
-describe('the menu', () => {
-  it('opens each screen and closes itself', async () => {
-    for (const [item, title] of [['All days', 'All days'], ['About', 'About'], ['Program', 'Easy run']] as const) {
+describe('the bottom bar', () => {
+  it('opens each screen, and shows where it is', async () => {
+    for (const [item, title] of [['All days', 'All days'], ['About', 'About'], ['Program', 'Easy run'], ['Tools', 'Tools']] as const) {
       await choose(item)
-      expect([heading(), menuOpen()]).toEqual([title, false])
+      expect([heading(), app.find('nav [aria-current=page]').text()]).toEqual([title, BAR.includes(item) ? item : 'More'])
       expect(logBoxShown()).toBe(item === 'Program')
     }
   })

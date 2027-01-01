@@ -16,6 +16,8 @@ export interface WatchDetails {
   heartRate?: number
   maxHeartRate?: number
   curve?: HeartCurve
+  /** Garmin itself. Without it, Health Connect. */
+  source?: 'garmin'
 }
 
 export interface LogEntry {
@@ -88,9 +90,11 @@ export interface Night {
   hrv?: number
   /** All its heartbeats were read well after it ended, so there is no need to read them again. */
   settled?: boolean
+  /** Garmin itself. Without it, Health Connect. */
+  source?: 'garmin'
 }
 
-/** What only Garmin itself knows about a day. All of it may be missing. */
+/** What is known about a day as a whole. All of it may be missing. Only the steps can come from Health Connect. */
 export interface BodyDay {
   /** Body Battery, from 5 to 100: the highest and lowest of the day. */
   battery?: number
@@ -107,6 +111,7 @@ export interface BodyDay {
   vo2Max?: number
   /** Garmin's own training load of the day. */
   load?: number
+  steps?: number
 }
 
 export interface LogContents {
@@ -150,7 +155,7 @@ export function editEntry(entry: LogEntry, typed: Exercise): LogEntry {
  * { "effort": date, "rpe": 7 } is the day's session RPE, or null once it is cleared.
  * { "order": date, "ids": [...] } puts that day's entries in another order.
  * { "night": date, asleep, ... } is what the watch knows about the sleep before that day.
- * { "body": date, battery, ... } is what Garmin itself knows about that day.
+ * { "body": date, battery, ... } is what is known about that day as a whole.
  * { "restored": time } marks where a backup was put in.
  * Each addition starts with a line break, so a line cut short by a crash cannot damage the next one.
  */
@@ -269,8 +274,15 @@ function isPlan(value: unknown): value is DayRecord & { plan: string } {
 function isEntry(value: unknown): value is LogEntry {
   const entry = value as Partial<Record<keyof LogEntry, unknown>> | undefined
   const isText = (field: unknown) => typeof field === 'string'
-  const { exercise } = entry ?? {}
+  const { exercise, watch } = entry ?? {}
   // A line that does not fit is counted as unreadable and stays in the file. Taken in, it could break every page.
   const isExercise = typeof exercise === 'object' && exercise !== null && 'name' in exercise && Object.values(exercise).every(isText)
-  return [entry?.id, entry?.date, entry?.logged_at, entry?.raw_text].every(isText) && (exercise === undefined || isExercise)
+  return [entry?.id, entry?.date, entry?.logged_at, entry?.raw_text].every(isText) && (exercise === undefined || isExercise) && (watch === undefined || isWatch(watch))
+}
+
+function isWatch(value: unknown): boolean {
+  const { kind, seconds, curve } = (value ?? {}) as Record<string, unknown>
+  const { every, bpm } = (curve ?? {}) as Record<string, unknown>
+  const isCurve = typeof every === 'number' && Array.isArray(bpm) && bpm.every((beat) => beat === null || typeof beat === 'number')
+  return typeof kind === 'string' && typeof seconds === 'number' && (curve === undefined || isCurve)
 }

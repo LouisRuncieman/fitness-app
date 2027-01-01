@@ -14,7 +14,7 @@ import java.time.LocalDate;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** A circle with the minutes trained today, in the colours and pattern of what was done. */
+/** The circle. Its usual one is drawn here: the minutes trained today, in the colours and pattern of what was done. See WidgetChoice for the others. */
 public class TimeWidget extends AppWidgetProvider {
 
     /** Between the ring and the edge of the circle, in dp. As in the layout. */
@@ -27,22 +27,22 @@ public class TimeWidget extends AppWidgetProvider {
 
     @Override
     public void onAppWidgetOptionsChanged(Context context, AppWidgetManager manager, int id, Bundle options) {
-        update(context, manager, id);
+        WidgetChoice.update(context, manager, id, true);
+    }
+
+    @Override
+    public void onDeleted(Context context, int[] ids) {
+        WidgetChoice.forget(context, ids, true);
+    }
+
+    @Override
+    public void onRestored(Context context, int[] from, int[] to) {
+        WidgetChoice.move(context, from, to, true);
     }
 
     @Override
     public void onDisabled(Context context) {
         TrainingWidget.updateAll(context);
-    }
-
-    static void update(Context context, AppWidgetManager manager, int id) {
-        Bundle options = manager.getAppWidgetOptions(id);
-        LocalDate today = LocalDate.now();
-        int width = TrainingWidget.sizeOf(options, true, 60);
-        int height = TrainingWidget.sizeOf(options, false, 60);
-        RemoteViews views = build(context, TrainingWidget.data(context), today, width, height);
-        views.setOnClickPendingIntent(R.id.widget, TrainingWidget.open(context, today));
-        manager.updateAppWidget(id, views);
     }
 
     /** Sizes are in dp. */

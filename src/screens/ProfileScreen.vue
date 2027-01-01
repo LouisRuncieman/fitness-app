@@ -19,6 +19,7 @@ import GoalList from './GoalList.vue'
 
 /** `log` is undefined until it has been read. */
 defineProps<{ today: string; log?: LogContents }>()
+const emit = defineEmits<{ history: [] }>()
 
 interface Box {
   field: ProfileField
@@ -88,7 +89,7 @@ onUnmounted(() => clearTimeout(hiding))
       you type something new.
     </p>
 
-    <GoalList v-if="loaded" :today="today" :log="log" />
+    <GoalList v-if="loaded" :today="today" :log="log" @history="emit('history')" />
     <CompetitionList v-if="loaded" :today="today" />
 
     <template v-for="box in [GOALS, ...DETAILS]" :key="box.field">
@@ -140,6 +141,6 @@ onUnmounted(() => clearTimeout(hiding))
       <p class="panel border-2 border-accent wrap-anywhere" role="alert">{{ saveError }}</p>
     </div>
     <!-- Not announced: it comes back with every pause in the typing. -->
-    <p v-if="showSaved && !saveError" class="pointer-events-none fixed inset-x-0 bottom-[calc(1.25rem+env(safe-area-inset-bottom))] z-10 mx-auto w-fit rounded-full bg-ink px-4 py-2 text-sm font-semibold text-page">Saved</p>
+    <p v-if="showSaved && !saveError" class="pointer-events-none fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-10 mx-auto w-fit rounded-full bg-ink px-4 py-2 text-sm font-semibold text-page">Saved</p>
   </section>
 </template>

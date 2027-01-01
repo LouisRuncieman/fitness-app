@@ -10,8 +10,11 @@ const stored = (path: string) => phone.files.get(path) ?? ''
 const main = () => document.querySelector('main')!.textContent!
 const widget = () => JSON.parse((callsOf('TrainingWidget', 'update').at(-1) as { data: string }).data)
 async function open(page: string) {
-  await press('Menu')
-  await press(page)
+  const isInBar = ['Home', 'Program', 'Tools', 'Analytics'].includes(page)
+  if (isInBar) return press(page)
+  await press('More')
+  ;[...document.querySelectorAll<HTMLElement>('main li button')].find((item) => item.textContent!.trim().startsWith(page))!.click()
+  await settle()
 }
 async function fill(label: string, value: string) {
   const field = [...document.querySelectorAll('label')].find((item) => item.textContent!.trim().startsWith(label))!.querySelector<HTMLInputElement>('input, textarea')!
@@ -143,7 +146,7 @@ it('shows on the day itself what was logged, and tells the widget when the day c
 
 it('goes back to the same place on All days', async () => {
   await startApp()
-  await press('All days')
+  await open('All days')
   Object.defineProperty(window, 'scrollY', { value: 400, configurable: true })
   await press([...document.querySelectorAll('main li button')].at(-1)!.getAttribute('aria-label')!)
   const scrollTo = vi.spyOn(window, 'scrollTo')

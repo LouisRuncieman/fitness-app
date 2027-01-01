@@ -7,7 +7,8 @@ import { check, competitionsAhead, daysUntil, suggested } from '../profile/goals
 import { loaded as profileLoaded, loadProfile, profile } from '../profile/profile'
 import { programError, schedule } from '../program/current'
 import { addDays, formatDate, formatShortDate } from '../program/program'
-import { LEAST_KNOWN_DAYS, loads, loadStatus, minutesIn, minutesText, settled, streaks, trainedDays, weekOf } from '../progress/days'
+import { LEAST_KNOWN_DAYS, loads, loadStatus, mean, minutesIn, minutesText, settled, streaks, trainedDays, weekOf } from '../progress/days'
+import { latestVo2Max } from '../progress/vo2'
 import { compared, hoursText, recoveryOn } from '../recovery/usual'
 import settings from '../settings.json'
 import { titleSize } from '../titleSize'
@@ -72,13 +73,19 @@ const battery = computed(() => {
   const time = new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
   return { value: now, text: `out of 100 at ${time}, highest ${most}` }
 })
-/** It is only measured now and then. */
+const steps = computed((): typeof UNKNOWN & { isMissing?: boolean } => {
+  if (!props.log) return UNKNOWN
+  const on = (back: number) => props.log!.body.get(addDays(props.today, -back))?.steps
+  const before = mean([1, 2, 3, 4, 5, 6, 7].flatMap((back) => on(back) ?? []))
+  const text = (value: number) => Math.round(value).toLocaleString('en-GB')
+  if (on(0) === undefined && before === undefined) return { value: 'No data yet', text: 'Tap to allow steps in Settings.', isMissing: true }
+  const now = on(0)
+  return { ...(now === undefined ? { value: '–', text: 'not in yet today' } : { value: text(now), text: 'today' }), ...(before !== undefined && { more: `${text(before)} on an average day` }) }
+})
 const vo2Max = computed(() => {
-  const known = [...(props.log?.body ?? [])].flatMap(([date, { vo2Max }]) => (vo2Max !== undefined && date <= props.today ? { date, value: vo2Max } : [])).sort((a, b) => a.date.localeCompare(b.date))
-  const latest = known.at(-1)
-  if (!latest || latest.date < addDays(props.today, -60)) return undefined
-  const before = known.filter(({ date }) => date <= addDays(latest.date, -28) && date >= addDays(latest.date, -42)).at(-1)
-  const change = before && Math.round((latest.value - before.value) * 10) / 10
+  const latest = props.log && latestVo2Max(props.log.body, props.today)
+  if (!latest) return undefined
+  const change = latest.before === undefined ? undefined : Math.round((latest.value - latest.before) * 10) / 10
   return { value: Math.round(latest.value * 10) / 10, text: change === undefined ? formatDate(latest.date) : change === 0 ? 'the same as a month before' : `${change > 0 ? 'up' : 'down'} ${Math.abs(change)} from a month before` }
 })
 onMounted(loadProfile)
@@ -205,6 +212,12 @@ const training = computed(() => {
         <span class="home-label"><LineIcon name="week" />Time trained</span>
         <span class="font-display text-2xl leading-tight">{{ log ? short(minutesText(minutesIn(week))) : '–' }}</span>
         <span v-if="log" class="text-sm">this week, on {{ trained }} {{ trained === 1 ? 'day' : 'days' }}</span>
+      </button>
+      <button class="home-card" @click="emit('show', steps.isMissing ? 'settings' : 'training')">
+        <span class="home-label"><LineIcon name="steps" />Steps</span>
+        <span class="font-display text-2xl leading-tight">{{ steps.value }}</span>
+        <span class="text-sm">{{ steps.text }}</span>
+        <span v-if="steps.more" class="mt-auto pt-2 text-sm text-muted">{{ steps.more }}</span>
       </button>
       <button v-if="battery" class="home-card" @click="emit('show', 'recovery')">
         <span class="home-label"><LineIcon name="battery" />Body Battery</span>

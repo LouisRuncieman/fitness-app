@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { beforeEach, expect, it, vi } from 'vitest'
 import type { Connection } from './secrets'
 
@@ -27,7 +28,9 @@ const asked = (part: string) => native.request.mock.calls.map(([request]) => req
 const saved = () => JSON.parse(native.text!) as Connection
 
 let sync: typeof import('./sync')
+const log = async () => (await import('../log/storage')).readLog()
 beforeEach(async () => {
+  localStorage.clear()
   vi.useFakeTimers({ now: NOW, toFake: ['Date'] })
   native.text = undefined
   native.file = ''
@@ -81,7 +84,7 @@ it('reads the rest if one kind fails, and all of that one the next time', async 
   pages['hrv/daily'] = 500
   await sync.connect('key')
   expect(await sync.syncBody()).toEqual({ added: 1, problems: ['Garmin answered with error 500.'] })
-  expect(saved().read).toEqual({ summary: '2026-12-31' })
+  expect(saved().read).toEqual({ summaries: '2026-12-31' })
   delete pages['hrv/daily']
   native.request.mockClear()
   await sync.syncBody(true)
@@ -125,4 +128,79 @@ it('tries again at once after being offline', async () => {
   native.request.mockRejectedValueOnce(new Error('offline'))
   await expect(sync.syncBody()).rejects.toMatchObject({ refusal: 'offline' })
   expect(await sync.syncBody()).toEqual({ added: 1, problems: [] })
+})
+
+const activity = (startTimeGMT: string, more = {}) => ({ startTimeGMT, startTimeLocal: startTimeGMT, activityType: { typeKey: 'strength_training' }, duration: 1800.4, averageHR: 121, maxHR: 160, activityTrainingLoad: 40, ...more })
+const line = (value: unknown) => `\n${JSON.stringify(value)}`
+const watch = (date: string, clock: string, more = {}) => line({ id: `watch-${date}T${clock}.000Z`, date, logged_at: '', raw_text: 'Strength · 31:00', watch: { kind: 'strengthTraining', seconds: 1860, heartRate: 118, curve: { every: 15, bpm: [100] }, ...more } })
+
+it('takes the numbers of a workout from Garmin, and keeps its heart rate curve, RPE and id', async () => {
+  native.file = watch('2026-12-30', '10:00:00').replace('"watch"', '"exercise":{"name":"","rpe":"8"},"watch"')
+  pages['activities/search'] = [activity('2026-12-30 10:00:20'), activity('2026-12-31 08:00:00', { activityType: { typeKey: 'walking' } }), activity('2026-12-31 09:00:00', { activityType: { typeKey: 'treadmill_running' }, distance: 5000 })]
+  await sync.connect('key')
+  await sync.syncBody()
+  const { entries, body } = await log()
+  expect(entries.map(({ id, raw_text }) => [id, raw_text])).toEqual([
+    ['watch-2026-12-30T10:00:00.000Z', 'Strength · 30:00 · avg HR 121'],
+    ['watch-2026-12-31T09:00:00.000Z', 'Treadmill run 5.00 km · 30:00 · 6:00/km · avg HR 121'],
+  ])
+  expect(entries[0]).toMatchObject({ exercise: { rpe: '8' }, watch: { source: 'garmin', maxHeartRate: 160, curve: { bpm: [100] } } })
+  expect(body.get('2026-12-31')).toMatchObject({ load: 80 })
+  const before = native.file
+  await sync.syncBody(true)
+  expect(native.file).toBe(before)
+})
+
+it('keeps a workout on the day it was where it was done', async () => {
+  pages['activities/search'] = [activity('2026-12-29 22:00:00', { startTimeLocal: '2026-12-30 07:00:00' })]
+  await sync.connect('key')
+  await sync.syncBody()
+  expect((await log()).entries.map(({ id, date }) => [id, date])).toEqual([['watch-2026-12-29T22:00:00.000Z', '2026-12-30']])
+})
+
+it('fills in old days only if nothing was logged there, and leaves a deleted workout deleted', async () => {
+  native.file = line({ id: 'typed', date: '2026-11-02', logged_at: '', raw_text: 'Run 5 km' }) + watch('2026-12-30', '10:00:00') + line({ deleted: 'watch-2026-12-30T10:00:00.000Z' })
+  pages['activities/search'] = [activity('2026-11-01 10:00:00'), activity('2026-11-02 10:00:00'), activity('2026-12-30 10:00:03')]
+  await sync.connect('key')
+  await sync.syncBody()
+  expect((await log()).entries.map(({ id }) => id)).toEqual(['typed', 'watch-2026-11-01T10:00:00.000Z'])
+})
+
+const NIGHT = { calendarDate: '2026-12-31', sleepTimeSeconds: 25200, sleepStartTimestampGMT: '2026-12-30T23:00:00.0', sleepEndTimestampGMT: '2026-12-31T06:30:00.0', deepSleepSeconds: 3600, remSleepSeconds: 5400, awakeSleepSeconds: 1800 }
+
+it('takes nights from Garmin, with what belongs to them', async () => {
+  native.file = line({ night: '2026-12-31', asleep: 400, from: '2026-12-30T23:05:00.000Z', to: '2026-12-31T06:30:00.000Z', pulse: 48, hrv: 60 })
+  pages.dailySleep = [NIGHT]
+  pages['hrv/daily'] = { hrvSummaries: [{ calendarDate: '2026-12-31', lastNightAvg: 71 }, { calendarDate: '2026-12-30', lastNightAvg: 70 }] }
+  pages.dailysummaries = { data: [{ calendarDate: '2026-12-31', heartRate: { restingValue: 50 } }] }
+  await sync.connect('key')
+  await sync.syncBody()
+  const night = { source: 'garmin', asleep: 420, from: '2026-12-30T23:00:00.000Z', to: '2026-12-31T06:30:00.000Z', deep: 60, rem: 90, awake: 30, pulse: 48, hrv: 71, resting: 50 }
+  expect([...(await log()).nights]).toEqual([['2026-12-31', night]])
+
+  // What Health Connect says later only adds what is missing.
+  const { saveNights } = await import('../log/storage')
+  await saveNights(new Map([['2026-12-31', { asleep: 300, from: '', to: '', pulse: 47, resting: 60, settled: true }]]))
+  expect((await log()).nights.get('2026-12-31')).toEqual({ ...night, pulse: 47, settled: true })
+  expect((await log()).unreadable).toBe(0)
+})
+
+it('leaves to Health Connect what was chosen to come from there, and reads it all once that changes', async () => {
+  const { chooseSource } = await import('../watch/sources')
+  chooseSource('workouts', 'health')
+  chooseSource('sleep', 'health')
+  chooseSource('steps', 'garmin')
+  pages['activities/search'] = [activity('2026-12-30 10:00:00')]
+  pages.dailySleep = [NIGHT]
+  pages['steps/daily'] = [{ calendarDate: '2026-12-30', totalSteps: 9000 }]
+  await sync.connect('key')
+  await sync.syncBody()
+  const first = await log()
+  expect([first.entries, first.nights.size, first.body.get('2026-12-30')]).toEqual([[], 0, { load: 40, steps: 9000 }])
+  chooseSource('workouts', 'garmin')
+  chooseSource('sleep', 'garmin')
+  await sync.readAgain()
+  await sync.syncBody()
+  const second = await log()
+  expect([second.entries.length, second.nights.size]).toEqual([1, 1])
 })

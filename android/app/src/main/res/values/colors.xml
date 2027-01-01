@@ -3,6 +3,7 @@
     <color name="brand">#17100D</color>
     <!-- Shown until the web page draws. The same as the page colours in style.css. -->
     <color name="page">#F5EEE3</color>
+    <color name="on_page">#17100D</color>
     <!-- The widget. The same as the colours in style.css. The box is the opposite of the phone's mode, as in the app. -->
     <color name="running">#FB6656</color>
     <color name="running_pattern">#FCDC62</color>

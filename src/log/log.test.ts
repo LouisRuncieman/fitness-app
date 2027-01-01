@@ -104,3 +104,9 @@ it('leaves out an exercise of the wrong shape, and says so', () => {
   for (const exercise of [undefined, { name: 'Squat', reps: '5' }, { name: '', rpe: '7' }]) expect(decodeLog(line(exercise))).toMatchObject({ entries: [{ id: 'a' }], unreadable: 0 })
   for (const exercise of [null, 'Squat', {}, { name: 5 }, { name: 'Squat', reps: 5 }]) expect(decodeLog(line(exercise))).toMatchObject({ entries: [], unreadable: 1 })
 })
+
+it('leaves out a workout with numbers it cannot draw, and counts it', () => {
+  const line = (watch: unknown) => `\n${JSON.stringify({ id: 'watch-1', date: '2026-12-30', logged_at: '', raw_text: 'Run', watch })}`
+  expect(decodeLog(line({ kind: 'running', seconds: 60, curve: { every: 15, bpm: [100, null] } })).entries).toHaveLength(1)
+  for (const watch of [null, { kind: 'running' }, { kind: 'running', seconds: 60, curve: { every: 15 } }]) expect(decodeLog(line(watch))).toMatchObject({ entries: [], unreadable: 1 })
+})

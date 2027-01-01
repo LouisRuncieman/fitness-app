@@ -50,7 +50,7 @@ Colours are set in `src/style.css`, and again for the widgets in `colors.xml`. E
 
 ### Importing another one
 
-Menu, then New program: choose a CSV file or paste the text, see what changes, then use it. The columns are the same. `Day` is optional, but if it is there it must match the date, which catches a program with its dates one off. The app starts with `program.csv`, which is bundled at build time.
+More, then New program: choose a CSV file or paste the text, see what changes, then use it. The columns are the same. `Day` is optional, but if it is there it must match the date, which catches a program with its dates one off. The app starts with `program.csv`, which is bundled at build time.
 
 If it starts later, the days until then stay as they are.
 
@@ -74,6 +74,8 @@ An overview with one card for each kind of numbers, which opens its own page: Tr
 
 Settings, then Backup: one JSON file with the log, profile, program and settings, shared to wherever you keep it. Restoring adds what is missing to the log and never removes anything from it. The profile, program and settings are replaced, and *Undo the last restore* brings those back.
 
+The app also keeps a copy for itself on the phone (`src/backup/safety.ts`). It is made on each new day, and when a new version first starts, before that version writes anything. Before the copy is replaced, everything in it must still be in the app. If not, Home offers to put it back. It goes when the app is uninstalled, so it does not replace the backup file.
+
 ## Notifications
 
 The time and days are chosen in Settings and kept on the phone. `notificationTime` in `src/settings.json` is only the starting time. Each opening of the app schedules the next four weeks. So does importing a program or editing a day. A plan that changes in an app update only reaches the notifications once the app is opened, so change the plan by importing it instead. The text is a line, or the session's goal if lines are off. They follow the program, with or without rest days, or chosen weekdays. A rest day is a date with no row in `program.csv`.
@@ -89,27 +91,33 @@ The app looks for a newer release on GitHub when it is opened, at most once an h
 
 ## Widget
 
-The main home screen widgets: *Today's training* shows more as it gets bigger: the ring, today's card, or the summary once it is done, then tomorrow's card below it, or yesterday's and tomorrow's on either side across the whole screen. Tapping a card opens its day (`quarter://day/<date>`). *Minutes today* is a circle with only the time trained. The patterns in `TypePattern.java` must match `TypePattern.vue`, which are the icons of `LineIcon.vue`, enlarged. The app hands it the plan and today's log (`src/widget/widget.ts`) each time it opens or the log changes. `TrainingWidget.java` and `TimeWidget.java` draw them, and move on to the next day by themselves. They cannot see a new Garmin workout until the app has been opened.
+There are two home screen widgets, a *Circle* and a *Card*. Android asks what each one should show when it is added (`WidgetSettings.java`), with every choice drawn as it would look. Hold the widget to change it later, which needs Android 12. The choices are in `WidgetChoice.java`: minutes, streak, days this week, sleep, sleep score, Body Battery, steps and VO2 max for a circle; today's training, the week, one subject or all four for a card.
 
-`StatWidgets.java` draws the ones with numbers as pictures: *Your week*, *Analytics* (four tiles), *Running*, *Strength*, *Sleep*, and the circles *Day streak*, *Last night* and *Body Battery*. The numbers come from the same code as the Analytics overview (`src/progress/overview.ts`) and are as old as the last time the app was open, so a widget shows a date or a dash once they are out of date. Tapping one opens its page (`quarter://show/<page>`).
+*Today's training* shows more as it gets bigger: the ring, today's card, or the summary once it is done, then tomorrow's card below it, or yesterday's and tomorrow's on either side across the whole screen. Tapping a card opens its day (`quarter://day/<date>`). The patterns in `TypePattern.java` must match `TypePattern.vue`, which are the icons of `LineIcon.vue`, enlarged. The app hands the widgets the plan and today's log (`src/widget/widget.ts`) each time it opens or the log changes. `TrainingWidget.java` and `TimeWidget.java` draw them, and move on to the next day by themselves. They cannot see a new Garmin workout until the app has been opened.
+
+`StatWidgets.java` draws the ones with numbers as pictures. The numbers come from the same code as the Analytics overview (`src/progress/overview.ts`) and are as old as the last time the app was open, so a widget shows a date or a dash once they are out of date. Tapping one opens its page (`quarter://show/<page>`). Each used to be a widget of its own. Those still work on a home screen that has them, but can no longer be added. **Never remove their receivers from the manifest**, or they disappear from it.
 
 `cd android && ./gradlew testDebugUnitTest` tests it and draws every size to `android/app/build/widget`.
 
 ## Workout clock
 
-Menu, then Tools: for time (a stopwatch with an optional cap), AMRAP, EMOM and intervals, as on a CrossFit gym's wall clock. It beeps 3, 2, 1 before every change, keeps the screen on, and carries on while another page is open or if Android closes the app. Beeps need the app to be on screen. Rounds and times are not saved to the log.
+Tools: for time (a stopwatch with an optional cap), AMRAP, EMOM and intervals, as on a CrossFit gym's wall clock. It beeps 3, 2, 1 before every change, keeps the screen on, and carries on while another page is open or if Android closes the app. Beeps need the app to be on screen. Rounds and times are not saved to the log.
 
 ## Logging
 
 *Did it* logs a planned exercise with its numbers. Where the plan gives a range or no weight, the form opens with last time's. One button logs all planned exercises that need no numbers. The form has steps up and down for sets, reps and weight, and exercises logged often are one tap (`logging` in `src/settings.json`).
 
-*Say what you did* opens the phone's own speech window (`SpeechPlugin.java`), so the app needs no microphone permission. `src/log/speech.ts` turns the words into exercises with plain rules, no AI, and shows them before anything is saved. The words are kept with each entry (`spoken`). Google may do the listening on its servers, depending on the phone.
+*Say it* opens the phone's own speech window (`SpeechPlugin.java`), so the app needs no microphone permission. `src/log/speech.ts` turns the words into exercises with plain rules, no AI, and shows them before anything is saved. The words are kept with each entry (`spoken`). Google may do the listening on its servers, depending on the phone.
 
 ## Goals
 
 Goals and competitions are on the Profile page (`src/profile/goals.ts`, both stored in the profile as `targets`). Home shows only the next competition, and up to three goals. Competitions in the program are suggested. Both are part of the message for planning a new program.
 
-A goal is chosen from lists (`src/profile/targets.ts`), so the log can always tell whether it was reached: a max weight (strength), a distance or a distance within a time (running), reps in one set or a hold (calisthenics), or days in a row (training). It ticks itself off when the log shows it, from the day it was set. That is worked out each time and never stored, so correcting the log corrects the goal. Goals in words from before version 0.0.86 stay, and are ticked off by hand. Writing goals freely waits for the AI integration.
+A goal is chosen from lists (`src/profile/targets.ts`), so the log can always tell whether it was reached: a max weight (strength), a distance or a distance within a time (running), reps in one set or a hold (calisthenics), or days in a row (training). It ticks itself off when the log shows it, from the day it was set. That is worked out each time and never stored, so correcting the log corrects the goal. Each goal keeps the day it was set, and *Look back at all goals* shows them by year with when they were reached. Another target for a goal that was reached makes a new one, so the old one stays. Goals in words from before version 0.0.86 stay, and are ticked off by hand. Writing goals freely waits for the AI integration.
+
+## Getting around
+
+The bar at the bottom (`BottomBar.vue`) has Home, Program, Tools, Analytics and More. Everything else is behind More (`MoreScreen.vue`). The arrows at the top of Program go to the day before and after. Android's Back goes through the pages in the order they were opened (`navigation.ts`).
 
 ## Home
 
@@ -117,7 +125,7 @@ The app opens on Home (`src/screens/HomeScreen.vue`): today's workout with tomor
 
 ## Health Connect
 
-The app reads workouts and sleep from Health Connect, Android's store for health data on the phone, each time it is opened. Garmin Connect puts the data there, and only what comes from Garmin is used, so nothing counts twice. There is no server.
+The app reads workouts, sleep and steps from Health Connect, Android's store for health data on the phone, each time it is opened. Garmin Connect puts the data there, and for workouts and sleep only what comes from Garmin is used, so nothing counts twice. Steps are those of the phone and the watch together (`src/watch/steps.ts`). There is no server.
 
 The heart rate during a workout is kept in its log entry as at most 120 averages (`curve`), with the highest reading. The zones start at the shares of the maximum heart rate in `src/settings.json`. The maximum comes from the Profile page, or else is the highest seen (`src/watch/heart.ts`).
 
@@ -132,7 +140,7 @@ The heart rate during a workout is kept in its log entry as at most 120 averages
 
 ## Garmin
 
-With a key, the app also asks Garmin itself for what Health Connect does not have: Body Battery, stress, sleep score, HRV status, VO2 max and Garmin's training load. It uses Garmin's free [Personal API](https://developer.garmin.com/gc-developer-program/personal/personal-api/), for one's own data in personal apps, straight from the phone (`src/garmin`). Workouts and sleep keep coming from Health Connect, so nothing counts twice.
+With a key, the app asks Garmin itself for workouts, sleep, HRV and resting heart rate, and for what Health Connect does not have: Body Battery, stress, sleep score, HRV status, VO2 max and Garmin's training load. It uses Garmin's free [Personal API](https://developer.garmin.com/gc-developer-program/personal/personal-api/), for one's own data in personal apps, straight from the phone (`src/garmin`). *Settings > Garmin* has a choice for workouts, for sleep and HRV, and for steps: Garmin or Health Connect (`src/watch/sources.ts`). Garmin's numbers replace those of Health Connect, which only fills in what is missing, such as the heart rate through a workout. A workout that starts within two minutes of one in the log is the same one. Which kinds count is under `garmin.kinds` in `src/settings.json`.
 
 - The key is made on Garmin's website, lasts a year at most, and is pasted into *Settings > Garmin*. It is encrypted with Android's Keystore and left out of the log, the export and Android's backup. **Never put it in this repository.** When Garmin no longer accepts it, Home says so.
 - The first time, the last 12 weeks are read, and after that only what is new. How often and how far back is under `garmin` in `src/settings.json`.

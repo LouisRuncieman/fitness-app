@@ -30,9 +30,9 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * The home screen widget. It shows more as it gets bigger: the ring, today's card, and then tomorrow's
+ * The card on the home screen. Its usual one is drawn here, and WidgetChoice has the others. It shows more as it gets bigger: the ring, today's card, and then tomorrow's
  * as well. Across the whole screen there is also yesterday's. A finished day shows what was done. It works from what the app last saved, so it can move
- * on to the next day by itself. TimeWidget is the small one with only the minutes.
+ * on to the next day by itself. TimeWidget is the circle.
  */
 public class TrainingWidget extends AppWidgetProvider {
 
@@ -50,8 +50,8 @@ public class TrainingWidget extends AppWidgetProvider {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         int[] ids = manager.getAppWidgetIds(new ComponentName(context, TrainingWidget.class));
         int[] timeIds = manager.getAppWidgetIds(new ComponentName(context, TimeWidget.class));
-        for (int id : ids) update(context, manager, id);
-        for (int id : timeIds) TimeWidget.update(context, manager, id);
+        for (int id : ids) WidgetChoice.update(context, manager, id, false);
+        for (int id : timeIds) WidgetChoice.update(context, manager, id, true);
         int stats = StatWidgets.updateAll(context, manager);
         if (ids.length + timeIds.length + stats > 0) updateAfterMidnight(context);
         else context.getSystemService(AlarmManager.class).cancel(updateIntent(context));
@@ -72,7 +72,17 @@ public class TrainingWidget extends AppWidgetProvider {
 
     @Override
     public void onAppWidgetOptionsChanged(Context context, AppWidgetManager manager, int id, Bundle options) {
-        update(context, manager, id);
+        WidgetChoice.update(context, manager, id, false);
+    }
+
+    @Override
+    public void onDeleted(Context context, int[] ids) {
+        WidgetChoice.forget(context, ids, false);
+    }
+
+    @Override
+    public void onRestored(Context context, int[] from, int[] to) {
+        WidgetChoice.move(context, from, to, false);
     }
 
     @Override
@@ -89,15 +99,6 @@ public class TrainingWidget extends AppWidgetProvider {
     private static PendingIntent updateIntent(Context context) {
         Intent intent = new Intent(context, TrainingWidget.class).setAction(NEW_DAY);
         return PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_IMMUTABLE);
-    }
-
-    private static void update(Context context, AppWidgetManager manager, int id) {
-        Bundle options = manager.getAppWidgetOptions(id);
-        LocalDate today = LocalDate.now();
-        RemoteViews views = build(context, data(context), today, sizeOf(options, true, 250), sizeOf(options, false, 110));
-        // The empty widget and the gap between two cards open the app too.
-        views.setOnClickPendingIntent(R.id.widget, open(context, today));
-        manager.updateAppWidget(id, views);
     }
 
     static String data(Context context) {

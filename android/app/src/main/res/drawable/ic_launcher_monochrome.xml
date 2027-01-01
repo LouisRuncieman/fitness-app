@@ -1,0 +1,25 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- ic_launcher_foreground in one colour, for Android's themed icons. Only the patterns, or the quarters would be plain. -->
+    <group android:scaleX="0.8" android:scaleY="0.8" android:translateX="14" android:translateY="14">
+        <group>
+            <clip-path android:pathData="M52.5 47.5V10.08A40 40 0 0 1 89.92 47.5z" />
+            <path android:strokeColor="#FFFFFF" android:strokeWidth="5" android:pathData="M50 50C50 30 63 27 63 5M62 50C62 30 75 27 75 5M74 50C74 30 87 27 87 5M86 50C86 30 99 27 99 5" />
+        </group>
+        <group>
+            <clip-path android:pathData="M52.5 52.5H89.92A40 40 0 0 1 52.5 89.92z" />
+            <path android:strokeColor="#FFFFFF" android:strokeWidth="5" android:pathData="M40 95L62 50M52 95L74 50M64 95L86 50M76 95L98 50" />
+        </group>
+        <group>
+            <clip-path android:pathData="M47.5 52.5V89.92A40 40 0 0 1 10.08 52.5z" />
+            <path android:strokeColor="#FFFFFF" android:strokeWidth="5" android:pathData="M39.5 52.5a8 8 0 1 0 16 0a8 8 0 1 0 -16 0M27.5 52.5a20 20 0 1 0 40 0a20 20 0 1 0 -40 0M15.5 52.5a32 32 0 1 0 64 0a32 32 0 1 0 -64 0" />
+        </group>
+        <group>
+            <clip-path android:pathData="M47.5 47.5H10.08A40 40 0 0 1 47.5 10.08z" />
+            <path android:strokeColor="#FFFFFF" android:strokeWidth="5" android:pathData="M3 28l25-19 25 19M3 41l25-19 25 19M3 54l25-19 25 19" />
+        </group>
+    </group>
+</vector>

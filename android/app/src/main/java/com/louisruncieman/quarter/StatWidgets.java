@@ -26,7 +26,8 @@ import org.json.JSONObject;
 /**
  * The widgets with numbers: the week, the analytics, one subject, and the circles. They are drawn as
  * pictures in the app's own colours and patterns, from `numbers` in src/widget/widget.ts. They only know
- * what the app knew when it was last open, and say from when that is.
+ * what the app knew when it was last open, and say from when that is. Those in ALL could once be added
+ * by themselves, and stay for home screens that still have them.
  */
 public class StatWidgets {
 
@@ -173,6 +174,14 @@ public class StatWidgets {
             JSONObject about = card(numbers, page());
             String text = about.getString("title") + ": " + about.getString("value") + ", " + asOf(numbers, today, about.getString("line"));
             return single(context, subject(context, about, numbers, today, width, height), text, TrainingWidget.show(context, page()));
+        }
+    }
+
+    static class Training extends Subject {
+
+        @Override
+        String page() {
+            return "training";
         }
     }
 
@@ -332,7 +341,110 @@ public class StatWidgets {
         }
     }
 
+    static class DaysCircle extends Circle {
+
+        @Override
+        String type() {
+            return "powerlifting";
+        }
+
+        @Override
+        String page() {
+            return "all";
+        }
+
+        @Override
+        String[] texts(JSONObject numbers, LocalDate today) throws JSONException {
+            LocalDate monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+            if (!isCurrent(numbers, today)) return new String[] { "–", "this week", "Days trained this week are not known yet" };
+            int days = 0;
+            for (LocalDate date = monday; !date.isAfter(today); date = date.plusDays(1)) {
+                JSONObject day = TrainingWidget.find(numbers.getJSONArray("week"), date);
+                if (day != null && day.getBoolean("done")) days++;
+            }
+            return new String[] { String.valueOf(days), "this week", days + (days == 1 ? " day" : " days") + " trained this week" };
+        }
+
+        /** A tick. */
+        @Override
+        Path icon() {
+            return polygon(2, 13, 5.5f, 9.5f, 9.5f, 13.5f, 18.5f, 4, 22, 7.5f, 9.5f, 20.5f);
+        }
+    }
+
+    static class ScoreCircle extends SleepCircle {
+
+        @Override
+        String[] texts(JSONObject numbers, LocalDate today) throws JSONException {
+            if (!isFrom(numbers, today) || !numbers.has("sleepScore")) return new String[] { "–", "sleep score", "The sleep score is not known yet" };
+            String score = String.valueOf(Math.round(numbers.getDouble("sleepScore")));
+            return new String[] { score, "sleep score", "Sleep score " + score };
+        }
+    }
+
+    static class StepsCircle extends Circle {
+
+        @Override
+        String type() {
+            return "calisthenics";
+        }
+
+        @Override
+        String page() {
+            return "training";
+        }
+
+        @Override
+        String[] texts(JSONObject numbers, LocalDate today) throws JSONException {
+            if (!isFrom(numbers, today) || !numbers.has("steps")) return new String[] { "–", "steps", "Today’s steps are not known yet" };
+            String steps = String.format(Locale.UK, "%,d", numbers.getInt("steps"));
+            return new String[] { steps, "steps", steps + " steps today, when the app was last open" };
+        }
+
+        /** Stairs. */
+        @Override
+        Path icon() {
+            return polygon(1, 23, 1, 17, 8, 17, 8, 10.5f, 15, 10.5f, 15, 4, 23, 4, 23, 23);
+        }
+    }
+
+    static class Vo2Circle extends Circle {
+
+        @Override
+        String type() {
+            return "running";
+        }
+
+        @Override
+        String page() {
+            return "running";
+        }
+
+        /** It moves slowly, so one from another day is still right. */
+        @Override
+        String[] texts(JSONObject numbers, LocalDate today) throws JSONException {
+            if (!numbers.has("vo2Max")) return new String[] { "–", "VO2 max", "VO2 max is not known yet" };
+            String value = String.valueOf(Math.round(numbers.getDouble("vo2Max")));
+            return new String[] { value, "VO2 max", "VO2 max " + value };
+        }
+
+        /** Upwards. */
+        @Override
+        Path icon() {
+            return polygon(12, 1, 23, 13, 16, 13, 16, 23, 8, 23, 8, 13, 1, 13);
+        }
+    }
+
     // ---- What they share
+
+    /** From x and y in turn, in a box of 24. */
+    private static Path polygon(float... points) {
+        Path path = new Path();
+        path.moveTo(points[0], points[1]);
+        for (int i = 2; i < points.length; i += 2) path.lineTo(points[i], points[i + 1]);
+        path.close();
+        return path;
+    }
 
     private static RemoteViews single(Context context, Card card, String description, android.app.PendingIntent tap) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_drawn);
@@ -359,9 +471,13 @@ public class StatWidgets {
 
     /** A dash once a day has passed that the app knows nothing about. */
     private static String streakOf(JSONObject numbers, LocalDate today) throws JSONException {
+        return isCurrent(numbers, today) ? String.valueOf(numbers.getInt("streak")) : "–";
+    }
+
+    /** Nothing can have been trained since without the app knowing. */
+    private static boolean isCurrent(JSONObject numbers, LocalDate today) throws JSONException {
         LocalDate date = LocalDate.parse(numbers.getString("date"));
-        boolean isKnown = date.equals(today) || (date.plusDays(1).equals(today) && numbers.getBoolean("isDone"));
-        return isKnown ? String.valueOf(numbers.getInt("streak")) : "–";
+        return date.equals(today) || (date.plusDays(1).equals(today) && numbers.getBoolean("isDone"));
     }
 
     /** As in the app: "45 min" or "2 h 5". */

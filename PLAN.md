@@ -64,6 +64,14 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 54. The log in one place for every page, a backup that a damaged profile or program cannot stop, and a test of the whole app.
 55. Hold the handle to move a logged exercise.
 56. Home: a finished day looks like the widget, tomorrow is right below it, and every other card is the same colour.
+57. Goals have the day they were set, and can be looked back on by year.
+58. A copy of everything on the phone itself, made each day and before a new version writes anything.
+59. Workouts, sleep and steps from Garmin or Health Connect, as chosen, with steps on Home and in Analytics.
+60. "3 by 3" is understood however Android writes it, and typing and speaking are two buttons side by side.
+61. Two home screen widgets, a circle and a card, each of which asks what it should show.
+62. Home says when Health Connect or Garmin can no longer be read.
+63. The day's quote with a large quotation mark, and a bar at the bottom in place of the side menu.
+64. An app icon of four equal quarters, in the colours and patterns of the training types.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.
