@@ -27,7 +27,7 @@ it('gives an overview, and each card opens its own page', async () => {
   expect(recovery).toContain('7 h')
   expect(records).toContain('Squat')
   for (const card of cards) await card.trigger('click')
-  expect(wrapper.emitted('show')).toEqual([['training'], ['running'], ['strength'], ['recovery'], ['records']])
+  expect(wrapper.emitted('show')).toEqual([['history'], ['training'], ['running'], ['strength'], ['recovery'], ['records']])
 })
 
 it('keeps each page to its own subject', () => {
