@@ -1,5 +1,5 @@
 import { properName, type Exercise } from './exercise'
-import { namedByWeight } from './library'
+import { bodyIn, namedByWeight } from './library'
 
 /** Distances are kept in one unit for each kind of cardio: metres on a machine, km for running. */
 const MACHINE = /\b(rowing machine|ski erg|assault bike|stationary bike|elliptical)\b/i
@@ -63,4 +63,12 @@ export function asStored(typed: Exercise): Exercise {
   }
   name = properName(name)
   return namedByWeight({ ...typed, name, ...(distance && { distance: inUsualUnit(name, distance) }) })
+}
+
+/** As it is kept on that day. In the old days, the weight of a pull-up could be the body's own. */
+export function storedOn(date: string, exercise: Exercise): Exercise {
+  const { weight, ...rest } = exercise
+  const body = bodyIn(date, exercise.name, weight)
+  if (!body) return asStored(exercise)
+  return body === 'own' ? asStored(rest) : { ...asStored(rest), weight: weight! }
 }

@@ -2,7 +2,7 @@
 import { afterEach, expect, it } from 'vitest'
 import { exerciseKey, properName } from './exercise'
 import { addToLibrary, keyNow, libraryName, libraryNames, owned } from './library'
-import { createEntry } from './log'
+import { createEntry, editEntry } from './log'
 import { renamed, unclear } from './rename'
 
 afterEach(() => {
@@ -79,5 +79,9 @@ it('takes the body’s own weight off a pull-up, and asks about a dip', () => {
   expect([renamed([heavy]), unclear([heavy]).length, unclear([old('Weighted Pull-up', '60')]).length]).toEqual([[], 1, 0])
   const band = old('Pull-up', '20')
   expect(renamed([{ ...band, exercise: { ...band.exercise, notes: 'band assisted' } }])).toEqual([])
-  expect(createEntry('1', '2027-01-01', new Date(), { name: 'Weighted Pull-up', weight: '80' }).exercise!.weight).toBe('80')
+  // Only then. A heavy one from now on is a heavy one.
+  expect(renamed([{ ...pullUp, date: '2027-01-02' }])[0]!.exercise).toMatchObject({ name: 'Weighted Pull-up', weight: '80' })
+  expect(createEntry('1', '2027-03-01', new Date(), { name: 'Pull-up', weight: '75' }).exercise).toMatchObject({ name: 'Weighted Pull-up', weight: '75' })
+  // Something else about it changes, and the question stays.
+  expect(editEntry(heavy, { ...heavy.exercise, rpe: '8' }).exercise).toMatchObject({ name: 'Pull-up', weight: '60', rpe: '8' })
 })

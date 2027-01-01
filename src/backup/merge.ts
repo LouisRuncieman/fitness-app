@@ -1,5 +1,5 @@
 import { renamed } from '../log/rename'
-import { asStored } from '../log/units'
+import { storedOn } from '../log/units'
 import { exerciseKey, type Exercise } from '../log/exercise'
 import { decodeLog, encodeEntries, encodeRestored, type LogEntry } from '../log/log'
 
@@ -30,7 +30,7 @@ const AUTOMATIC = 'automatic'
  * must not undo a deletion or a correction from a backup.
  */
 function unnamed({ raw_text: _, original_text: __, ...entry }: LogEntry, exercise: Exercise): string {
-  const kept = asStored(exercise)
+  const kept = storedOn(entry.date, exercise)
   return JSON.stringify({ ...entry, exercise: { ...kept, name: exerciseKey(kept.name) } })
 }
 
