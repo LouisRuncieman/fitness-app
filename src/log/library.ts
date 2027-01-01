@@ -103,10 +103,10 @@ const ADDED = /^(?:(?:bodyweight|bw)\s*\+|\+)?\s*(?=[\d.,]*[1-9])\d/i
 export function bodyIn(name: string, weight = ''): 'own' | 'ask' | undefined {
   const known = libraryName(name) ?? ''
   if (!(known in WEIGHTED) || !/^\d+(?:[.,]\d+)?\s*(?:kgs?)?$/i.test(weight.trim())) return undefined
-  const { from, to, askFrom } = settings.logging.ownWeight
+  const { from, askOver } = settings.logging.ownWeight
   const kg = parseFloat(weight.trim().replace(',', '.'))
-  if (known !== 'Dip' && kg >= from && kg <= to) return 'own'
-  return kg >= askFrom ? 'ask' : undefined
+  if (known !== 'Dip' && kg >= from) return 'own'
+  return kg > askOver ? 'ask' : undefined
 }
 
 /** A pull-up with a weight has another name, and one with the body's own weight has none: volume counts that by itself. */

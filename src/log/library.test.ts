@@ -70,6 +70,8 @@ it('takes the body’s own weight off a pull-up, and asks about a dip', () => {
   const [pullUp, words, dip] = [old('Pull-up', '80'), { id: 'w', date: '2026-12-10', logged_at: '', raw_text: 'Pull ups 3×8 79.5kg' }, old('Dip', '80')]
   const next = renamed([pullUp, words, dip])
   expect(next.map(({ raw_text, original_text }) => [raw_text, original_text])).toEqual([['Pull-up 3×8', 'Pull-up 3×8 80kg'], ['Pull-up 3×8', 'Pull ups 3×8 79.5kg']])
+  expect(renamed(['70', '72.5', '100'].map((kg) => old('Chin-up', kg))).map(({ exercise }) => exercise!.weight)).toEqual([undefined, undefined, undefined])
+  expect(renamed([old('Pull-up', '50')])[0]!.exercise).toMatchObject({ name: 'Weighted Pull-up', weight: '50' })
   expect(renamed(next)).toEqual([])
   expect(unclear([...next, dip]).map(({ text }) => text)).toEqual(['Dip 3×8 80kg'])
   // Another heavy weight may have been on a belt.
