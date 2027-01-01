@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import type { LogEntry } from '../log/log'
-import { loadProfile, parseKg, profile, type ProfileField } from '../profile/profile'
+import { liftBests, USUAL } from '../profile/bests'
+import { loadProfile, profile } from '../profile/profile'
 import { axisDate, pointDate } from '../program/program'
 import { placeOf, weeksFrom } from '../progress/days'
 import { liftNames, liftsIn, maxByDay } from '../progress/lifts'
@@ -9,13 +10,6 @@ import TrendChart, { isPartWeek, weekLabel, type Point } from './TrendChart.vue'
 
 const props = defineProps<{ entries: LogEntry[]; from: string; today: string }>()
 
-/** The lifts on the Profile page, by the names they may have in the log. */
-const PROFILE: [RegExp, ProfileField][] = [
-  [/^(back)?squat$/, 'squatKg'],
-  [/^(barbell)?bench(pres)?$/, 'benchPressKg'],
-  [/^(conventional|sumo)?deadlift$/, 'deadliftKg'],
-  [/^(overheadpres|ohp|strictpres|militarypres)$/, 'overheadPressKg'],
-]
 onMounted(loadProfile)
 
 const lifts = computed(() => liftsIn(props.entries).filter(({ date }) => date >= props.from && date <= props.today))
@@ -33,8 +27,8 @@ const points = computed(() =>
   ),
 )
 const best = computed(() => {
-  const field = PROFILE.find(([pattern]) => pattern.test(key.value ?? ''))?.[1]
-  const value = field && parseKg(profile.value[field])
+  const usual = USUAL.find(({ keys }) => keys.test(key.value ?? ''))
+  const value = liftBests(props.entries, profile.value).find((lift) => (usual ? lift.field === usual.field : lift.key === key.value))?.best?.value
   return value ? { value, label: `Your best ${value}` } : undefined
 })
 

@@ -9,7 +9,7 @@ export interface Celebration {
   /** The same for the same length of the same streak, whatever is filled in before it later. */
   id: string
   /** A run of days, back after one missed day, or back after a rough patch. */
-  kind: 'streak' | 'again' | 'back' | 'goal'
+  kind: 'streak' | 'again' | 'back' | 'goal' | 'best'
   days: number
   /** What the days add up to, such as "a week", or the title of the goal. */
   name?: string
@@ -60,12 +60,19 @@ export function goalDue(goals: CheckedGoal[], today: string, seen: readonly stri
   return found && { id: idOf(found.goal), kind: 'goal', days: 0, name: found.goal.title, ...(found.target && { type: LOOKS[found.target.kind] }), big: true }
 }
 
+/** A new all-time best, set today. */
+export function bestDue(bests: { id: string; name: string }[], seen: readonly string[]): Celebration | undefined {
+  const found = bests.find(({ id }) => !seen.includes(id))
+  return found && { id: found.id, kind: 'best', days: 0, name: found.name, type: 'powerlifting', big: true }
+}
+
 /** One of each kind, for the Debug page. */
 export const examples: { label: string; celebration: Celebration }[] = [
   ...streaks.map(({ days, name }, index) => ({
     label: `${days} days in a row`,
     celebration: { id: '', kind: 'streak' as const, days, name, big: index > 0 },
   })),
+  { label: 'New best', celebration: { id: '', kind: 'best', days: 0, name: 'Deadlift 200 kg', type: 'powerlifting', big: true } },
   { label: 'Back after one missed day', celebration: { id: '', kind: 'again', days: again.days, big: false } },
   { label: 'Back after a rough patch', celebration: { id: '', kind: 'back', days: back.days, big: true } },
   ...([{ kind: 'lift', name: 'Deadlift', kg: 200 }, { kind: 'run', km: 5, seconds: 1500 }, { kind: 'reps', name: 'Pull-ups', reps: 20 }] satisfies Target[]).map((target) => ({

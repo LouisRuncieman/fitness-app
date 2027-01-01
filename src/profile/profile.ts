@@ -23,7 +23,14 @@ const EMPTY = {
 }
 export type ProfileField = keyof typeof EMPTY
 /** May also hold fields this version does not know, which are written back untouched. */
-export type Profile = Record<ProfileField, string> & { targets?: Goal[]; sessions?: ProgramDay[] }
+export type Profile = Record<ProfileField, string> & {
+  targets?: Goal[]
+  sessions?: ProgramDay[]
+  /** When each best was typed, ISO 8601, so that only what is logged later replaces it. */
+  bestsAt?: Partial<Record<ProfileField, string>>
+  /** Typed bests of the other lifts, by exercise key. */
+  bests?: Record<string, { kg: string; at: string }>
+}
 
 /** Undefined if damaged. */
 export function decodeProfile(text: string): Profile | undefined {

@@ -8,7 +8,7 @@ import TypePattern from './TypePattern.vue'
 const props = defineProps<{ celebration?: Celebration }>()
 const emit = defineEmits<{ close: [celebration: Celebration] }>()
 
-const LOOKS = { streak: 'powerlifting', again: 'calisthenics', back: 'bodybuilding', goal: 'powerlifting' } as const
+const LOOKS = { streak: 'powerlifting', again: 'calisthenics', back: 'bodybuilding', goal: 'powerlifting', best: 'powerlifting' } as const
 /** A goal looks like the training it was for. */
 const look = computed(() => props.celebration && (props.celebration.type ?? LOOKS[props.celebration.kind]))
 const COLOURS = ['running', 'yoga', 'calisthenics', 'conditioning', 'powerlifting']
@@ -27,6 +27,7 @@ const pieces = Array.from({ length: 20 }, (_, i) => {
 
 const words = computed(() => {
   const { kind, days, name } = props.celebration!
+  if (kind === 'best') return { title: name!, text: 'The best you have ever logged. Well done.' }
   if (kind === 'goal') return { title: name!, text: 'You set it, you trained for it, and your log says you did it. Well done.' }
   if (kind === 'back') return { title: 'You’re back on track', text: `After some missed days you trained ${days} in a row. That is the hard part. Well done.` }
   if (kind === 'again') return { title: 'Straight back to it', text: `One missed day, then ${days} in a row. Well done.` }
@@ -77,7 +78,7 @@ watch(
             </svg>
           </div>
           <p class="relative mt-3 flex flex-wrap items-baseline gap-x-2" aria-hidden="true">
-            <span v-if="celebration.kind === 'goal'" class="font-display text-xl">Goal reached</span>
+            <span v-if="celebration.kind === 'goal' || celebration.kind === 'best'" class="font-display text-xl">{{ celebration.kind === 'goal' ? 'Goal reached' : 'New best' }}</span>
             <template v-else>
               <span class="font-display text-[min(5.5rem,26vw)] leading-[0.9]">{{ celebration.days }}</span>
               <span class="font-display text-xl">days</span>

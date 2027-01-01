@@ -7,18 +7,18 @@ import {
   loadError,
   loadProfile,
   parseBpm,
-  parseKg,
   profile,
   saved,
   saveError,
   type ProfileField,
 } from '../profile/profile'
 import type { LogContents } from '../log/log'
+import BestsList from './BestsList.vue'
 import CompetitionList from './CompetitionList.vue'
 import GoalList from './GoalList.vue'
 
 /** `log` is undefined until it has been read. */
-defineProps<{ today: string; log?: LogContents }>()
+const props = defineProps<{ today: string; log?: LogContents }>()
 const emit = defineEmits<{ history: [] }>()
 
 interface Box {
@@ -28,22 +28,8 @@ interface Box {
 }
 
 const GOALS: Box = { field: 'goals', label: 'What I want from training', placeholder: 'What you want from the next few months' }
-const LIFTS: Box[] = [
-  { field: 'squatKg', label: 'Squat', placeholder: 'kg' },
-  { field: 'benchPressKg', label: 'Bench press', placeholder: 'kg' },
-  { field: 'deadliftKg', label: 'Deadlift', placeholder: 'kg' },
-  { field: 'overheadPressKg', label: 'Overhead press', placeholder: 'kg' },
-]
-const RUNS: Box[] = [
-  { field: 'run5km', label: '5 km', placeholder: 'mm:ss' },
-  { field: 'run10km', label: '10 km', placeholder: 'mm:ss' },
-]
 const HEART: Box[] = [{ field: 'maxHeartRate', label: 'Maximum heart rate', placeholder: 'bpm' }]
-const GROUPS = [
-  { title: 'Best lifts (kg)', boxes: LIFTS },
-  { title: 'Best run times', boxes: RUNS },
-  { title: 'Heart rate', boxes: HEART },
-]
+const GROUPS = [{ title: 'Heart rate', boxes: HEART }]
 const DETAILS: Box[] = [
   { field: 'equipment', label: 'Equipment and gym access', placeholder: 'What you can train with, and when' },
   { field: 'injuries', label: 'Injuries or limits', placeholder: 'Anything to avoid or work around' },
@@ -54,9 +40,8 @@ const DETAILS: Box[] = [
 /** What to type instead, if the number cannot be used. */
 function hintFor(boxes: Box[], field: ProfileField): string | undefined {
   const text = profile.value[field].trim()
-  if (text === '' || boxes === RUNS) return undefined
-  if (boxes === HEART) return parseBpm(text) ? undefined : 'Use a whole number from 100 to 230'
-  return parseKg(text) ? undefined : 'Use a number, such as 42.5'
+  if (text === '' || boxes !== HEART) return undefined
+  return parseBpm(text) ? undefined : 'Use a whole number from 100 to 230'
 }
 
 // Not v-model, which ignores the word still being typed on Android keyboards.
@@ -106,6 +91,7 @@ onUnmounted(() => clearTimeout(hiding))
         />
       </div>
 
+      <BestsList v-if="box === GOALS && loaded" :entries="props.log?.entries ?? []" :today="today" />
       <div v-if="box === GOALS" class="panel space-y-4">
         <fieldset v-for="group in GROUPS" :key="group.title">
           <legend class="mb-2 font-display text-xl">{{ group.title }}</legend>
@@ -117,7 +103,7 @@ onUnmounted(() => clearTimeout(hiding))
                 :id="`profile-${field}`"
                 class="min-h-12 w-full rounded-2xl bg-page px-4 placeholder:text-muted"
                 type="text"
-                :inputmode="group.boxes === LIFTS ? 'decimal' : group.boxes === HEART ? 'numeric' : undefined"
+                inputmode="numeric"
                 autocomplete="off"
                 :value="profile[field]"
                 :readonly="!loaded"
@@ -131,7 +117,7 @@ onUnmounted(() => clearTimeout(hiding))
               </p>
             </div>
           </div>
-          <p v-if="group.boxes === HEART" class="mt-2 text-sm text-muted">Sets your heart rate zones. Garmin Connect has it with your heart rate zones. If this is empty, the highest one seen is used.</p>
+          <p class="mt-2 text-sm text-muted">Sets your heart rate zones. Garmin Connect has it with your heart rate zones. If this is empty, the highest one seen is used.</p>
         </fieldset>
       </div>
     </template>
