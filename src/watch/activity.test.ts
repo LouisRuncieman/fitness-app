@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import type { LogEntry } from '../log/log'
 import { TRAINING_TYPES, type ProgramDay } from '../program/program'
-import { counts, dayActivity } from './activity'
+import { blend, counts, dayActivity } from './activity'
 
 const plan: ProgramDay = { date: '', session: 'Squat', goal: '', minimum: '', type: 'powerlifting', effort: 3, exercises: [] }
 const typed = (raw_text: string, more: Partial<LogEntry> = {}): LogEntry => ({ id: raw_text, date: '', logged_at: '', raw_text, ...more })
@@ -46,4 +46,13 @@ it('replaces the plan only once the day is over', () => {
 
 it('every kind that counts has a known colour', () => {
   for (const { type } of Object.values(counts)) expect(TRAINING_TYPES).toContain(type)
+})
+
+it('runs the colours of a day’s types into each other, always in one order', () => {
+  const run = { label: 'Run', type: 'running' as const }
+  const gym = { label: 'Gym', type: 'powerlifting' as const }
+  const yoga = { label: 'Yoga', type: 'yoga' as const }
+  expect(blend({ main: gym, extras: [yoga, run] })).toBe('linear-gradient(115deg, var(--running), var(--powerlifting), var(--yoga))')
+  expect(blend({ main: run, extras: [yoga, gym] })).toBe(blend({ main: gym, extras: [yoga, run] }))
+  expect(blend({ main: gym, extras: [] })).toBeUndefined()
 })

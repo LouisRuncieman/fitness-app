@@ -130,3 +130,10 @@ it('does not take an exercise for 15 minutes', () => {
   // A day from before stays as it was.
   expect(dayProgress([{ ...lift, date: '2026-12-31' }], 15).done).toBe(1)
 })
+
+it('logs every workout of a day, two of one kind included', () => {
+  const at = (kind: string, hour: string) => workoutEntry({ kind, start: `2026-12-27T${hour}:00:00.000Z`, seconds: 1800 }, counts, now)!
+  const found = [at('strengthTraining', '07'), at('strengthTraining', '12'), at('running', '18')]
+  expect(newEntries(found, { entries: [], seenIds: new Set() } as never)).toHaveLength(3)
+  expect(newEntries(found, { entries: [found[0]!], seenIds: new Set([found[0]!.id]) } as never)).toHaveLength(2)
+})

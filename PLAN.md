@@ -127,6 +127,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 117. The log steps sets, reps and weight in place, and only reads a finished day until Edit.
 118. Program opens on today; the list is behind All days, with its filters kept in view.
 119. A circuit is a box in the log with its own Add.
+120. A day with several types of training blends their colours.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.
