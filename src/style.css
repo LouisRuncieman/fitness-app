@@ -34,10 +34,10 @@
   /* In a dark circle on any of these. */
   --on-full: #fffaf2;
   /* Effort from 1 to 10, a slow blend: 1 to 3 green, 5 to 7 orange, 8 to 10 red. Softer than the training colours, which matter more. */
-  --rpe-1: #b9d6ae;
-  --rpe-2: #c1d59e;
-  --rpe-3: #cbd58f;
-  --rpe-4: #ddcd80;
+  --rpe-1: #6fc274;
+  --rpe-2: #98cb76;
+  --rpe-3: #bdd278;
+  --rpe-4: #dbcb74;
   --rpe-5: #ecc073;
   --rpe-6: #eeae5e;
   --rpe-7: #e9994d;

@@ -9,7 +9,9 @@ const emit = defineEmits<{ save: [text: string]; close: [] }>()
 const area = ref<HTMLTextAreaElement>()
 let saved = props.text
 function save() {
-  const text = area.value!.value.trim()
+  // Taken away while it was typed in, it was saved just before.
+  if (!area.value) return
+  const text = area.value.value.trim()
   if (text !== saved) emit('save', text)
   saved = text
 }

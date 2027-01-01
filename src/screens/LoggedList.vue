@@ -87,7 +87,7 @@ function columnsOf(lines: Lines, exercises: Exercise[], isInRounds: boolean, isO
   const wanted = [MEASURES.filter(isWanted), MEASURES.filter((key) => plan?.[key]), usual].find((keys) => keys.length > 0)!
   const isUsual = wanted.some((key) => usual.includes(key))
   const isShown = (key: Measure) => {
-    if (wanted.includes(key) || (isUsual && usual.includes(key))) return true
+    if (wanted.includes(key) || (!fixed.value && plan?.[key]) || (isUsual && usual.includes(key))) return true
     // A lift has reps and a weight, and what goes far also takes time.
     if (key === 'reps' || key === 'weight') return wanted.includes('reps') || (!isUsual && wanted.includes('weight') && wanted.length === 1)
     return key === 'time' && wanted.length === 1 && wanted[0] === 'distance' && !usual.includes('weight')
@@ -227,6 +227,11 @@ const isInside = (row: Card, index: number) => {
   if (onto.value !== undefined && (index === onto.value || index === dragged.value)) return true
   return dragged.value === index && target.value !== undefined && target.value !== index ? !!placesIn(moved(rows.value, index, target.value)).find(({ lines }) => lines === row.entries)?.circuit : !!row.circuit
 }
+function grab(event: PointerEvent, index: number) {
+  // A finger only takes the focus when it lets go. What was being typed is saved now, before the list is measured.
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+  start(event, index)
+}
 /** The arrow to the right does what dropping it on the one above does. */
 function onHandleKey(event: KeyboardEvent, index: number) {
   if (event.key !== 'ArrowRight') return onKey(event, index, rows.value.length)
@@ -335,7 +340,7 @@ const canStep = (exercise: Exercise, key: Column, sign: 1 | -1) => sizeOf(key) >
             :disabled="disabled"
             :aria-label="`Move ${row.entries[0]!.raw_text}: hold and drag, or use the arrow keys. Tap for a note or to delete`"
             aria-haspopup="menu"
-            @pointerdown="start($event, index)"
+            @pointerdown="grab($event, index)"
             @touchmove="onTouchMove"
             @keydown="onHandleKey($event, index)"
             @click="open = { what: 'menu', id: row.key }"

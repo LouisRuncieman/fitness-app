@@ -48,9 +48,11 @@ function onInput() {
 }
 function done() {
   if (!isTyping.value) return
-  const typed = input.value!.value.trim().replace(/^[-−]+/, '')
+  const text = input.value!.value.trim()
   isTyping.value = false
-  if (typed === before) return
+  if (text === before) return
+  // Only a weight can be less than nothing: an assisted pull-up.
+  const typed = props.kind === 'weight' ? text : text.replace(/^[-−]+/, '')
   if (props.kind === 'time') return emit('set', typed && clockOf(typed.split(':').reduce((total, part) => total * 60 + Number(part), 0)))
   emit('set', props.kind === 'distance' ? withUnit(typed, props.value, props.exercise) : typed)
 }
@@ -62,9 +64,9 @@ useSaveOnLeave(done)
     <input v-if="isTyping" ref="input" class="h-9 min-h-0 w-full min-w-0 rounded-xl bg-transparent text-center font-semibold outline-none" :inputmode="MODES[kind]" enterkeyhint="done" autocomplete="off" :aria-label="`${NAMES[kind]} of ${of}`" @input="onInput" @blur="done" @keydown.enter.prevent="done" />
     <template v-else>
       <!-- Taller than they look, for the finger. -->
-      <button v-if="!fixed && steps" type="button" class="press -my-1 w-8 shrink-0 text-xl disabled:opacity-30" :disabled="disabled || !canDown" :aria-label="`${NAMES[kind]} down: ${of}`" @click="emit('step', -1)">−</button>
-      <component :is="fixed ? 'p' : 'button'" :type="fixed ? undefined : 'button'" class="min-w-0 flex-1 self-center truncate leading-9 font-semibold" :disabled="fixed ? undefined : disabled" :aria-label="fixed ? undefined : `Type ${NAMES[kind].toLowerCase()} of ${of}`" @click="!fixed && type()">{{ text ?? '–' }}<span class="sr-only"> {{ label }}</span></component>
-      <button v-if="!fixed && steps" type="button" class="press -my-1 w-8 shrink-0 text-xl disabled:opacity-30" :disabled="disabled || !canUp" :aria-label="`${NAMES[kind]} up: ${of}`" @click="emit('step', 1)">+</button>
+      <button v-if="!fixed && steps" type="button" class="press -my-1 w-7 shrink-0 min-[400px]:w-8 text-xl disabled:opacity-30" :disabled="disabled || !canDown" :aria-label="`${NAMES[kind]} down: ${of}`" @click="emit('step', -1)">−</button>
+      <component :is="fixed ? 'p' : 'button'" :type="fixed ? undefined : 'button'" class="min-w-0 flex-1 self-center truncate leading-9 font-semibold" :class="{ 'text-sm': (text?.length ?? 0) > 6 }" :disabled="fixed ? undefined : disabled" :aria-label="fixed ? undefined : `Type ${NAMES[kind].toLowerCase()} of ${of}`" @click="!fixed && type()">{{ text ?? '–' }}<span class="sr-only"> {{ label }}</span></component>
+      <button v-if="!fixed && steps" type="button" class="press -my-1 w-7 shrink-0 min-[400px]:w-8 text-xl disabled:opacity-30" :disabled="disabled || !canUp" :aria-label="`${NAMES[kind]} up: ${of}`" @click="emit('step', 1)">+</button>
     </template>
   </div>
 </template>

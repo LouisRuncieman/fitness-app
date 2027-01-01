@@ -309,6 +309,17 @@ describe('LogBox', () => {
     expect(app.list()).toEqual(['Plank 1:30', 'Sandbag Carry 50kg 40 m', 'Bear Dance 20 m'])
   })
 
+  it('keeps a negative weight that is only looked at, and a lift that failed', async () => {
+    const seeds = [{ name: 'Pull-up', reps: '5', weight: '-20' }, { name: 'Squat', sets: '1', reps: '1', weight: '140' }]
+    files.set('log.jsonl', seeds.map((exercise, index) => JSON.stringify({ id: `${index}`, date: '2026-12-30', logged_at: '', raw_text: exercise.name, exercise }) + '\n').join(''))
+    const app = await open('2026-12-30', false)
+    await app.press('Edit the log')
+    await app.put('weight of Pull-up', '-20')
+    await app.put('reps of Squat', '0')
+    await app.press('Finish editing the log')
+    expect(app.entries().map(({ exercise }) => [exercise!.weight, exercise!.reps])).toEqual([['-20', '5'], ['140', '0']])
+  })
+
   it('keeps added sets with their exercise when it is renamed', async () => {
     const line = (id: string, more: object) => JSON.stringify({ id, date: '2026-12-30', logged_at: '', raw_text: 'Bench Press 3×5', exercise: { name: 'Bench Press', sets: '3', reps: '5' }, ...more }) + '\n'
     files.set('log.jsonl', line('0', { planned: 'Bench Press 3×5' }) + line('1', { extra: true }))

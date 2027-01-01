@@ -2,6 +2,7 @@ import { ref } from 'vue'
 import { describe } from '../describe'
 import { createDraft, draftEntry, isBlank, type Draft, type Editor } from '../log/draft'
 import { formatExercise } from '../log/exercise'
+import { exerciseOf } from '../log/history'
 import { createEntry, editEntry, type LogContents, type LogEntry } from '../log/log'
 import { readDraft, readEditor, writeDraft, writeEditor } from '../log/storage'
 
@@ -43,9 +44,9 @@ export function useForms() {
       const entry = draftEntry({ ...draft, exercise: { ...draft.exercise, name: draft.exercise.name.trim() || 'Exercise' } }, new Date())
       if (!seenIds.has(entry.id)) found.push(entry)
     }
-    if (old?.isNew && !seenIds.has(old.id)) found.push({ ...createEntry(old.id, old.date, new Date(), old.exercise), ...(old.plan && { planned: formatExercise(old.plan) }) })
+    if (old?.isNew && !seenIds.has(old.id)) found.push({ ...createEntry(old.id, old.date, new Date(), { ...old.exercise, name: old.exercise.name.trim() || old.plan?.name || 'Exercise' }), ...(old.plan && { planned: formatExercise(old.plan) }) })
     const changed = old && !old.isNew && entries.find(({ id }) => id === old!.id)
-    if (changed) found.push(editEntry(changed, old!.exercise))
+    if (changed) found.push(editEntry(changed, { ...old!.exercise, name: old!.exercise.name.trim() || exerciseOf(changed)?.name || 'Exercise' }))
     return found
   }
   async function clearLeftOver() {

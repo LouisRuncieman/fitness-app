@@ -1,3 +1,5 @@
+import { hasUsualUnit } from './units'
+
 /** "1:30", or "1:02:00" from an hour. Nothing for no time at all. */
 export function clockOf(seconds: number): string {
   const whole = Math.round(seconds)
@@ -11,10 +13,10 @@ const AMOUNT = /^(\d+(?:[.,]\d+)?)\s*([a-z]+)$/i
 /** "500 m" is typed over as 500. Anything that is not one number with its unit stays whole. */
 export const unitless = (distance = '') => AMOUNT.exec(distance.trim())?.[1] ?? distance
 
-const RUNNING = /\b(run|running|jog)\b/i
-/** A bare number keeps the unit that was there. Without one it is metres, or for a run what the log makes of it. */
+/** A bare number keeps the unit that was there. Without one, a run or machine has what the log makes of it. */
 export function withUnit(typed: string, before: string | undefined, exercise: string): string {
   if (!/^\d+(?:[.,]\d+)?$/.test(typed)) return typed
   const unit = AMOUNT.exec(before?.trim() ?? '')?.[2]
-  return unit ? `${typed} ${unit}` : RUNNING.test(exercise) ? typed : `${typed} m`
+  if (unit) return `${typed} ${unit}`
+  return hasUsualUnit(exercise) ? typed : `${typed} ${/\b(cycling|cycle|bike ride)\b/i.test(exercise) ? 'km' : 'm'}`
 }

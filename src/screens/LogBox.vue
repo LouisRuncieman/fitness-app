@@ -291,8 +291,9 @@ const removeLines = (lines: Lines) =>
 const isEmpty = (entry: LogEntry) => {
   const exercise = exerciseOf(entry)
   if (!exercise) return false
-  // What was logged as 0 before, such as a failed lift, stays.
-  return (typedIn.has(entry.id) && (Number(exercise.sets ?? 1) === 0 || Number(exercise.reps ?? 1) === 0)) || (fresh.has(entry.id) && EXERCISE_FIELDS.every((field) => field === 'name' || !exercise[field]))
+  const isNone = (key: 'sets' | 'reps') => typedIn.has(`${key} ${entry.id}`) && Number(exercise[key] ?? 1) === 0
+  // No reps with a weight is a lift that failed, which stays.
+  return isNone('sets') || (isNone('reps') && !exercise.weight && !exercise.time && !exercise.distance) || (fresh.has(entry.id) && EXERCISE_FIELDS.every((field) => field === 'name' || !exercise[field]))
 }
 /** Rows still to be chosen go with the editing. */
 const stopEditing = () => {
@@ -360,7 +361,7 @@ const step = (entry: LogEntry, key: 'sets' | 'reps' | 'weight', by: number) =>
     return next === undefined ? undefined : { ...exercise, [key]: next }
   })
 const set = (entry: LogEntry, key: keyof Exercise, value: string) => {
-  if (key === 'sets' || key === 'reps') typedIn.add(entry.id)
+  if (key === 'sets' || key === 'reps') typedIn.add(`${key} ${entry.id}`)
   return adjust([entry], (exercise) => ({ ...exercise, [key]: value }))
 }
 /** All its lines at once, so more sets of it stay more sets of it, and do not stand for another planned exercise. */

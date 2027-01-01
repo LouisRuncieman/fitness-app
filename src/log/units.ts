@@ -6,6 +6,8 @@ const RUNNING = /\b(run|running|jog)\b/i
 /** Short efforts, which are said in metres. */
 const SHORT_RUN = /\b(shuttle|sprint)/i
 export const onMachine = (name: string) => MACHINE.test(name)
+/** Whether `inUsualUnit` knows what a bare number means. */
+export const hasUsualUnit = (name: string) => MACHINE.test(name) || (RUNNING.test(name) && !SHORT_RUN.test(name))
 /** The name of a machine and nothing else. */
 const isMachine = (name: string) => MACHINE.exec(name)?.[0].length === name.length
 
