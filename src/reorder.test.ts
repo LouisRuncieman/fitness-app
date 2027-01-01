@@ -34,7 +34,8 @@ async function drag(held: number, wander = 0, end = 190) {
   wrapper.find('[aria-label^=Move]').element.dispatchEvent(event('pointerdown', 20))
   if (wander) window.dispatchEvent(event('pointermove', 20 + wander))
   vi.advanceTimersByTime(held)
-  await wrapper.vm.$nextTick()
+  // Once to close what is open, and once to come loose.
+  for (let tick = 0; tick < 3; tick++) await wrapper.vm.$nextTick()
   const isLoose = wrapper.find('.is-dragged').exists()
   window.dispatchEvent(event('pointermove', end))
   const move = new Event('touchmove', { cancelable: true })

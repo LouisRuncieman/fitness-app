@@ -1,3 +1,8 @@
+<script lang="ts">
+/** Chosen with + Add and not finished with Done. Without any number, they go again then, also after another screen or day. */
+const fresh = new Set<string>()
+</script>
+
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { describe } from '../describe'
@@ -114,7 +119,6 @@ watch(
   () => props.date,
   () => {
     stopEditing()
-    fresh.clear()
     offerUndo(undefined)
     message.value = ''
     actionError.value = ''
@@ -224,8 +228,8 @@ const addBlank = () => {
   blanks.value = [...blanks.value, newId()]
 }
 const dropBlank = (id: string) => (blanks.value = blanks.value.filter((other) => other !== id))
-/** Chosen in this round of editing. Without any number, they go again when it is done. */
-const fresh = new Set<string>()
+/** Sets or reps that were typed in this round of editing. */
+const typedIn = new Set<string>()
 /** An exercise is in the log as soon as it is chosen, with the numbers of last time to start from. */
 const choose = (id: string, name: string) =>
   run(async () => {
@@ -287,7 +291,8 @@ const removeLines = (lines: Lines) =>
 const isEmpty = (entry: LogEntry) => {
   const exercise = exerciseOf(entry)
   if (!exercise) return false
-  return Number(exercise.sets ?? 1) === 0 || Number(exercise.reps ?? 1) === 0 || (fresh.has(entry.id) && EXERCISE_FIELDS.every((field) => field === 'name' || !exercise[field]))
+  // What was logged as 0 before, such as a failed lift, stays.
+  return (typedIn.has(entry.id) && (Number(exercise.sets ?? 1) === 0 || Number(exercise.reps ?? 1) === 0)) || (fresh.has(entry.id) && EXERCISE_FIELDS.every((field) => field === 'name' || !exercise[field]))
 }
 /** Rows still to be chosen go with the editing. */
 const stopEditing = () => {
@@ -299,8 +304,10 @@ const finish = async () => {
   stopEditing()
   // What was typed last is saved before.
   await refreshLog()
+  const all = exercises.value.map(({ id }) => id)
   if (exercises.value.some(isEmpty)) await run(() => take((now) => now.filter(isEmpty), props.date, () => 'Empty rows removed'), 'Not tidied up.')
-  fresh.clear()
+  for (const id of all) fresh.delete(id)
+  typedIn.clear()
 }
 /** A whole workout is asked about. */
 const remove = (entry: LogEntry) =>
@@ -330,15 +337,16 @@ const isEditing = ref(false)
 const canAdd = computed(() => isEditing.value || (exercises.value.length === 0 && planned.value.length === 0))
 
 /** Changes lines as they are in the log by then. Taps are written in turn, so none is lost to another. */
-async function adjust(lines: LogEntry[], become: (exercise: Exercise) => Exercise | undefined) {
+async function adjust(lines: LogEntry[], become: (exercise: Exercise) => Exercise | undefined, finish = (entry: LogEntry, _before: LogEntry) => entry) {
   actionError.value = ''
-  offerUndo(undefined)
+  // Something else can still be brought back, also by the tap that ends the typing.
+  if (undo.value?.entries.some(({ id }) => lines.some((entry) => entry.id === id))) offerUndo(undefined)
   try {
     await addChosen(({ entries: all }) =>
       all.flatMap((entry) => {
         const exercise = lines.some(({ id }) => id === entry.id) && exerciseOf(entry)
         const next = exercise && become(exercise)
-        return next ? [editEntry(entry, next)] : []
+        return next ? [finish(editEntry(entry, next), entry)] : []
       }),
     )
     await loadLog()
@@ -351,8 +359,17 @@ const step = (entry: LogEntry, key: 'sets' | 'reps' | 'weight', by: number) =>
     const next = nextValue(key, key === 'sets' ? setsShown(exercise) : exercise[key], by)
     return next === undefined ? undefined : { ...exercise, [key]: next }
   })
-const set = (entry: LogEntry, key: keyof Exercise, value: string) => adjust([entry], (exercise) => ({ ...exercise, [key]: value }))
-const rename = (lines: Lines, name: string) => adjust(lines, (exercise) => ({ ...exercise, name }))
+const set = (entry: LogEntry, key: keyof Exercise, value: string) => {
+  if (key === 'sets' || key === 'reps') typedIn.add(entry.id)
+  return adjust([entry], (exercise) => ({ ...exercise, [key]: value }))
+}
+/** All its lines at once, so more sets of it stay more sets of it, and do not stand for another planned exercise. */
+const rename = (lines: Lines, name: string) =>
+  adjust(
+    lines,
+    (exercise) => ({ ...exercise, name }),
+    (entry, before) => (before.extra && before.id !== lines[0]!.id ? { ...entry, extra: true } : entry),
+  )
 
 /** The day's exercises with some of them replaced by others. */
 const replaced = (old: LogEntry[], lines: LogEntry[]) => exercises.value.flatMap((entry) => (entry.id === old[0]!.id ? lines : old.some(({ id }) => id === entry.id) ? [] : entry))

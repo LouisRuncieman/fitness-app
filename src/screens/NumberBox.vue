@@ -48,7 +48,7 @@ function onInput() {
 }
 function done() {
   if (!isTyping.value) return
-  const typed = input.value!.value.trim()
+  const typed = input.value!.value.trim().replace(/^[-−]+/, '')
   isTyping.value = false
   if (typed === before) return
   if (props.kind === 'time') return emit('set', typed && clockOf(typed.split(':').reduce((total, part) => total * 60 + Number(part), 0)))

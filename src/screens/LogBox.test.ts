@@ -295,6 +295,47 @@ describe('LogBox', () => {
     expect((await open('2026-12-30', false)).list()).toEqual(app.list())
   })
 
+  it('offers what an exercise is measured in, also when it is cleared, and another measure while it is empty', async () => {
+    const seeds = [{ name: 'Plank', time: '1' }, { name: 'Sandbag Carry', weight: '50', distance: '30 m' }, { name: 'Bear Dance' }]
+    files.set('log.jsonl', seeds.map((exercise, index) => JSON.stringify({ id: `${index}`, date: '2026-12-30', logged_at: '', raw_text: exercise.name, exercise }) + '\n').join(''))
+    const app = await open('2026-12-30', false)
+    await app.press('Edit the log')
+    await app.put('time of Plank', '')
+    expect(app.list()[0]).toBe('Plank')
+    await app.put('time of Plank', '130')
+    await app.put('distance of Sandbag Carry', '40')
+    await app.press('Measure Bear Dance in distance')
+    await app.put('distance of Bear Dance', '20')
+    expect(app.list()).toEqual(['Plank 1:30', 'Sandbag Carry 50kg 40 m', 'Bear Dance 20 m'])
+  })
+
+  it('keeps added sets with their exercise when it is renamed', async () => {
+    const line = (id: string, more: object) => JSON.stringify({ id, date: '2026-12-30', logged_at: '', raw_text: 'Bench Press 3×5', exercise: { name: 'Bench Press', sets: '3', reps: '5' }, ...more }) + '\n'
+    files.set('log.jsonl', line('0', { planned: 'Bench Press 3×5' }) + line('1', { extra: true }))
+    const app = await open('2026-12-30', false)
+    await app.press('Edit the log')
+    await app.press('Change Bench Press into another exercise')
+    await app.wrapper.get('[aria-label=Logged] form input').setValue('Push Press')
+    await app.wrapper.get('[aria-label=Logged] form').trigger('submit')
+    await flushPromises()
+    expect(app.entries()).toMatchObject([{ exercise: { name: 'Push Press' }, planned: 'Bench Press 3×5' }, { exercise: { name: 'Push Press' }, extra: true }])
+  })
+
+  it('leaves a failed lift alone, and offers Undo while something else is typed', async () => {
+    files.set('log.jsonl', ['Squat 3×0 150kg', 'Dip 3×8'].map((raw_text, index) => JSON.stringify({ id: `${index}`, date: '2026-12-30', logged_at: '', raw_text }) + '\n').join(''))
+    const app = await open('2026-12-30', false)
+    await app.press('Edit the log')
+    await app.menu('Dip')
+    await app.press('Delete Dip')
+    const later = performance.now() + 1000
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => later)
+    await app.put('weight of Squat 3×0 150kg', '140')
+    clock.mockRestore()
+    await app.press('Undo')
+    await app.press('Finish editing the log')
+    expect(app.list()).toEqual(['Squat 3×0 140kg', 'Dip 3×8'])
+  })
+
   it('edits old free text, and keeps the words', async () => {
     files.set('log.jsonl', JSON.stringify({ id: 'old', date: '2026-12-30', logged_at: '', raw_text: 'Squat 3×5 90kg' }))
     const app = await open('2026-12-30', false)

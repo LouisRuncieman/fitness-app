@@ -33,17 +33,17 @@
   --conditioning-pattern: #5abef8;
   /* In a dark circle on any of these. */
   --on-full: #fffaf2;
-  /* Effort from 1 to 10, in even steps from green through orange to red. Softer than the training colours, which matter more. */
+  /* Effort from 1 to 10, a slow blend: 1 to 3 green, 5 to 7 orange, 8 to 10 red. Softer than the training colours, which matter more. */
   --rpe-1: #b9d6ae;
-  --rpe-2: #c5d49c;
-  --rpe-3: #d3d08c;
-  --rpe-4: #dfc97e;
-  --rpe-5: #e8bf73;
-  --rpe-6: #eeb36a;
-  --rpe-7: #e89a4c;
-  --rpe-8: #e37a4e;
-  --rpe-9: #d65a45;
-  --rpe-10: #c43c35;
+  --rpe-2: #c1d59e;
+  --rpe-3: #cbd58f;
+  --rpe-4: #ddcd80;
+  --rpe-5: #ecc073;
+  --rpe-6: #eeae5e;
+  --rpe-7: #e9994d;
+  --rpe-8: #e27757;
+  --rpe-9: #db5f4c;
+  --rpe-10: #d14a3e;
 }
 :root {
   color-scheme: light;
@@ -264,12 +264,13 @@
     translate: 0 -50%;
     gap: 0.25rem;
     border-radius: 1rem;
-    background: var(--ink);
+    background: color-mix(in srgb, var(--ink) 14%, var(--card));
+    box-shadow: 0 0.25rem 1rem rgb(0 0 0 / 20%);
     padding-inline: 0.5rem;
   }
   .pop-card .icon-button {
     width: 2.75rem;
-    color: var(--page);
+    color: var(--ink);
     font-size: 1.25rem;
   }
   /* One line down the side of everything in a circuit. */

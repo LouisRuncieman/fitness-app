@@ -29,6 +29,17 @@ export function inUsualUnit(name: string, distance: string): string {
   return `${Math.round(km * 1000) / 1000} km`
 }
 
+const LOADED_CARRY = /\b(carry|sled|yoke)\b/i
+const COVERED = /\b(walk|crawl|swimming|swim)$/i
+const HELD = /\b(plank|hold|l-sit|wall sit|dead hang)\b/i
+const TIMED = /\b(yoga|stretch|skipping|battle ropes)\b/i
+/** What says how much of an exercise was done, going by its name. For most that is reps and weight. */
+export function measuresOf(name: string): ('reps' | 'weight' | 'distance' | 'time')[] {
+  if (LOADED_CARRY.test(name)) return ['weight', 'distance']
+  if (MACHINE.test(name) || RUNNING.test(name) || SHORT_RUN.test(name) || COVERED.test(name)) return ['distance', 'time']
+  return HELD.test(name) ? ['weight', 'time'] : TIMED.test(name) ? ['time'] : ['reps', 'weight']
+}
+
 const AMOUNT = String.raw`(\d+(?:[.,]\d+)?(?:\s*(?:km|k|m))?)`
 const BEFORE = new RegExp(String.raw`^${AMOUNT}\s+(\D+)$`, 'i')
 const AFTER = new RegExp(String.raw`^(\D+?)\s+${AMOUNT}$`, 'i')

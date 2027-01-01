@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { asOne, linesOf, nextValue, roundsOf, setsShown, type Lines, type Place } from '../log/circuit'
-import { formatLoad, tidyRpe, type Exercise } from '../log/exercise'
+import { formatLoad, parseExercise, tidyRpe, type Exercise } from '../log/exercise'
 import { exerciseOf, type LastTime } from '../log/history'
 import { holdBuzz } from '../haptics'
 import type { LogEntry } from '../log/log'
+import { measuresOf } from '../log/units'
 import { formatShortDate } from '../program/program'
 import { isOwnWeight } from '../progress/lifts'
 import { moved, useReorder } from '../reorder'
@@ -69,17 +70,32 @@ function rpeIn(exercises: Exercise[]): string | undefined {
   return tidyRpe(numbers.reduce((sum, rpe) => sum + rpe, 0) / numbers.length)
 }
 
+const MEASURES = ['reps', 'weight', 'distance', 'time'] as const
+type Measure = (typeof MEASURES)[number]
+/** Columns that were asked for, or typed in. They stay while editing, also when their number is cleared. By entry id. */
+const kept = ref<Record<string, Measure[]>>({})
+const keep = (id: string, key: Measure) => (kept.value = { ...kept.value, [id]: [...(kept.value[id] ?? []), key] })
+
 /** The numbers of an exercise, one column for each kind, so that what they are is said once. */
-function columnsOf(exercises: Exercise[], isInRounds: boolean, isOdd: boolean): { key: Column; label: string }[] {
+function columnsOf(lines: Lines, exercises: Exercise[], isInRounds: boolean, isOdd: boolean): { key: Column; label: string }[] {
   const has = (key: Column) => exercises.some((exercise) => exercise[key])
-  const isLifted = has('reps') || has('weight') || !(has('time') || has('distance'))
-  const sets: Column[] = isInRounds ? [] : ['sets']
-  const keys: Column[] = isLifted
-    ? [...sets, 'reps', 'weight']
-    : has('distance')
-      ? // Three times 500 m is mostly three rows.
-        [...(isOdd || exercises.some((exercise) => exercise.sets && exercise.sets !== '1') ? sets : []), 'distance', 'time']
-      : [...sets, 'time']
+  const isWanted = (key: Measure) => has(key) || (!fixed.value && lines.some(({ id }) => kept.value[id]?.includes(key)))
+  const { planned } = lines[0]!
+  const plan = planned ? parseExercise(planned) : undefined
+  const usual = measuresOf(exercises[0]!.name)
+  // Without any number yet, the plan says what it is measured in, or else the name.
+  const wanted = [MEASURES.filter(isWanted), MEASURES.filter((key) => plan?.[key]), usual].find((keys) => keys.length > 0)!
+  const isUsual = wanted.some((key) => usual.includes(key))
+  const isShown = (key: Measure) => {
+    if (wanted.includes(key) || (isUsual && usual.includes(key))) return true
+    // A lift has reps and a weight, and what goes far also takes time.
+    if (key === 'reps' || key === 'weight') return wanted.includes('reps') || (!isUsual && wanted.includes('weight') && wanted.length === 1)
+    return key === 'time' && wanted.length === 1 && wanted[0] === 'distance' && !usual.includes('weight')
+  }
+  // Three times 500 m is mostly three rows.
+  const isGo = wanted.includes('distance') && !wanted.includes('reps') && !wanted.includes('weight')
+  const showsSets = !isInRounds && (!isGo || isOdd || exercises.some(({ sets }) => sets && sets !== '1'))
+  const keys: Column[] = [...(showsSets ? (['sets'] as const) : []), ...MEASURES.filter(isShown)]
   const weight = has('weight') && exercises.some((exercise) => /[a-z]/i.test(exercise.weight ?? '')) ? 'weight' : exercises.some(({ name }) => isOwnWeight(name)) ? '+ kg' : 'kg'
   return keys.filter((key) => !fixed.value || exercises.some((exercise) => valueOf(exercise, key))).map((key) => ({ key, label: key === 'weight' ? weight : key }))
 }
@@ -101,7 +117,7 @@ function cardOf(lines: Lines) {
   const isByRound = !!rounds && lines.length > 1 && lines.every((line) => Number(exerciseOf(line)?.sets ?? 1) === 1)
   const isInRounds = !!rounds && (isByRound || (lines.length === 1 && Number(exercise?.sets ?? rounds) === rounds))
   const exercises = lines.flatMap((line) => exerciseOf(line) ?? [])
-  const columns = exercises.length > 0 ? columnsOf(exercises, isInRounds, !!rounds && !isInRounds) : []
+  const columns = exercises.length > 0 ? columnsOf(lines, exercises, isInRounds, !!rounds && !isInRounds) : []
   return {
     kind: 'card' as const,
     key: lines[0]!.id,
@@ -114,18 +130,19 @@ function cardOf(lines: Lines) {
     grid: Math.max(columns.length, rounds ? 2 : 3),
     /** Whether each round can have its own line, or the lines be one again. */
     canSwitch: !!exercise && (!isByRound || !!asOne(lines)),
+    /** Nothing says how much yet, so it can still be measured in something else. */
+    others: fixed.value || !exercise || exercises.some((did) => MEASURES.some((key) => did[key])) ? [] : (['reps', 'time', 'distance'] as const).filter((key) => !columns.some((column) => column.key === key)),
     /** What was planned and what was done last time, to go by while filling it in. */
     hints: fixed.value || !exercise ? [] : hintsOf(lines[0]!, exercise),
     lines: lines.map((entry, index) => {
       const did = exerciseOf(entry)
       const own = did?.rpe && did.rpe !== rpe ? `RPE ${did.rpe}` : ''
-      const rest = (['time', 'distance'] as const).filter((key) => !columns.some((column) => column.key === key)).map((key) => did && valueOf(did, key))
       return {
         entry,
         exercise: did,
         /** "×3" is the same every round. */
         round: isByRound ? `R${index + 1}` : isInRounds && rounds! > 1 ? `×${rounds}` : undefined,
-        more: [...rest, own].filter(Boolean).join(' · '),
+        more: own,
         notes: did?.notes,
       }
     }),
@@ -275,6 +292,11 @@ function rename(lines: Lines, name: string) {
   if (name !== exerciseOf(lines[0]!)?.name) emit('rename', lines, name)
 }
 
+function setNumber(entry: LogEntry, key: Column, value: string) {
+  if (key !== 'sets') keep(entry.id, key)
+  emit('set', entry, key, value)
+}
+
 const sizeOf = (key: Column) => { const column = COLUMNS[key]; return 'by' in column ? column.by : 0 }
 const canStep = (exercise: Exercise, key: Column, sign: 1 | -1) => sizeOf(key) > 0 && nextValue(key as Key, valueOf(exercise, key), sign * sizeOf(key)) !== undefined
 </script>
@@ -357,13 +379,13 @@ const canStep = (exercise: Exercise, key: Column, sign: 1 | -1) => sizeOf(key) >
                 :label="label"
                 :of="entry.raw_text"
                 :exercise="row.name"
-                :steps="sizeOf(column) > 0"
+                :steps="sizeOf(column) > 0 && row.columns.length < 4"
                 :can-down="!!exercise && canStep(exercise, column, -1)"
                 :can-up="!!exercise && canStep(exercise, column, 1)"
                 :fixed="fixed"
                 :disabled="disabled"
                 @step="emit('step', entry, column as Key, $event * sizeOf(column))"
-                @set="emit('set', entry, column, $event)"
+                @set="setNumber(entry, column, $event)"
               />
             </div>
             <div v-if="isOpen('line', entry.id)" class="pop-card right-0" role="menu">
@@ -374,7 +396,10 @@ const canStep = (exercise: Exercise, key: Column, sign: 1 | -1) => sizeOf(key) >
           <NoteBox v-if="isOpen('note', entry.id)" :text="notes ?? ''" :label="`Note on ${row.name}`" @save="emit('note', entry, $event)" @close="isOpen('note', entry.id) && close()" />
           <component :is="fixed ? 'p' : 'button'" v-else-if="notes" :type="fixed ? undefined : 'button'" class="log-text mt-1 block text-left text-sm text-muted" :class="{ 'min-h-9': !fixed }" :aria-label="fixed ? undefined : `Change the note on ${row.name}: ${notes}`" @click="!fixed && writeNote(entry.id)">{{ notes }}</component>
         </div>
-        <button v-if="!fixed && !row.circuit && row.columns.length > 0" type="button" class="pill-button mt-1.5" :disabled="disabled" :aria-label="`Add a set of ${row.name}`" @click="emit('more', row.entries.at(-1)!)">+ Add set</button>
+        <div v-if="row.others.length > 0" class="mt-1.5 flex flex-wrap gap-2">
+          <button v-for="key in row.others" :key="key" type="button" class="pill-button" :disabled="disabled" :aria-label="`Measure ${row.name} in ${key}`" @click="kept = { ...kept, [row.key]: [key] }">{{ COLUMNS[key].name }}</button>
+        </div>
+        <button v-else-if="!fixed && !row.circuit && row.columns.length > 0" type="button" class="pill-button mt-1.5" :disabled="disabled" :aria-label="`Add a set of ${row.name}`" @click="emit('more', row.entries.at(-1)!)">+ Add set</button>
       </div>
     </li>
   </ul>

@@ -49,8 +49,9 @@ export function useForms() {
     return found
   }
   async function clearLeftOver() {
-    if (draft && !isBlank(draft)) await writeDraft(createDraft(draft.date))
+    // First, because a changed entry has nothing else to tell that it was already saved.
     if (old) await writeEditor(undefined)
+    if (draft && !isBlank(draft)) await writeDraft(createDraft(draft.date))
     draft = old = undefined
   }
   return { editor, loaded, error, setEditor, load, leftOver, clearLeftOver }

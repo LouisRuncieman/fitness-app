@@ -20,7 +20,7 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 **Colour**
 - All of them are in `src/style.css`, never typed into a screen: `page` behind, `card` on it, `ink` for words, `muted` for what matters less, `line` for rules and empty rings, `accent` for the one main button.
 - The training colours are the brightest thing on the screen and only mean a type of training.
-- Effort has ten colours of its own (`--rpe-1` to `--rpe-10`), softer than those, in even steps from green through orange to red, all with dark words. The same in the log and for the session.
+- Effort has ten colours of its own (`--rpe-1` to `--rpe-10`), softer than those, a slow blend with 1 to 3 green, 5 to 7 orange and 8 to 10 red, all with dark words. The same in the log and for the session.
 
 **Shape and space**
 - Cards are `.panel`: round corners, no border, 12px apart. Inside a card, a number sits in a small `bg-page` box, and boxes and rows have no border either.
@@ -28,7 +28,7 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 
 **Buttons**
 - As few as will do. Look for a tap, a drag or a − and + before adding a button, and use one or two words on it.
-- No row of icons on every line of a list. What is seldom needed, such as deleting, comes up as a small dark card (`.pop-card`) when its handle is held or tapped.
+- No row of icons on every line of a list. What is seldom needed, such as deleting, comes up as a small card, a shade off the one under it (`.pop-card`), when its handle is held or tapped.
 - No form for what can be changed where it stands.
 
 ## Done
@@ -118,6 +118,7 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 - While editing, what was planned and what was done last time, with its note, stand under the name.
 - Deleting an exercise asks nothing. A bar at the bottom offers *Undo* for ten seconds. Only a whole workout is asked about.
 - RPE is a small coloured box beside the name. *+ RPE* starts it at 7 (`firstRpe` in the settings), with − and + in the box, and a tap on it takes it away. Most exercises go without.
+- What an exercise is measured in comes from its numbers, the plan or its name: reps and weight, distance and time, a weight for a distance or a time, or time alone. While nothing is filled in, a small button under it switches to another. Four columns have no − and +.
 - A time is typed from the right, as on Android's timer (130 gives 1:30).
 
 ## Widgets

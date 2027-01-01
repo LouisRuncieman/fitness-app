@@ -139,10 +139,13 @@ export function useReorder(list: Ref<HTMLElement | undefined>, drop: (from: numb
     hold = setTimeout(() => lift(index), HOLD_MS)
   }
 
-  function lift(index: number) {
-    if (!list.value) return
+  async function lift(index: number) {
+    const held = pointer
     holdBuzz()
     on.lift?.(index)
+    // What it closes makes the list shorter.
+    await nextTick()
+    if (!list.value || pointer === undefined || pointer !== held) return
     const y = screenY + window.scrollY
     const boxes = [...list.value.children].map((item) => {
       const { top, height } = item.getBoundingClientRect()
