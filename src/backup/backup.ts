@@ -22,7 +22,7 @@ export interface Backup {
   settings: Record<string, string>
 }
 
-const SETTINGS = ['mode', 'notifications', 'sources', 'library']
+const SETTINGS = ['mode', 'notifications', 'sources', 'library', 'aiLevel']
 const MADE = 'last-backup'
 
 export function readSettings(): Record<string, string> {

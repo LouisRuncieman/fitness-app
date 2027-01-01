@@ -119,6 +119,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 109. Program: Current program or All time, by year and month.
 110. A fresh start opens on Home.
 111. A full exercise list ships with the app; adding your own; no exercise settings.
+112. AI levels, the API key and the monthly spend limit (no AI calls yet).
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.
