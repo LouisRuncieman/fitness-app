@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { createEntry } from './log'
 import { renamed } from './rename'
-import { asStored, inUsualUnit } from './units'
+import { asStored, inUsualUnit, measuresOf } from './units'
 
 it('keeps machine distances in metres and runs in km', () => {
   expect(['5km', '2000', '500 m', '45 cal'].map((typed) => inUsualUnit('Rowing Machine', typed))).toEqual(['5000 m', '2000 m', '500 m', '45 cal'])
@@ -22,4 +22,8 @@ it('leaves alone what it cannot be sure of', () => {
   expect(['5', '20'].map((typed) => inUsualUnit('Stationary Bike', typed))).toEqual(['5', '20'])
   expect(inUsualUnit('Rowing Machine', '2,000 m')).toBe('2,000 m')
   expect([inUsualUnit('Sprint', '40'), inUsualUnit('Shuttle Run', '20 m'), inUsualUnit('Rowing sprint', '500 m')]).toEqual(['40', '20 m', '500 m'])
+})
+
+it('asks for a weight only where there is one', () => {
+  expect(['Plank', 'Pull-up', 'Ring Dip', 'Weighted Pull-up', 'Assisted Pull-up', 'Squat', 'Sit-up'].map((name) => measuresOf(name).join())).toEqual(['time', 'reps', 'reps', 'reps,weight', 'reps,weight', 'reps,weight', 'reps,weight'])
 })

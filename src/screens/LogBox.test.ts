@@ -424,8 +424,8 @@ describe('LogBox', () => {
       await app.wrapper.get(`[aria-label="${label}"]`).trigger('click')
       await flushPromises()
     }
-    await tap('Weight up: Plank')
-    await tap('Weight down: Plank 2.5kg')
+    await app.put('reps of Squat 2×8 60kg', '')
+    await app.put('reps of Squat 2 sets 60kg', '8')
     await tap('Add a set of Squat')
     expect(app.list()).toEqual(['Squat 2×8 60kg', 'Squat 1×8 60kg', 'Plank'])
     expect(app.entries()).toContainEqual(expect.objectContaining({ extra: true }))
@@ -701,10 +701,10 @@ describe('LogBox', () => {
   })
 
   it('fills in what is logged often with one tap', async () => {
-    const lines = ['2026-12-20', '2026-12-22'].flatMap((date, i) => [{ id: `a${i}`, date, logged_at: '', raw_text: `Squat 3×5 ${90 + i * 5}kg RPE 7` }, { id: `b${i}`, date: '2026-12-20', logged_at: '', raw_text: 'Plank 1:00' }])
+    const lines = ['2026-12-20', '2026-12-22'].flatMap((date, i) => [{ id: `a${i}`, date, logged_at: '', raw_text: `Squat 3×5 ${90 + i * 5}kg RPE 7` }, { id: `b${i}`, date: '2026-12-20', logged_at: '', raw_text: 'Plank 1:00' }, { id: `c${i}`, date, logged_at: '', raw_text: 'Row: 2 min warm up. 45 Cals' }, { id: `d${i}`, date, logged_at: '', raw_text: 'Jerk press,' }, { id: `e${i}`, date, logged_at: '', raw_text: 'Warm up, then whatever' }])
     files.set('log.jsonl', lines.map((line) => JSON.stringify(line)).join('\n'))
     const app = await open('2026-12-30')
-    expect(app.wrapper.findAll('[aria-label="Often logged"] button').map((button) => button.text())).toEqual(['Squat', 'Plank'])
+    expect(app.wrapper.findAll('[aria-label="Often logged"] button').map((button) => button.text())).toEqual(['Squat', 'Rowing Machine', 'Jerk Press', 'Plank'])
     await app.press('Squat')
     await app.press('Weight up: Squat 3×5 95kg')
     expect(app.list()).toEqual(['Squat 3×5 97.5kg'])

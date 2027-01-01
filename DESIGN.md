@@ -109,6 +109,8 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 - The name is the movement (a pull squat is not a squat). How it is done (tempo, drop set, superset) is not part of the name.
 - Each exercise has one name, from the library (`src/log/library.ts`). Typing searches it in a list to tap.
 - The list ships with the app and is settled with the owner in conversation, not in Settings. A name that is not in it can be added from the search, is kept on the phone, and is listed on Debug to be put into a release.
+- What is suggested to log is always from that list, never old free text.
+- Without a weight and with one are two exercises: Pull-up and Weighted Pull-up (also chin-ups and dips). The plain one has no kg column, and neither has anything held for time, such as a plank.
 - A form with Save has Cancel beside it.
 
 ## Entering numbers
@@ -119,7 +121,7 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 - While editing, what was planned and what was done last time, with its note, stand under the name.
 - Deleting an exercise asks nothing. A bar at the bottom offers *Undo* for ten seconds. Only a whole workout is asked about.
 - RPE is a small coloured box beside the name. *+ RPE* starts it at 7 (`firstRpe` in the settings), with − and + in the box, and a tap on it takes it away. Most exercises go without.
-- What an exercise is measured in comes from its numbers, the plan or its name: reps and weight, distance and time, a weight for a distance or a time, or time alone. While nothing is filled in, a small button under it switches to another. Four columns have no − and +.
+- What an exercise is measured in comes from its numbers, the plan or its name: reps and weight, reps alone, distance and time, a weight for a distance, or time alone. While nothing is filled in, a small button under it switches to another. Four columns have no − and +.
 - A time is typed from the right, as on Android's timer (130 gives 1:30).
 
 ## Widgets
