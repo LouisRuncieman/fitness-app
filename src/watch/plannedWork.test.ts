@@ -15,6 +15,13 @@ it('counts a run that reaches the planned distance or time', () => {
   expect([doneByWatch(intervals, [watch('running', 960)]), doneByWatch(intervals, [watch('running', 700)])]).toEqual([true, false])
 })
 
+it('adds up every part of a goal, without its pace and rests', () => {
+  const isDone = (goal: string, seconds: number, metres: number) => doneByWatch(plan('running', goal), [watch('running', seconds, metres)])
+  expect([isDone('1 km warm-up, then 5 km steady.', 600, 1200), isDone('1 km warm-up, then 5 km steady.', 2400, 6000)]).toEqual([false, true])
+  expect([isDone('6×400 m hard with 2 min rest.', 900, 1500), isDone('6×400 m hard with 2 min rest.', 900, 2400)]).toEqual([false, true])
+  expect([isDone('30 min at 6 min/km.', 1800, 5000), isDone('5–6 km easy.', 1800, 5050), isDone('5–6 km easy.', 1800, 4500)]).toEqual([true, true, false])
+})
+
 it('counts any yoga, and neither on the wrong day', () => {
   expect(doneByWatch(plan('yoga', '20–30 min focused yoga.'), [watch('yoga', 600)])).toBe(true)
   expect(doneByWatch(plan('yoga', 'Yoga.'), [watch('running', 3600, 9000)])).toBe(false)

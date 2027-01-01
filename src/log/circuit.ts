@@ -31,7 +31,10 @@ export function linesOf(entries: LogEntry[]): Lines[] {
 }
 
 const setsOf = (entry: LogEntry) => Number(exerciseOf(entry)?.sets) || 0
-const setsIn = (lines: Lines) => lines.reduce((sum, entry) => sum + setsOf(entry), 0)
+const sumOf = (lines: Lines) => lines.reduce((sum, entry) => sum + setsOf(entry), 0)
+/** Before a line could stand for one round, more lines of an exercise repeated its rounds. */
+const isOld = (lines: Lines) => lines.some((entry) => entry.extra && setsOf(entry) > 1)
+const setsIn = (lines: Lines) => sumOf(isOld(lines) ? lines.filter(({ extra }) => !extra) : lines)
 
 /** The rounds of a circuit: as many as were done of the exercise that was done most. At least one. */
 export const roundsOf = (entries: LogEntry[]) => Math.max(1, ...linesOf(entries).map(setsIn))
@@ -42,11 +45,14 @@ const copyOf = (entry: LogEntry, id: string): LogEntry => {
   return { ...rest, id, extra: true }
 }
 
-/** The lines of a circuit for another number of rounds, in their order. A line that is left out is no longer done. */
+/**
+ * The lines of a circuit for another number of rounds, in their order. A line that is left out is no longer
+ * done. An exercise that was done fewer rounds than the circuit keeps what was logged.
+ */
 export function withRounds(entries: LogEntry[], rounds: number, newId: () => string): LogEntry[] {
   const before = roundsOf(entries)
   return linesOf(entries).flatMap((lines) => {
-    if (lines.length === 1) return withSets(lines[0]!, rounds)
+    if (lines.length === 1 || isOld(lines)) return lines.map((entry) => (!exerciseOf(entry)?.sets || (!entry.extra && setsOf(entry) === before) ? withSets(entry, rounds) : entry))
     if (setsIn(lines) !== before) return lines
     const last = lines.at(-1)!
     if (rounds > before) return [...lines, withSets(copyOf(last, newId()), rounds - before)]
@@ -54,15 +60,23 @@ export function withRounds(entries: LogEntry[], rounds: number, newId: () => str
   })
 }
 
-/** One line for each round, to be given numbers of their own. */
+/** One line for each round it was done, to be given numbers of their own. */
 export const byRound = (entry: LogEntry, rounds: number, newId: () => string): Lines =>
-  Array.from({ length: rounds }, (_, index) => withSets(index === 0 ? entry : copyOf(entry, newId()), 1))
+  Array.from({ length: setsOf(entry) || rounds }, (_, index) => withSets(index === 0 ? entry : copyOf(entry, newId()), 1))
 
 /** The lines made part of the circuit of those above them, or of a new one with them. Returns all that changed. */
 export function joined(above: Lines, lines: Lines, all: LogEntry[], newId: () => string): LogEntry[] {
   const circuit = above[0]!.circuit ?? newId()
   const rounds = roundsOf([...(above[0]!.circuit ? all.filter((entry) => entry.circuit === circuit) : above), ...lines])
-  return [...(above[0]!.circuit ? [] : above), ...lines].map((entry) => ({ ...(setsOf(entry) ? entry : withSets(entry, rounds)), circuit }))
+  return [...(above[0]!.circuit ? [] : above), ...lines].map((entry) => ({ ...(exerciseOf(entry)?.sets ? entry : withSets(entry, rounds)), circuit }))
+}
+
+/** The line that stands for the plan once this one is deleted: the next of the same exercise, if all others were only more of it. */
+export function heirOf(entry: LogEntry, all: LogEntry[]): LogEntry | undefined {
+  const others = linesOf(all).find((lines) => lines.some(({ id }) => id === entry.id))?.filter(({ id }) => id !== entry.id) ?? []
+  if (entry.extra || !others[0] || others.some(({ extra }) => !extra)) return undefined
+  const { extra: _, ...next } = others[0]
+  return { ...next, ...(entry.planned && { planned: entry.planned }) }
 }
 
 /** The lines on their own again. Of a circuit of two, the other one is as well. */

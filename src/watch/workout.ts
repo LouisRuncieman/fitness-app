@@ -126,7 +126,7 @@ export interface DayProgress {
 /** Days before this keep the rule they were logged under, so history does not change. */
 const OWN_TIME_FROM = '2027-01-01'
 /** Days before this needed the minutes as well, and stay so. */
-const WHOLE_FROM = '2027-01-02'
+const WHOLE_FROM = OWN_TIME_FROM
 
 /** Only the watch, a time typed for a whole workout, or the owner's tick. Exercises say nothing about the time. */
 function timedProgress(entries: LogEntry[], minimumMinutes: number): DayProgress {

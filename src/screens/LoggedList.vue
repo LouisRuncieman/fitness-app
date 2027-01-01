@@ -158,7 +158,7 @@ watch(fixed, () => (rating.value = undefined))
           <div class="mt-1 flex items-center gap-1.5">
             <span v-if="round" class="w-5 shrink-0 text-xs font-semibold text-muted" :aria-label="`Round ${round}`">R{{ round }}</span>
             <div class="grid flex-1 gap-1.5" :class="steps.length === 2 ? 'grid-cols-2' : 'grid-cols-3'" role="group" :aria-label="`Numbers of ${entry.raw_text}`">
-              <p v-for="text in plain" :key="text" class="grid h-11 place-items-center rounded-xl bg-page px-2 text-center leading-none font-semibold">{{ text }}</p>
+              <component :is="fixed ? 'p' : 'button'" v-for="text in plain" :key="text" :type="fixed ? undefined : 'button'" class="grid h-11 place-items-center rounded-xl bg-page px-2 text-center leading-none font-semibold" :disabled="fixed ? undefined : disabled" :aria-label="fixed ? undefined : `Change ${text} of ${entry.raw_text}`" @click="!fixed && emit('edit', entry)">{{ text }}</component>
               <template v-for="{ key: field, label, name: spoken, by } in steps" :key="field">
                 <div v-if="!fixed || entry.exercise![field]" class="flex h-11 items-stretch rounded-xl bg-page text-center">
                   <button v-if="!fixed" type="button" class="press w-8 shrink-0 text-xl disabled:opacity-30" :disabled="disabled || nextValue(entry.exercise![field], -by) === undefined" :aria-label="`${spoken} down: ${entry.raw_text}`" @click="emit('step', entry, field, -by)">−</button>
@@ -178,7 +178,7 @@ watch(fixed, () => (rating.value = undefined))
           <template v-else-if="!fixed && entry === own.at(-1)">
             <div class="mt-1 flex flex-wrap items-center gap-2">
               <button v-if="isLifted && !circuit" type="button" class="pill-button" :disabled="disabled" :aria-label="`Add a set of ${name}`" @click="emit('more', entry)">+ Add set</button>
-              <button v-if="isLifted && circuit && own.length === 1 && rounds! > 1" type="button" class="pill-button" :disabled="disabled" :aria-label="`Different each round: ${name}`" @click="emit('vary', entry)">Vary rounds</button>
+              <button v-if="isLifted && circuit && own.length === 1 && Number(own[0]!.exercise?.sets ?? rounds) > 1" type="button" class="pill-button" :disabled="disabled" :aria-label="`Different each round: ${name}`" @click="emit('vary', entry)">Vary rounds</button>
               <button v-if="circuit" type="button" class="pill-button" :disabled="disabled" :aria-label="`Take ${name} out of the circuit`" @click="emit('takeOut', own)">Take out</button>
               <button v-else-if="above" type="button" class="pill-button" :disabled="disabled" :aria-label="`Make a circuit of ${name} and the one above`" @click="emit('join', above, own)">Circuit with above</button>
               <span class="-mr-2 ml-auto flex">

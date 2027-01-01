@@ -3,7 +3,7 @@ import { isWhole, type LogContents, type LogEntry } from '../log/log'
 import type { Category } from '../navigation'
 import { choices } from '../notifications/choices'
 import { lineFor } from '../notifications/plan'
-import { addDays, EFFORT_LABELS, type ProgramDay, type TrainingType } from '../program/program'
+import { addDays, EFFORT_LABELS, typeName, type ProgramDay, type TrainingType } from '../program/program'
 import { streaks, trainedDays } from '../progress/days'
 import { latestVo2Max } from '../progress/vo2'
 import { overview } from '../progress/overview'
@@ -130,7 +130,7 @@ export function widgetData(program: ProgramDay[], log: LogContents, today: strin
         date,
         title: session,
         type,
-        label: `${capitalise(type)} · ${EFFORT_LABELS[effort]}`,
+        label: `${capitalise(typeName(type))} · ${EFFORT_LABELS[effort]}`,
         ...(goal && { goal }),
       })),
     logs: [yesterday, today].map((day) => dayLog(program, entries, day)),

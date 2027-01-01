@@ -18,7 +18,7 @@ import { readMinimumMode, writeMinimumMode } from '../log/minimumMode'
 import { minimumMoves } from '../watch/minimumWork'
 import { dayProgress } from '../watch/workout'
 import MinimumList from './MinimumList.vue'
-import { byRound, joined, linesOf, nextValue, roundsOf, takenOut, together, withRounds, withRpe, type Lines } from '../log/circuit'
+import { byRound, heirOf, joined, linesOf, nextValue, roundsOf, takenOut, together, withRounds, withRpe, type Lines } from '../log/circuit'
 import DayGoals from './DayGoals.vue'
 import EntryEditor from './EntryEditor.vue'
 import HeartRate from './HeartRate.vue'
@@ -279,6 +279,8 @@ const saveEditor = (entry: Editor) => {
 const remove = (entry: LogEntry) =>
   run(async () => {
     if (!confirm(`Delete "${entry.raw_text}"?`)) return
+    const heir = heirOf(entry, exercises.value)
+    if (heir) await addEntries([heir])
     await deleteEntry(entry.id)
     await loadLog()
   }, 'Not deleted.')

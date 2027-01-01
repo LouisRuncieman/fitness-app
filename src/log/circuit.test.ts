@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { byRound, joined, roundsOf, takenOut, together, withRounds } from './circuit'
+import { byRound, heirOf, joined, roundsOf, takenOut, together, withRounds } from './circuit'
 import type { Exercise } from './exercise'
 import { createEntry, type LogEntry } from './log'
 
@@ -42,4 +42,29 @@ it('joins the one above, and keeps circuits after each other apart', () => {
 it('keeps a circuit in one piece', () => {
   const other = entry('o', { name: 'Run' })
   expect(together([bench[0]!, other, raise]).map(({ id }) => id)).toEqual(['b1', 'r', 'o'])
+})
+
+it('never changes sets that were logged otherwise', () => {
+  const squat = entry('s', { name: 'Squat', sets: '5', reps: '5' }, 'd')
+  const push = entry('p', { name: 'Push-up', sets: '3', reps: '10' }, 'd')
+  expect(texts(withRounds([squat, push], 4, newId))).toEqual(['Squat 4×5', 'Push-up 3×10'])
+  expect(texts(withRounds([squat, push], 6, newId))).toEqual(['Squat 6×5', 'Push-up 3×10'])
+  expect(byRound(push, 5, newId)).toHaveLength(3)
+  const range = entry('q', { name: 'Dip', sets: '3–4', reps: '8' })
+  expect(texts(joined([squat], [range], [squat, range], newId))).toEqual(['Dip 3–4×8'])
+})
+
+it('reads the rounds of a circuit from before as they were', () => {
+  const push = entry('p', { name: 'Push-up', sets: '3', reps: '10' }, 'd')
+  const more: LogEntry = { ...entry('m', { name: 'Push-up', sets: '3', reps: '8' }, 'd'), extra: true }
+  const row = entry('r', { name: 'Barbell Row', sets: '3', reps: '10' }, 'd')
+  expect(roundsOf([push, more, row])).toBe(3)
+  expect(texts(withRounds([push, more, row], 4, newId))).toEqual(['Push-up 4×10', 'Push-up 3×8', 'Barbell Row 4×10'])
+})
+
+it('lets the next line stand for the plan when the first is deleted', () => {
+  const [first, second] = byRound({ ...raise, planned: 'Lateral Raise 3×10' }, 3, newId)
+  expect(heirOf(first!, [first!, second!])).toMatchObject({ id: second!.id, planned: 'Lateral Raise 3×10' })
+  expect(heirOf(first!, [first!, second!])).not.toHaveProperty('extra')
+  expect([heirOf(second!, [first!, second!]), heirOf(first!, [first!])]).toEqual([undefined, undefined])
 })
