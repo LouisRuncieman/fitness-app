@@ -19,7 +19,7 @@ vi.mock('@capacitor/core', () => ({
   SystemBarsStyle: { Dark: 'DARK', Light: 'LIGHT' },
   registerPlugin: () => ({ update: async () => {}, keepOn: async () => {} }),
 }))
-vi.mock('@capacitor/haptics', () => ({ Haptics: { notification: async () => {} }, NotificationType: {} }))
+vi.mock('@capacitor/haptics', () => ({ Haptics: { notification: async () => {}, vibrate: async () => {} }, NotificationType: {} }))
 vi.mock('@capacitor/app', () => ({
   App: {
     addListener: async (event: string, listener: () => void) => {

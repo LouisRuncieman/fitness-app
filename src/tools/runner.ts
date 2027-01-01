@@ -101,7 +101,8 @@ export function start() {
   now.value = Date.now()
   const first = !run.value
   run.value = { counted: 0, marks: [], ...run.value, startedAt: now.value }
-  if (first && phases.value[0]!.kind === 'work' && settings.value.sound) play('go')
+  // The beep of the very first moment, which no tick of the timer comes early enough for.
+  if (first && settings.value.sound) play(phases.value[0]!.kind === 'ready' ? 'tick' : 'go')
   store()
 }
 

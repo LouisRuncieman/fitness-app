@@ -36,7 +36,7 @@ it('times each round from the end of the countdown', async () => {
   clock.start()
   clock.mark()
   expect(clock.splits.value).toEqual([])
-  vi.advanceTimersByTime(40_000)
+  vi.advanceTimersByTime(33_000)
   clock.mark()
   vi.advanceTimersByTime(20_000)
   clock.mark()
@@ -48,11 +48,11 @@ it('times each round from the end of the countdown', async () => {
 it('is still right after the app was closed', async () => {
   let clock = await open()
   clock.start()
-  vi.advanceTimersByTime(12_000)
+  vi.advanceTimersByTime(5000)
   clock.mark()
   clock = await open()
   vi.advanceTimersByTime(8000)
-  expect([clock.elapsed.value, clock.splits.value, clock.isRunning.value]).toEqual([20_000, [2], true])
+  expect([clock.elapsed.value, clock.splits.value, clock.isRunning.value]).toEqual([13_000, [2], true])
 })
 
 it('ends by itself, and lets the screen go dark', async () => {
@@ -88,7 +88,7 @@ it('does not count a double tap twice, or miss a beep because of a tap', async (
 it('can bring back a clock that was cleared, even after closing the app', async () => {
   let clock = await open()
   clock.start()
-  vi.advanceTimersByTime(40_000)
+  vi.advanceTimersByTime(33_000)
   clock.mark()
   clock.pause()
   clock.reset()
