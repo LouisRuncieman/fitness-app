@@ -97,6 +97,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 87. Reminders as a program ends.
 88. Basics: saved sessions for days with no program.
 89. One Program setup page.
+90. The 15 minutes is only ticked by time or by you, not by logged exercises.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.

@@ -13,6 +13,10 @@ Read this before changing anything on screen. When a change settles a design que
 - Everything that feeds a program is one page with three tabs: About you, Basics, New program.
 - With an empty profile, New program points to About you first.
 
+## The 15 minutes and the program
+- They are separate. The 15 minutes is time spent: from the watch, a time typed for a whole workout, or the owner's tick. Never guessed from exercises.
+- The program is what was done in it.
+
 ## Cards
 - Anything that opens a page looks like a link. In a group of such cards (Analytics), all of them have the outline, with or without a training colour.
 - A training type's card has its colour and pattern.

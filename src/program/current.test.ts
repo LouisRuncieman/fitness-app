@@ -178,7 +178,7 @@ it('uses the backup when the file cannot be read', async () => {
 
 it('keeps a rest day with something logged as it was', async () => {
   vi.setSystemTime(new Date(2027, 0, 25, 12, 0))
-  files.set('log.jsonl', encodeEntries([{ id: 'a', date: '2027-01-25', logged_at: '', raw_text: 'Push-ups' }]))
+  files.set('log.jsonl', encodeEntries([{ id: 'a', date: '2027-01-25', logged_at: '', raw_text: '15-minute minimum done', minimum: true }]))
   const app = await open()
   await app.changeProgram({ name: 'Next', csv: `${HEADER}\n2027-01-25,Mon,Yoga,g,m,yoga,1` })
   expect(app.sessions('2027-01-25')).toEqual([undefined])

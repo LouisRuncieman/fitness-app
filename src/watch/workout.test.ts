@@ -120,3 +120,13 @@ it('keeps two short workouts apart, whichever source they come from', () => {
   expect(withKnownIds([start(0), start(60)], new Set([start(0).id])).map(({ id }) => id)).toEqual([...seen])
   expect(withKnownIds([start(300)], seen)[0]!.id).toBe(start(300).id)
 })
+
+it('does not take an exercise for 15 minutes', () => {
+  const lift = { id: 'a', date: '2027-01-01', logged_at: '', raw_text: 'Split jerk 5×2', exercise: { name: 'Split jerk' } }
+  expect(dayProgress([lift], 15)).toEqual({ done: 0 })
+  expect(dayProgress([{ ...lift, id: 'p', program: true as const }], 15).done).toBe(0)
+  expect(dayProgress([lift, { ...lift, id: 'm', minimum: true as const }], 15)).toEqual({ done: 1 })
+  expect(dayProgress([lift, { ...lift, id: 'w', watch: { kind: 'running', seconds: 900 } }], 15)).toEqual({ done: 1, minutes: 15 })
+  // A day from before stays as it was.
+  expect(dayProgress([{ ...lift, date: '2026-12-31' }], 15).done).toBe(1)
+})
