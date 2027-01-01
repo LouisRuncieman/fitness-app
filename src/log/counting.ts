@@ -7,9 +7,9 @@ export interface Counting {
 }
 
 const ONE_ARM = /\b(?:single|one)[ -]arm/i
-const ONE_WEIGHT = /\bgoblet\b/i
+const ONE_WEIGHT = /\b(?:goblet|pullover|snatch)\b/i
 const PAIRED = /\b(?:dumbbells?|db|double kettlebell)\b|\b(?:lateral raise|front raise|rear delt fly|hammer curl|farmer)/i
-const EACH_SIDE = /\blunges?\b|\bsplit squats?\b|\bstep[ -]?ups?\b|\bpistol|\b(?:single|one)[ -](?:arm|leg)/i
+const EACH_SIDE = /\blunges?\b|\bsplit squats?\b|\bstep[ -]?ups?\b|\bpistol|\bconcentration curl|\b(?:single|one)[ -](?:arm|leg)/i
 
 /** What an exercise is, going by its name. */
 export const countingOf = (name: string): Counting => ({

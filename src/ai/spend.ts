@@ -7,6 +7,9 @@ import { level } from './level'
  * settings.json. EVERY call to an AI goes through `spend`, which sets aside the dearest the call could
  * be before it is made. One that would not fit is not made.
  *
+ * Whoever makes the call must turn the SDK's retries off, as each try can be billed. Server tools and
+ * one-hour cache writes are not priced here, so they must not be used without adding them.
+ *
  * This count is on the phone, so removing the app forgets it. The limit that cannot be got round is the
  * one set in Anthropic's Console for the account the key belongs to.
  */
@@ -35,7 +38,7 @@ function read(): Ledger {
   if (text === null) return { month, usd: 0 }
   try {
     const saved = JSON.parse(text) as Ledger
-    if (typeof saved.month !== 'string' || !(saved.usd >= 0)) throw new Error('damaged')
+    if (typeof saved.month !== 'string' || !Number.isFinite(saved.usd) || saved.usd < 0) throw new Error('damaged')
     // A clock set back does not give a month again.
     return saved.month >= month ? saved : { month, usd: 0 }
   } catch {
@@ -48,10 +51,12 @@ function read(): Ledger {
 
 const ledger = ref(read())
 
-function add(usd: number) {
+/** Returns the month it was counted in. */
+function add(usd: number): string {
   const now = read()
   ledger.value = { month: now.month, usd: Math.max(0, now.usd + usd) }
   localStorage.setItem(KEY, JSON.stringify(ledger.value))
+  return now.month
 }
 
 export const spentThisMonth = () => (ledger.value.month >= monthNow() ? ledger.value.usd : 0)
@@ -79,8 +84,10 @@ export async function spend<T extends { usage: Usage }>(model: Model, most: { in
   // As if all of the input were written to the cache, which is the dearest.
   const worst = (most.input * Math.max(price.input, price.cacheWrite) + most.output * price.output) / 1_000_000
   if (!(worst > 0) || read().usd + worst > limitThisMonth()) throw new OverLimit('This month’s AI limit is used up.')
-  add(worst)
+  const month = add(worst)
   const result = await call()
-  add(costOf(model, result.usage) - worst)
+  const cost = costOf(model, result.usage)
+  // Without a clear bill, what was set aside stays. A call that ran into a new month changes nothing there.
+  if (Number.isFinite(cost) && read().month === month) add(cost - worst)
   return result
 }

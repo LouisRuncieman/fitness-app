@@ -4,7 +4,7 @@ import { examples } from '../celebrations/celebrations'
 import { forcedCelebration } from '../celebrations/shown'
 import { describe } from '../describe'
 import { exerciseKey } from '../log/exercise'
-import { libraryName, owned } from '../log/library'
+import { libraryName, owned, removeFromLibrary } from '../log/library'
 import { isExercise, type LogEntry } from '../log/log'
 import { choices } from '../notifications/choices'
 import { notifyNow } from '../notifications/notifications'
@@ -57,6 +57,7 @@ async function trigger() {
     <div class="panel space-y-3">
       <h2 class="font-display text-xl">Exercises not in the app’s list</h2>
       <p class="select-text wrap-anywhere">{{ ownNames.join(', ') || 'None.' }}</p>
+      <button v-for="name in owned.added" :key="name" type="button" class="button-quiet w-full whitespace-normal" @click="removeFromLibrary(name)">Take “{{ name }}” off your list</button>
     </div>
   </section>
 </template>

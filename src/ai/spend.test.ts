@@ -52,3 +52,22 @@ it('spends nothing more this month if the count is damaged', async () => {
   setLevel('pro')
   await expect(spend('claude-haiku-5-5', { input: 1, output: 1 }, answer(1, 1))).rejects.toThrow('limit')
 })
+
+it('keeps what was set aside if the bill cannot be read', async () => {
+  const { spend, setLevel, spentThisMonth } = await start()
+  setLevel('premium')
+  await spend('claude-sonnet-5-6', { input: 0, output: 100_000 }, () => Promise.resolve({ usage: {} as never }))
+  expect(spentThisMonth()).toBeCloseTo(1)
+})
+
+it('takes nothing off a new month for a call that began in the last one', async () => {
+  vi.useFakeTimers({ now: new Date('2027-01-31T23:59:59Z') })
+  const { spend, setLevel, spentThisMonth } = await start()
+  setLevel('premium')
+  await spend('claude-sonnet-5-6', { input: 0, output: 190_000 }, async () => {
+    vi.setSystemTime(new Date('2027-02-01T00:00:01Z'))
+    await spend('claude-sonnet-5-6', { input: 0, output: 150_000 }, answer(0, 150_000))
+    return { usage: { input_tokens: 0, output_tokens: 10 } }
+  })
+  expect(spentThisMonth()).toBeCloseTo(1.5)
+})

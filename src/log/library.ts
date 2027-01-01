@@ -84,6 +84,9 @@ export function keyNow(stored: string): string {
   return known ? matchKey(known) : name
 }
 
+/** One of the owner's own, added by mistake. What was logged under it keeps its name. */
+export const removeFromLibrary = (name: string) => write({ ...owned.value, added: owned.value.added.filter((other) => other !== name) })
+
 /** All there is to choose from. */
 export const libraryNames = () => [...new Set([...owned.value.added, ...shipped])].sort()
 
