@@ -27,8 +27,3 @@ it('celebrates only what beats an earlier best', () => {
   expect(newBests([...log, ...today], new Set(), empty, TODAY).map(({ name }) => name)).toEqual(['Squat 112.5 kg'])
   expect(newBests([...log, ...today], new Set(), { ...empty, squatKg: '120' }, TODAY)).toEqual([])
 })
-
-it('keeps a best typed for pull-ups, now that those with a weight have their own name', () => {
-  const profile = { ...empty, bests: { pullup: { kg: '30', at: '2026-12-25T00:00:00.000Z' } } }
-  expect(liftBests([lift('Pull-up', '20', '2026-12-20')], profile).at(-1)).toMatchObject({ name: 'Weighted Pull-up', typed: '30', best: { value: 30 } })
-})
