@@ -8,11 +8,16 @@ import { exerciseOf, isSame, lastTimes, mostLogged, programProgress, stillToDo }
 import { createEntry, editEntry, isExercise, isWhole, type LogEntry } from '../log/log'
 import { log, logProblem, refreshLog } from '../log/current'
 import { addChosen, addEntries, deleteEntry, saveEffort, saveOrder, saveSkipped, updateEntry } from '../log/storage'
+import { bareExercise } from '../program/bare'
 import { schedule } from '../program/current'
 import { addDays, formatDate } from '../program/program'
 import { rpeSoFar } from '../progress/days'
 import settings from '../settings.json'
 import { moved } from '../reorder'
+import { readMinimumMode, writeMinimumMode } from '../log/minimumMode'
+import { minimumMoves } from '../watch/minimumWork'
+import { dayProgress } from '../watch/workout'
+import MinimumList from './MinimumList.vue'
 import { readCircuit, writeCircuit, type EmptyCircuit } from '../log/circuit'
 import DayGoals from './DayGoals.vue'
 import EntryEditor from './EntryEditor.vue'
@@ -149,6 +154,7 @@ watch(
     isEditing.value = false
     message.value = ''
     actionError.value = ''
+    inMinimum.value = readMinimumMode(props.date)
   },
 )
 
@@ -404,7 +410,38 @@ const untick = (kind: 'minimum' | 'program') => {
     lastTick = performance.now()
   }, 'The tick was not undone.')
 }
+const plan = computed(() => schedule.value.find((day) => day.date === props.date))
+const inMinimum = ref(readMinimumMode(props.date))
+/** What the goals are about. Days gone by show both, as they were. */
+const focus = computed((): 'program' | 'minimum' | undefined => {
+  if (props.date !== props.today || !plan.value || !log.value) return undefined
+  // Once it is done, the whole session is back in view.
+  return inMinimum.value && dayProgress(shown.value, settings.minimumMinutes).done < 1 ? 'minimum' : 'program'
+})
+const setMinimum = (isOn: boolean) => {
+  inMinimum.value = isOn
+  writeMinimumMode(isOn ? props.date : undefined)
+}
+/** Those with nothing logged yet. */
+const moves = computed(() => {
+  const done = exercises.value.map((entry) => exerciseKey(exerciseOf(entry)?.name ?? ''))
+  return plan.value ? minimumMoves(plan.value).filter(({ name }) => !done.includes(exerciseKey(name))) : []
+})
+/** One set, beside the plan and not in place of it, which is still there to do. */
+const didMove = (move: Exercise) => {
+  if (performance.now() - lastDone < DOUBLE_TAP_MS) return
+  const { date } = props
+  return run(async () => {
+    const { rpe: _, notes: __, ...numbers } = startFromPlan(move, lastDid(move))
+    await addEntries([{ ...createEntry(newId(), date, new Date(), { ...numbers, sets: '1' }), extra: true as const }])
+    lastDone = performance.now()
+    successBuzz()
+    await loadLog()
+  }, 'Not saved.')
+}
+
 const goalProps = computed(() => ({
+  ...(focus.value && { show: focus.value }),
   key: `${props.date} ${ratings.value}`,
   date: props.date,
   today: props.today,
@@ -414,7 +451,7 @@ const goalProps = computed(() => ({
   ...(typedRpe.value.exercises !== undefined && { fallback: typedRpe.value.exercises }),
   disabled: busy.value,
 }))
-const goalEvents = { tick, untick, rate }
+const goalEvents = { tick, untick, rate, mode: setMinimum }
 
 onMounted(load)
 </script>
@@ -489,8 +526,9 @@ onMounted(load)
       </div>
 
 
+      <MinimumList v-if="focus === 'minimum'" :moves="moves" :any-one="/^(light|metcon)/i.test(bareExercise(plan) ?? '')" :disabled="busy || !!editor" @did="didMove" />
       <PlannedList
-        v-if="planned.length > 0 || remaining.skipped.length > 0"
+        v-else-if="planned.length > 0 || remaining.skipped.length > 0"
         :class="exercises.length > 0 ? 'border-t border-line pt-3' : 'mt-3'"
         :title="shown.some(({ program }) => program) ? 'Not logged yet' : 'Not done yet'"
         :plans="planned"

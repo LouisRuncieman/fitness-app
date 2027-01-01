@@ -9,6 +9,7 @@ import { formatDate, fromToday } from '../program/program'
 import settings from '../settings.json'
 import { titleSize } from '../titleSize'
 import { blend, dayActivity, typesOf } from '../watch/activity'
+import { readMinimumMode } from '../log/minimumMode'
 import { dayProgress } from '../watch/workout'
 import GarminMark from './GarminMark.vue'
 import LineIcon from './LineIcon.vue'
@@ -34,7 +35,9 @@ const state = computed(() => {
   const done = reached.length > 0 ? `${reached.join(' and ')} done` : ''
   const isToday = props.date === props.today
   const { missing } = progress.value
-  const short = missing ? `${minutes} min, ${missing.toLowerCase()} not logged` : minutes ? (isToday ? `${settings.minimumMinutes - minutes} min to go` : `${minutes} min`) : done ? '' : isToday ? 'Not done yet' : 'Not done'
+  // Minutes to go are the minimum's business, and today that is not the goal unless asked for.
+  const counting = isToday && (!plan.value || readMinimumMode(props.date))
+  const short = missing ? `${minutes} min, ${missing.toLowerCase()} not logged` : minutes ? (counting ? `${settings.minimumMinutes - minutes} min to go` : `${minutes} min`) : done ? '' : isToday ? 'Not done yet' : 'Not done'
   const text = [done, isDone.value ? '' : short].filter(Boolean).join(', ')
   return { text: text.charAt(0).toUpperCase() + text.slice(1), isTicked: done !== '' }
 })

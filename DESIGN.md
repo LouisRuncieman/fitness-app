@@ -26,6 +26,11 @@ Read this before changing anything on screen. When a change settles a design que
 - App names are set smaller than the card's title, each with a small icon.
 - One list says where each kind of data comes from, and only offers apps that have it. A second app takes over everything it has when it is connected, steps included.
 
+## The session first
+- Today shows the whole session as the goal. The minimum is behind *Exhausted? Just the minimum*, which puts the minimum in the session's place, so there is nothing else to look at.
+- Reaching the minimum gets a thumbs up and a line, nothing bigger, and the rest of the session comes back for whoever is up to it.
+- Days gone by show both goals.
+
 ## Circuits and supersets
 - A box in the log, filled one exercise at a time. Each is kept as an exercise with the rounds as its sets, so its history and bests count it. Two are a superset.
 

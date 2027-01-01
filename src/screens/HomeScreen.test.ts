@@ -64,7 +64,7 @@ it('sums today up in a line, and shows tomorrow right below it', () => {
   expect(cards()[0]).toBe('Today, Thursday 31 DecemberrunningEasy runNot done yet')
   const [today, tomorrow] = cards(run)
   expect(today).toMatch(/Easy runMinimum done ?Garmin$/)
-  expect(cards({ ...run, watch: { kind: 'running', seconds: 480 } })[0]).toMatch(/7 min to go ?Garmin$/)
+  expect(cards({ ...run, watch: { kind: 'running', seconds: 480 } })[0]).toMatch(/Easy run8 min ?Garmin$/)
   // Something else than planned.
   expect(cards({ ...run, watch: { kind: 'yoga', seconds: 1200 } })[0]).toContain('yogaYogaMinimum done')
   expect(tomorrow).toContain('Upper + core')
