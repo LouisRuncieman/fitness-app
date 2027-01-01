@@ -108,15 +108,13 @@ const lines = computed(() => (props.lowIsBetter ? [...scale.value.ticks].reverse
 /** The tapped point, with its value beside it. */
 const picked = computed(() => marks.value.find(({ position }) => position === chosen.value))
 
-function choose(event: PointerEvent) {
-  const isMove = event.type === 'pointermove'
-  // A move only follows a finger or mouse that has picked something, or a tap that closes would open again.
-  if (isMove && (chosen.value === undefined || (event.buttons === 0 && event.pointerType !== 'mouse'))) return
+/** On a click, which the browser leaves out when the finger scrolled or slid. */
+function choose(event: MouseEvent) {
   const box = (event.currentTarget as HTMLElement).getBoundingClientRect()
   const x = ((event.clientX - box.left) / box.width) * 100
   const nearest = [...marks.value].sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0]
   // A tap on the picked one puts it away.
-  if (nearest) chosen.value = !isMove && nearest.position === chosen.value ? undefined : nearest.position
+  if (nearest) chosen.value = nearest.position === chosen.value ? undefined : nearest.position
 }
 
 function step(by: number) {
@@ -135,7 +133,7 @@ function step(by: number) {
       </p>
       <div class="mt-14 flex gap-2">
         <div
-          class="plot relative h-36 flex-1 touch-pan-y"
+          class="plot relative h-36 flex-1"
           role="slider"
           tabindex="0"
           :aria-label="title"
@@ -143,8 +141,7 @@ function step(by: number) {
           :aria-valuemax="points.length"
           :aria-valuenow="index + 1"
           :aria-valuetext="`${current.label}: ${current.text}${current.range ? `, usual is ${format(current.range.low)} to ${format(current.range.high)}` : ''}`"
-          @pointerdown="choose"
-          @pointermove="choose"
+          @click="choose"
           @keydown.left.prevent="step(-1)"
           @keydown.right.prevent="step(1)"
           @keydown.esc="chosen = undefined"

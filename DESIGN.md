@@ -137,7 +137,8 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 - The range buttons count for every chart on the page, and stay in view while it scrolls.
 - Under a chart, a date has no weekday. It has its year when that is not this one. A tapped point says its day.
 - The number above a chart is about the whole chart (average, latest or highest, and says which). A tap never changes it.
-- A tapped bar or dot shows its value and date in a small label just above it. Tapping it again puts it away.
+- A tapped bar or dot shows its value and date in a small label just above it. Tapping it again puts it away. Only a tap picks: a finger that scrolls or slides over a chart changes nothing.
+- Bars side by side, such as time in heart rate zones or for each type of training, have no outline. Each has its name and number.
 
 ## Buttons and icons
 - Icons are small, calm, line-based and match the patterns (`LineIcon.vue`).
@@ -172,5 +173,5 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 - Weight training and other gym workouts from the watch stay out of the Log. Their exercises are logged by hand.
 
 ## Training types
-- Running, weight training, calisthenics, yoga and Metcon. All gym lifting, Olympic and bodybuilding included, is weight training. Calisthenics is for a calisthenics class or session, not for push-ups and rows at the gym.
+- Running, weight training, calisthenics, yoga and conditioning. Conditioning is a metcon, a circuit or other mixed work with weights or machines, and the type is never called Metcon. Hard running is running. All gym lifting, Olympic and bodybuilding included, is weight training. Calisthenics is for a calisthenics class or session, not for push-ups and rows at the gym.
 - A run or yoga day has no exercises to log, so the watch completes it once it reaches the time or distance in the goal. Yoga is never done in full in less than the minimum.
