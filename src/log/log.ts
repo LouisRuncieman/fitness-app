@@ -238,7 +238,8 @@ function dropCircuitRpe(entries: Iterable<LogEntry>) {
     const key = entry.circuit && `${entry.date} ${entry.circuit}`
     if (key) circuits.set(key, [...(circuits.get(key) ?? []), entry])
   }
-  for (const moves of circuits.values()) if (moves.length > 1) for (const { exercise } of moves) delete exercise?.rpe
+  // Rounds written one by one are still one exercise.
+  for (const moves of circuits.values()) if (new Set(moves.map((move) => move.exercise?.name.toLowerCase())).size > 1) for (const { exercise } of moves) delete exercise?.rpe
 }
 
 export function decodeLog(text: string): LogContents {
