@@ -66,6 +66,6 @@ it('celebrates the whole program first, and then not the minimum for the same da
   expect(due(ticks(2))).toBeUndefined()
   const week = [...log(x(7)), ...ticks(7)]
   expect(due(week)).toBe('program 7 true')
-  expect(due(week, [`program-7-${addDays(TODAY, -6)}`])).not.toBe('streak 7 false')
+  expect(due(week, [`program-7-${addDays(TODAY, -6)}`])).toBeUndefined()
   expect(due(log(x(7)))).toBe('streak 7 false')
 })
