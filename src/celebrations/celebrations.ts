@@ -24,7 +24,7 @@ const { program, streaks, again, back } = settings.celebrations
 /** What the days of the whole program in a row that end on this day have reached on exactly this day. */
 export function programCelebrationOn(entries: LogEntry[], schedule: ProgramDay[], date: string): Celebration | undefined {
   const byDay = byDate(entries)
-  const plans = new Map(schedule.map((day) => [day.date, day.exercises]))
+  const plans = new Map(schedule.map((day) => [day.date, day]))
   const isFull = (day: string) => plans.has(day) && programProgress(plans.get(day)!, byDay.get(day) ?? []).done
   let days = 0
   while (isFull(addDays(date, -days))) days++

@@ -50,7 +50,7 @@ function measure(date: string, entries: LogEntry[], plan: ProgramDay | undefined
   // One timed plank says nothing about how long the lifts around it took.
   const minutes = Math.max(progress.minutes ?? 0, done ? minimum : 0)
   const activity = dayActivity(plan, entries, true)
-  const inFull = !!plan && !activity.replaced && programProgress(plan.exercises, entries).done
+  const inFull = !!plan && !activity.replaced && programProgress(plan, entries).done
   const watched = entries.filter(({ watch }) => watch)
   // What was typed for each lift says how hard the gym session on the watch was.
   const typedRpe = sessionRpe ?? average(entries.filter(({ summary }) => summary)) ?? average(entries.filter(({ watch }) => !watch))

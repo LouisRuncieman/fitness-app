@@ -139,7 +139,7 @@ function timedProgress(entries: LogEntry[], minimumMinutes: number): DayProgress
   const isTicked = entries.some(({ minimum }) => minimum)
   const plan = schedule.value.find(({ date }) => date === entries[0]!.date)
   // The whole session is more than its minimum, however long the watch says it took.
-  const isWhole = !!plan && plan.date >= WHOLE_FROM && programProgress(plan.exercises, entries).done
+  const isWhole = !!plan && plan.date >= WHOLE_FROM && programProgress(plan, entries).done
   const done = isTicked || isWhole ? 1 : Math.min(1, minutes / minimumMinutes)
   const missing = !isTicked && !isWhole && done === 1 ? minimumMissing(plan, entries) : undefined
   // Not all of the ring, until the work is there too.

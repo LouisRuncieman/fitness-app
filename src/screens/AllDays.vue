@@ -70,7 +70,7 @@ const nothingLogged = (day: Tile) => !!log.value && day.date < props.today && da
 const minimumDone = (day: Tile) => dayProgress(day.entries, settings.minimumMinutes).done === 1
 
 /** Not only the minimum. */
-const programDone = (day: Tile) => !!day.plan && !day.replaced && programProgress(day.plan.exercises, day.entries).done
+const programDone = (day: Tile) => !!day.plan && !day.replaced && programProgress(day.plan, day.entries).done
 
 function describeDay(day: Tile) {
   const names = [day.main?.label ?? 'nothing planned', ...day.extras.map(({ label }) => label)].join(' and ')

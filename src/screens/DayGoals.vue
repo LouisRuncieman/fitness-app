@@ -54,7 +54,7 @@ const showMinutes = computed(() => new RegExp(`\\b${settings.minimumMinutes} min
 
 const progress = computed(() => dayProgress(props.entries, settings.minimumMinutes))
 const isTicked = computed(() => props.entries.some(({ minimum }) => minimum))
-const whole = computed(() => programProgress(plan.value?.exercises ?? [], props.entries))
+const whole = computed(() => programProgress(plan.value, props.entries))
 const heading = computed(() => {
   if (props.entries.length === 0) return 'Minimum'
   if (!showMinutes.value) return 'Logged'

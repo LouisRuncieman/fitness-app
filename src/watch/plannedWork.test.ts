@@ -1,0 +1,22 @@
+import { expect, it } from 'vitest'
+import type { LogEntry } from '../log/log'
+import type { ProgramDay } from '../program/program'
+import { doneByWatch } from './plannedWork'
+
+const plan = (type: ProgramDay['type'], goal: string, date = '2027-01-13'): ProgramDay => ({ date, session: 'Run', goal, minimum: '', type, effort: 1, exercises: [] })
+const watch = (kind: string, seconds: number, metres?: number): LogEntry => ({ id: `${kind}${seconds}`, date: '2027-01-13', logged_at: '', raw_text: '', watch: { kind, seconds, ...(metres && { metres }) } })
+
+it('counts a run that reaches the planned distance or time', () => {
+  const three = plan('running', '3km at controlled, even effort.')
+  expect([doneByWatch(three, [watch('running', 900, 2960)]), doneByWatch(three, [watch('running', 1800, 2500)])]).toEqual([true, false])
+  const jog = plan('running', '15–20 min relaxed conversational jog.')
+  expect([doneByWatch(jog, [watch('running', 890)]), doneByWatch(jog, [watch('running', 600)])]).toEqual([true, false])
+  const intervals = plan('running', '5 min warm-up, 5×2 min brisk with 1 min easy jog between.')
+  expect([doneByWatch(intervals, [watch('running', 960)]), doneByWatch(intervals, [watch('running', 700)])]).toEqual([true, false])
+})
+
+it('counts any yoga, and neither on the wrong day', () => {
+  expect(doneByWatch(plan('yoga', '20–30 min focused yoga.'), [watch('yoga', 600)])).toBe(true)
+  expect(doneByWatch(plan('yoga', 'Yoga.'), [watch('running', 3600, 9000)])).toBe(false)
+  expect(doneByWatch(plan('yoga', 'Yoga.', '2026-12-27'), [watch('yoga', 600)])).toBe(false)
+})
