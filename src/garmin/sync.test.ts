@@ -84,7 +84,8 @@ it('reads the rest if one kind fails, and all of that one the next time', async 
   pages['hrv/daily'] = 500
   await sync.connect('key')
   expect(await sync.syncBody()).toEqual({ added: 2, problems: ['Garmin answered with error 500.'] })
-  expect(saved().read).toEqual({ summaries: '2026-12-31', measures: '2026-12-31' })
+  expect(saved().read).toMatchObject({ summaries: '2026-12-31', measures: '2026-12-31' })
+  expect(saved().read.variability).toBeUndefined()
   delete pages['hrv/daily']
   native.request.mockClear()
   await sync.syncBody(true)
@@ -112,6 +113,15 @@ it('forgets the key when asked', async () => {
   await sync.connect('key')
   await sync.disconnect()
   expect([native.text, await sync.isConnected()]).toEqual([undefined, false])
+})
+
+it('does not ask all the way back every time for what Garmin never has', async () => {
+  await sync.connect('key')
+  await sync.syncBody()
+  native.request.mockClear()
+  await sync.syncBody(true)
+  expect(asked('hrv/daily')).toHaveLength(1)
+  expect(asked('hrv/daily')[0]!.url).toContain('/2026-12-14/2026-12-31')
 })
 
 it('asks again for days the watch had not sent yet', async () => {

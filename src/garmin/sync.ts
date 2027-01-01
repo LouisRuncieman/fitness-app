@@ -51,6 +51,8 @@ export interface BodyResult {
 }
 
 const HOUR = 3_600_000
+/** How long a watch may take to send a first number of a kind Garmin has never had anything for. */
+const NEVER_HAD_DAYS = 14
 
 async function withToken(connection: Connection, isFresh = false): Promise<Connection & { token: string }> {
   const { token, until = 0 } = connection
@@ -126,8 +128,9 @@ async function sync(): Promise<BodyResult> {
       if (foundNights.length > 0) added += await saveGarminNights(new Map(foundNights))
       if (foundWorkouts.length > 0) added += await saveWorkouts(foundWorkouts, today)
       // Not today, or days the watch sends later would be passed over.
-      const latest = [connection.read?.[name] ?? '', ...found.map(([date]) => date)].sort().at(-1)!
-      if (latest) connection = { ...connection, read: { ...connection.read, [name]: latest < today ? latest : today } }
+      // A kind with nothing at all is not asked for all the way back every time.
+      const latest = [connection.read?.[name] ?? '', ...found.map(([date]) => date)].sort().at(-1)! || addDays(today, -NEVER_HAD_DAYS)
+      connection = { ...connection, read: { ...connection.read, [name]: latest < today ? latest : today } }
     } catch (cause) {
       if (cause instanceof GarminError && cause.refusal !== 'other') {
         // The rest would be refused as well.
