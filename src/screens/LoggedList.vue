@@ -89,7 +89,8 @@ function columnsOf(lines: Lines, exercises: Exercise[], isInRounds: boolean, isO
   const isShown = (key: Measure) => {
     if (wanted.includes(key) || (!fixed.value && plan?.[key]) || (isUsual && usual.includes(key))) return true
     // A lift has reps and a weight, and what goes far also takes time.
-    if (key === 'reps' || key === 'weight') return wanted.includes('reps') || (!isUsual && wanted.includes('weight') && wanted.length === 1)
+    if (key === 'weight') return wanted.includes('reps') && usual.includes('weight')
+    if (key === 'reps') return !isUsual && wanted.includes('weight') && wanted.length === 1
     return key === 'time' && wanted.length === 1 && wanted[0] === 'distance' && !usual.includes('weight')
   }
   // Three times 500 m is mostly three rows.

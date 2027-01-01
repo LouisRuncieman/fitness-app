@@ -35,11 +35,13 @@ const LOADED_CARRY = /\b(carry|sled|yoke)\b/i
 const COVERED = /\b(walk|crawl|swimming|swim)$/i
 const HELD = /\b(plank|hold|l-sit|wall sit|dead hang)\b/i
 const TIMED = /\b(yoga|stretch|skipping|battle ropes)\b/i
+/** The body alone. With a weight added it is an exercise of its own, such as Weighted Pull-up. */
+const BODY = /^(?!.*\b(?:weighted|assisted|machine|band\w*)\b).*\b(?:(?:pull|chin|muscle)-?up|dip)s?$/i
 /** What says how much of an exercise was done, going by its name. For most that is reps and weight. */
 export function measuresOf(name: string): ('reps' | 'weight' | 'distance' | 'time')[] {
   if (LOADED_CARRY.test(name)) return ['weight', 'distance']
   if (MACHINE.test(name) || RUNNING.test(name) || SHORT_RUN.test(name) || COVERED.test(name)) return ['distance', 'time']
-  return HELD.test(name) ? ['weight', 'time'] : TIMED.test(name) ? ['time'] : ['reps', 'weight']
+  return HELD.test(name) || TIMED.test(name) ? ['time'] : BODY.test(name) ? ['reps'] : ['reps', 'weight']
 }
 
 const AMOUNT = String.raw`(\d+(?:[.,]\d+)?(?:\s*(?:km|k|m))?)`

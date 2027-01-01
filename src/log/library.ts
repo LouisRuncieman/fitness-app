@@ -83,6 +83,12 @@ export function libraryName(name: string): string | undefined {
   return added.find((other) => matchKey(other) === key) ?? usual.get(key)
 }
 
+/** The name in the list the app ships, without what was added on the phone. Old free text has none. */
+export function curatedName(name: string): string | undefined {
+  const known = libraryName(name)
+  return known && shipped.includes(known) ? known : undefined
+}
+
 /** A key that was saved before the library, or before the owner said what a name means. */
 export function keyNow(stored: string): string {
   const name = stored.replace(/^(db|kb|bb)/, (short) => SHORT[short]!)

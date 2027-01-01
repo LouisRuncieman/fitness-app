@@ -32,7 +32,7 @@ import NameSearch from './NameSearch.vue'
 import PlannedList from './PlannedList.vue'
 import { words } from '../log/words'
 import SpokenLog from './SpokenLog.vue'
-import { libraryNames } from '../log/library'
+import { curatedName, libraryNames } from '../log/library'
 import { asStored } from '../log/units'
 import { useAction } from './useAction'
 import { useForms } from './useForms'
@@ -221,11 +221,11 @@ const saveSpoken = (list: LogEntry[]) =>
     await loadLog()
   }, 'Not saved. Your words are still here.')
 
-/** What is done often and not logged yet today. One tap fills in the numbers of last time. */
+/** What is done often and not logged yet today, by its name in the curated list: old free text is no exercise. One tap fills in the numbers of last time. */
 const quick = computed(() => {
   if (!log.value) return []
   const today = new Set([...exercises.value.map((entry) => exerciseOf(entry)?.name ?? ''), ...[...planned.value, ...remaining.value.skipped].map(({ name }) => name)].map(exerciseKey))
-  return mostLogged(entries.value, addDays(props.date, -settings.logging.quickDays)).filter((name) => !today.has(exerciseKey(name))).slice(0, settings.logging.quickExercises)
+  return mostLogged(entries.value, addDays(props.date, -settings.logging.quickDays)).flatMap((name) => curatedName(name) ?? []).filter((name) => !today.has(exerciseKey(name))).slice(0, settings.logging.quickExercises)
 })
 const addBlank = () => {
   isEditing.value = true
