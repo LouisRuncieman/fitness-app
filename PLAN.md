@@ -142,6 +142,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 132. The log names its columns once, *+ Circuit* starts a circuit, deleting has Undo, and effort is green, orange and red.
 133. No form for exercises: everything in the log is typed in its place, an exercise dropped on another makes a circuit, and its handle offers a note and the bin.
 134. A tap on the session RPE's circle opens its scale, in place of *Edit*.
+135. A run or yoga from the watch stands in the log too, where a note can be added.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.
