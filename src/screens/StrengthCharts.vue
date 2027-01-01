@@ -36,7 +36,7 @@ const whole = (value: number) => String(Math.round(value * 10) / 10)
 
 const points = computed(() =>
   maxByDay(lifts.value.filter((lift) => lift.key === key.value)).map(
-    (lift): Point => ({ label: `${kg(lift.weight)} × ${lift.reps}, ${pointDate(lift.date, props.today)}`, value: lift.max, text: `${Math.round(lift.max!)} kg`, at: placeOf(lift.date, props.from, props.today) }),
+    (lift): Point => ({ label: `${kg(lift.weight)} × ${lift.reps}, ${pointDate(lift.date, props.today)}`, value: lift.max, text: `${Math.round(lift.max!)} kg`, at: placeOf(lift.date, props.from, props.today), date: lift.date }),
   ),
 )
 const best = computed(() => {
@@ -49,7 +49,7 @@ const bars = computed(() => barsFrom(props.from, props.today))
 const totals = (amount: (lift: (typeof lifts.value)[number]) => number, unit: string) =>
   bars.value.spans.map((span): Point => {
     const total = moved.value.filter(({ date }) => date >= span.from && date <= span.to).reduce((sum, lift) => sum + amount(lift), 0)
-    return { label: span.label, value: total, text: `${Math.round(total).toLocaleString('en-GB')} ${unit}`, partial: span.partial }
+    return { label: span.label, value: total, text: `${Math.round(total).toLocaleString('en-GB')} ${unit}`, partial: span.partial, ...(bars.value.each === 'day' && total > 0 && { date: span.from }) }
   })
 const saySets = (value: number) => `${Math.round(value)} sets`
 const sayKg = (value: number) => `${Math.round(value).toLocaleString('en-GB')} kg`

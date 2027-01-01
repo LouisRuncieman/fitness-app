@@ -25,7 +25,7 @@ const perDay = computed(() => {
 const isDaily = computed(() => props.weeks <= 4)
 const minutePoints = computed((): Point[] =>
   isDaily.value
-    ? days.value.map(({ date, minutes }) => ({ label: pointDate(date, props.today), value: minutes, text: minutesText(minutes), partial: date === props.today }))
+    ? days.value.map(({ date, minutes }) => ({ label: pointDate(date, props.today), value: minutes, text: minutesText(minutes), partial: date === props.today, ...(minutes > 0 && { date }) }))
     : toWeeks(days.value).map((week) => ({
         label: weekLabel(week, props.today),
         value: minutesIn(week.days),

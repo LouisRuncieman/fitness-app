@@ -20,7 +20,8 @@ export function barsFrom(from: string, today: string): { each: 'day' | 'week'; s
 </script>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, inject, ref, watch } from 'vue'
+import { formatDate } from '../program/program'
 import { scaleFor } from '../progress/scale'
 
 export interface Point {
@@ -36,6 +37,8 @@ export interface Point {
   range?: { low: number; high: number }
   /** Not over yet, so it is left out of the average. The week that is not over needs no telling. */
   partial?: boolean
+  /** The day of the workout this is, to open it from here. */
+  date?: string
 }
 
 const props = defineProps<{
@@ -57,6 +60,8 @@ const props = defineProps<{
   say?: (value: number) => string
 }>()
 
+/** Given by a page whose charts can lead to a day. */
+const openDay = inject<(date: string) => void>('openDay')
 const chosen = ref<number>()
 // Another range has other points.
 watch(
@@ -191,6 +196,9 @@ function step(by: number) {
         </div>
       </div>
       <p class="mt-2 flex justify-between gap-2 text-xs text-muted" aria-hidden="true"><span>{{ ends[0] }}</span><span>{{ ends[1] }}</span></p>
+      <button v-if="openDay && picked?.date" class="press mt-2 flex min-h-12 w-full items-center justify-center rounded-full border-2 border-line text-sm font-semibold" @click="openDay(picked.date)">
+        Open {{ formatDate(picked.date) }}
+      </button>
       <slot />
       <details class="text-sm">
         <summary class="flex min-h-12 cursor-pointer items-center font-semibold">All numbers</summary>

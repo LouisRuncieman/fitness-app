@@ -159,6 +159,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 149. Days with several types have a leaning column for each, with its colour and lines, and yoga is a flower.
 150. No RPE is kept or shown on the moves of a circuit.
 151. Tiles are sized by session RPE, upcoming ones all alike, and Current program ends with its own last day.
+152. A tapped chart point that is a day's workout has a button that opens that day.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.

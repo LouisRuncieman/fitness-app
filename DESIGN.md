@@ -162,6 +162,7 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 - A chart does not vanish with a shorter range: one week shows a bar for each day, and a chart with nothing to show says what it needs.
 - The range buttons count for every chart on the page, and stay in view while it scrolls.
 - Under a chart, a date has no weekday. It has its year when that is not this one. A tapped point has its day as well.
+- A tapped point that is one day's workout has *Open* and its date under the chart. Weeks, and figures from the whole day such as sleep or steps, do not.
 - The number above a chart is about the whole chart (average, latest or highest, and says which). A tap never changes it.
 - A tapped bar or dot shows its value and date in a small label just above it. Tapping it again puts it away. Only a tap picks: a finger that scrolls or slides over a chart changes nothing.
 - Bars side by side, such as time in heart rate zones or for each type of training, have no outline. Each has its name and number.

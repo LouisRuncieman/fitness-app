@@ -33,7 +33,7 @@ const bpm = (value: number) => `${Math.round(value)} bpm`
 const line = (read: (run: Run) => number | undefined, format: (value: number) => string) =>
   runs.value.flatMap((run): Point[] => {
     const value = read(run)
-    return value === undefined ? [] : [{ label: `${run.km.toFixed(2)} km, ${pointDate(run.date, props.today)}`, value, text: format(value), at: placeOf(run.date, props.from, props.today) }]
+    return value === undefined ? [] : [{ label: `${run.km.toFixed(2)} km, ${pointDate(run.date, props.today)}`, value, text: format(value), at: placeOf(run.date, props.from, props.today), date: run.date }]
   })
 const pace = computed(() => line((run) => run.pace, (value) => `${formatDuration(value)}/km`))
 const heartRate = computed(() => line((run) => run.heartRate, (value) => `${value} bpm`))
@@ -42,7 +42,7 @@ const bars = computed(() => barsFrom(props.from, props.today))
 const distance = computed(() =>
   bars.value.spans.map((span): Point => {
     const km = runs.value.filter(({ date }) => date >= span.from && date <= span.to).reduce((sum, run) => sum + run.km, 0)
-    return { label: span.label, value: km, text: `${km.toFixed(1)} km`, partial: span.partial }
+    return { label: span.label, value: km, text: `${km.toFixed(1)} km`, partial: span.partial, ...(bars.value.each === 'day' && km > 0 && { date: span.from }) }
   }),
 )
 const SECONDS = [5, 10, 15, 30, 60, 120, 300]

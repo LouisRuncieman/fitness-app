@@ -40,7 +40,7 @@ const bpm = (value: number) => `${whole(value)} bpm`
 const intensity = computed(() => weekly(intensityMinutes, ' min'))
 const load = computed(() => weekly(heartLoad))
 const highest = computed(() =>
-  workouts.value.map(({ date, kind, highest }): Point => ({ label: `${counts[kind]?.label ?? 'Workout'}, ${pointDate(date, props.today)}`, value: highest, text: `${highest} bpm`, at: placeOf(date, from.value, props.today) })),
+  workouts.value.map(({ date, kind, highest }): Point => ({ label: `${counts[kind]?.label ?? 'Workout'}, ${pointDate(date, props.today)}`, value: highest, text: `${highest} bpm`, at: placeOf(date, from.value, props.today), date })),
 )
 const goal = settings.heartRate.weeklyMinutes
 </script>
