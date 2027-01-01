@@ -69,7 +69,10 @@ public class TrainingWidgetTest {
         // Low, the quote still has room to be read, or is left out.
         View low = full("full-low", data, 300, 190);
         assertTrue(low.findViewById(R.id.quote).getHeight() >= 2 * 36);
-        assertEquals(View.GONE, full("full-lower", data, 300, 150).findViewById(R.id.line).getVisibility());
+        // Lower still, the minutes to do give way to it.
+        View lower = full("full-lower", data, 300, 150);
+        assertEquals(View.GONE, lower.findViewById(R.id.status).getVisibility());
+        assertTrue(lower.findViewById(R.id.quote).getHeight() >= 2 * 36);
         // Too small for the quote.
         assertNull(full("full-small", data, 150, 100).findViewById(R.id.quote));
     }
