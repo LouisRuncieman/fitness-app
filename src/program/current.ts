@@ -21,6 +21,8 @@ export interface Source {
   kept?: ProgramDay[]
   /** The program's first day, once it has been adjusted and its rows start later. */
   start?: string
+  /** Where the program still being followed began, while this one has not. */
+  lead?: string
 }
 interface Stored {
   current: Source
@@ -128,14 +130,9 @@ const ownFirst = ({ csv }: Source) => parseProgram(csv)[0]?.date ?? ''
 /** Where the program in use began. One that ends on the same day as the one before is that one, adjusted. */
 function startOfProgram(): string {
   const own = source.value
+  if (own.lead && ownFirst(own) > localDate(new Date())) return own.lead
   const first = own.start ?? ownFirst(own)
   const before = previous.value
-  // Until it begins, the one before is still being followed, so that is part of it too.
-  const held = own.kept?.[0]?.date
-  if (held && first > localDate(new Date())) {
-    const running = before ? (before.start ?? ownFirst(before)) : held
-    return running < held ? running : held
-  }
   if (own.start || !before || endOf(before) !== endOf(own)) return first
   const earlier = before.start ?? ownFirst(before)
   return earlier < first ? earlier : first
@@ -156,6 +153,10 @@ export async function changeProgram(next: Source): Promise<void> {
   const days = rowsFrom(next, from)
   // First, so the old plan of a past day is never lost. If this fails, nothing has changed.
   const { plans } = await (isLost ? readLog() : keepPlans(program.value, from))
+  // Going back to the last one, which still starts where it did.
+  if (next.csv === previous.value?.csv) next = { ...next, start: next.start ?? previous.value.start }
+  // Until a later one begins, Export has the one being followed too.
+  if (!isLost && next.kept?.length && ownFirst(next) > from) next = { ...next, lead: startOfProgram() }
   // With the same last day, and no later start than tomorrow, it is the same program adjusted.
   if (!isLost && endOf(next) === endOf(source.value) && ownFirst(next) <= addDays(from, 1)) next = { ...next, start: startOfProgram() }
   const stored: Stored = { current: next, previous: isLost ? BUNDLED : source.value, from }

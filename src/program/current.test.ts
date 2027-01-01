@@ -124,6 +124,9 @@ it('exports the program being followed along with the one that comes after it', 
   await app.changeProgram({ name: 'Later', csv: `${HEADER}\n2027-02-01,Mon,Yoga,g,m,yoga,1`, kept })
   const whole = app.wholeProgram()
   expect([whole[0]!.date, whole.at(-1)!.date, whole.length]).toEqual([running[0]!.date, '2027-02-01', running.length + 1])
+  // Also after a corrected one is imported in its place.
+  await app.changeProgram({ name: 'Later', csv: `${HEADER}\n2027-02-02,Tue,Yoga,g,m,yoga,1`, kept })
+  expect(app.wholeProgram()[0]).toEqual(running[0])
 })
 
 it('keeps an edited day through a new program, and can undo the edit', async () => {
