@@ -180,14 +180,15 @@ export async function changeProgram(next: Source): Promise<void> {
   // Going back to the last one, which still starts where it did.
   if (next.csv === previous.value?.csv) next = { ...next, start: next.start ?? previous.value.start }
   // A next program leaves the one being followed in place until it begins. With the same last day, it is that one adjusted.
-  const followed = followedUpto(from) ?? endOf(source.value) ?? ''
+  const pending = followedUpto(from)
+  const followed = pending ?? endOf(source.value) ?? ''
   const begins = ownFirst(next)
-  const isNext = !isLost && begins > from && followed >= from && endOf(next) !== followed
+  const isNext = !isLost && begins > from && (pending !== undefined || followed >= from) && endOf(next) !== followed
   next = { ...next, upto: isNext ? (followed < begins ? followed : addDays(begins, -1)) : undefined }
   // Until a later one begins, Export has the one being followed too.
   if (!isLost && (next.kept?.length || next.upto) && begins > from) next = { ...next, lead: startOfProgram() }
   // With the same last day, and no later start than tomorrow, it is the same program adjusted.
-  if (!isLost && endOf(next) === endOf(source.value) && ownFirst(next) <= addDays(from, 1)) next = { ...next, start: startOfProgram() }
+  if (!isLost && pending === undefined && endOf(next) === endOf(source.value) && ownFirst(next) <= addDays(from, 1)) next = { ...next, start: startOfProgram() }
   const stored: Stored = { current: next, previous: isLost ? BUNDLED : source.value, from }
   if (storedText !== undefined) await Filesystem.writeFile({ ...BACKUP, data: storedText })
   const data = JSON.stringify(stored)

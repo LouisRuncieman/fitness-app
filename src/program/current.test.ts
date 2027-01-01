@@ -138,6 +138,19 @@ it('exports the program being followed along with the one that comes after it', 
   expect(app.wholeProgram()[0]).toEqual(running[0])
 })
 
+it('does not add a next program corrected the day before it begins to the one before', async () => {
+  const app = await open()
+  await app.loadProgram()
+  const kept = app.program.value.filter(({ date }) => date >= '2026-12-31')
+  const later = (session: string) => ({ name: 'Later', csv: `${HEADER}\n2027-02-01,Mon,${session},g,m,yoga,1`, kept })
+  await app.changeProgram(later('Yoga'))
+  vi.setSystemTime(new Date(2027, 0, 31, 12, 0))
+  await app.changeProgram(later('Row'))
+  expect(app.shownSpan()).toEqual({ first: '2027-02-01', last: '2027-02-01' })
+  vi.setSystemTime(new Date(2027, 1, 1, 12, 0))
+  expect(app.shownSpan()).toEqual({ first: '2027-02-01', last: '2027-02-01' })
+})
+
 it('takes an edited day to come back to the new program, and not to the one before', async () => {
   const app = await open()
   await app.loadProgram()
