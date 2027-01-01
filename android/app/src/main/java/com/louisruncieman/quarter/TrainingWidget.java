@@ -147,19 +147,135 @@ public class TrainingWidget extends AppWidgetProvider {
             return views;
         }
         // Next to each other if there is room for that, or else below each other.
-        // The middle one is wider: 1.5 to 1, as in widget_wide.xml.
-        int cardWidth = wide ? Math.round((width - 16) * 1.5f / 3.5f) : width;
-        int sideWidth = wide ? Math.round((width - 16) / 3.5f) : width;
+        int cardWidth = wide ? Math.round((width - 16) / 3f) : width;
         int cardHeight = wide ? height : (height - 8) / 2;
         RemoteViews views = new RemoteViews(context.getPackageName(), wide ? R.layout.widget_wide : R.layout.widget_tall);
         if (wide) {
-            put(views, R.id.widget_yesterday, side(context, data, today.minusDays(1), true, sideWidth, cardHeight));
-            views.setOnClickPendingIntent(R.id.widget_yesterday, open(context, today.minusDays(1)));
+            putThree(context, views, data, today, cardWidth, cardHeight);
+        } else {
+            put(views, R.id.widget_today, day(context, data, today, true, cardWidth, cardHeight));
+            put(views, R.id.widget_tomorrow, day(context, data, today.plusDays(1), false, cardWidth, cardHeight));
         }
-        put(views, R.id.widget_today, day(context, data, today, true, cardWidth, cardHeight));
-        put(views, R.id.widget_tomorrow, wide ? side(context, data, today.plusDays(1), false, sideWidth, cardHeight) : day(context, data, today.plusDays(1), false, cardWidth, cardHeight));
         views.setOnClickPendingIntent(R.id.widget_today, open(context, today));
         views.setOnClickPendingIntent(R.id.widget_tomorrow, open(context, today.plusDays(1)));
+        return views;
+    }
+
+    /** Yesterday, today and tomorrow, alike, with one size of text so that they read as one row. */
+    private static void putThree(Context context, RemoteViews views, JSONObject data, LocalDate today, int width, int height)
+        throws JSONException {
+        int[] containers = { R.id.widget_yesterday, R.id.widget_today, R.id.widget_tomorrow };
+        String[] names = { "Yesterday", "Today", "Tomorrow" };
+        int size = 40;
+        // The label and the ring are above the title.
+        int titleHeight = height - 24 - Math.round(20 * fontScale(context)) - 46 - 4;
+        for (int i = 0; i < 3; i++) size = Math.min(size, titleSize(shownOn(data, today, i - 1).title, width - 16, titleHeight, 40, 11));
+        for (int i = 0; i < 3; i++) {
+            LocalDate date = today.plusDays(i - 1);
+            put(views, containers[i], column(context, data, date, i - 1, names[i], size, width, height));
+        }
+        views.setOnClickPendingIntent(R.id.widget_yesterday, open(context, today.minusDays(1)));
+    }
+
+    /** What a day is about: what was done, once there is something to say, or else the plan. */
+    private static final class Shown {
+
+        String title;
+        String type;
+        JSONObject log;
+    }
+
+    private static Shown shownOn(JSONObject data, LocalDate today, int offset) throws JSONException {
+        LocalDate date = today.plusDays(offset);
+        JSONObject plan = find(data.getJSONArray("days"), date);
+        JSONObject log = logOf(data, date);
+        double done = log.optDouble("done", 0);
+        // Yesterday is over, so anything done counts. Today's plan stands until the day is done.
+        boolean isDone = offset < 0 ? done > 0 : offset == 0 && done >= 1;
+        Shown shown = new Shown();
+        shown.log = log;
+        shown.type = isDone && log.has("type") ? log.getString("type") : plan == null ? "" : plan.getString("type");
+        shown.title = isDone ? log.getString("title") : plan == null ? "No session" : plan.getString("title");
+        return shown;
+    }
+
+    private static RemoteViews column(Context context, JSONObject data, LocalDate date, int offset, String name, int size, int width, int height)
+        throws JSONException {
+        Shown shown = shownOn(data, date.minusDays(offset), offset);
+        JSONObject log = shown.log;
+        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_side);
+        Look look = lookOf(context, shown.type);
+        paintCard(context, views, look, shown.type, width, height);
+        views.setTextViewText(R.id.label, name);
+        views.setTextColor(R.id.label, look.text);
+        views.setTextViewText(R.id.title, shown.title);
+        views.setTextColor(R.id.title, look.text);
+        views.setTextViewTextSize(R.id.title, TypedValue.COMPLEX_UNIT_DIP, size);
+        // After days without opening the app there is no telling.
+        if (offset <= 0 && (offset == 0 || log.has("done"))) {
+            showRing(context, views, log, offset == 0 ? data.getInt("minimumMinutes") : -1, 40, look);
+        } else {
+            views.setViewVisibility(R.id.ring, View.INVISIBLE);
+        }
+        return views;
+    }
+
+    /** A tick once done. Before that the minimum to do, or for a day that is over the minutes that were done. */
+    private static void showRing(Context context, RemoteViews views, JSONObject log, int toDo, int size, Look look) throws JSONException {
+        double done = log.optDouble("done", 0);
+        String number = done >= 1 ? "" : String.valueOf(toDo >= 0 ? toDo : log.optInt("minutes", 0));
+        float density = context.getResources().getDisplayMetrics().density;
+        views.setImageViewBitmap(R.id.ring, ring(Math.round(size * density), done, number, "", look.text, look.card));
+        views.setContentDescription(R.id.ring, done >= 1 ? "Minimum done" : toDo >= 0 ? number + " minutes to do" : number + " minutes done");
+    }
+
+    /** Today alone, with all that Home's card says: what it is, how far it got and the day's line. */
+    static RemoteViews buildFull(Context context, String data, LocalDate today, int width, int height) {
+        try {
+            if (data != null) return full(context, new JSONObject(data), today, width, height);
+        } catch (JSONException e) {
+            // Opening the app saves it again, which is also what the empty widget says.
+        }
+        return new RemoteViews(context.getPackageName(), R.layout.widget_empty);
+    }
+
+    private static RemoteViews full(Context context, JSONObject data, LocalDate today, int width, int height) throws JSONException {
+        // Too small for a quote, so it is the usual small card.
+        if (width < 200 || height < 150) {
+            RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_one);
+            put(views, R.id.widget_today, day(context, data, today, true, width, height));
+            views.setOnClickPendingIntent(R.id.widget_today, open(context, today));
+            return views;
+        }
+        JSONObject plan = find(data.getJSONArray("days"), today);
+        Shown shown = shownOn(data, today, 0);
+        JSONObject log = shown.log;
+        double done = log.optDouble("done", 0);
+        int minimum = data.getInt("minimumMinutes");
+        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_full);
+        Look look = lookOf(context, shown.type);
+        paintCard(context, views, look, shown.type, width, height);
+        String status = done >= 1 ? "Minimum done" + (log.has("minutes") ? ", " + log.getInt("minutes") + " min" : "")
+            : done > 0 ? (minimum - log.optInt("minutes")) + " min to go" : minimum + " min to do";
+        String label = plan == null ? "" : plan.getString("label");
+        views.setTextViewText(R.id.label, label.isEmpty() ? "Today" : "Today · " + label);
+        views.setTextViewText(R.id.title, shown.title);
+        views.setTextViewTextSize(R.id.title, TypedValue.COMPLEX_UNIT_DIP, titleSize(shown.title, width - 28, height < 200 ? 34 : 60, 34, 18));
+        views.setTextViewText(R.id.status, status);
+        for (int id : new int[] { R.id.label, R.id.title, R.id.status, R.id.mark, R.id.quote, R.id.by }) views.setTextColor(id, look.text);
+        showRing(context, views, log, minimum, 34, look);
+
+        JSONObject quote = data.has("quotes") ? find(data.getJSONArray("quotes"), today) : null;
+        if (quote == null) {
+            views.setViewVisibility(R.id.rule, View.GONE);
+            views.setViewVisibility(R.id.line, View.GONE);
+        } else {
+            views.setInt(R.id.rule, "setBackgroundColor", look.text);
+            views.setTextViewText(R.id.quote, quote.getString("text"));
+            views.setTextViewText(R.id.by, quote.optString("by"));
+            views.setViewVisibility(R.id.by, quote.has("by") ? View.VISIBLE : View.GONE);
+        }
+        views.setOnClickPendingIntent(R.id.card, open(context, today));
         return views;
     }
 
@@ -245,35 +361,6 @@ public class TrainingWidget extends AppWidgetProvider {
         JSONArray logs = data.has("logs") ? data.getJSONArray("logs") : new JSONArray().put(data.getJSONObject("today"));
         JSONObject log = find(logs, date);
         return log == null ? new JSONObject() : log;
-    }
-
-    /** A narrow card beside today's: what was done yesterday, or what comes tomorrow. */
-    private static RemoteViews side(Context context, JSONObject data, LocalDate date, boolean isPast, int width, int height) throws JSONException {
-        JSONObject plan = find(data.getJSONArray("days"), date);
-        JSONObject log = logOf(data, date);
-        double done = log.optDouble("done", 0);
-        // Yesterday is what was done. Without anything done, it is what was planned.
-        boolean isDone = isPast && done > 0;
-        String type = isDone && log.has("type") ? log.getString("type") : plan == null ? "" : plan.getString("type");
-        String title = isDone ? log.getString("title") : plan == null ? "No session" : plan.getString("title");
-        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_side);
-        Look look = lookOf(context, type);
-        paintCard(context, views, look, type, width, height);
-        views.setTextViewText(R.id.label, isPast ? "Yesterday" : "Tomorrow");
-        views.setTextColor(R.id.label, look.text);
-        views.setTextViewText(R.id.title, title);
-        views.setTextColor(R.id.title, look.text);
-        views.setTextViewTextSize(R.id.title, TypedValue.COMPLEX_UNIT_DIP, titleSize(title, width - 22, height - 24 - 18 - (isPast ? 40 : 0) - 6, 26, 11));
-        // After days without opening the app there is no telling.
-        if (isPast && log.has("done")) {
-            float density = context.getResources().getDisplayMetrics().density;
-            String number = done >= 1 && !log.has("minutes") ? "" : String.valueOf(log.optInt("minutes", 0));
-            views.setImageViewBitmap(R.id.ring, ring(Math.round(34 * density), done, number, "", look.text, look.card));
-            views.setContentDescription(R.id.ring, number.isEmpty() ? "Minimum done" : number + " minutes done");
-        } else {
-            views.setViewVisibility(R.id.ring, View.GONE);
-        }
-        return views;
     }
 
     static class Look {

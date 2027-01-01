@@ -45,7 +45,39 @@ public class TrainingWidgetTest {
     private static final String TYPED =
         "{" + DAYS + ",'logs':[" + YESTERDAY + ",{'date':'2026-12-30','done':1,'title':'Gym','stats':[],'lines':['Bench press 3×5 80kg','Plank 3×30 sec']}]}";
 
+    private static final String QUOTE =
+        "'quotes':[{'date':'2026-12-30','text':'You have power over your mind, not outside events. Realise this, and you will find strength.','by':'Marcus Aurelius'}],";
+
     private final Context context = RuntimeEnvironment.getApplication();
+
+    private View full(String name, String data, int width, int height) throws Exception {
+        return draw(name, TrainingWidget.buildFull(context, data.replace('\'', '"'), TODAY, width, height), width, height);
+    }
+
+    @Test
+    public void showsTodayInFullWithItsQuote() throws Exception {
+        String data = "{" + QUOTE + TODO.substring(1);
+        View card = full("full", data, 360, 230);
+        assertEquals("Easy run", text(card, R.id.title));
+        assertEquals("15 min to do", text(card, R.id.status));
+        assertEquals("Marcus Aurelius", text(card, R.id.by));
+        View done = full("full-done", "{" + QUOTE + GARMIN.substring(1), 300, 190);
+        assertEquals("Minimum done, 27 min", text(done, R.id.status));
+        assertEquals("Minimum done", done.findViewById(R.id.ring).getContentDescription());
+        assertEquals(View.GONE, full("full-no-quote", TODO, 360, 230).findViewById(R.id.line).getVisibility());
+        // Too small for the quote.
+        assertNull(full("full-small", data, 150, 100).findViewById(R.id.quote));
+    }
+
+    @Test
+    public void givesTheThreeDaysOneTextSize() throws Exception {
+        View wide = show("three", TODO, TODAY, 360, 200);
+        float size = ((TextView) wide.findViewById(R.id.widget_today).findViewById(R.id.title)).getTextSize();
+        for (int id : new int[] { R.id.widget_yesterday, R.id.widget_tomorrow }) {
+            assertEquals(size, ((TextView) wide.findViewById(id).findViewById(R.id.title)).getTextSize(), 0);
+        }
+        assertEquals("Minimum done", wide.findViewById(R.id.widget_yesterday).findViewById(R.id.ring).getContentDescription());
+    }
 
     private View show(String name, String data, LocalDate today, int width, int height) throws Exception {
         return draw(name, TrainingWidget.build(context, data == null ? null : data.replace('\'', '"'), today, width, height), width, height);

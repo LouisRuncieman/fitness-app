@@ -111,7 +111,7 @@ public class WidgetSettings extends Activity {
         item.setOnClickListener((view) -> chosen.choose(kind));
 
         int width = isCircle ? 88 : Math.min(400, context.getResources().getConfiguration().screenWidthDp - 32);
-        int height = isCircle ? 88 : kind.equals("analytics") ? 200 : kind.equals("week") ? 110 : 150;
+        int height = isCircle ? 88 : kind.equals("analytics") ? 200 : kind.equals("week") ? 110 : kind.equals("full") ? 230 : 150;
         Picture picture = new Picture(context);
         picture.addView(WidgetChoice.draw(context, isCircle, kind, data, today, width, height).apply(context, picture));
         item.addView(picture, new LinearLayout.LayoutParams(dp(context, width), dp(context, height)));
