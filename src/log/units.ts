@@ -6,6 +6,8 @@ const RUNNING = /\b(run|running|jog)\b/i
 /** Short efforts, which are said in metres. */
 const SHORT_RUN = /\b(shuttle|sprint)/i
 export const onMachine = (name: string) => MACHINE.test(name)
+/** Whether `inUsualUnit` knows what a bare number means. */
+export const hasUsualUnit = (name: string) => MACHINE.test(name) || (RUNNING.test(name) && !SHORT_RUN.test(name))
 /** The name of a machine and nothing else. */
 const isMachine = (name: string) => MACHINE.exec(name)?.[0].length === name.length
 
@@ -27,6 +29,17 @@ export function inUsualUnit(name: string, distance: string): string {
   // Without a unit, nobody means a run of 100 km or more.
   const km = unit === 'm' || (!unit && number >= 100) ? number / 1000 : number
   return `${Math.round(km * 1000) / 1000} km`
+}
+
+const LOADED_CARRY = /\b(carry|sled|yoke)\b/i
+const COVERED = /\b(walk|crawl|swimming|swim)$/i
+const HELD = /\b(plank|hold|l-sit|wall sit|dead hang)\b/i
+const TIMED = /\b(yoga|stretch|skipping|battle ropes)\b/i
+/** What says how much of an exercise was done, going by its name. For most that is reps and weight. */
+export function measuresOf(name: string): ('reps' | 'weight' | 'distance' | 'time')[] {
+  if (LOADED_CARRY.test(name)) return ['weight', 'distance']
+  if (MACHINE.test(name) || RUNNING.test(name) || SHORT_RUN.test(name) || COVERED.test(name)) return ['distance', 'time']
+  return HELD.test(name) ? ['weight', 'time'] : TIMED.test(name) ? ['time'] : ['reps', 'weight']
 }
 
 const AMOUNT = String.raw`(\d+(?:[.,]\d+)?(?:\s*(?:km|k|m))?)`

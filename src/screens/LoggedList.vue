@@ -1,38 +1,44 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { asOne, linesOf, nextValue, roundsOf, setsShown, type Lines, type Place } from '../log/circuit'
-import { formatLoad, tidyRpe, type Exercise } from '../log/exercise'
-import { exerciseOf } from '../log/history'
+import { formatLoad, parseExercise, tidyRpe, type Exercise } from '../log/exercise'
+import { exerciseOf, type LastTime } from '../log/history'
+import { holdBuzz } from '../haptics'
 import type { LogEntry } from '../log/log'
+import { measuresOf } from '../log/units'
+import { formatShortDate } from '../program/program'
 import { isOwnWeight } from '../progress/lifts'
 import { moved, useReorder } from '../reorder'
 import settings from '../settings.json'
+import LineIcon from './LineIcon.vue'
+import NameSearch from './NameSearch.vue'
+import NoteBox from './NoteBox.vue'
+import NumberBox from './NumberBox.vue'
 import RpeStepper from './RpeStepper.vue'
 
 /**
- * The exercises logged on one day. Looked at and edited they are the same: editing adds a − and + beside each
- * number, and a handle. Exercises are dragged into a circuit, out of it, and to another place. A tap on a
- * name or number opens the form for everything else.
+ * The exercises logged on one day. Looked at and edited they are the same, and everything is changed in its
+ * place: a tap on a number or name types another, − and + step, and the handle moves the exercise. Dropped on
+ * another one it makes a circuit. Held still, it offers a note and the bin.
  */
 const props = defineProps<{
   /** With each circuit in one piece. */
   entries: LogEntry[]
   disabled: boolean
-  /** Something is open for editing, here or elsewhere. */
-  editing: boolean
   /** Only read. */
   locked: boolean
-  /** A circuit with nothing in it yet, to drag exercises into. */
-  started?: string
-  /** The id of the entry the editor slot belongs to. */
-  editorFor?: string
+  /** All there are to choose from. */
+  names: string[]
+  last: (name: string) => LastTime | undefined
   /** Done once the exercises stand in their new places, or keep the old ones. */
   place: (places: Place[]) => Promise<unknown>
 }>()
 const emit = defineEmits<{
-  edit: [entry: LogEntry]
-  remove: [entry: LogEntry]
+  set: [entry: LogEntry, key: Column, value: string]
   step: [entry: LogEntry, key: Key, by: number]
+  note: [entry: LogEntry, text: string]
+  rename: [lines: Lines, name: string]
+  remove: [lines: Lines]
   more: [entry: LogEntry]
   /** A line for each round, or one line again. */
   split: [entry: LogEntry]
@@ -53,27 +59,43 @@ const COLUMNS = {
 type Column = keyof typeof COLUMNS
 type Key = 'sets' | 'reps' | 'weight'
 
-const fixed = computed(() => props.locked || props.editing)
+const fixed = computed(() => props.locked)
 
 /** A circuit has one RPE, which each of its exercises keeps. Older ones were rated one by one. */
-function rpeOf(entries: LogEntry[]): string | undefined {
-  const found = entries.flatMap((entry) => exerciseOf(entry)?.rpe ?? [])
+const rpeOf = (entries: LogEntry[]) => rpeIn(entries.flatMap((entry) => exerciseOf(entry) ?? []))
+function rpeIn(exercises: Exercise[]): string | undefined {
+  const found = exercises.flatMap(({ rpe }) => rpe ?? [])
   if (new Set(found).size < 2) return found[0]
   const numbers = found.map((rpe) => parseFloat(rpe.replace(',', '.'))).filter((rpe) => !Number.isNaN(rpe))
   return tidyRpe(numbers.reduce((sum, rpe) => sum + rpe, 0) / numbers.length)
 }
 
+const MEASURES = ['reps', 'weight', 'distance', 'time'] as const
+type Measure = (typeof MEASURES)[number]
+/** Columns that were asked for, or typed in. They stay while editing, also when their number is cleared. By entry id. */
+const kept = ref<Record<string, Measure[]>>({})
+const keep = (id: string, key: Measure) => (kept.value = { ...kept.value, [id]: [...(kept.value[id] ?? []), key] })
+
 /** The numbers of an exercise, one column for each kind, so that what they are is said once. */
-function columnsOf(exercises: Exercise[], isInRounds: boolean, isOdd: boolean): { key: Column; label: string }[] {
+function columnsOf(lines: Lines, exercises: Exercise[], isInRounds: boolean, isOdd: boolean): { key: Column; label: string }[] {
   const has = (key: Column) => exercises.some((exercise) => exercise[key])
-  const isLifted = has('reps') || has('weight') || !(has('time') || has('distance'))
-  const sets: Column[] = isInRounds ? [] : ['sets']
-  const keys: Column[] = isLifted
-    ? [...sets, 'reps', 'weight']
-    : has('distance')
-      ? // Three times 500 m is mostly three rows.
-        [...(isOdd || exercises.some((exercise) => exercise.sets && exercise.sets !== '1') ? sets : []), 'distance', 'time']
-      : [...sets, 'time']
+  const isWanted = (key: Measure) => has(key) || (!fixed.value && lines.some(({ id }) => kept.value[id]?.includes(key)))
+  const { planned } = lines[0]!
+  const plan = planned ? parseExercise(planned) : undefined
+  const usual = measuresOf(exercises[0]!.name)
+  // Without any number yet, the plan says what it is measured in, or else the name.
+  const wanted = [MEASURES.filter(isWanted), MEASURES.filter((key) => plan?.[key]), usual].find((keys) => keys.length > 0)!
+  const isUsual = wanted.some((key) => usual.includes(key))
+  const isShown = (key: Measure) => {
+    if (wanted.includes(key) || (!fixed.value && plan?.[key]) || (isUsual && usual.includes(key))) return true
+    // A lift has reps and a weight, and what goes far also takes time.
+    if (key === 'reps' || key === 'weight') return wanted.includes('reps') || (!isUsual && wanted.includes('weight') && wanted.length === 1)
+    return key === 'time' && wanted.length === 1 && wanted[0] === 'distance' && !usual.includes('weight')
+  }
+  // Three times 500 m is mostly three rows.
+  const isGo = wanted.includes('distance') && !wanted.includes('reps') && !wanted.includes('weight')
+  const showsSets = !isInRounds && (!isGo || isOdd || exercises.some(({ sets }) => sets && sets !== '1'))
+  const keys: Column[] = [...(showsSets ? (['sets'] as const) : []), ...MEASURES.filter(isShown)]
   const weight = has('weight') && exercises.some((exercise) => /[a-z]/i.test(exercise.weight ?? '')) ? 'weight' : exercises.some(({ name }) => isOwnWeight(name)) ? '+ kg' : 'kg'
   return keys.filter((key) => !fixed.value || exercises.some((exercise) => valueOf(exercise, key))).map((key) => ({ key, label: key === 'weight' ? weight : key }))
 }
@@ -85,15 +107,17 @@ const textOf = (exercise: Exercise, key: Column, label: string) => {
 const valueOf = (exercise: Exercise, key: Column) => (key === 'sets' ? setsShown(exercise) : key === 'time' ? exercise.time && formatLoad({ name: '', time: exercise.time }) : exercise[key])
 
 function cardOf(lines: Lines) {
-  const { circuit, exercise, raw_text } = lines[0]!
+  const { circuit, raw_text } = lines[0]!
+  // The oldest entries are only words, which say their numbers too.
+  const exercise = exerciseOf(lines[0]!)
   const members = circuit ? props.entries.filter((entry) => entry.circuit === circuit) : []
   const rounds = circuit ? roundsOf(members) : undefined
   const rpe = rpeOf(circuit ? members : lines)
   // The circuit says how many rounds, and only an exercise that differs says so itself.
-  const isByRound = !!rounds && lines.length > 1 && lines.every((line) => Number(line.exercise?.sets ?? 1) === 1)
+  const isByRound = !!rounds && lines.length > 1 && lines.every((line) => Number(exerciseOf(line)?.sets ?? 1) === 1)
   const isInRounds = !!rounds && (isByRound || (lines.length === 1 && Number(exercise?.sets ?? rounds) === rounds))
-  const exercises = lines.flatMap((line) => line.exercise ?? [])
-  const columns = exercises.length > 0 ? columnsOf(exercises, isInRounds, !!rounds && !isInRounds) : []
+  const exercises = lines.flatMap((line) => exerciseOf(line) ?? [])
+  const columns = exercises.length > 0 ? columnsOf(lines, exercises, isInRounds, !!rounds && !isInRounds) : []
   return {
     kind: 'card' as const,
     key: lines[0]!.id,
@@ -106,17 +130,34 @@ function cardOf(lines: Lines) {
     grid: Math.max(columns.length, rounds ? 2 : 3),
     /** Whether each round can have its own line, or the lines be one again. */
     canSwitch: !!exercise && (!isByRound || !!asOne(lines)),
+    /** Nothing says how much yet, so it can still be measured in something else. */
+    others: fixed.value || !exercise || exercises.some((did) => MEASURES.some((key) => did[key])) ? [] : (['reps', 'time', 'distance'] as const).filter((key) => !columns.some((column) => column.key === key)),
+    /** What was planned and what was done last time, to go by while filling it in. */
+    hints: fixed.value || !exercise ? [] : hintsOf(lines[0]!, exercise),
     lines: lines.map((entry, index) => {
-      const own = entry.exercise?.rpe && entry.exercise.rpe !== rpe ? `RPE ${entry.exercise.rpe}` : ''
-      const rest = (['time', 'distance'] as const).filter((key) => !columns.some((column) => column.key === key)).map((key) => entry.exercise && valueOf(entry.exercise, key))
+      const did = exerciseOf(entry)
+      const own = did?.rpe && did.rpe !== rpe ? `RPE ${did.rpe}` : ''
       return {
         entry,
+        exercise: did,
         /** "×3" is the same every round. */
         round: isByRound ? `R${index + 1}` : isInRounds && rounds! > 1 ? `×${rounds}` : undefined,
-        note: [...rest, own, entry.exercise?.notes].filter(Boolean).join(' · '),
+        more: own,
+        notes: did?.notes,
       }
     }),
   }
+}
+
+function hintsOf({ planned, raw_text }: LogEntry, { name }: Exercise): string[] {
+  const before = props.last(name)
+  const loads = before?.exercises.map(formatLoad).filter(Boolean).join(', ')
+  const rpe = before && rpeIn(before.exercises)
+  const notes = [...new Set(before?.exercises.flatMap(({ notes: note }) => note ?? []))].join(' · ')
+  return [
+    ...(planned && planned !== raw_text ? [`Plan: ${planned.startsWith(`${name} `) ? planned.slice(name.length + 1) : planned}`] : []),
+    ...(before && (loads || rpe || notes) ? [`${formatShortDate(before.date)}: ${[loads, rpe && `RPE ${rpe}`, notes && `“${notes}”`].filter(Boolean).join(' · ')}`] : []),
+  ]
 }
 
 const cards = computed(() => linesOf(props.entries).map(cardOf))
@@ -128,26 +169,21 @@ interface Edge {
   members: LogEntry[]
   rounds: number
   rpe?: string
-  /** Of one exercise, with nothing dragged in yet. */
-  isAlone: boolean
 }
 type Row = Card | (Edge & { kind: 'head' }) | (Edge & { kind: 'end' })
 const rows = computed((): Row[] => {
   const all = cards.value
-  const { started } = props
-  const empty = started && !fixed.value && !all.some(({ circuit }) => circuit === started) ? { circuit: started, members: [], rounds: 1, isAlone: true } : undefined
-  const filled = all.flatMap((card, index): Row[] => {
+  return all.flatMap((card, index): Row[] => {
     const { circuit, rpe } = card
     if (!circuit) return [card]
     const members = props.entries.filter((entry) => entry.circuit === circuit)
-    const edge = { circuit, members, rounds: roundsOf(members), isAlone: all.filter((other) => other.circuit === circuit).length === 1, ...(rpe && { rpe }) }
+    const edge = { circuit, members, rounds: roundsOf(members), ...(rpe && { rpe }) }
     return [
       ...(all[index - 1]?.circuit !== circuit ? [{ kind: 'head' as const, key: `head ${circuit}`, ...edge }] : []),
       card,
       ...(all[index + 1]?.circuit !== circuit ? [{ kind: 'end' as const, key: `end ${circuit}`, ...edge }] : []),
     ]
   })
-  return empty ? [...filled, { kind: 'head', key: `head ${empty.circuit}`, ...empty }, { kind: 'end', key: `end ${empty.circuit}`, ...empty }] : filled
 })
 const placesIn = (list: Row[]): Place[] => {
   let circuit: string | undefined
@@ -157,40 +193,117 @@ const placesIn = (list: Row[]): Place[] => {
     return []
   })
 }
-const list = ref<HTMLElement>()
-const { start, onTouchMove, cancel, onKey, dragged, target, styleOf } = useReorder(list, (from, to) => props.place(placesIn(moved(rows.value, from, to))))
-watch(() => rows.value.map(({ key }) => key).join(), cancel)
-/** Whether an exercise stands in a circuit, or would if it were let go now. */
-const isInside = (row: Card, index: number) =>
-  dragged.value === index && target.value !== undefined ? !!placesIn(moved(rows.value, index, target.value)).find(({ lines }) => lines === row.entries)?.circuit : !!row.circuit
+/** Dropped on another one, the two make a circuit. */
+function join(from: number, onto: number) {
+  const circuit = crypto.randomUUID()
+  const [card, other] = [rows.value[from] as Card, rows.value[onto] as Card]
+  const places = placesIn(rows.value.filter((row) => row !== card))
+  return props.place(places.flatMap((place) => (place.lines === other.entries ? [{ lines: place.lines, circuit }, { lines: card.entries, circuit }] : place)))
+}
+/** One in a circuit takes others in by standing beside them. */
+const canJoin = (from: number, index: number) => {
+  const [row, other] = [rows.value[from], rows.value[index]]
+  return row?.kind === 'card' && other?.kind === 'card' && !other.circuit
+}
 
-// What is below moves up under the finger, which may still be tapping.
+const list = ref<HTMLElement>()
+/** What is open: the small card of an exercise or a line, its note, or its name. By entry id. */
+const open = ref<{ what: 'menu' | 'line' | 'note' | 'name'; id: string }>()
+const isOpen = (what: 'menu' | 'line' | 'note' | 'name', id: string) => open.value?.what === what && open.value.id === id
+const close = () => (open.value = undefined)
+const { start, onTouchMove, cancel, onKey, dragged, target, onto, styleOf } = useReorder(list, (from, to, other) => (other === undefined ? props.place(placesIn(moved(rows.value, from, to))) : join(from, other)), {
+  canJoin,
+  lift: (index) => (open.value = { what: 'menu', id: rows.value[index]!.key }),
+  move: () => {
+    close()
+    // Letting go is not a tap on the handle.
+    isHeld = true
+  },
+})
+watch(() => rows.value.map(({ key }) => key).join(), cancel)
+watch(fixed, close)
+/** Whether an exercise stands in a circuit, or would if it were let go now. */
+const isInside = (row: Card, index: number) => {
+  if (onto.value !== undefined && (index === onto.value || index === dragged.value)) return true
+  return dragged.value === index && target.value !== undefined && target.value !== index ? !!placesIn(moved(rows.value, index, target.value)).find(({ lines }) => lines === row.entries)?.circuit : !!row.circuit
+}
+function grab(event: PointerEvent, index: number) {
+  // A finger only takes the focus when it lets go. What was being typed is saved now, before the list is measured.
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+  start(event, index)
+}
+/** The arrow to the right does what dropping it on the one above does. */
+function onHandleKey(event: KeyboardEvent, index: number) {
+  if (event.key !== 'ArrowRight') return onKey(event, index, rows.value.length)
+  if (canJoin(index, index - 1)) void join(index, index - 1)
+}
+
+// A line held still offers the bin, as the handle does for the whole exercise.
+let hold: ReturnType<typeof setTimeout> | undefined
+let heldAt = { x: 0, y: 0 }
+const stopHold = () => clearTimeout(hold)
+function startHold(event: PointerEvent, id: string) {
+  if (fixed.value || (event.target as HTMLElement).matches('input')) return
+  heldAt = { x: event.clientX, y: event.clientY }
+  stopHold()
+  hold = setTimeout(() => {
+    holdBuzz()
+    open.value = { what: 'line', id }
+    // Letting go is not a tap on what is under the finger.
+    isHeld = true
+  }, HOLD_LINE_MS)
+}
+const moveHold = (event: PointerEvent) => Math.hypot(event.clientX - heldAt.x, event.clientY - heldAt.y) > 10 && stopHold()
+const HOLD_LINE_MS = 450
+let isHeld = false
+
+// What is below moves up under the finger, which may tap once more.
 const SETTLE_MS = 600
 let lastGone = -Infinity
-let isGoing = false
-// The time counts from when the rows have moved, however long the saving takes.
+function remove(lines: Lines) {
+  lastGone = performance.now()
+  close()
+  emit('remove', lines)
+}
 watch(
-  () => props.entries.map(({ id }) => id).join(),
-  () => {
-    if (isGoing) lastGone = performance.now()
-    isGoing = false
+  () => props.entries.length,
+  (now, before) => {
+    // Brought back.
+    if (now > before) lastGone = -Infinity
   },
 )
 const onTap = (event: Event) => {
-  if (performance.now() - lastGone < SETTLE_MS) event.stopPropagation()
+  if (isHeld || performance.now() - lastGone < SETTLE_MS) event.stopPropagation()
+  isHeld = false
+}
+const onPress = (event: Event) => {
+  isHeld = false
+  const isMenu = open.value?.what === 'menu' || open.value?.what === 'line'
+  if (isMenu && !(event.target as HTMLElement).closest('[role=menu]')) close()
 }
 // Not with @click.capture: Vue then takes a button drawn in the same millisecond for one that came after the tap.
-onMounted(() => list.value!.addEventListener('click', onTap, true))
-/** Less than one set is none, so the line goes. */
-function step(entry: LogEntry, key: Key, by: number) {
-  if (key !== 'sets' || by > 0 || setsShown(entry.exercise!) !== '1') return emit('step', entry, key, by)
-  lastGone = performance.now()
-  isGoing = true
-  emit('remove', entry)
+onMounted(() => {
+  list.value!.addEventListener('click', onTap, true)
+  document.addEventListener('pointerdown', onPress, true)
+})
+onUnmounted(() => {
+  stopHold()
+  document.removeEventListener('pointerdown', onPress, true)
+})
+
+const writeNote = (id: string) => (open.value = { what: 'note', id })
+function rename(lines: Lines, name: string) {
+  close()
+  if (name !== exerciseOf(lines[0]!)?.name) emit('rename', lines, name)
 }
+
+function setNumber(entry: LogEntry, key: Column, value: string) {
+  if (key !== 'sets') keep(entry.id, key)
+  emit('set', entry, key, value)
+}
+
 const sizeOf = (key: Column) => { const column = COLUMNS[key]; return 'by' in column ? column.by : 0 }
-const stepBy = (entry: LogEntry, key: Column, sign: 1 | -1) => step(entry, key as Key, sign * sizeOf(key))
-const canStep = (entry: LogEntry, key: Column, sign: 1 | -1) => nextValue(valueOf(entry.exercise!, key), sign * sizeOf(key)) !== undefined
+const canStep = (exercise: Exercise, key: Column, sign: 1 | -1) => sizeOf(key) > 0 && nextValue(key as Key, valueOf(exercise, key), sign * sizeOf(key)) !== undefined
 </script>
 
 <template>
@@ -199,44 +312,48 @@ const canStep = (entry: LogEntry, key: Column, sign: 1 | -1) => nextValue(valueO
       v-for="(row, index) in rows"
       :key="row.key"
       class="relative bg-card"
-      :class="{ 'is-dragged': dragged === index, 'transition-transform duration-150': dragged !== undefined && dragged !== index }"
+      :class="{ 'z-10': open && row.kind === 'card' && row.entries.some(({ id }) => id === open!.id), 'is-dragged': dragged === index, 'transition-transform duration-150': dragged !== undefined && dragged !== index }"
       :style="styleOf(index)"
     >
       <div v-if="row.kind === 'head'" class="pt-3">
         <div class="in-circuit flex min-h-9 items-center gap-1 text-sm font-semibold" role="group" aria-label="Circuit">
           <span class="mr-1">Circuit</span>
-          <template v-if="row.members.length > 0">
           <button v-if="!fixed" type="button" class="press -my-1 min-h-11 w-8 text-xl disabled:opacity-30" aria-label="Rounds down" :disabled="disabled || row.rounds === 1" @click="emit('rounds', row.circuit, -1)">−</button>
           <span class="text-muted">{{ row.rounds }} {{ row.rounds === 1 ? 'round' : 'rounds' }}</span>
           <button v-if="!fixed" type="button" class="press -my-1 min-h-11 w-8 text-xl disabled:opacity-30" aria-label="Rounds up" :disabled="disabled" @click="emit('rounds', row.circuit, 1)">+</button>
           <RpeStepper class="ml-auto" :rpe="row.rpe" of="the circuit" :locked="fixed" :disabled="disabled" @step="emit('rpe', row.members, $event)" @clear="emit('rpe', row.members, undefined)" />
-          </template>
         </div>
       </div>
 
       <!-- Where the line stops, so that the next circuit is another one. -->
-      <div v-else-if="row.kind === 'end'" class="min-h-3">
-        <p v-if="row.isAlone && !fixed" class="in-circuit pt-2 text-sm text-muted">Drag exercises in here.</p>
-      </div>
+      <div v-else-if="row.kind === 'end'" class="min-h-3" />
 
       <div v-else :class="[rows[index - 1]?.kind === 'head' ? 'pt-0.5' : 'pt-3', { 'in-circuit': isInside(row, index) }]">
-        <div class="flex min-h-9 items-center gap-1">
-          <component :is="fixed ? 'p' : 'button'" :type="fixed ? undefined : 'button'" class="min-w-0 flex-1 text-left leading-tight font-semibold wrap-anywhere" :class="{ 'min-h-9': !fixed }" :disabled="fixed ? undefined : disabled" :aria-label="fixed ? undefined : `Edit ${row.entries[0]!.raw_text}`" @click="!fixed && emit('edit', row.entries[0]!)">{{ row.name }}</component>
+        <NameSearch v-if="isOpen('name', row.key)" :names="names" :from="row.name" :disabled="disabled" @pick="rename(row.entries, $event)" @cancel="close" />
+        <div v-else class="relative flex min-h-9 items-center gap-1">
+          <component :is="fixed ? 'p' : 'button'" :type="fixed ? undefined : 'button'" class="min-w-0 flex-1 text-left leading-tight font-semibold wrap-anywhere" :class="{ 'min-h-9': !fixed }" :disabled="fixed ? undefined : disabled" :aria-label="fixed ? undefined : `Change ${row.name} into another exercise`" @click="!fixed && (open = { what: 'name', id: row.key })">{{ row.name }}</component>
           <RpeStepper v-if="!row.circuit" :rpe="row.rpe" :of="row.name" :locked="fixed" :disabled="disabled" @step="emit('rpe', row.entries, $event)" @clear="emit('rpe', row.entries, undefined)" />
           <button
-            v-if="!fixed && rows.length > 1"
+            v-if="!fixed"
             type="button"
             class="-my-1 -mr-2 grid h-11 w-9 shrink-0 cursor-grab touch-pan-y place-items-center select-none text-muted"
             :disabled="disabled"
-            :aria-label="`Move ${row.entries[0]!.raw_text}: hold and drag, or use the arrow keys`"
-            @pointerdown="start($event, index)"
+            :aria-label="`Move ${row.entries[0]!.raw_text}: hold and drag, or use the arrow keys. Tap for a note or to delete`"
+            aria-haspopup="menu"
+            @pointerdown="grab($event, index)"
             @touchmove="onTouchMove"
-            @keydown="onKey($event, index, rows.length)"
+            @keydown="onHandleKey($event, index)"
+            @click="open = { what: 'menu', id: row.key }"
             @contextmenu.prevent
           >
             <svg class="size-5 stroke-current stroke-[2.6]" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14M5 15h14" /></svg>
           </button>
+          <div v-if="isOpen('menu', row.key)" class="pop-card right-8" role="menu">
+            <button type="button" role="menuitem" class="icon-button" :disabled="disabled" :aria-label="`Write a note on ${row.name}`" @click="writeNote((row.lines.find(({ notes }) => notes) ?? row.lines[0]!).entry.id)"><LineIcon name="note" /></button>
+            <button type="button" role="menuitem" class="icon-button" :disabled="disabled" :aria-label="`Delete ${row.name}`" @click="remove(row.entries)"><LineIcon name="bin" /></button>
+          </div>
         </div>
+        <p v-for="hint in row.hints" :key="hint" class="log-text text-sm leading-snug text-muted">{{ hint }}</p>
 
         <!-- What the numbers are, once. -->
         <div v-if="row.columns.length > 0" class="mt-1 flex gap-1.5 text-center text-xs text-muted" aria-hidden="true">
@@ -245,8 +362,8 @@ const canStep = (entry: LogEntry, key: Column, sign: 1 | -1) => nextValue(valueO
             <span v-for="{ key, label } in row.columns" :key="key">{{ label }}</span>
           </div>
         </div>
-        <div v-for="{ entry, round, note } in row.lines" :key="entry.id" :data-text="entry.raw_text">
-          <div v-if="row.columns.length > 0 || round" class="mt-1 flex items-center gap-1.5">
+        <div v-for="{ entry, exercise, round, more, notes } in row.lines" :key="entry.id" :data-id="entry.id" :data-text="entry.raw_text">
+          <div v-if="row.columns.length > 0 || round" class="relative mt-1 flex items-center gap-1.5" @pointerdown="startHold($event, entry.id)" @pointermove="moveHold" @pointerup="stopHold" @pointercancel="stopHold" @contextmenu="!fixed && $event.preventDefault()">
             <!-- A tap on "×3" gives each round its own line, and back while they are still alike. -->
             <component
               :is="!fixed && row.canSwitch ? 'button' : 'span'"
@@ -258,19 +375,36 @@ const canStep = (entry: LogEntry, key: Column, sign: 1 | -1) => nextValue(valueO
               >{{ round }}</component
             >
             <div class="grid flex-1 gap-1.5" :style="{ gridTemplateColumns: `repeat(${row.grid}, minmax(0, 1fr))` }" role="group" :aria-label="`Numbers of ${entry.raw_text}`">
-              <div v-for="{ key: column, label } in row.columns" :key="column" class="flex h-9 items-stretch rounded-xl bg-page text-center">
-                <!-- Taller than they look, for the finger. -->
-                <button v-if="!fixed && 'by' in COLUMNS[column]" type="button" class="press -my-1 w-8 shrink-0 text-xl disabled:opacity-30" :disabled="disabled || !canStep(entry, column, -1)" :aria-label="`${COLUMNS[column].name} down: ${entry.raw_text}`" @click="stepBy(entry, column, -1)">−</button>
-                <!-- A tap on the number opens the form, for one that is many steps away. -->
-                <component :is="fixed ? 'p' : 'button'" :type="fixed ? undefined : 'button'" class="min-w-0 flex-1 self-center truncate leading-9 font-semibold" :disabled="fixed ? undefined : disabled" :aria-label="fixed ? undefined : `Type ${COLUMNS[column].name.toLowerCase()} of ${entry.raw_text}`" @click="!fixed && emit('edit', entry)">{{ (entry.exercise && textOf(entry.exercise, column, label)) ?? '–' }}<span class="sr-only"> {{ label }}</span></component>
-                <button v-if="!fixed && 'by' in COLUMNS[column]" type="button" class="press -my-1 w-8 shrink-0 text-xl disabled:opacity-30" :disabled="disabled || !canStep(entry, column, 1)" :aria-label="`${COLUMNS[column].name} up: ${entry.raw_text}`" @click="stepBy(entry, column, 1)">+</button>
-              </div>
+              <NumberBox
+                v-for="{ key: column, label } in row.columns"
+                :key="column"
+                :kind="column"
+                :value="exercise?.[column]"
+                :text="exercise && textOf(exercise, column, label)"
+                :label="label"
+                :of="entry.raw_text"
+                :exercise="row.name"
+                :steps="sizeOf(column) > 0 && row.columns.length < 4"
+                :can-down="!!exercise && canStep(exercise, column, -1)"
+                :can-up="!!exercise && canStep(exercise, column, 1)"
+                :fixed="fixed"
+                :disabled="disabled"
+                @step="emit('step', entry, column as Key, $event * sizeOf(column))"
+                @set="setNumber(entry, column, $event)"
+              />
+            </div>
+            <div v-if="isOpen('line', entry.id)" class="pop-card right-0" role="menu">
+              <button type="button" role="menuitem" class="icon-button" :disabled="disabled" :aria-label="`Delete the line ${entry.raw_text}`" @click="remove([entry])"><LineIcon name="bin" /></button>
             </div>
           </div>
-          <p v-if="note" class="log-text mt-1 text-sm text-muted">{{ note }}</p>
-          <slot v-if="editorFor === entry.id" name="editor" />
+          <p v-if="more" class="log-text mt-1 text-sm text-muted">{{ more }}</p>
+          <NoteBox v-if="isOpen('note', entry.id)" :text="notes ?? ''" :label="`Note on ${row.name}`" @save="emit('note', entry, $event)" @close="isOpen('note', entry.id) && close()" />
+          <component :is="fixed ? 'p' : 'button'" v-else-if="notes" :type="fixed ? undefined : 'button'" class="log-text mt-1 block text-left text-sm text-muted" :class="{ 'min-h-9': !fixed }" :aria-label="fixed ? undefined : `Change the note on ${row.name}: ${notes}`" @click="!fixed && writeNote(entry.id)">{{ notes }}</component>
         </div>
-        <button v-if="!fixed && !row.circuit && row.columns.length > 0" type="button" class="pill-button mt-1.5" :disabled="disabled" :aria-label="`Add a set of ${row.name}`" @click="emit('more', row.entries.at(-1)!)">+ Add set</button>
+        <div v-if="row.others.length > 0" class="mt-1.5 flex flex-wrap gap-2">
+          <button v-for="key in row.others" :key="key" type="button" class="pill-button" :disabled="disabled" :aria-label="`Measure ${row.name} in ${key}`" @click="kept = { ...kept, [row.key]: [key] }">{{ COLUMNS[key].name }}</button>
+        </div>
+        <button v-else-if="!fixed && !row.circuit && row.columns.length > 0" type="button" class="pill-button mt-1.5" :disabled="disabled" :aria-label="`Add a set of ${row.name}`" @click="emit('more', row.entries.at(-1)!)">+ Add set</button>
       </div>
     </li>
   </ul>

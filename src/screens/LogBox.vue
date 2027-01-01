@@ -1,9 +1,14 @@
+<script lang="ts">
+/** Chosen with + Add and not finished with Done. Without any number, they go again then, also after another screen or day. */
+const fresh = new Set<string>()
+</script>
+
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { describe } from '../describe'
 import { successBuzz } from '../haptics'
-import { createDraft, draftEntry, editDraft, isBlank, type Editor } from '../log/draft'
-import { exerciseKey, formatExercise, isExact, startFromPlan, type Exercise } from '../log/exercise'
+import type { Editor } from '../log/draft'
+import { EXERCISE_FIELDS, exerciseKey, formatExercise, isExact, LOAD_FIELDS, startFromPlan, type Exercise } from '../log/exercise'
 import { exerciseOf, isSame, lastTimes, mostLogged, stillToDo } from '../log/history'
 import { createEntry, editEntry, isExercise, isWhole, type LogEntry } from '../log/log'
 import { log, logProblem, refreshLog } from '../log/current'
@@ -22,11 +27,12 @@ import DayGoals from './DayGoals.vue'
 import EntryEditor from './EntryEditor.vue'
 import HeartRate from './HeartRate.vue'
 import LoggedList from './LoggedList.vue'
-import NewExercise from './NewExercise.vue'
+import NameSearch from './NameSearch.vue'
 import PlannedList from './PlannedList.vue'
 import { words } from '../log/words'
 import SpokenLog from './SpokenLog.vue'
 import { libraryNames } from '../log/library'
+import { asStored } from '../log/units'
 import { useAction } from './useAction'
 import { useForms } from './useForms'
 import WorkoutSummary from './WorkoutSummary.vue'
@@ -34,7 +40,7 @@ import WorkoutSummary from './WorkoutSummary.vue'
 /** `date` is the day on screen. */
 const props = defineProps<{ today: string; date: string }>()
 
-const { draft, editor, loaded: draftLoaded, error: draftError, setDraft, setEditor, load: loadForms, clearSaved } = useForms(props.date)
+const { editor, loaded: formsLoaded, error: editorError, setEditor, load: loadForms, leftOver, clearLeftOver } = useForms()
 const section = ref<HTMLElement>()
 const entries = computed(() => log.value?.entries ?? [])
 const unreadable = computed(() => log.value?.unreadable ?? 0)
@@ -67,56 +73,34 @@ const planned = computed(() => remaining.value.todo)
 /** Up to version 0.0.25 it was typed on the workout itself. */
 const rpe = computed(() => log.value?.efforts.get(props.date) ?? typedRpe.value.whole)
 const typedRpe = computed(() => rpeSoFar(shown.value))
-const isOtherDay = computed(() => !isBlank(draft.value) && draft.value.date !== props.date)
-/** Once the workout is in, there is mostly nothing left to type. */
-const adding = ref(false)
-const form = ref<InstanceType<typeof NewExercise>>()
-async function type() {
-  adding.value = true
-  // More is likely to follow.
-  isEditing.value = true
-  // The button is gone, so a screen reader would lose its place.
-  await nextTick()
-  form.value?.focus()
-}
-const formOpen = computed(() => adding.value || !isBlank(draft.value) || draftError.value !== '')
+/** Exercises still to be chosen, added with + Add. They are nowhere else until then. */
+const blanks = ref<string[]>([])
 // The library, and nothing else: what is not in it is asked about.
 const names = computed(libraryNames)
 
 const findLast = computed(() => lastTimes(entries.value))
 const last = (name: string, before = props.date) => findLast.value(name, before)
 
-/**
- * The box the editor opens in: an entry's id, "new" for a workout, or a planned exercise. It is
- * "apart" if that box is not on screen, on another day for instance, so it can always be closed.
- */
+/** The form of a whole workout: under an entry, "new", or "apart" if its day is not on screen, so it can always be closed. */
 const editorPlace = computed(() => {
   const open = editor.value
   if (!open) return undefined
   if (open.date !== props.date) return 'apart'
-  const { plan } = open
-  if (plan) return planned.value.find((item) => formatExercise(item) === formatExercise(plan)) ?? 'apart'
   if (open.isNew) return !!log.value && summaries.value.length === 0 ? 'new' : 'apart'
-  return shown.value.some(({ id }) => id === open.id) ? open.id : 'apart'
+  return summaries.value.some(({ id }) => id === open.id) ? open.id : 'apart'
 })
 const editorProps = computed(
   () =>
     editor.value && {
       editor: editor.value,
       disabled: busy.value,
-      names: names.value,
-      last: last(editor.value.exercise.name, editor.value.date),
-      error: draftError.value,
+      error: editorError.value,
     },
 )
 const editorEvents = {
   change: (exercise: Exercise) => void setEditor({ ...editor.value!, exercise }),
   save: () => void saveEditor(editor.value!),
   cancel: () => void setEditor(undefined),
-  remove: () => {
-    const entry = entries.value.find(({ id }) => id === editor.value!.id)
-    if (entry) void remove(entry)
-  },
 }
 
 async function openEditor(next: Editor) {
@@ -127,28 +111,14 @@ async function openEditor(next: Editor) {
   section.value?.querySelector('.editor')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
 }
 
-/** Puts the form away, and what was in it. */
-function cancelNew() {
-  adding.value = false
-  if (!isBlank(draft.value)) void setDraft(createDraft(props.date, { name: '' }))
-}
-
-const onDraftChange = (exercise: Exercise) => {
-  // Or it would close when the last letter is taken away.
-  adding.value = true
-  message.value = ''
-  void setDraft(editDraft(draft.value, exercise, props.date))
-}
-
 async function loadLog() {
-  if (await refreshLog()) await clearSaved(log.value!.seenIds)
+  await refreshLog()
 }
 
 watch(
   () => props.date,
   () => {
-    adding.value = false
-    isEditing.value = false
+    stopEditing()
     offerUndo(undefined)
     message.value = ''
     actionError.value = ''
@@ -163,18 +133,16 @@ const load = () =>
     } finally {
       await loadLog()
     }
+    // Typed in the forms of an older version, and never saved. Now everything is, as it is typed.
+    if (!log.value || logProblem.value) return
+    const old = leftOver(log.value)
+    if (old.length > 0) {
+      await addEntries(old)
+      await loadLog()
+      message.value = `Saved what was still in the form for ${formatDate(old[0]!.date)}.`
+    }
+    await clearLeftOver()
   }, 'Unsaved text could not be restored.')
-
-const save = () =>
-  run(async () => {
-    const { date } = draft.value
-    await addEntries([draftEntry(draft.value, new Date())])
-    successBuzz()
-    if (date !== props.date) message.value = `Saved for ${formatDate(date)}.`
-    await setDraft(createDraft(props.date))
-    adding.value = false
-    await loadLog()
-  }, 'Not saved. It is still in the form.')
 
 const newId = () => crypto.randomUUID()
 
@@ -183,26 +151,34 @@ const DOUBLE_TAP_MS = 600
 let lastDone = -Infinity
 
 const lastDid = ({ name }: Exercise) => last(name)?.exercises[0]
-const fromPlan = (plan: Exercise): Editor => ({ id: newId(), date: props.date, exercise: startFromPlan(plan, lastDid(plan)), plan, isNew: true })
+const fromPlan = (plan: Exercise): LogEntry => ({ ...createEntry(newId(), props.date, new Date(), startFromPlan(plan, lastDid(plan))), planned: formatExercise(plan) })
 const canTick = (plan: Exercise) => isExact(plan, lastDid(plan))
 
+/** Into the log at once. What the plan leaves open, or is to be changed, is filled in there. */
 const didPlanned = (plan: Exercise, isChanged: boolean) => {
   if (performance.now() - lastDone < DOUBLE_TAP_MS) return
-  if (canTick(plan) && !isChanged) void saveEditor(fromPlan(plan))
-  else void openEditor(fromPlan(plan))
+  return run(async () => {
+    const entry = fromPlan(plan)
+    await addEntries([entry])
+    lastDone = performance.now()
+    successBuzz()
+    if (!canTick(plan) || isChanged) isEditing.value = true
+    await loadLog()
+    if (isEditing.value) await show(entry.id)
+  }, 'Not saved.')
+}
+async function show(id: string) {
+  await nextTick()
+  section.value?.querySelector(`[data-id="${id}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
 }
 
-const entryOf = ({ id, date, exercise, plan, summary }: Editor): LogEntry => ({
-  ...createEntry(id, date, new Date(), exercise),
-  ...(plan && { planned: formatExercise(plan) }),
-  ...(summary && { summary }),
-})
+const entryOf = ({ id, date, exercise, summary }: Editor): LogEntry => ({ ...createEntry(id, date, new Date(), exercise), ...(summary && { summary }) })
 
 /** Everything that needs no numbers, just as planned. */
 const didAll = () => {
   // It moves up under the finger when the last one above it is done.
   if (performance.now() - lastDone < DOUBLE_TAP_MS) return
-  const done = planned.value.filter(canTick).map((plan) => entryOf(fromPlan(plan)))
+  const done = planned.value.filter(canTick).map(fromPlan)
   return run(async () => {
     await addEntries(done)
     lastDone = performance.now()
@@ -247,31 +223,30 @@ const quick = computed(() => {
   const today = new Set([...exercises.value.map((entry) => exerciseOf(entry)?.name ?? ''), ...[...planned.value, ...remaining.value.skipped].map(({ name }) => name)].map(exerciseKey))
   return mostLogged(entries.value, addDays(props.date, -settings.logging.quickDays)).filter((name) => !today.has(exerciseKey(name))).slice(0, settings.logging.quickExercises)
 })
-const pickQuick = (name: string) => {
-  const { rpe: _, notes: __, ...numbers } = last(name)?.exercises[0] ?? { name }
-  onDraftChange({ ...numbers, name })
+const addBlank = () => {
+  isEditing.value = true
+  blanks.value = [...blanks.value, newId()]
 }
-
-const formProps = computed(() => ({
-  draft: draft.value,
-  date: props.date,
-  quick: quick.value,
-  names: names.value,
-  last: last(draft.value.exercise.name, isOtherDay.value ? draft.value.date : props.date),
-  disabled: busy.value || !draftLoaded.value,
-  error: draftError.value,
-}))
-const formEvents = {
-  change: onDraftChange,
-  quick: pickQuick,
-  move: () => void setDraft(createDraft(props.date, draft.value.exercise)),
-  save: () => void save(),
-  cancel: cancelNew,
-}
+const dropBlank = (id: string) => (blanks.value = blanks.value.filter((other) => other !== id))
+/** Sets or reps that were typed in this round of editing. */
+const typedIn = new Set<string>()
+/** An exercise is in the log as soon as it is chosen, with the numbers of last time to start from. */
+const choose = (id: string, name: string) =>
+  run(async () => {
+    const typed = asStored({ name })
+    const before = typed.distance ? undefined : last(typed.name)?.exercises[0]
+    const numbers = Object.fromEntries(LOAD_FIELDS.flatMap((key) => (before?.[key] ? [[key, before[key]]] : [])))
+    await addEntries([createEntry(id, props.date, new Date(), { ...numbers, ...typed })])
+    fresh.add(id)
+    dropBlank(id)
+    await loadLog()
+    await show(id)
+  }, 'Not saved.')
 
 const addSummary = () =>
   openEditor({ id: newId(), date: props.date, exercise: { name: 'Workout' }, summary: true, isNew: true })
 
+/** Of a whole workout. */
 const edit = (entry: LogEntry) =>
   openEditor({
     id: entry.id,
@@ -295,19 +270,51 @@ const saveEditor = (entry: Editor) => {
   }, 'Not saved.')
 }
 
-/** An exercise goes at once and can be brought back. A whole workout is asked about. */
-const remove = (shownEntry: LogEntry) =>
+/** Some lines go, and can be brought back. The next round stands for the plan when the line that did is gone. */
+async function take(gone: (now: LogEntry[]) => LogEntry[], date: string, text: (gone: LogEntry[]) => string) {
+  // A tap on a plus may still have been on its way, and has to come back too.
+  await refreshLog()
+  const before = exercisesOn(date)
+  const lines = gone(before)
+  if (lines.length === 0) return
+  const touched = new Set(lines.map(({ id }) => id))
+  const heirs = lines.flatMap((entry) => heirOf(entry, before.filter((other) => other === entry || !touched.has(other.id))) ?? [])
+  if (heirs.length > 0) await addEntries(heirs)
+  for (const { id } of lines) await deleteEntry(id)
+  const stored = entries.value.filter(({ id }) => touched.has(id) || heirs.some((heir) => heir.id === id))
+  if (date === props.date) offerUndo({ text: text(lines), date, entries: stored, order: before.map(({ id }) => id) })
+  await loadLog()
+}
+const removeLines = (lines: Lines) =>
+  run(() => take((now) => now.filter(({ id }) => lines.some((entry) => entry.id === id)), props.date, ([first]) => `${exerciseOf(first!)?.name ?? first!.raw_text} deleted`), 'Not deleted.')
+/** Nothing was filled in, or it was set to none. */
+const isEmpty = (entry: LogEntry) => {
+  const exercise = exerciseOf(entry)
+  if (!exercise) return false
+  const isNone = (key: 'sets' | 'reps') => typedIn.has(`${key} ${entry.id}`) && Number(exercise[key] ?? 1) === 0
+  // No reps with a weight is a lift that failed, which stays.
+  return isNone('sets') || (isNone('reps') && !exercise.weight && !exercise.time && !exercise.distance) || (fresh.has(entry.id) && EXERCISE_FIELDS.every((field) => field === 'name' || !exercise[field]))
+}
+/** Rows still to be chosen go with the editing. */
+const stopEditing = () => {
+  isEditing.value = false
+  blanks.value = []
+}
+/** Done: exercises that were added and left empty go too. Only here, where they can be brought back. */
+const finish = async () => {
+  stopEditing()
+  // What was typed last is saved before.
+  await refreshLog()
+  const all = exercises.value.map(({ id }) => id)
+  if (exercises.value.some(isEmpty)) await run(() => take((now) => now.filter(isEmpty), props.date, () => 'Empty rows removed'), 'Not tidied up.')
+  for (const id of all) fresh.delete(id)
+  typedIn.clear()
+}
+/** A whole workout is asked about. */
+const remove = (entry: LogEntry) =>
   run(async () => {
-    if (!isExercise(shownEntry) && !confirm(`Delete "${shownEntry.raw_text}"?`)) return
-    // A tap on a plus may still have been on its way, and has to come back too.
-    await refreshLog()
-    const entry = entries.value.find(({ id }) => id === shownEntry.id) ?? shownEntry
-    const before = exercisesOn(entry.date)
-    const heir = heirOf(entry, before)
-    if (heir) await addEntries([heir])
+    if (!confirm(`Delete "${entry.raw_text}"?`)) return
     await deleteEntry(entry.id)
-    if (editor.value?.id === entry.id) await setEditor(undefined)
-    if (isExercise(entry)) offerUndo({ text: `${exerciseOf(entry)?.name ?? entry.raw_text} deleted`, date: entry.date, entries: before.filter(({ id }) => id === entry.id || id === heir?.id), order: before.map(({ id }) => id) })
     await loadLog()
   }, 'Not deleted.')
 const bringBack = () => {
@@ -327,32 +334,43 @@ const bringBack = () => {
 
 // The log is only read until asked.
 const isEditing = ref(false)
-/** A new circuit. It is only in the log once an exercise is dragged into it. */
-const started = ref<string>()
-const isStarted = computed(() => !!started.value && !exercises.value.some(({ circuit }) => circuit === started.value))
-watch(isEditing, (isOn) => {
-  if (!isOn) started.value = undefined
-})
 /** An empty card is there to add to. */
 const canAdd = computed(() => isEditing.value || (exercises.value.length === 0 && planned.value.length === 0))
 
-/** One tap on a plus or minus. Taps are written in turn, so none is lost to another. */
-async function step(entry: LogEntry, key: 'sets' | 'reps' | 'weight', by: number) {
+/** Changes lines as they are in the log by then. Taps are written in turn, so none is lost to another. */
+async function adjust(lines: LogEntry[], become: (exercise: Exercise) => Exercise | undefined, finish = (entry: LogEntry, _before: LogEntry) => entry) {
   actionError.value = ''
-  offerUndo(undefined)
+  // Something else can still be brought back, also by the tap that ends the typing.
+  if (undo.value?.entries.some(({ id }) => lines.some((entry) => entry.id === id))) offerUndo(undefined)
   try {
-    await addChosen(({ entries: all }) => {
-      const tapped = all.find(({ id }) => id === entry.id)
-      const before = tapped && exerciseOf(tapped)
-      const next = before && nextValue(key === 'sets' ? setsShown(before) : before[key], by)
-      // The last set goes with its line, by a tap that shows one set.
-      return next === undefined || (key === 'sets' && next === '') ? [] : [editEntry(tapped!, { ...before!, [key]: next })]
-    })
+    await addChosen(({ entries: all }) =>
+      all.flatMap((entry) => {
+        const exercise = lines.some(({ id }) => id === entry.id) && exerciseOf(entry)
+        const next = exercise && become(exercise)
+        return next ? [finish(editEntry(entry, next), entry)] : []
+      }),
+    )
     await loadLog()
   } catch (cause) {
     actionError.value = `Not saved. ${describe(cause)}`
   }
 }
+const step = (entry: LogEntry, key: 'sets' | 'reps' | 'weight', by: number) =>
+  adjust([entry], (exercise) => {
+    const next = nextValue(key, key === 'sets' ? setsShown(exercise) : exercise[key], by)
+    return next === undefined ? undefined : { ...exercise, [key]: next }
+  })
+const set = (entry: LogEntry, key: keyof Exercise, value: string) => {
+  if (key === 'sets' || key === 'reps') typedIn.add(`${key} ${entry.id}`)
+  return adjust([entry], (exercise) => ({ ...exercise, [key]: value }))
+}
+/** All its lines at once, so more sets of it stay more sets of it, and do not stand for another planned exercise. */
+const rename = (lines: Lines, name: string) =>
+  adjust(
+    lines,
+    (exercise) => ({ ...exercise, name }),
+    (entry, before) => (before.extra && before.id !== lines[0]!.id ? { ...entry, extra: true } : entry),
+  )
 
 /** The day's exercises with some of them replaced by others. */
 const replaced = (old: LogEntry[], lines: LogEntry[]) => exercises.value.flatMap((entry) => (entry.id === old[0]!.id ? lines : old.some(({ id }) => id === entry.id) ? [] : entry))
@@ -536,7 +554,7 @@ onMounted(load)
     <div v-if="editor && editorProps && editorPlace === 'apart'" class="panel">
       <h2 class="font-display text-xl">Not finished</h2>
       <p class="text-muted">
-        {{ formatDate(editor.date) }}<template v-if="editor.plan"> · Planned: {{ formatExercise(editor.plan) }}</template>
+        {{ formatDate(editor.date) }}
       </p>
       <p v-if="editor.watchText" class="log-text">{{ editor.watchText }}</p>
       <EntryEditor v-bind="editorProps" v-on="editorEvents" />
@@ -550,7 +568,7 @@ onMounted(load)
       :entries="summaries"
       :disabled="busy"
       :editing="!!editor"
-      :editor-for="typeof editorPlace === 'string' ? editorPlace : undefined"
+      :editor-for="editorPlace"
       @add="addSummary"
       @edit="edit"
       @remove="remove"
@@ -563,34 +581,32 @@ onMounted(load)
     <p v-if="message" class="panel" role="status">{{ message }}</p>
 
     <!-- One card: what was done, what the plan still has ready to log, and the ways to add more. -->
-    <div v-if="exercises.length > 0 || planned.length > 0 || !editor" class="panel">
+    <div class="panel">
       <div class="flex items-center justify-between gap-3">
         <h2 class="font-display text-xl">Log</h2>
-        <button v-if="exercises.length > 0 || planned.length > 0" type="button" class="press -my-2 min-h-12 px-2 text-sm font-semibold underline" :aria-label="isEditing ? 'Finish editing the log' : 'Edit the log'" @click="isEditing = !isEditing">{{ isEditing ? 'Done' : 'Edit' }}</button>
+        <button v-if="isEditing || exercises.length > 0 || planned.length > 0" type="button" class="press -my-2 min-h-12 px-2 text-sm font-semibold underline" :aria-label="isEditing ? 'Finish editing the log' : 'Edit the log'" @click="isEditing ? finish() : (isEditing = true)">{{ isEditing ? 'Done' : 'Edit' }}</button>
       </div>
       <LoggedList
         v-if="exercises.length > 0"
         :entries="exercises"
         :disabled="busy"
-        :editing="!!editor"
-        :editor-for="typeof editorPlace === 'string' ? editorPlace : undefined"
         :place="place"
         :locked="!isEditing"
-        :started="started"
+        :names="names"
+        :last="last"
+        @set="set"
         @step="step"
+        @note="(entry, text) => set(entry, 'notes', text)"
+        @rename="rename"
+        @remove="removeLines"
         @more="more"
         @split="split"
         @merge="merge"
         @rounds="changeRounds"
         @rpe="changeRpe"
-        @edit="edit"
-        @remove="remove"
-      >
-        <template #editor><EntryEditor v-if="editorProps" v-bind="editorProps" v-on="editorEvents" /></template>
-      </LoggedList>
+      />
 
-      <!-- An editor open in a planned line stays in sight. -->
-      <MinimumList v-if="focus === 'minimum' && typeof editorPlace !== 'object'" :moves="moves" :any-one="/^(light|metcon)/i.test(bareExercise(plan) ?? '')" :disabled="busy || !!editor" @did="didMove" />
+      <MinimumList v-if="focus === 'minimum'" :moves="moves" :any-one="/^(light|metcon)/i.test(bareExercise(plan) ?? '')" :disabled="busy" @did="didMove" />
       <PlannedList
         v-else-if="planned.length > 0 || remaining.skipped.length > 0"
         :class="exercises.length > 0 ? 'border-t border-line pt-3' : 'mt-3'"
@@ -599,24 +615,18 @@ onMounted(load)
         :skipped="remaining.skipped"
         :last="last"
         :disabled="busy"
-        :editing="!!editor"
-        :editor-for="typeof editorPlace === 'object' ? editorPlace : undefined"
         :can-tick="canTick"
         @did="didPlanned"
         @did-all="didAll"
         @skip="skip"
         @unskip="unskip"
-      >
-        <template #editor><EntryEditor v-if="editorProps" class="w-full" v-bind="editorProps" v-on="editorEvents" /></template>
-      </PlannedList>
+      />
 
-      <div v-if="!editor && canAdd && !formOpen && (!settings.ai || !words)" class="mt-3 flex gap-2">
-        <button type="button" class="button-quiet min-h-11 flex-1 py-1" aria-label="Add: log an exercise" @click="type()">+ Add</button>
-        <button v-if="isEditing && exercises.length > 0 && !isStarted" type="button" class="button-quiet min-h-11 flex-1 py-1" aria-label="Add a circuit" :disabled="busy" @click="started = newId()">+ Circuit</button>
-      </div>
-      <!-- Words that were not logged yet stay in sight, also next to an unfinished form. With AI off, they wait. -->
-      <SpokenLog v-if="settings.ai && log && !editor && (words || (canAdd && !formOpen))" class="mt-3" :date="date" :names="names" :disabled="busy" :seen-ids="log.seenIds" @save="saveSpoken" />
-      <NewExercise v-if="!editor && formOpen" ref="form" v-bind="formProps" v-on="formEvents" />
+      <!-- As many as wanted, each to be chosen in its own time. -->
+      <NameSearch v-for="(id, index) in blanks" :key="id" class="mt-3" :names="names" :quick="index === 0 ? quick : []" :disabled="busy" @pick="choose(id, $event)" @cancel="dropBlank(id)" />
+      <button v-if="canAdd && (!settings.ai || !words)" type="button" class="button-quiet mt-3 min-h-11 w-full py-1" aria-label="Add an exercise" @click="addBlank">+ Add</button>
+      <!-- Words that were not logged yet stay in sight. With AI off, they wait. -->
+      <SpokenLog v-if="settings.ai && log && (words || canAdd)" class="mt-3" :date="date" :names="names" :disabled="busy" :seen-ids="log.seenIds" @save="saveSpoken" />
     </div>
 
     <div v-if="undo" class="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 flex min-h-12 items-center justify-between gap-3 rounded-full bg-ink pr-2 pl-5 text-sm text-page" role="status">
@@ -626,10 +636,10 @@ onMounted(load)
 
     <HeartRate v-for="entry in summaries.filter(({ watch }) => watch?.curve)" :key="entry.id" :entry="entry" :entries="entries" />
 
-    <div v-if="unreadable > 0 || logProblem || (!draftLoaded && !busy)" class="panel space-y-3">
+    <div v-if="unreadable > 0 || logProblem || (!formsLoaded && !busy)" class="panel space-y-3">
       <p v-if="unreadable > 0">{{ unreadable }} damaged log lines could not be read. They are still in the file.</p>
       <p v-if="logProblem" role="alert">{{ logProblem }}</p>
-      <button v-if="logProblem || (!draftLoaded && !busy)" class="button-quiet" :disabled="busy" @click="load">Try again</button>
+      <button v-if="logProblem || (!formsLoaded && !busy)" class="button-quiet" :disabled="busy" @click="load">Try again</button>
     </div>
   </section>
 </template>

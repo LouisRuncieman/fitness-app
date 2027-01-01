@@ -263,7 +263,7 @@ describe('moving between days', () => {
     await step(-1)
     await step(-1)
     expect([heading(), logBoxShown()]).toEqual(['Squat', true])
-    expect(app.text()).toContain('Squat 3×5')
+    expect(app.find('[data-text="Squat 3×5"]').exists()).toBe(true)
     expect(app.text()).toContain('Done')
     await step(-1)
     expect(heading()).toBe('Squat')

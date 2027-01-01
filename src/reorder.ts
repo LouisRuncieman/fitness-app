@@ -14,6 +14,8 @@ const STEADY_HOLD = 10
 interface Drag {
   from: number
   to: number
+  /** The item it is held over, to be dropped on. */
+  onto?: number | undefined
   /** On the page, not the screen, so scrolling moves the item along too. */
   startY: number
   y: number
@@ -26,20 +28,30 @@ export function moved<T>(list: T[], from: number, to: number): T[] {
   return [...rest.slice(0, to), list[from]!, ...rest.slice(to)]
 }
 
-/** Where an item dragged by `dy` belongs: past every other item whose middle its leading edge has crossed. */
-export function placeAt(boxes: Drag['boxes'], from: number, dy: number): number {
-  const { top, height } = boxes[from]!
-  const middle = (box: Drag['boxes'][number]) => box.top + box.height / 2
-  const passedUp = boxes.slice(0, from).filter((box) => top + dy < middle(box)).length
-  const passedDown = boxes.slice(from + 1).filter((box) => top + height + dy > middle(box)).length
-  return from - passedUp + passedDown
+/**
+ * Where an item goes when the finger is at `y`: past every other item it has crossed the middle of. One that
+ * can be joined has its edges for that, and a middle where the item is dropped on it.
+ */
+export function landingAt(boxes: Drag['boxes'], from: number, y: number, canJoin: (index: number) => boolean = () => false): { to: number; onto?: number } {
+  const down = y >= boxes[from]!.top
+  const step = down ? 1 : -1
+  let to = from
+  for (let index = from + step; boxes[index]; index += step) {
+    const { top, height } = boxes[index]!
+    // How far into it, from the side the finger comes from.
+    const depth = (down ? y - top : top + height - y) / height
+    const isJoinable = canJoin(index)
+    if (depth > (isJoinable ? 0.75 : 0.5)) to = index
+    else return isJoinable && depth > 0.25 ? { to, onto: index } : { to }
+  }
+  return { to }
 }
 
 /**
  * Dragging by a handle. Nothing moves in the page itself until `drop` is done: the items only look
  * moved, because an element that is really moved loses the finger that holds it.
  */
-export function useReorder(list: Ref<HTMLElement | undefined>, drop: (from: number, to: number) => Promise<unknown>) {
+export function useReorder(list: Ref<HTMLElement | undefined>, drop: (from: number, to: number, onto?: number) => Promise<unknown>, on: { canJoin?: (from: number, index: number) => boolean; lift?: (index: number) => void; move?: () => void } = {}) {
   const drag = ref<Drag>()
   const settling = ref(false)
   let pointer: number | undefined
@@ -58,7 +70,8 @@ export function useReorder(list: Ref<HTMLElement | undefined>, drop: (from: numb
     const lowest = last.top + last.height - item.top - item.height
     const dy = Math.min(lowest, Math.max(highest, screenY + window.scrollY - startY))
     drag.value.y = startY + dy
-    drag.value.to = placeAt(boxes, from, dy)
+    const { to, onto } = landingAt(boxes, from, screenY + window.scrollY, (index) => on.canJoin?.(from, index) ?? false)
+    drag.value = { ...drag.value, to, onto }
   }
   const scrollAlong = () => {
     const step = !hasMoved ? 0 : screenY < EDGE ? -SCROLL_STEP : screenY > window.innerHeight - EDGE ? SCROLL_STEP : 0
@@ -75,7 +88,10 @@ export function useReorder(list: Ref<HTMLElement | undefined>, drop: (from: numb
       if (Math.hypot(event.clientX - screenX, event.clientY - screenY) > STEADY_HOLD) stop()
       return
     }
-    if (Math.abs(event.clientY - screenY) > STEADY) hasMoved = true
+    if (!hasMoved && Math.abs(event.clientY - screenY) > STEADY) {
+      hasMoved = true
+      on.move?.()
+    }
     if (!hasMoved) return
     screenY = event.clientY
     follow()
@@ -100,10 +116,10 @@ export function useReorder(list: Ref<HTMLElement | undefined>, drop: (from: numb
     if (event.pointerId !== pointer) return
     stop()
     if (!drag.value) return
-    const { from, to } = drag.value
+    const { from, to, onto } = drag.value
     settling.value = true
     try {
-      if (from !== to) await drop(from, to)
+      if (hasMoved && (from !== to || onto !== undefined)) await drop(from, to, onto)
     } finally {
       settling.value = false
       drag.value = undefined
@@ -123,9 +139,13 @@ export function useReorder(list: Ref<HTMLElement | undefined>, drop: (from: numb
     hold = setTimeout(() => lift(index), HOLD_MS)
   }
 
-  function lift(index: number) {
-    if (!list.value) return
+  async function lift(index: number) {
+    const held = pointer
     holdBuzz()
+    on.lift?.(index)
+    // What it closes makes the list shorter.
+    await nextTick()
+    if (!list.value || pointer === undefined || pointer !== held) return
     const y = screenY + window.scrollY
     const boxes = [...list.value.children].map((item) => {
       const { top, height } = item.getBoundingClientRect()
@@ -177,6 +197,7 @@ export function useReorder(list: Ref<HTMLElement | undefined>, drop: (from: numb
     dragged: computed(() => drag.value?.from),
     /** Where it would land. */
     target: computed(() => drag.value?.to),
+    onto: computed(() => drag.value?.onto),
     styleOf: (index: number) => (drag.value ? { transform: `translateY(${offset(index)}px)` } : undefined),
   }
 }

@@ -1,48 +1,59 @@
 import { ref } from 'vue'
 import { describe } from '../describe'
-import { createDraft, dropSaved, type Draft, type Editor } from '../log/draft'
+import { createDraft, draftEntry, isBlank, type Draft, type Editor } from '../log/draft'
+import { formatExercise } from '../log/exercise'
+import { exerciseOf } from '../log/history'
+import { createEntry, editEntry, type LogContents, type LogEntry } from '../log/log'
 import { readDraft, readEditor, writeDraft, writeEditor } from '../log/storage'
 
-/** What is typed but not in the log yet. Android may close the app at any moment, so every edit is stored. */
-export function useForms(date: string) {
-  const draft = ref(createDraft(date))
+/** The form of a whole workout. Android may close the app at any moment, so every edit is stored. */
+export function useForms() {
   /** While this is open, it is the only form on screen, whichever day is shown. */
   const editor = ref<Editor>()
-  // Until the stored draft has been read, typing would overwrite it.
+  // Until what was stored has been read, typing would overwrite it.
   const loaded = ref(false)
   /** Why the last edit was not stored. */
   const error = ref('')
+  let draft: Draft | undefined
+  let old: Editor | undefined
 
-  async function store(write: Promise<void>, what: string) {
+  async function setEditor(next: Editor | undefined) {
+    editor.value = next
     try {
-      await write
+      await writeEditor(next)
       error.value = ''
     } catch (cause) {
-      error.value = `${what} will be lost if the app closes. ${describe(cause)}`
+      error.value = `Unsaved changes will be lost if the app closes. ${describe(cause)}`
     }
-  }
-  function setDraft(next: Draft) {
-    draft.value = next
-    return store(writeDraft(next), 'Unsaved text')
-  }
-  function setEditor(next: Editor | undefined) {
-    editor.value = next
-    return store(writeEditor(next), 'Unsaved changes')
   }
 
   /** Reads what was stored, once. Rejects if that failed, and can then be tried again. */
   async function load() {
     if (loaded.value) return
-    draft.value = (await readDraft()) ?? draft.value
-    editor.value = await readEditor()
+    draft = await readDraft()
+    const stored = await readEditor()
+    if (stored?.summary || stored?.watchText !== undefined) editor.value = stored
+    else old = stored
     loaded.value = true
   }
 
-  /** Empties what turns out to be in the log: it was saved just before the app closed. */
-  async function clearSaved(seenIds: Set<string>) {
-    const unsaved = dropSaved(draft.value, seenIds)
-    if (unsaved !== draft.value) await setDraft(unsaved)
-    if (editor.value?.isNew && seenIds.has(editor.value.id)) await setEditor(undefined)
+  /** Exercises that were still in a form of version 0.0.284 or older, as the entries they were to be. */
+  function leftOver({ entries, seenIds }: LogContents): LogEntry[] {
+    const found: LogEntry[] = []
+    if (draft && !isBlank(draft)) {
+      const entry = draftEntry({ ...draft, exercise: { ...draft.exercise, name: draft.exercise.name.trim() || 'Exercise' } }, new Date())
+      if (!seenIds.has(entry.id)) found.push(entry)
+    }
+    if (old?.isNew && !seenIds.has(old.id)) found.push({ ...createEntry(old.id, old.date, new Date(), { ...old.exercise, name: old.exercise.name.trim() || old.plan?.name || 'Exercise' }), ...(old.plan && { planned: formatExercise(old.plan) }) })
+    const changed = old && !old.isNew && entries.find(({ id }) => id === old!.id)
+    if (changed) found.push(editEntry(changed, { ...old!.exercise, name: old!.exercise.name.trim() || exerciseOf(changed)?.name || 'Exercise' }))
+    return found
   }
-  return { draft, editor, loaded, error, setDraft, setEditor, load, clearSaved }
+  async function clearLeftOver() {
+    // First, because a changed entry has nothing else to tell that it was already saved.
+    if (old) await writeEditor(undefined)
+    if (draft && !isBlank(draft)) await writeDraft(createDraft(draft.date))
+    draft = old = undefined
+  }
+  return { editor, loaded, error, setEditor, load, leftOver, clearLeftOver }
 }
