@@ -1,14 +1,17 @@
+<script lang="ts">
+const empty = () => ({ session: '', type: 'conditioning' as TrainingType, minimum: '', exercises: '' })
+/** Kept outside the screen, so another tab does not lose what is half typed. */
+const draft = ref<ReturnType<typeof empty>>()
+</script>
+
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { formatExercise, parseExercise } from '../log/exercise'
-import { editProfile, profile } from '../profile/profile'
+import { editProfile, loaded, loadError, loadProfile, profile, saveError } from '../profile/profile'
 import { TRAINING_TYPES, type TrainingType } from '../program/program'
 
 /** Sessions to pick from on a day with no program. */
 const sessions = computed(() => profile.value.sessions ?? [])
-const empty = () => ({ session: '', type: 'conditioning' as TrainingType, minimum: '', exercises: '' })
-const draft = ref<ReturnType<typeof empty>>()
-
 const typed = (event: Event) => (event.target as HTMLInputElement).value
 
 function save() {
@@ -25,6 +28,11 @@ const remove = (index: number) => void editProfile('sessions', sessions.value.fi
   <div class="panel space-y-3">
     <h2 class="font-display text-xl">Basics</h2>
     <p class="text-sm text-muted">Your own sessions, to pick from on a day with no program.</p>
+    <div v-if="loadError" class="space-y-3">
+      <p role="alert">{{ loadError }}</p>
+      <button class="button-quiet" @click="loadProfile">Try again</button>
+    </div>
+    <p v-if="saveError" class="wrap-anywhere" role="alert">{{ saveError }}</p>
     <ul v-if="sessions.length > 0" class="divide-y divide-line" aria-label="Your sessions">
       <li v-for="(item, index) in sessions" :key="index" class="flex items-center gap-3 py-2">
         <div class="min-w-0 flex-1">
@@ -51,6 +59,6 @@ const remove = (index: number) => void editProfile('sessions', sessions.value.fi
         <button type="button" class="button-quiet" @click="draft = undefined">Cancel</button>
       </div>
     </form>
-    <button v-else class="button-quiet w-full" @click="draft = empty()">Add a session</button>
+    <button v-else-if="loaded" class="button-quiet w-full" @click="draft = empty()">Add a session</button>
   </div>
 </template>

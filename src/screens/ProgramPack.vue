@@ -30,7 +30,9 @@ const pack = ref('')
 const followsOn = computed(() => (hasDaysLeft.value ? addDays(lastDay.value, 1) : firstOpen.value))
 const chosen = ref('')
 const start = computed(() => (chosen.value >= firstOpen.value ? chosen.value : followsOn.value))
-const from = computed(() => (kind.value === 'next' ? start.value : firstOpen.value))
+// The days left of a program that has not started yet begin where it does.
+const nextPlanned = computed(() => program.value.find(({ date }) => date >= firstOpen.value)?.date ?? firstOpen.value)
+const from = computed(() => (kind.value === 'next' ? start.value : nextPlanned.value))
 const to = computed(() => (kind.value === 'rest' ? lastDay.value : addDays(from.value, weeks.value * 7 - 1)))
 
 // It would no longer be what is copied.

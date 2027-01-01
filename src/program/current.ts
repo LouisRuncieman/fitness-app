@@ -6,7 +6,7 @@ import { inStorage, readText } from '../files'
 import type { DayRecord } from '../log/log'
 import { keepPlans, readLog, releasePlan } from '../log/storage'
 import { bundledCsv, program as bundled } from './bundled'
-import { isProgramDay, localDate, parseProgram, type ProgramDay } from './program'
+import { addDays, isProgramDay, localDate, parseProgram, type ProgramDay } from './program'
 
 /*
  * There are two sources. The program says what is prescribed: it is imported whole, and never edited
@@ -21,6 +21,8 @@ export interface Source {
   kept?: ProgramDay[]
   /** The program's first day, once it has been adjusted and its rows start later. */
   start?: string
+  /** Where the program still being followed began, while this one has not. */
+  lead?: string
 }
 interface Stored {
   current: Source
@@ -122,13 +124,17 @@ async function load() {
 const allRows = (next: Source) => rowsFrom(next, '')
 const endOf = (next: Source) => allRows(next).at(-1)?.date
 
+/** Its own first day, not one of the days kept from the program before it. */
+const ownFirst = ({ csv }: Source) => parseProgram(csv)[0]?.date ?? ''
+
 /** Where the program in use began. One that ends on the same day as the one before is that one, adjusted. */
 function startOfProgram(): string {
   const own = source.value
-  const first = own.start ?? allRows(own)[0]?.date ?? ''
+  if (own.lead && ownFirst(own) > localDate(new Date())) return own.lead
+  const first = own.start ?? ownFirst(own)
   const before = previous.value
   if (own.start || !before || endOf(before) !== endOf(own)) return first
-  const earlier = before.start ?? allRows(before)[0]?.date ?? first
+  const earlier = before.start ?? ownFirst(before)
   return earlier < first ? earlier : first
 }
 
@@ -147,8 +153,12 @@ export async function changeProgram(next: Source): Promise<void> {
   const days = rowsFrom(next, from)
   // First, so the old plan of a past day is never lost. If this fails, nothing has changed.
   const { plans } = await (isLost ? readLog() : keepPlans(program.value, from))
-  // With the same last day it is the same program, so it still starts where it did.
-  if (!isLost && endOf(next) === endOf(source.value)) next = { ...next, start: startOfProgram() }
+  // Going back to the last one, which still starts where it did.
+  if (next.csv === previous.value?.csv) next = { ...next, start: next.start ?? previous.value.start }
+  // Until a later one begins, Export has the one being followed too.
+  if (!isLost && next.kept?.length && ownFirst(next) > from) next = { ...next, lead: startOfProgram() }
+  // With the same last day, and no later start than tomorrow, it is the same program adjusted.
+  if (!isLost && endOf(next) === endOf(source.value) && ownFirst(next) <= addDays(from, 1)) next = { ...next, start: startOfProgram() }
   const stored: Stored = { current: next, previous: isLost ? BUNDLED : source.value, from }
   if (storedText !== undefined) await Filesystem.writeFile({ ...BACKUP, data: storedText })
   const data = JSON.stringify(stored)
