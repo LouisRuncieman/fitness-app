@@ -49,6 +49,9 @@ it('exports a program as it was', () => {
 it('gives an example and the days left that the import accepts', () => {
   const blocks = [...createPack(data, { ...next, kind: 'rest' }).matchAll(/```\n[\s\S]*?```/g)].map(([block]) => parseProgram(cleanCsv(block)))
   expect(blocks).toHaveLength(2)
-  expect(blocks[0]).toEqual(program.filter(({ date }) => date > TODAY))
+  expect(blocks[0]).toEqual(program.filter(({ date }) => date >= TODAY))
+  // Once today is done, it is no longer open.
+  const done = createPack({ ...data, entries: [entry(TODAY, 'Run', { watch: { kind: 'running', seconds: 1800 } })] }, { ...next, kind: 'rest' })
+  expect(done).toContain('planned from tomorrow')
   expect(blocks[1]![0]!.exercises).toMatchObject([{ name: 'Squat', weight: '95' }, { name: 'Plank' }])
 })

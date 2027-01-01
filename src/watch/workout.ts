@@ -168,3 +168,7 @@ export function summaryStats({ watch, exercise }: LogEntry): { label: string; va
   if (heartRate) stats.push({ label: 'Average heart rate', value: String(heartRate), unit: 'bpm' })
   return stats
 }
+
+/** Whether the day's minimum is reached. Until it is, today's plan can still be changed. */
+export const isDayDone = (entries: LogEntry[], date: string, minimumMinutes: number) =>
+  dayProgress(entries.filter((entry) => entry.date === date), minimumMinutes).done === 1

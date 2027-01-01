@@ -2,6 +2,9 @@
 import { Share } from '@capacitor/share'
 import { computed, ref, watch } from 'vue'
 import { describe } from '../describe'
+import { log } from '../log/current'
+import settings from '../settings.json'
+import { isDayDone } from '../watch/workout'
 import { keepPlans } from '../log/storage'
 import { loaded, loadError, loadProfile, profile } from '../profile/profile'
 import { loadProgram, program, schedule } from '../program/current'
@@ -12,9 +15,10 @@ import { useAction } from './useAction'
 
 const props = defineProps<{ today: string }>()
 
-const tomorrow = computed(() => addDays(props.today, 1))
+// Until today is done, it can still be changed.
+const firstOpen = computed(() => (isDayDone(log.value?.entries ?? [], props.today, settings.minimumMinutes) ? addDays(props.today, 1) : props.today))
 const lastDay = computed(() => schedule.value.at(-1)?.date ?? props.today)
-const hasDaysLeft = computed(() => lastDay.value > props.today)
+const hasDaysLeft = computed(() => lastDay.value >= firstOpen.value)
 
 const kind = ref<Request['kind']>('next')
 const weeks = ref(4)
@@ -22,7 +26,7 @@ const wishes = ref('')
 const { busy, message, error, run } = useAction()
 const pack = ref('')
 
-const from = computed(() => (kind.value === 'next' && hasDaysLeft.value ? addDays(lastDay.value, 1) : tomorrow.value))
+const from = computed(() => (kind.value === 'next' && hasDaysLeft.value ? addDays(lastDay.value, 1) : firstOpen.value))
 const to = computed(() => (kind.value === 'rest' ? lastDay.value : addDays(from.value, weeks.value * 7 - 1)))
 
 // It would no longer be what is copied.
@@ -44,16 +48,16 @@ const withPack = (action: (text: string) => Promise<void>) => run(async () => ac
 const copy = () =>
   withPack(async (text) => {
     await navigator.clipboard.writeText(text)
-    message.value = 'Copied. Paste it into a new chat in your Claude app, then bring its answer back below.'
+    message.value = 'Copied. Paste it into a new chat in your AI app, then bring its answer back below.'
   })
 
 const share = () =>
   withPack(async (text) => {
     try {
-      await Share.share({ text, dialogTitle: 'Send to Claude' })
+      await Share.share({ text, dialogTitle: 'Send to your AI' })
     } catch (cause) {
       // Too long for some apps as text.
-      if (describe(cause) !== 'Share canceled') await shareFile(`program-request-${props.today}.txt`, text, 'Send to Claude')
+      if (describe(cause) !== 'Share canceled') await shareFile(`program-request-${props.today}.txt`, text, 'Send to your AI')
     }
   })
 
@@ -65,8 +69,8 @@ const see = () =>
 
 <template>
   <div class="panel space-y-4">
-    <h2 class="font-display text-xl">Plan with Claude</h2>
-    <p>One message with your profile, what was planned, what you really did, and how to write the program. Paste it into your own Claude app. Nothing is sent from here.</p>
+    <h2 class="font-display text-xl">Plan with AI</h2>
+    <p>One message with your profile, what was planned, what you really did, and how to write the program. Paste it into your own AI app. Nothing is sent from here.</p>
     <div v-if="hasDaysLeft" class="grid grid-cols-[repeat(auto-fit,minmax(min(8rem,100%),1fr))] gap-2" role="radiogroup" aria-label="What to plan">
       <label
         v-for="option in [{ value: 'next', label: 'Next program' }, { value: 'rest', label: 'Days left' }] as const"

@@ -1,9 +1,10 @@
+import settings from '../settings.json'
 import { Filesystem } from '@capacitor/filesystem'
 import { computed, ref, shallowRef } from 'vue'
 import { describe } from '../describe'
 import { inStorage, readText } from '../files'
 import type { DayRecord } from '../log/log'
-import { keepPlans, readLog } from '../log/storage'
+import { keepPlans, readLog, releasePlan } from '../log/storage'
 import { bundledCsv, program as bundled } from './bundled'
 import { isProgramDay, localDate, parseProgram, type ProgramDay } from './program'
 
@@ -29,6 +30,9 @@ interface Stored {
 }
 
 const BUNDLED: Source = { name: 'Built-in program', csv: bundledCsv }
+
+/** The name to show. Stored files know the program that came with the app by its old one. */
+export const shownName = ({ name }: Source, otherwise = 'Current program') => (name === BUNDLED.name ? otherwise : name)
 
 /** Empty until it has been read, and if it cannot be. The built-in one must never stand in for a real one. */
 export const program = shallowRef<ProgramDay[]>([])
@@ -132,8 +136,8 @@ export async function changeProgram(next: Source): Promise<void> {
   use(stored, days)
   // The program has changed by now, so nothing from here on is a reason to say it failed.
   await Filesystem.writeFile({ ...BACKUP, data }).catch(() => undefined)
-  // Something may have been logged today in the meantime, which kept today's old plan.
-  await keepPlans(days, from).then(
+  // Today's old plan may be kept, because something is logged. Until the day is done, the new one takes its place.
+  await releasePlan(from, settings.minimumMinutes).then(() => keepPlans(days, from)).then(
     (contents) => (dayPlans.value = contents.plans),
     () => undefined,
   )

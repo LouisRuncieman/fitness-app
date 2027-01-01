@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { describe } from '../describe'
-import { changeProgram, dayPlans, previous, program, programError, schedule, source, type Source } from '../program/current'
+import { log } from '../log/current'
+import settings from '../settings.json'
+import { isDayDone } from '../watch/workout'
+import { changeProgram, dayPlans, previous, program, programError, schedule, shownName, source, type Source } from '../program/current'
 import { previewProgram, type Preview } from '../program/import'
 import { programCsv } from '../program/pack'
 import { formatDate, formatShortDate, parseProgram } from '../program/program'
@@ -17,8 +20,9 @@ const preview = ref<Preview>()
 const { busy, message, error, run } = useAction()
 
 const upcoming = computed(() => program.value.filter(({ date }) => date >= props.today))
-/** Its plan is already in the log, so it stays as it is. */
-const todayIsKept = computed(() => dayPlans.value.has(props.today))
+/** A day that is done, or changed by hand, keeps its plan. */
+const isEdited = computed(() => !!dayPlans.value.get(props.today)?.edited)
+const todayIsKept = computed(() => isEdited.value || isDayDone(log.value?.entries ?? [], props.today, settings.minimumMinutes))
 const counts = computed(() => {
   const changes = preview.value?.changes ?? []
   const count = (number: number, what: string) => (number === 0 ? [] : [`${number} ${what}`])
@@ -82,7 +86,7 @@ async function share() {
     <p v-if="programError" class="panel border-2 border-accent" role="alert">The program could not be read. Your log is safe. {{ programError }} The days since you last opened the app will have no plan.</p>
 
     <div v-if="!preview && !programError" class="panel space-y-3">
-      <h2 class="font-display text-xl wrap-anywhere">{{ source.name }}</h2>
+      <h2 class="font-display text-xl wrap-anywhere">{{ shownName(source) }}</h2>
       <p v-if="upcoming.length > 0">
         {{ upcoming.length }} {{ upcoming.length === 1 ? 'session' : 'sessions' }} left, until {{ formatDate(upcoming.at(-1)!.date) }}.
       </p>
@@ -97,12 +101,12 @@ async function share() {
     <p v-if="error" class="panel border-2 border-accent" role="alert">{{ error }}</p>
 
     <div v-if="preview" class="panel space-y-3">
-      <h2 class="font-display text-xl wrap-anywhere">{{ preview.source.name }}</h2>
+      <h2 class="font-display text-xl wrap-anywhere">{{ shownName(preview.source, 'The first program') }}</h2>
       <p v-if="preview.changes.length === 0">This is the same as what you have now. Nothing would change.</p>
       <template v-else>
         <p>{{ counts }}. Your log stays as it is.</p>
         <p v-if="preview.source.kept && preview.source.csv !== previous?.csv" class="text-sm text-muted">The {{ preview.source.kept.length === 1 ? 'day' : `${preview.source.kept.length} days` }} before it starts stay as they are.</p>
-        <p v-if="todayIsKept" class="text-sm text-muted">Today keeps its plan, because it is already in your log.</p>
+        <p v-if="todayIsKept" class="text-sm text-muted">Today keeps its plan, because {{ isEdited ? 'you changed it yourself' : 'it is already done' }}.</p>
         <ul class="divide-y divide-line" aria-label="Changes">
           <li v-for="{ date, before, after } in preview.changes.slice(0, SHOWN)" :key="date" class="py-2">
             <p class="text-sm font-semibold">{{ formatShortDate(date) }}</p>

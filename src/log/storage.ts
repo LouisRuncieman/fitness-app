@@ -1,4 +1,5 @@
 import { Filesystem } from '@capacitor/filesystem'
+import { isDayDone } from '../watch/workout'
 import { inStorage, readText } from '../files'
 import { createQueue } from '../queue'
 import { decodeDraft, decodeEditor, encodeDraft, type Draft, type Editor } from './draft'
@@ -94,6 +95,13 @@ export const keepPlans = (program: ProgramDay[], today: string): Promise<LogCont
     for (const date of early) contents.plans.delete(date)
     for (const [date, record] of missing) contents.plans.set(date, record)
     return contents
+  })
+
+/** Lets a new program change a day that has something logged but is not done yet. One changed by hand stays. */
+export const releasePlan = (date: string, minimumMinutes: number): Promise<void> =>
+  inTurn(async () => {
+    const { entries, plans } = await read()
+    if (plans.has(date) && !plans.get(date)!.edited && !isDayDone(entries, date, minimumMinutes)) await Filesystem.appendFile({ ...LOG, data: encodePlanDrop(date) })
   })
 
 /** The whole log as it is, damaged lines included. */

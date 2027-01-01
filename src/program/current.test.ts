@@ -83,6 +83,17 @@ it("keeps today's plan once something is logged", async () => {
   expect(app.sessions('2026-12-31', '2027-01-01')).toEqual(['Upper + core', 'Swim'])
 })
 
+it('changes today if what is logged does not reach the minimum', async () => {
+  files.set('log.jsonl', encodeEntries([{ id: 'a', date: '2026-12-31', logged_at: '', raw_text: 'Run 5:00', watch: { kind: 'running', seconds: 300 } }]))
+  let app = await open()
+  await app.changeProgram(next)
+  expect(app.sessions('2026-12-31')).toEqual(['Yoga'])
+  app = await open()
+  await app.loadProgram()
+  app.dayPlans.value = (await app.readLog()).plans
+  expect(app.sessions('2026-12-31')).toEqual(['Yoga'])
+})
+
 it('keeps an edited day through a new program, and can undo the edit', async () => {
   const app = await open()
   await app.loadProgram()
