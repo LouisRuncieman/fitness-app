@@ -173,9 +173,9 @@ onMounted(() => {
   document.addEventListener('visibilitychange', lookForUpdate)
   lookForUpdate()
   timer = setInterval(refresh, 30_000)
-  stopTaps = onNotificationTap(() => {
+  stopTaps = onNotificationTap((page) => {
     refresh()
-    restart('day')
+    restart(page ?? 'day')
   })
   if (Capacitor.isNativePlatform()) {
     listeners = [

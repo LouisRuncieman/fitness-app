@@ -8,6 +8,8 @@ export interface PlannedNotification {
   title: string
   body: string
   at: Date
+  /** The page a tap opens, if not today's. */
+  extra?: { view: 'program' }
 }
 
 /** Enough to keep going for a while if the app is not opened. Each opening tops it up. */
@@ -62,14 +64,32 @@ export function planNotifications(program: ProgramDay[], { time, mode, restDays,
     .map(({ id, title, body, at }) => ({ id, title, body, at }))
 }
 
+/** So a reminder does not take the place of its day's notification. */
+const REMINDER = 100_000_000
+
+const REMINDERS: [number, string, string][] = [
+  [-7, 'Your program ends in a week', 'Come and make the next one.'],
+  [-1, 'Your program ends tomorrow', 'Come and make the next one.'],
+  [1, 'No program from today', 'Come and make one. Your saved sessions are there meanwhile.'],
+]
+
+/** Asks for the next program, a week and a day before the last day, and on the first day without one. */
+export function planReminders(lastDay: string | undefined, { time }: NotificationChoices, now: Date): PlannedNotification[] {
+  if (!lastDay) return []
+  return REMINDERS.map(([offset, title, body]) => {
+    const date = addDays(lastDay, offset)
+    return { id: REMINDER + dayId(date), title, body, at: new Date(`${date}T${time}:00`), extra: { view: 'program' as const } }
+  }).filter(({ at }) => at > now)
+}
+
 /**
  * Pending notifications to cancel: finished days and days no longer chosen. Today's can be kept
  * once its time has passed, because Android may still be about to deliver it late.
  */
 export function findLeftovers(pendingIds: number[], planned: PlannedNotification[], now: Date, keepToday: boolean) {
   const keep = new Set(planned.map(({ id }) => id))
-  if (keepToday) keep.add(dayId(localDate(now)))
-  return pendingIds.filter((id) => isDayId(id) && !keep.has(id))
+  if (keepToday) for (const id of [0, REMINDER]) keep.add(id + dayId(localDate(now)))
+  return pendingIds.filter((id) => (isDayId(id) || isDayId(id - REMINDER)) && !keep.has(id))
 }
 
 const isDayId = (id: number) => id >= 20_000_101 && id <= 99_991_231

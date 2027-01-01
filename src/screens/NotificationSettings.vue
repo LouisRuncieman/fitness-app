@@ -9,7 +9,7 @@ import {
   scheduleNotifications,
   type NotificationStatus,
 } from '../notifications/notifications'
-import { loadProgram, schedule } from '../program/current'
+import { loadProgram, schedule, program } from '../program/current'
 import { formatDate, localDate } from '../program/program'
 
 // This also schedules the notifications, so keep it mounted even while its screen is hidden.
@@ -31,7 +31,7 @@ async function refresh(changed = false) {
   try {
     // Never from the built-in program while there is an imported one.
     await loadProgram()
-    next.value = await scheduleNotifications(schedule.value, choices.value, changed)
+    next.value = await scheduleNotifications(schedule.value, choices.value, changed, program.value.at(-1)?.date)
   } finally {
     // Shown only once scheduling has finished, so the screen never says "none left" too early.
     status.value = current

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { program } from '../program/bundled'
 import type { LineKind } from './lines'
 import lines from './lines.json'
-import { findLeftovers, planNotifications } from './plan'
+import { findLeftovers, planNotifications, planReminders } from './plan'
 
 const daily = { time: '07:30', mode: 'program' as const, restDays: true, lines: false, days: [0, 1, 2, 3, 4, 5, 6] }
 
@@ -91,4 +91,11 @@ it('findLeftovers clears past and dropped days, but keeps today unless told othe
     findLeftovers([20270104, 20270105, 20270106, 20270301, 1_000_000], planNotifications(program, daily, now), now, keepToday)
   expect(leftovers(true)).toEqual([20270104, 20270301])
   expect(leftovers(false)).toEqual([20270104, 20270105, 20270301])
+})
+
+it('asks for the next program as this one ends, and cancels that when there is another', () => {
+  const planned = planReminders('2027-01-23', daily, new Date(2027, 0, 16, 12, 0))
+  expect(planned.map(({ id, at }) => [id, at.getDate()])).toEqual([[120270122, 22], [120270124, 24]])
+  expect(planned[0]).toMatchObject({ title: 'Your program ends tomorrow', extra: { view: 'program' } })
+  expect(findLeftovers([1, 120270122, 120270124], [], new Date(2027, 0, 20), false)).toEqual([120270122, 120270124])
 })

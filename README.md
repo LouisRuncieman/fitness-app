@@ -55,7 +55,7 @@ More, then New program: choose a CSV file or paste the text, see what changes, t
 
 If it starts later, the days until then stay as they are.
 
-*Plan with AI* on the same page writes one message with the profile, the last eight weeks as planned and as done, and the rules for the CSV (`src/program/pack.ts`). A new program can start on any day to come. *Export program* gives the whole program, from its first day, with past days as the log has them. *Days left* includes today until its minimum is done, and importing then changes today too. It is pasted into an AI app by hand, so there is no AI call and no cost here. The answer can be pasted into the import whole.
+*Plan with AI* on the same page writes one message with the profile, the last eight weeks as planned and as done, and the rules for the CSV (`src/program/pack.ts`). A new program can start on any day to come. Notifications ask for the next one a week and a day before a program ends, and the day after; a tap opens its page. *Export program* gives the whole program, from its first day, with past days as the log has them. *Days left* includes today until its minimum is done, and importing then changes today too. It is pasted into an AI app by hand, so there is no AI call and no cost here. The answer can be pasted into the import whole.
 
 There are two sources:
 
