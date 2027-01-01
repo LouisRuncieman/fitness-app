@@ -3,6 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { expect, it, vi } from 'vitest'
 
 const files = new Map<string, string>()
+let isFull = false
 vi.mock('@capacitor/filesystem', () => ({
   Directory: {},
   Encoding: {},
@@ -15,6 +16,7 @@ vi.mock('@capacitor/filesystem', () => ({
       files.set(path, data)
     },
     async appendFile({ path, data }: { path: string; data: string }) {
+      if (isFull) throw new Error('No space left.')
       files.set(path, (files.get(path) ?? '') + data)
     },
   },
@@ -52,6 +54,7 @@ it('shows what is planned for a day to come, and changes that day’s plan as a 
   await press('Delete Burpee Over Bench')
   expect(numbersOf('Burpee Over Bench')).toEqual([])
   await press('Undo')
+  expect(wrapper.text()).not.toContain('Undo')
   expect(plan().exercises.map(({ name }) => name)).toEqual(before.map(({ name }) => name))
 
   await press('Finish editing the plan')
@@ -62,4 +65,62 @@ it('shows what is planned for a day to come, and changes that day’s plan as a 
   await press('Edit the plan')
   await press('Back to the program’s plan')
   expect([plan().exercises, dayPlans.value.get(DATE)?.edited]).toEqual([before, undefined])
+})
+
+async function open() {
+  const { refreshLog } = await import('../log/current')
+  const { loadProgram, schedule } = await import('../program/current')
+  await loadProgram()
+  await refreshLog()
+  const { default: ComingUp } = await import('./ComingUp.vue')
+  const plan = () => schedule.value.find(({ date }) => date === DATE)!
+  const wrapper = mount(ComingUp, { props: { date: DATE, plan: plan() }, attachTo: document.body })
+  const press = async (label: string | RegExp) => {
+    await wrapper.findAll('button').find((button) => [button.text(), button.attributes('aria-label') ?? ''].some((name) => (typeof label === 'string' ? name === label : label.test(name))))!.trigger('click')
+    await flushPromises()
+    await wrapper.setProps({ plan: plan() })
+  }
+  const bench = () => plan().exercises.find(({ name }) => name === 'Dumbbell Bench Press')?.weight
+  return { wrapper, press, bench }
+}
+const UP = /^Weight up: Dumbbell Bench Press/
+const DOWN = /^Weight down: Dumbbell Bench Press/
+
+it('is the program’s plan again once it is changed back by hand', async () => {
+  files.clear()
+  const { dayPlans } = await import('../program/current')
+  const { press } = await open()
+  await press('Edit the plan')
+  await press(UP)
+  expect(dayPlans.value.get(DATE)?.edited).toBeDefined()
+  await press(DOWN)
+  expect(dayPlans.value.get(DATE)?.edited).toBeUndefined()
+})
+
+it('keeps what could not be saved, also after leaving the day, until it is', async () => {
+  files.clear()
+  const first = await open()
+  await first.press('Edit the plan')
+  isFull = true
+  await first.press(UP)
+  await first.press('Finish editing the plan')
+  expect(first.wrapper.find('[role=alert]').text()).toContain('Not saved')
+  expect(first.bench()).toBe('20')
+  first.wrapper.unmount()
+  isFull = false
+  const again = await open()
+  expect(again.wrapper.find('[role=alert]').exists()).toBe(true)
+  await again.press('Finish editing the plan')
+  expect([again.bench(), again.wrapper.find('[role=alert]').exists(), again.wrapper.find('[aria-label="Edit the plan"]').exists()]).toEqual(['22.5', false, true])
+})
+
+it('is not put back by the log being read at the same time', async () => {
+  files.clear()
+  const { refreshLog } = await import('../log/current')
+  const { press, bench } = await open()
+  await press('Edit the plan')
+  const reading = refreshLog()
+  await press(UP)
+  await reading
+  expect(bench()).toBe('22.5')
 })

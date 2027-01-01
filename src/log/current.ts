@@ -4,7 +4,7 @@ import { dayPlans, loadProgram, plansLoaded, program } from '../program/current'
 import { localDate } from '../program/program'
 import type { LogContents } from './log'
 import { renamed } from './rename'
-import { addChosen, keepPlans, readLog } from './storage'
+import { addChosen, keepPlans, plansSaved, readLog } from './storage'
 
 /** The log as it was last read, for every page. Undefined until then. */
 export const log = shallowRef<LogContents>()
@@ -26,7 +26,10 @@ async function readWithPlans(): Promise<LogContents> {
 /** Reads it again. Call this after anything was written to it. False if that failed, which `logProblem` explains. */
 export async function refreshLog(): Promise<boolean> {
   try {
-    const contents = await readWithPlans()
+    const saves = plansSaved()
+    let contents = await readWithPlans()
+    // A plan was changed while this was being read.
+    if (plansSaved() !== saves) contents = await readLog()
     dayPlans.value = contents.plans
     plansLoaded.value = true
     log.value = contents

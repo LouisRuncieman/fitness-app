@@ -305,11 +305,22 @@ const finish = async (date = props.date) => {
   stopEditing()
   // A box that was open saves itself when it goes.
   await nextTick()
+  // Something added a moment ago may still be on its way.
+  if (busy.value)
+    await new Promise<void>((done) => {
+      const stop = watch(busy, () => {
+        stop()
+        done()
+      })
+    })
   // What was typed last is saved before.
   await refreshLog()
   const all = exercisesOn(date)
   if (all.some(isEmpty)) await run(() => take((now) => now.filter(isEmpty), date, () => 'Empty rows removed'), 'Not tidied up.')
+  const left = exercisesOn(date).filter(isEmpty)
   for (const { id } of all) {
+    // Not tidied up this time, so it is for the next.
+    if (left.some((entry) => entry.id === id)) continue
     fresh.delete(id)
     typedIn.delete(`sets ${id}`)
     typedIn.delete(`reps ${id}`)

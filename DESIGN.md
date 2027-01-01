@@ -75,7 +75,7 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 - All-time bests are filled in from the log. A typed one stands, marked as typed, until something logged later beats it. A new best set today gets the celebration sheet; a first time does not.
 
 ## Dates and words
-- Every date is written "Tue 15th Dec", and under a chart, where there is little room, "15th Dec". The lines on the sheet are the "motivating quote".
+- Every date is written "Tue 15th Dec", and under a chart or in a widget, where there is little room, "15th Dec". The lines on the sheet are the "motivating quote".
 - Exporting the log is with the backup, in Settings.
 
 ## Starting

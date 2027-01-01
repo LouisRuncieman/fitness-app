@@ -1,3 +1,10 @@
+<script lang="ts">
+import type { Exercise as Planned } from '../log/exercise'
+
+/** What could not be saved, by date, so leaving the day does not lose it. */
+const unsaved = new Map<string, Planned[]>()
+</script>
+
 <script setup lang="ts">
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { oneMore, withRpe, withStep, type Lines, type Place, type RpeChange } from '../log/circuit'
@@ -28,7 +35,9 @@ const names = computed(libraryNames)
 
 const toRow = (exercise: Exercise): LogEntry => ({ id: crypto.randomUUID(), date: props.date, logged_at: '', raw_text: formatExercise(exercise), exercise })
 /** While editing, the planned exercises as rows of a log. They are in no log. */
-const rows = ref<LogEntry[]>()
+const rows = ref<LogEntry[]>((unsaved.get(props.date) ?? []).map(toRow))
+const isEditing = ref(unsaved.has(props.date))
+if (isEditing.value) error.value = 'Not saved. Try again with Done.'
 const isAdding = ref(false)
 /** What was there before something was deleted. */
 const undo = ref<{ text: string; rows: LogEntry[] }>()
@@ -41,63 +50,87 @@ watch(undo, (offer) => {
 onUnmounted(() => clearTimeout(forget))
 const isEdited = computed(() => !!dayPlans.value.get(props.date)?.edited)
 
-const edit = () => (rows.value = props.plan.exercises.map(toRow))
+function edit() {
+  rows.value = props.plan.exercises.map(toRow)
+  isEditing.value = true
+}
 async function finish() {
   isAdding.value = false
   undo.value = undefined
-  // A box that was open saves itself before this.
+  isEditing.value = false
+  // A box that was open saves itself when it goes.
   await nextTick()
-  rows.value = undefined
+  await saving
+  if (unsaved.has(props.date)) await save()
+  // Still not: it stays open, with what was changed.
+  if (unsaved.has(props.date)) isEditing.value = true
 }
 
-/** Shown at once and then written, one after the other, so a second tap never waits for the first. */
-async function write(next: LogEntry[]) {
-  rows.value = next
-  error.value = ''
+const sorted = (exercise: Exercise) => JSON.stringify(Object.entries(tidy(exercise)).sort())
+const isSamePlan = (a: ProgramDay, b: ProgramDay) => {
+  const text = (day: ProgramDay) => JSON.stringify([day.session, day.type, day.effort, day.goal, day.minimum, day.minimumExercise ?? '', day.exercises.map(sorted)])
+  return text(a) === text(b)
+}
+let saving: Promise<void> = Promise.resolve()
+let latest = 0
+/** Each save has all of the exercises, so only the last one matters. */
+const save = () => (saving = store(rows.value.map(({ exercise }) => exercise!), ++latest))
+async function store(exercises: Exercise[], turn: number) {
   try {
     // What was prescribed is kept with the change, so it must be the real one.
     await loadProgram()
     const prescribed = program.value.find(({ date }) => date === props.date)
-    dayPlans.value = await savePlan(props.date, prescribed, { ...props.plan, exercises: next.map(({ exercise }) => exercise!) })
+    const edited = { ...props.plan, exercises }
+    // Changed back by hand, it is the program's again.
+    dayPlans.value = await savePlan(props.date, prescribed, prescribed && isSamePlan(edited, prescribed) ? undefined : edited)
+    if (turn !== latest) return
+    unsaved.delete(props.date)
+    error.value = ''
   } catch {
-    error.value = 'Not saved. Try again.'
+    if (turn !== latest) return
+    unsaved.set(props.date, exercises)
+    error.value = 'Not saved. Try again with Done.'
   }
+}
+/** Shown at once and then written, so a second tap never waits for the first. */
+function write(next: LogEntry[]) {
+  // It would take back this change as well.
+  undo.value = undefined
+  rows.value = next
+  return save()
 }
 /** Other numbers for some rows, as they are by now. */
 const change = (lines: Lines, become: (exercise: Exercise) => Exercise | undefined) => {
-  undo.value = undefined
-  return write(
-    rows.value!.map((row) => {
-      const next = lines.some(({ id }) => id === row.id) && become(row.exercise!)
-      if (!next) return row
-      const exercise = tidy(next)
-      return { ...row, exercise, raw_text: formatExercise(exercise) }
-    }),
-  )
+  const next = rows.value.map((row) => {
+    const other = lines.some(({ id }) => id === row.id) && become(row.exercise!)
+    if (!other || sorted(other) === sorted(row.exercise!)) return row
+    const exercise = tidy(other)
+    return { ...row, exercise, raw_text: formatExercise(exercise) }
+  })
+  if (next.some((row, index) => row !== rows.value[index])) void write(next)
 }
 const remove = (lines: Lines) => {
-  const before = rows.value!
+  const before = rows.value
   const offer = { text: `${exerciseOf(lines[0]!)!.name} deleted`, rows: before }
   const done = write(before.filter(({ id }) => !lines.some((line) => line.id === id)))
   undo.value = offer
   return done
 }
-const bringBack = () => {
-  const { rows: before } = undo.value!
-  undo.value = undefined
-  return write(before)
-}
-const more = ({ id }: LogEntry) => write(rows.value!.flatMap((row) => (row.id === id ? [row, toRow(oneMore(row.exercise!))] : row)))
-const place = (places: Place[]) => write(places.flatMap(({ lines }) => lines.map(({ id }) => rows.value!.find((row) => row.id === id)!)))
+const bringBack = () => write(undo.value!.rows)
+const more = ({ id }: LogEntry) => write(rows.value.flatMap((row) => (row.id === id ? [row, toRow(oneMore(row.exercise!))] : row)))
+const place = (places: Place[]) => write(places.flatMap(({ lines }) => lines.map(({ id }) => rows.value.find((row) => row.id === id)!)))
 const add = (name: string) => {
   isAdding.value = false
-  return write([...rows.value!, toRow(tidy(likeLastTime(name, last)))])
+  return write([...rows.value, toRow(tidy(likeLastTime(name, last)))])
 }
 const reset = () =>
   run(async () => {
     await loadProgram()
     dayPlans.value = await savePlan(props.date, program.value.find(({ date }) => date === props.date))
-    await finish()
+    unsaved.delete(props.date)
+    isAdding.value = false
+    undo.value = undefined
+    isEditing.value = false
   }, 'Not saved.')
 </script>
 
@@ -105,9 +138,9 @@ const reset = () =>
   <section class="panel">
     <div class="flex items-center justify-between gap-3">
       <h2 class="font-display text-xl">Log</h2>
-      <button v-if="plansLoaded" type="button" class="press -my-2 min-h-12 px-2 text-sm font-semibold underline" :aria-label="rows ? 'Finish editing the plan' : 'Edit the plan'" @click="rows ? finish() : edit()">{{ rows ? 'Done' : 'Edit' }}</button>
+      <button v-if="plansLoaded" type="button" class="press -my-2 min-h-12 px-2 text-sm font-semibold underline" :aria-label="isEditing ? 'Finish editing the plan' : 'Edit the plan'" @click="isEditing ? finish() : edit()">{{ isEditing ? 'Done' : 'Edit' }}</button>
     </div>
-    <template v-if="rows">
+    <template v-if="isEditing">
       <LoggedList
         v-if="rows.length > 0"
         flat

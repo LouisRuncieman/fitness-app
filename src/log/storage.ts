@@ -88,6 +88,13 @@ export const keepPlans = (program: ProgramDay[], today: string): Promise<LogCont
   inTurn(async () => {
     const contents = await read()
     const early = plansToDrop(contents, today)
+    // A day to come that was changed by hand stays, but what it was changed from is what the program says now.
+    for (const [date, record] of contents.plans) {
+      const day = program.find((other) => other.date === date) ?? null
+      if (date <= today || !record.edited || JSON.stringify(record.day) === JSON.stringify(day)) continue
+      await Filesystem.appendFile({ ...LOG, data: encodePlans([[date, { ...record, day }]]) })
+      contents.plans.set(date, { ...record, day })
+    }
     const missing = plansToKeep(program, contents, today)
     if (early.length + missing.length > 0) {
       await Filesystem.appendFile({ ...LOG, data: early.map(encodePlanDrop).join('') + encodePlans(missing) })
@@ -107,6 +114,10 @@ export const releasePlan = (date: string, minimumMinutes: number): Promise<void>
 /** The whole log as it is, damaged lines included. */
 export const logFile = (): Promise<string> => inTurn(async () => (await readText(LOG)) ?? '')
 
+let planSaves = 0
+/** How often a plan was changed, to tell whether one that was read before is still the latest. */
+export const plansSaved = () => planSaves
+
 /** Changes the log's copy of a day's plan. Without `edited`, it goes back to what was prescribed. */
 export const savePlan = (date: string, prescribed: ProgramDay | undefined, edited?: ProgramDay): Promise<LogContents['plans']> =>
   inTurn(async () => {
@@ -114,6 +125,7 @@ export const savePlan = (date: string, prescribed: ProgramDay | undefined, edite
     const kept = plans.get(date)
     const record: DayRecord = { day: kept ? kept.day : (prescribed ?? null), ...(edited && { edited }) }
     await Filesystem.appendFile({ ...LOG, data: encodePlans([[date, record]]) })
+    planSaves++
     return plans.set(date, record)
   })
 
