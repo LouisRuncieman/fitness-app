@@ -24,6 +24,7 @@ it('takes the watch for runs and yoga, and one move for a light day', () => {
   expect(minimumMissing(plan('Focused yoga', 'yoga'), [watch('yoga')])).toBeUndefined()
   const light = plan('Light push-ups and core', 'calisthenics', ['Push-up', 'Core'])
   expect([minimumMissing(light, []), minimumMissing(light, [did('Push-up')])]).toEqual(['Exercises', undefined])
+  expect(minimumMissing(plan('Light push-ups and core', 'calisthenics', ['Push-up', 'Core']), [did('Plank')])).toBeUndefined()
   expect(minimumMissing(plan('Metcon movements, a few reps each', 'conditioning'), [watch('crossTraining')])).toBeUndefined()
 })
 

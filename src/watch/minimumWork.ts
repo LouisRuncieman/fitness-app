@@ -29,8 +29,10 @@ export function minimumMissing(plan: ProgramDay | undefined, entries: LogEntry[]
   if (plan.type === 'running') return byHand || entries.some(({ watch }) => watch?.kind.startsWith('running')) || names.some(isRun) ? undefined : 'Run'
   if (plan.type === 'yoga') return byHand || entries.some(({ watch }) => watch?.kind === 'yoga') || names.some((name) => /\byoga\b/i.test(name)) ? undefined : 'Yoga'
   if (/^(light|metcon)\b/i.test(text)) {
-    if (plan.exercises.length > 0) return plan.exercises.some(({ name }) => names.some((done) => sameExercise(name, done))) ? undefined : 'Exercises'
-    // No moves are named, so any will do, also a circuit the watch recorded.
+    // "Core" stands for whatever core move was done.
+    const isOpen = plan.exercises.length === 0 || plan.exercises.some(({ name }) => /^core$/i.test(name.trim()))
+    if (!isOpen) return plan.exercises.some(({ name }) => names.some((done) => sameExercise(name, done))) ? undefined : 'Exercises'
+    // No move is named, so any will do, also a circuit the watch recorded.
     return names.length > 0 || entries.some(({ watch }) => watch?.kind === 'crossTraining') ? undefined : 'Exercises'
   }
   const needed = text
