@@ -9,6 +9,11 @@ describe('shortName', () => {
     expect([shorten('Upper + core', 'powerlifting'), shorten('Competition rehearsal', 'conditioning'), shorten('', 'yoga')]).toEqual(['Upper', 'Mixed', 'Yoga'])
   })
 
+  it('does not use one that a square would cut off', () => {
+    const day = { date: '2027-03-01', session: 'Tempo', type: 'running' as const, goal: '', minimum: '', exercises: [] }
+    expect([shortName({ ...day, shortName: 'Intervals' }), shortName({ ...day, shortName: 'Long easy run' })]).toEqual(['Run', 'Long easy'])
+  })
+
   it('names the days of the built-in program, also in a copy from before it did', () => {
     expect(shortName({ date: '2027-01-14', session: 'S2OH strength', type: 'powerlifting', goal: '', minimum: '', exercises: [] })).toBe('Heavy press')
   })

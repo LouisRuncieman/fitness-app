@@ -14,6 +14,14 @@ export function shorten(name: string, type: TrainingType): string {
   return second && second.length <= FITS && name.startsWith(`${first} ${second}`) ? `${first} ${second}` : first
 }
 
-/** As the program names it. A copy of the built-in program from before it had them still gets its own. */
-export const shortName = (plan: ProgramDay) =>
-  plan.shortName ?? bundled.find(({ date, session }) => date === plan.date && session === plan.session)?.shortName ?? shorten(plan.session, plan.type)
+/** One or two words that each fit. A program can have been given anything. */
+const isShort = (name: string) => {
+  const words = name.split(/\s+/)
+  return words.length <= 2 && words.every((word) => word.length <= FITS)
+}
+
+/** As the program names it, if that fits. A copy of the built-in program from before it had them still gets its own. */
+export function shortName(plan: ProgramDay): string {
+  const named = plan.shortName ?? bundled.find(({ date, session }) => date === plan.date && session === plan.session)?.shortName
+  return named && isShort(named) ? named : shorten(named ?? plan.session, plan.type)
+}

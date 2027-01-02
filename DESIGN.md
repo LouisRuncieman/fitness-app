@@ -103,10 +103,10 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 - The weeks to come are seven squares, Monday to Sunday, with the date in the corner and a short name in the middle, in the bold display lettering. Weeks gone by are below them, in the same way.
 - Every day is the same size as the others of its kind, however hard it was. How hard a day is has no words or size: its exercises say it.
 - A short name is one or two words of at most 7 letters. It is written with the program.
-- A competition has a gold border and gold glitter, on a square as on a row. No star.
+- A competition has a gold border and gold glitter (the small sparkles), on a square as on a row. No big star.
 - A day that is over without its minimum is grey, on its tile and its card, whatever was planned and however much of it was logged. Today never is.
 - A day opens its own page.
-- Under the weeks to come is *Next program*, in a dashed outline: its name, when it starts and its weeks, or that there is none, which leads to Program setup.
+- Under the weeks to come is *Next program*, in a dashed outline: its name, when it starts and its weeks, or that there is none, which leads to Program setup. A program that has not started is shown as the program, without that card.
 - The real patterns show at every size, yoga's flower included.
 
 ## Days to come

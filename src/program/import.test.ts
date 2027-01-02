@@ -1,9 +1,11 @@
+import { parseProgram } from './program'
 import { expect, it } from 'vitest'
 import { bundledCsv, program } from './bundled'
 import { cleanCsv, previewProgram } from './import'
 
 const TODAY = '2026-12-31'
 const HEADER = 'Date,Day,Session,Goal session,15-minute minimum,Type,Effort'
+const NAMED = 'Date,Session,Short name,Goal session,15-minute minimum,Type'
 
 it('finds the CSV in a message from a chat', () => {
   expect(cleanCsv(`Here you go:\n\`\`\`csv\n${HEADER}\n\`\`\`\nEnjoy!`)).toBe(`${HEADER}\n`)
@@ -47,4 +49,9 @@ it('sees no change in a day that an older version stored with how hard it is', (
   const text = `${HEADER}\n2027-01-05,Tue,Yoga,g,m,yoga,1`
   const old = previewProgram('a', text, [], '2027-01-01', false).days.map((day) => ({ ...day, effort: 1 }))
   expect(previewProgram('a', text, old, '2027-01-01', false).changes).toEqual([])
+})
+
+it('does not call it a change that a day now has a short name', () => {
+  const plain = parseProgram('Date,Session,Goal session,15-minute minimum,Type\n2027-03-01,Squat,Go,Go,weight training')
+  expect(previewProgram('a', `${NAMED}\n2027-03-01,Squat,Squat,Go,Go,weight training`, plain, '2027-02-01', false).changes).toEqual([])
 })
