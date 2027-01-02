@@ -315,7 +315,7 @@ const canStep = (exercise: Exercise, key: Column, sign: 1 | -1) => sizeOf(key) >
       <div v-else :class="[gapOf(index), { 'in-circuit': isInside(row, index) }]">
         <NameSearch v-if="isOpen('name', row.key)" :names="names" :from="row.name" :disabled="disabled" @pick="rename(row.entries, $event)" @cancel="close" />
         <div v-else class="relative flex min-h-9 items-center gap-1">
-          <component :is="fixed ? 'p' : 'button'" :type="fixed ? undefined : 'button'" class="min-w-0 flex-1 text-left leading-tight font-semibold wrap-anywhere" :class="{ 'tap min-h-9': !fixed }" :disabled="fixed ? undefined : disabled" :aria-label="fixed ? undefined : `Change ${row.name} into another exercise`" @click="!fixed && (open = { what: 'name', id: row.key })">{{ row.name }}</component>
+          <component :is="fixed ? 'p' : 'button'" :type="fixed ? undefined : 'button'" class="min-w-0 flex-1 text-left leading-tight font-semibold wrap-anywhere" :class="{ 'min-h-9': !fixed, tap: !fixed && !row.circuit }" :disabled="fixed ? undefined : disabled" :aria-label="fixed ? undefined : `Change ${row.name} into another exercise`" @click="!fixed && (open = { what: 'name', id: row.key })">{{ row.name }}</component>
           <button
             v-if="!fixed"
             type="button"
