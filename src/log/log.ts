@@ -233,28 +233,53 @@ export function plansToKeep(program: ProgramDay[], { entries, plans }: LogConten
   return missing
 }
 
+/** The entries that had an RPE taken off, so that each reads as the same one every time. */
+const withoutRpe = new WeakMap<LogEntry, LogEntry>()
+
 /** A circuit has no RPE, so one saved on its moves from before is not kept. A move left on its own is not a circuit. */
-function dropCircuitRpe(entries: Iterable<LogEntry>) {
+function dropCircuitRpe(entries: LogEntry[]): LogEntry[] {
   const circuits = new Map<string, LogEntry[]>()
   for (const entry of entries) {
     const key = entry.circuit && `${entry.date} ${entry.circuit}`
-    if (key) circuits.set(key, [...(circuits.get(key) ?? []), entry])
+    if (!key) continue
+    const moves = circuits.get(key)
+    if (moves) moves.push(entry)
+    else circuits.set(key, [entry])
   }
+  const rated = new Set<LogEntry>()
   // Rounds written one by one are still one exercise.
-  for (const moves of circuits.values()) if (new Set(moves.map((move) => move.exercise?.name.toLowerCase())).size > 1) for (const { exercise } of moves) delete exercise?.rpe
+  for (const moves of circuits.values()) if (new Set(moves.map((move) => move.exercise?.name.toLowerCase())).size > 1) for (const move of moves) if (move.exercise?.rpe !== undefined) rated.add(move)
+  if (rated.size === 0) return entries
+  return entries.map((entry) => {
+    if (!rated.has(entry)) return entry
+    let bare = withoutRpe.get(entry)
+    if (!bare) {
+      const { rpe: _, ...exercise } = entry.exercise!
+      withoutRpe.set(entry, (bare = { ...entry, exercise }))
+    }
+    return bare
+  })
 }
 
-export function decodeLog(text: string): LogContents {
-  const entries = new Map<string, LogEntry>()
-  const plans = new Map<string, DayRecord>()
-  const efforts = new Map<string, number>()
-  const nights = new Map<string, Night>()
-  const body = new Map<string, BodyDay>()
-  const orders = new Map<string, string[]>()
-  const skipped = new Map<string, string[]>()
-  const seenIds = new Set<string>()
-  let unreadable = 0
-  let restored = false
+/** What the lines so far add up to, so that a new line can be added without reading all the others again. */
+export interface LogState {
+  entries: Map<string, LogEntry>
+  efforts: LogContents['efforts']
+  nights: LogContents['nights']
+  body: LogContents['body']
+  plans: LogContents['plans']
+  orders: Map<string, string[]>
+  skipped: LogContents['skipped']
+  seenIds: Set<string>
+  unreadable: number
+  restored: boolean
+}
+
+export const emptyLog = (): LogState => ({ entries: new Map(), efforts: new Map(), nights: new Map(), body: new Map(), plans: new Map(), orders: new Map(), skipped: new Map(), seenIds: new Set(), unreadable: 0, restored: false })
+
+/** Takes in more of the file: all of it, or what was just added to it. */
+export function addLines(state: LogState, text: string): void {
+  const { entries, plans, efforts, nights, body, orders, skipped, seenIds } = state
   for (const line of text.split('\n')) {
     if (line.trim() === '') continue
     const value = parseLine(line)
@@ -275,20 +300,43 @@ export function decodeLog(text: string): LogContents {
       const { body: date, ...details } = value
       body.set(value.body, { ...body.get(String(date)), ...details })
     } else if (isPlan(value)) plans.set(value.plan, { day: value.day, ...(value.edited && { edited: value.edited }) })
-    else if (typeof value?.restored === 'string') restored = true
-    else unreadable++
+    else if (typeof value?.restored === 'string') state.restored = true
+    else state.unreadable++
   }
-  dropCircuitRpe(entries.values())
-  return { entries: inOrder([...entries.values()], orders), efforts, nights, body, plans, skipped, unreadable, seenIds, restored }
+}
+
+/** The log as it stands. A copy, which later lines do not change. */
+export function contentsOf({ entries, efforts, nights, body, plans, orders, skipped, unreadable, seenIds, restored }: LogState): LogContents {
+  return {
+    entries: inOrder(dropCircuitRpe([...entries.values()]), orders),
+    efforts: new Map(efforts),
+    nights: new Map(nights),
+    body: new Map(body),
+    plans: new Map(plans),
+    skipped: new Map(skipped),
+    unreadable,
+    seenIds: new Set(seenIds),
+    restored,
+  }
+}
+
+export function decodeLog(text: string): LogContents {
+  const state = emptyLog()
+  addLines(state, text)
+  return contentsOf(state)
 }
 
 /** The entries named in a day's order take each other's places. All others stay where they are. */
 function inOrder(entries: LogEntry[], orders: Map<string, string[]>): LogEntry[] {
+  if (orders.size === 0) return entries
   const result = [...entries]
   // Once for all days, because after years there are many of both.
   const byDate = new Map<string, number[]>()
   entries.forEach(({ date }, index) => {
-    if (orders.has(date)) byDate.set(date, [...(byDate.get(date) ?? []), index])
+    if (!orders.has(date)) return
+    const places = byDate.get(date)
+    if (places) places.push(index)
+    else byDate.set(date, [index])
   })
   for (const [date, ids] of orders) {
     const places = (byDate.get(date) ?? []).filter((index) => ids.includes(entries[index]!.id))

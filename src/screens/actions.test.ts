@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { chooseFile, callsOf, openToday, phone, press, settle, startApp, wipe } from '../testing/phone'
+import { chooseFile, callsOf, leave, openToday, phone, press, settle, startApp, wipe } from '../testing/phone'
 import { beforeEach, expect, it, vi } from 'vitest'
 
 // Buttons that change what is stored, each from the tap to the file.
@@ -149,6 +149,7 @@ it('shows on the day itself what was logged, and tells the widget when the day c
   vi.setSystemTime(new Date(2026, 11, 31, 0, 5))
   document.dispatchEvent(new Event('visibilitychange'))
   await settle()
+  await leave()
   expect(widget().numbers.date).toBe('2026-12-31')
 })
 

@@ -7,6 +7,7 @@ import { pause, reset, start } from './tools/runner'
 import { choose as setChoices } from './notifications/choices'
 import { checkTime, markSeen } from './notifications/today'
 import { encodeEntries } from './log/log'
+import { forgetLog } from './log/storage'
 import NotificationSettings from './screens/NotificationSettings.vue'
 
 const native = vi.hoisted(() => ({ back: () => {}, openUrl: (_data: { url: string }) => {}, tap: () => {}, minimizeApp: vi.fn() }))
@@ -94,6 +95,8 @@ beforeEach(async () => {
   native.minimizeApp.mockClear()
   checkTime()
   markSeen()
+  // The log on the phone differs from test to test.
+  forgetLog()
   app = mount(App)
   await flushPromises()
 })
@@ -175,6 +178,8 @@ describe('celebrations', () => {
   const week = Array.from({ length: 7 }, (_, i) => `2026-12-${24 + i}`)
   const reopen = async () => {
     app.unmount()
+    // As after Android closed it, when the file is read again.
+    forgetLog()
     app = mount(App)
     await flushPromises()
   }

@@ -88,10 +88,12 @@ function giveWidget() {
   if (log.value && !programError.value) void updateWidget(widgetData(schedule.value, log.value, today.value))
 }
 // Also on every start and every new day, which keeps the widget's plan up to date. Its numbers take a moment
-// after years of training, so the screen is drawn first.
-watch([log, schedule, today, () => choices.value.lines], () => {
+// after years of training, so the screen is drawn first, and after a change they wait until the taps have
+// stopped. Leaving the app does not wait.
+const WIDGET_QUIET_MS = 1000
+watch([log, schedule, today, () => choices.value.lines], (_, [before]) => {
   clearTimeout(widgetDue)
-  widgetDue = setTimeout(giveWidget)
+  widgetDue = setTimeout(giveWidget, before ? WIDGET_QUIET_MS : 0)
 })
 
 const onToday = computed(() => view.value === 'day' && date.value === today.value)

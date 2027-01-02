@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { parseCsv } from '../csv'
 import { exportLog, logToCsv } from './export'
 import { encodeEntries } from './log'
+import { forgetLog } from './storage'
 
 const { filesystem, share } = vi.hoisted(() => ({
   filesystem: { readFile: vi.fn(), writeFile: vi.fn() },
@@ -19,6 +20,7 @@ const entries = ['Run', 'Squat 3×5, 95kg', 'Said "easy"', '=1+1', ' – '].map(
 
 beforeEach(() => {
   vi.resetAllMocks()
+  forgetLog()
   filesystem.readFile.mockResolvedValue({ data: encodeEntries(entries) })
   filesystem.writeFile.mockResolvedValue({ uri: 'file:///cache/log.csv' })
 })

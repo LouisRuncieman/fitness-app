@@ -217,6 +217,15 @@ export async function chooseFile(within: string, name: string, text: string) {
   await settle()
 }
 
+/** Another app, or the home screen, comes to the front, and then this one again. */
+export async function leave() {
+  for (const state of ['hidden', 'visible']) {
+    Object.defineProperty(document, 'visibilityState', { value: state, configurable: true })
+    document.dispatchEvent(new Event('visibilitychange'))
+    await settle()
+  }
+}
+
 /** Program opens on today. */
 export async function openToday() {
   await press('Program')

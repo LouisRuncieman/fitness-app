@@ -88,6 +88,7 @@ const DOWN = /^Weight down: Dumbbell Bench Press/
 
 it('is the program’s plan again once it is changed back by hand', async () => {
   files.clear()
+  ;(await import('../log/storage')).forgetLog()
   const { dayPlans } = await import('../program/current')
   const { press } = await open()
   await press('Edit the plan')
@@ -99,6 +100,7 @@ it('is the program’s plan again once it is changed back by hand', async () => 
 
 it('keeps what could not be saved, also after leaving the day, until it is', async () => {
   files.clear()
+  ;(await import('../log/storage')).forgetLog()
   const first = await open()
   await first.press('Edit the plan')
   isFull = true
@@ -116,6 +118,7 @@ it('keeps what could not be saved, also after leaving the day, until it is', asy
 
 it('keeps a note on one line, as a program needs it, and a change made just before Edit', async () => {
   files.clear()
+  ;(await import('../log/storage')).forgetLog()
   const { schedule } = await import('../program/current')
   const { wrapper, press, bench } = await open()
   await press('Edit the plan')
@@ -140,6 +143,7 @@ it('keeps a note on one line, as a program needs it, and a change made just befo
 
 it('is not put back by the log being read at the same time', async () => {
   files.clear()
+  ;(await import('../log/storage')).forgetLog()
   const { refreshLog } = await import('../log/current')
   const { press, bench } = await open()
   await press('Edit the plan')
