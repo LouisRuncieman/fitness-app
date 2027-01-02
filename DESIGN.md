@@ -195,6 +195,7 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 - A tapped point that is one day's workout has *Open* and its date under the chart. Weeks, and figures from the whole day such as sleep or steps, do not.
 - The number above a chart is about the whole chart (average, latest or highest, and says which). A tap never changes it.
 - A tapped bar or dot shows its value and date in a small label just above it. Tapping it again puts it away. Only a tap picks: a finger that scrolls or slides over a chart changes nothing.
+- The chart of one workout’s heart rate is the exception: a finger sliding sideways over it moves along the time. It has one title, and its highest is the watch’s own.
 - Bars side by side, such as time in heart rate zones or for each type of training, have no outline. Each has its name and number.
 
 ## Buttons and icons

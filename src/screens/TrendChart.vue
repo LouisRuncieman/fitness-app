@@ -57,6 +57,12 @@ const props = defineProps<{
   average?: number
   /** A value in words for that number, if the axis says it too briefly. */
   say?: (value: number) => string
+  /** For the highest: the real one, where the points are averages that fall short of it. */
+  peak?: string
+  /** The heading above already says what this is. */
+  untitled?: boolean
+  /** A finger sliding sideways moves along the points. Up and down still scrolls the page. */
+  scrub?: boolean
 }>()
 
 /** Given by a page whose charts can lead to a day. */
@@ -77,7 +83,7 @@ const headline = computed(() => {
   if (known.length === 0) return ''
   const kind = props.summary ?? 'average'
   if (kind === 'latest') return known.at(-1)!.text
-  if (kind === 'highest') return known.reduce((best, point) => (point.value! > best.value! ? point : best)).text
+  if (kind === 'highest') return props.peak ?? known.reduce((best, point) => (point.value! > best.value! ? point : best)).text
   const over = known.filter((point) => !(point.partial || point.label === THIS_WEEK))
   const values = (over.length > 0 ? over : known).map(({ value }) => value!)
   return (props.say ?? props.format)(props.average ?? values.reduce((sum, value) => sum + value, 0) / values.length)
@@ -112,11 +118,34 @@ const lines = computed(() => (props.lowIsBetter ? [...scale.value.ticks].reverse
 /** The tapped point, with its value beside it. */
 const picked = computed(() => marks.value.find(({ position }) => position === chosen.value))
 
-/** On a click, which the browser leaves out when the finger scrolled or slid. */
-function choose(event: MouseEvent) {
+function nearestTo(event: MouseEvent) {
   const box = (event.currentTarget as HTMLElement).getBoundingClientRect()
   const x = ((event.clientX - box.left) / box.width) * 100
-  const nearest = [...marks.value].sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0]
+  return [...marks.value].sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0]
+}
+
+/** How far a finger goes sideways before it is a slide and not a tap. */
+const SLOP_PX = 6
+let from: number | undefined
+let slid = false
+function press(event: PointerEvent) {
+  slid = false
+  if (!props.scrub) return
+  from = event.clientX
+}
+function slide(event: PointerEvent) {
+  if (from === undefined || (!slid && Math.abs(event.clientX - from) < SLOP_PX)) return
+  if (!slid) (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId)
+  slid = true
+  chosen.value = nearestTo(event)?.position
+}
+const release = () => (from = undefined)
+
+/** On a click, which the browser leaves out when the finger scrolled. */
+function choose(event: MouseEvent) {
+  // A mouse clicks after a drag as well.
+  if (slid) return void (slid = false)
+  const nearest = nearestTo(event)
   // A tap on the picked one puts it away.
   if (nearest) chosen.value = nearest.position === chosen.value ? undefined : nearest.position
 }
@@ -129,7 +158,7 @@ function step(by: number) {
 
 <template>
   <figure class="min-w-0">
-    <figcaption class="font-semibold">{{ title }}</figcaption>
+    <figcaption class="font-semibold" :class="{ 'sr-only': untitled }">{{ title }}</figcaption>
     <template v-if="current">
       <p class="flex flex-wrap items-baseline gap-x-2" aria-hidden="true">
         <span class="headline font-display text-2xl">{{ headline }}</span>
@@ -138,6 +167,7 @@ function step(by: number) {
       <div class="mt-14 flex gap-2">
         <div
           class="plot relative h-36 flex-1"
+          :class="{ 'touch-pan-y': scrub }"
           role="slider"
           tabindex="0"
           :aria-label="title"
@@ -146,6 +176,10 @@ function step(by: number) {
           :aria-valuenow="index + 1"
           :aria-valuetext="`${current.label}: ${current.text}${current.range ? `, usual is ${format(current.range.low)} to ${format(current.range.high)}` : ''}`"
           @click="choose"
+          @pointerdown="press"
+          @pointermove="slide"
+          @pointerup="release"
+          @pointercancel="release"
           @keydown.left.prevent="step(-1)"
           @keydown.right.prevent="step(1)"
           @keydown.esc="chosen = undefined"
