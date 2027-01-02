@@ -88,7 +88,7 @@ watch(
     <!-- A program yet to start is the next one itself. -->
     <button v-else-if="span.first <= today" class="next-program press block w-full text-left" @click="emit('setup')">
       <span class="block font-display text-lg">Next program</span>
-      <span class="block text-sm text-muted">None yet. Add one in Program setup.</span>
+      <span class="block text-sm text-muted">None yet. Add one under New program ›</span>
     </button>
 
     <div v-if="earlier.length > 0">
