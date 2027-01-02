@@ -39,6 +39,13 @@ export const keepAsTime = (ids: string[]) => keep({ ...answers(), kept: [...answ
 /** What was typed for it. Digits came in from the right, as on a timer, so 45 was saved as "0:45". */
 export const typedNumber = (time: string) => (/^\d+(:\d{2})+$/.test(time) ? time.replaceAll(':', '') : (/\d+/.exec(time)?.[0] ?? '')).replace(/^0+/, '')
 
+/** Every number that would have been saved as this time. A 90 typed in became "1:30", as 130 did. */
+export function typedReadings(time: string): string[] {
+  const [, minutes, seconds] = /^(\d+):([0-3]\d)$/.exec(time) ?? []
+  const carried = Number(minutes) > 0 ? [String((Number(minutes) - 1) * 100 + Number(seconds) + 60)] : []
+  return [...carried, typedNumber(time)]
+}
+
 /** A run on a treadmill has a time, and that is what it is. */
 const isAsked = (name: string) => isCardioMachine(name) && !/\brun\b/i.test(name)
 

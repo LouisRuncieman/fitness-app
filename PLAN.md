@@ -195,3 +195,4 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 185. A tap in the log shows at once after years of logs: the log is read from the file once, what is added is added to what was read, and the widget numbers wait until the taps stop.
 186. Cardio machines take time, distance and calories, none required. A one-off card on Home asks whether old times were really calories (`src/log/calorieFix.ts` and `src/screens/CalorieFix.vue`, to be deleted once done).
 187. Today’s row in Program is the same size as the others, with a Today pill under its date.
+188. From review: both numbers where an old time could be either, a program’s notes are never lost, room for the Today button on a narrow phone, and the Log shows days with only things crossed off.
