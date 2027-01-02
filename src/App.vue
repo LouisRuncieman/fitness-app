@@ -245,7 +245,7 @@ onUnmounted(() => {
   >
     <div class="flex min-h-12 items-center">
       <span ref="pageTitle" class="min-w-0 truncate font-display text-[min(1.25rem,6.5vw)] outline-none" :class="{ 'sr-only': view === 'day' && date !== today }" tabindex="-1">{{ title }}</span>
-      <!-- The quick way back after going through the days. On a narrow phone there is no room for the title as well. -->
+      <!-- The quick way back after going through the days. A narrow phone has no room for the title as well. -->
       <button v-if="view === 'day' && date !== today" class="tap press min-h-10 rounded-full bg-ink px-4 text-sm font-semibold text-page" @click="date = today">Today</button>
       <button v-if="view === 'day'" class="tap press ml-auto flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-card px-3 text-sm font-semibold" @click="show('all')">
         <svg class="size-5 fill-none stroke-current stroke-2" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v16H3zM3 10.5h18M8 2v5M16 2v5" /></svg>

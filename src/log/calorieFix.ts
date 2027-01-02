@@ -43,7 +43,7 @@ export const typedNumber = (time: string) => (/^\d+(:\d{2})+$/.test(time) ? time
 export function typedReadings(time: string): string[] {
   const [, minutes, seconds] = /^(\d+):([0-3]\d)$/.exec(time) ?? []
   const carried = Number(minutes) > 0 ? [String((Number(minutes) - 1) * 100 + Number(seconds) + 60)] : []
-  return [...carried, typedNumber(time)]
+  return [typedNumber(time), ...carried]
 }
 
 /** A run on a treadmill has a time, and that is what it is. */

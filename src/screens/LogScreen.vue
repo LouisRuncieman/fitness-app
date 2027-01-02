@@ -21,7 +21,7 @@ const emit = defineEmits<{ open: [date: string]; ready: [] }>()
 // A day on which things were only crossed off has its place too.
 const days = computed(() => {
   const logged = byDate(log.value?.entries ?? [])
-  const dates = new Set([...logged.keys(), ...(log.value?.skipped.keys() ?? [])])
+  const dates = new Set([...logged.keys(), ...[...(log.value?.skipped ?? [])].filter(([, texts]) => texts.length > 0).map(([date]) => date)])
   return [...dates].sort((a, b) => b.localeCompare(a)).map((date) => [date, logged.get(date) ?? []] as const)
 })
 

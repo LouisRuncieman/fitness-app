@@ -11,7 +11,7 @@ it('reads back what was typed into a time', () => {
 })
 
 it('gives both numbers where two would have made the same time', () => {
-  expect(['0:45', '1:30', '2:10', '1:45'].map(typedReadings)).toEqual([['45'], ['90', '130'], ['170', '210'], ['145']])
+  expect(['0:45', '1:30', '2:10', '1:45'].map(typedReadings)).toEqual([['45'], ['130', '90'], ['210', '170'], ['145']])
 })
 
 it('asks only about a time on a cardio machine, saved before calories had a field', () => {

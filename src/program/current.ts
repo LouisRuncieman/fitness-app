@@ -201,7 +201,9 @@ function spansWith(next: Source, before: Followed[]): Followed[] {
   // Only with nothing replaced is it one gone back to, and then what was written is with the one before.
   const kept = replaced.length > 0 ? replaced : same.slice(-1)
   const title = (kept.find((span) => span.last === last) ?? kept.find((span) => span.first === first))?.title
-  const notes = [...new Set(kept.flatMap((span) => span.notes ?? []))].join('\n\n')
+  const written = kept.flatMap((span) => span.notes ?? [])
+  // Paragraph by paragraph where two are put together, so going back and forth does not say anything twice.
+  const notes = written.length > 1 ? [...new Set(written.join('\n\n').split('\n\n'))].join('\n\n') : written[0]
   const name = shownName(next, '')
   return [...earlier, { first, last, ...(name && { name }), ...(title && { title }), ...(notes && { notes }) }]
 }
