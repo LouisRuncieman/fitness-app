@@ -33,7 +33,7 @@ import PlannedList from './PlannedList.vue'
 import { words } from '../log/words'
 import SpokenLog from './SpokenLog.vue'
 import { curatedName, libraryNames } from '../log/library'
-import { useAction } from './useAction'
+import { useLogEdits } from './useLogEdits'
 import { useForms } from './useForms'
 import UndoBar from './UndoBar.vue'
 import WatchRow from './WatchRow.vue'
@@ -46,28 +46,12 @@ const { editor, loaded: formsLoaded, error: editorError, setEditor, load: loadFo
 const section = ref<HTMLElement>()
 const entries = computed(() => log.value?.entries ?? [])
 const unreadable = computed(() => log.value?.unreadable ?? 0)
-const { busy, message, error: actionError, run: act } = useAction()
-/** What was just deleted, to bring back. Only until something else is changed. */
-const undo = ref<{ text: string; date: string; entries: LogEntry[]; order: string[] }>()
-const UNDO_MS = 10_000
-let forget: ReturnType<typeof setTimeout> | undefined
-function offerUndo(offer: typeof undo.value) {
-  clearTimeout(forget)
-  undo.value = offer
-  if (offer) forget = setTimeout(() => (undo.value = undefined), UNDO_MS)
-}
-onUnmounted(() => clearTimeout(forget))
-const run: typeof act = (action, failure) => {
-  if (!busy.value) offerUndo(undefined)
-  return act(action, failure)
-}
-
+const newId = () => crypto.randomUUID()
+const { busy, message, actionError, run, undo, bringBack, forgetUndo, exercisesOn, exercises, take, removeLines, noteWatched, typedIn, set, step, rename, more, split, changeRounds, merge, place, changeRpe } = useLogEdits(() => props.date, newId)
 const shown = computed(() => entries.value.filter((entry) => entry.date === props.date))
 const summaries = computed(() => shown.value.filter(isWhole))
 /** Shown in the log as well, where their notes are. */
 const watched = computed(() => shown.value.filter(isLoggedByWatch))
-const exercisesOn = (date: string) => together(entries.value.filter((entry) => entry.date === date && isExercise(entry)))
-const exercises = computed(() => exercisesOn(props.date))
 const remaining = computed(() => {
   const plans = schedule.value.find((day) => day.date === props.date)?.exercises ?? []
   // Before the log is read, everything would wrongly look undone. Without the program, it would look like a rest day.
@@ -122,7 +106,7 @@ async function loadLog() {
 watch(
   () => props.date,
   () => {
-    offerUndo(undefined)
+    forgetUndo()
     message.value = ''
     actionError.value = ''
     inMinimum.value = readMinimumMode(props.date)
@@ -146,8 +130,6 @@ const load = () =>
     }
     await clearLeftOver()
   }, 'Unsaved text could not be restored.')
-
-const newId = () => crypto.randomUUID()
 
 // When a planned exercise is done, the next one moves up under the finger, so a double tap would log both.
 const DOUBLE_TAP_MS = 600
@@ -231,8 +213,6 @@ const addBlank = () => {
   blanks.value = [...blanks.value, newId()]
 }
 const dropBlank = (id: string) => (blanks.value = blanks.value.filter((other) => other !== id))
-/** Sets or reps that were typed in this round of editing. */
-const typedIn = new Set<string>()
 /** An exercise is in the log as soon as it is chosen, with the numbers of last time to start from. */
 const choose = (id: string, name: string) =>
   run(async () => {
@@ -270,23 +250,6 @@ const saveEditor = (entry: Editor) => {
   }, 'Not saved.')
 }
 
-/** Some lines go, and can be brought back. The next round stands for the plan when the line that did is gone. */
-async function take(gone: (now: LogEntry[]) => LogEntry[], date: string, text: (gone: LogEntry[]) => string) {
-  // A tap on a plus may still have been on its way, and has to come back too.
-  await refreshLog()
-  const before = exercisesOn(date)
-  const lines = gone(before)
-  if (lines.length === 0) return
-  const touched = new Set(lines.map(({ id }) => id))
-  const heirs = lines.flatMap((entry) => heirOf(entry, before.filter((other) => other === entry || !touched.has(other.id))) ?? [])
-  if (heirs.length > 0) await addEntries(heirs)
-  for (const { id } of lines) await deleteEntry(id)
-  const stored = entries.value.filter(({ id }) => touched.has(id) || heirs.some((heir) => heir.id === id))
-  if (date === props.date) offerUndo({ text: text(lines), date, entries: stored, order: before.map(({ id }) => id) })
-  await loadLog()
-}
-const removeLines = (lines: Lines) =>
-  run(() => take((now) => now.filter(({ id }) => lines.some((entry) => entry.id === id)), props.date, ([first]) => `${exerciseOf(first!)?.name ?? first!.raw_text} deleted`), 'Not deleted.')
 /** Nothing was filled in, or it was set to none. */
 const isEmpty = (entry: LogEntry) => {
   const exercise = exerciseOf(entry)
@@ -333,21 +296,6 @@ const remove = (entry: LogEntry) =>
     await deleteEntry(entry.id)
     await loadLog()
   }, 'Not deleted.')
-const bringBack = () => {
-  const offer = undo.value
-  if (!offer) return
-  return run(async () => {
-    try {
-      await addEntries(offer.entries)
-      await saveOrder(offer.date, offer.order)
-    } catch (cause) {
-      offerUndo(offer)
-      throw cause
-    }
-    await loadLog()
-  }, 'Not brought back.')
-}
-
 // The log is only read until asked.
 const isEditing = ref(false)
 // Leaving is the same as Done. Today is ready to be filled in for as long as nothing is. A gym workout from the watch still needs its exercises, and a tick does not.
@@ -361,115 +309,6 @@ watch(
 )
 /** An empty card is there to add to. */
 const canAdd = computed(() => isEditing.value || (exercises.value.length === 0 && planned.value.length === 0 && watched.value.length === 0))
-
-/** Changes lines as they are in the log by then. Taps are written in turn, so none is lost to another. */
-async function adjust(lines: LogEntry[], become: (exercise: Exercise) => Exercise | undefined, finish = (entry: LogEntry, _before: LogEntry) => entry) {
-  actionError.value = ''
-  // Something else can still be brought back, also by the tap that ends the typing.
-  if (undo.value?.entries.some(({ id }) => lines.some((entry) => entry.id === id))) offerUndo(undefined)
-  try {
-    await addChosen(({ entries: all }) =>
-      all.flatMap((entry) => {
-        const exercise = lines.some(({ id }) => id === entry.id) && exerciseOf(entry)
-        const next = exercise && become(exercise)
-        return next ? [finish(editEntry(entry, next), entry)] : []
-      }),
-    )
-    await loadLog()
-  } catch (cause) {
-    actionError.value = `Not saved. ${describe(cause)}`
-  }
-}
-const step = (entry: LogEntry, key: 'sets' | 'reps' | 'weight', by: number) =>
-  adjust([entry], (exercise) => withStep(exercise, key, by))
-const set = (entry: LogEntry, key: keyof Exercise, value: string) => {
-  if (key === 'sets' || key === 'reps') typedIn.add(`${key} ${entry.id}`)
-  return adjust([entry], (exercise) => ({ ...exercise, [key]: value }))
-}
-/** All that can be changed of a workout from the watch. */
-async function noteWatched({ id }: LogEntry, notes: string) {
-  actionError.value = ''
-  // What was just deleted can still be brought back, also by the tap that ends the typing.
-  try {
-    await addChosen(({ entries: all }) => all.filter((entry) => entry.id === id).map((entry) => editEntry(entry, { name: '', ...entry.exercise, notes })))
-    await loadLog()
-  } catch (cause) {
-    actionError.value = `Not saved. ${describe(cause)}`
-  }
-}
-/** All its lines at once, so more sets of it stay more sets of it, and do not stand for another planned exercise. */
-const rename = (lines: Lines, name: string) =>
-  adjust(
-    lines,
-    (exercise) => ({ ...exercise, name }),
-    (entry, before) => (before.extra && before.id !== lines[0]!.id ? { ...entry, extra: true } : entry),
-  )
-
-/** The day's exercises with some of them replaced by others. */
-const replaced = (old: LogEntry[], lines: LogEntry[]) => exercises.value.flatMap((entry) => (entry.id === old[0]!.id ? lines : old.some(({ id }) => id === entry.id) ? [] : entry))
-/**
- * Writes what becomes of some lines, and then where the new ones stand. A tap on a plus may still have been
- * on its way, so they are read again first.
- */
-const change = (tapped: LogEntry[], become: (lines: LogEntry[]) => { lines: LogEntry[]; order?: LogEntry[]; gone?: LogEntry[]; undo?: string } | undefined) =>
-  run(async () => {
-    await refreshLog()
-    const now = exercises.value.filter(({ id }) => tapped.some((entry) => entry.id === id))
-    const next = now.length > 0 ? become(now) : undefined
-    if (!next) return
-    await addEntries(next.lines)
-    if (next.order) await saveOrder(now[0]!.date, next.order.map(({ id }) => id))
-    const order = exercises.value.map(({ id }) => id)
-    for (const { id } of next.gone ?? []) await deleteEntry(id)
-    if (next.undo) offerUndo({ text: next.undo, date: now[0]!.date, entries: now, order })
-    await loadLog()
-  }, 'Not saved.')
-const inCircuit = (circuit: string) => exercises.value.filter((entry) => entry.circuit === circuit)
-
-/** Another line of the same exercise, for a set with other numbers. It starts as a copy. */
-const more = (entry: LogEntry) =>
-  change([entry], ([now]) => {
-    const line = { ...createEntry(newId(), now!.date, new Date(), oneMore(exerciseOf(now!)!)), extra: true as const }
-    return { lines: [line], order: replaced([now!], [now!, line]) }
-  })
-const split = (entry: LogEntry) =>
-  change([entry], ([now]) => {
-    const lines = byRound(now!, roundsOf(inCircuit(now!.circuit!)), newId)
-    return { lines, order: replaced([now!], lines) }
-  })
-const changeRounds = (circuit: string, by: number) =>
-  change(inCircuit(circuit), (before) => {
-    const lines = withRounds(before, roundsOf(before) + by, newId)
-    const gone = before.filter(({ id }) => !lines.some((entry) => entry.id === id))
-    return { lines, order: replaced(before, lines), gone, ...(gone.length > 0 && { undo: 'Last round deleted' }) }
-  })
-const merge = (lines: Lines) =>
-  change(lines, (now) => {
-    const line = asOne(now)
-    return line && { lines: [line], gone: now.slice(1) }
-  })
-
-/** Where exercises were dragged to, and the circuits that makes. */
-const place = (places: Place[]) => {
-  // The day on screen can change while it is being saved.
-  const { date } = props
-  return run(async () => {
-    await refreshLog()
-    const now = new Map(exercisesOn(date).map((entry) => [entry.id, entry]))
-    const next = inPlaces(places.map(({ lines, circuit }) => ({ lines: lines.flatMap(({ id }) => now.get(id) ?? []), ...(circuit && { circuit }) })))
-    if (next.length === 0) return
-    const changed = next.filter((entry) => now.get(entry.id) !== entry)
-    if (changed.length > 0) await addEntries(changed)
-    await saveOrder(date, next.map(({ id }) => id))
-    await loadLog()
-  }, 'The new order was not saved.')
-}
-
-/** One tap on the RPE of a row, or another typed in its place. */
-const changeRpe = (entry: LogEntry, change: RpeChange) => {
-  if ('by' in change) offerUndo(undefined)
-  return adjust([entry], (exercise) => withRpe(exercise, change))
-}
 
 /** Goes up to draw the choice afresh when it was not stored. */
 const ratings = ref(0)
