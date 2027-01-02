@@ -1,12 +1,14 @@
 import settings from '../settings.json'
 import { Filesystem } from '@capacitor/filesystem'
-import { computed, ref, shallowRef } from 'vue'
+import { ref } from 'vue'
 import { describe } from '../describe'
 import { inStorage, readText } from '../files'
-import type { DayRecord } from '../log/log'
 import { keepPlans, readLog, releasePlan } from '../log/storage'
 import { bundledCsv, program as bundled } from './bundled'
 import { addDays, isProgramDay, localDate, parseProgram, type ProgramDay } from './program'
+import { dayPlans, mergePlans, program, programError } from './state'
+
+export { dayPlans, mergePlans, plansLoaded, program, programError, schedule } from './state'
 
 /*
  * There are two sources. The program says what is prescribed: it is imported whole, and never edited
@@ -45,25 +47,8 @@ const BUNDLED: Source = { name: 'Built-in program', csv: bundledCsv }
 /** The name to show. Stored files know the program that came with the app by its old one. */
 export const shownName = ({ name }: Source, otherwise = 'Current program') => (name === BUNDLED.name ? otherwise : name)
 
-/** Empty until it has been read, and if it cannot be. The built-in one must never stand in for a real one. */
-export const program = shallowRef<ProgramDay[]>([])
-/** Why the program could not be read. */
-export const programError = ref('')
 export const source = ref<Source>(BUNDLED)
 export const previous = ref<Source>()
-/** The log's own copies, by date. */
-export const dayPlans = shallowRef<ReadonlyMap<string, DayRecord>>(new Map())
-/** Until the log's copies have been read, a day must not be changed: its last change may be missing here. */
-export const plansLoaded = ref(false)
-
-/** What each day's plan is: the log's copy where there is one, or else the program's. */
-export const schedule = computed(() => mergePlans(program.value, dayPlans.value))
-
-export function mergePlans(days: ProgramDay[], records: ReadonlyMap<string, DayRecord>): ProgramDay[] {
-  const own = [...records.values()].flatMap(({ day, edited }) => edited ?? day ?? [])
-  return [...days.filter(({ date }) => !records.has(date)), ...own].sort((a, b) => a.date.localeCompare(b.date))
-}
-
 const FILE = inStorage('program.json')
 // Always whole before the file itself is written, so a write cut short can only damage one of them.
 const BACKUP = inStorage('program-backup.json')
