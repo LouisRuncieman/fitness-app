@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onUnmounted, ref } from 'vue'
 import { rpeStyle, tidyRpe } from '../log/exercise'
 import { programProgress } from '../log/history'
 import type { LogEntry } from '../log/log'
@@ -34,6 +34,21 @@ const emit = defineEmits<{
   mode: [isMinimum: boolean]
 }>()
 
+/** Undo is there for a while after a tick. After that, a tap on the tick brings it back. */
+const OFFER_MS = 3 * 60_000
+const offered = ref(false)
+let withdraw: ReturnType<typeof setTimeout> | undefined
+function offer(isOffered: boolean) {
+  clearTimeout(withdraw)
+  offered.value = isOffered
+  if (isOffered) withdraw = setTimeout(() => (offered.value = false), OFFER_MS)
+}
+onUnmounted(() => clearTimeout(withdraw))
+function tick(kind: 'minimum' | 'program') {
+  offer(true)
+  emit('tick', kind)
+}
+
 const editing = ref(false)
 /** The rating outlives the workout it was about, but on an empty day it says nothing. */
 const rated = computed(() => (props.entries.length > 0 ? props.rpe : undefined))
@@ -55,6 +70,7 @@ const showMinutes = computed(() => new RegExp(`\\b${settings.minimumMinutes} min
 
 const progress = computed(() => dayProgress(props.entries, settings.minimumMinutes))
 const isTicked = computed(() => props.entries.some(({ minimum }) => minimum))
+const hasTick = computed(() => isTicked.value || props.entries.some(({ program }) => program))
 const whole = computed(() => programProgress(plan.value, props.entries))
 const heading = computed(() => {
   if (props.entries.length === 0) return 'Minimum'
@@ -71,7 +87,7 @@ const heading = computed(() => {
     <div class="grid grid-cols-[repeat(auto-fit,minmax(min(5.5rem,100%),1fr))] gap-x-2 gap-y-5">
       <!-- The minutes are only counted out in minimum mode, and on a day with nothing planned. -->
       <div v-if="show === 'minimum' || (!plan && !whole.ticked)" class="goal flex flex-col items-center text-center">
-        <QuarterRing v-if="showMinutes" :done="progress.done">
+        <QuarterRing v-if="showMinutes" :done="progress.done" @click="isTicked && offer(!offered)">
           <!-- Done, but nothing says for how long. -->
           <svg v-if="progress.done === 1 && progress.minutes === undefined" class="size-9 fill-none stroke-current stroke-[3.5]" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 5L20 6" /></svg>
           <template v-else>
@@ -79,24 +95,31 @@ const heading = computed(() => {
             <span class="text-xs leading-tight font-semibold">min</span>
           </template>
         </QuarterRing>
-        <h2 class="my-2 font-display leading-tight">{{ heading }}</h2>
-        <button v-if="progress.done < 1" class="button-quiet mt-auto px-3 text-sm" :disabled="disabled" @click="emit('tick', 'minimum')">Tick it off</button>
-        <button v-else-if="isTicked" class="press mt-auto min-h-12 px-4 text-sm font-semibold" aria-label="Undo the minimum’s tick" :disabled="disabled" @click="emit('untick', 'minimum')">Undo</button>
+        <h2 class="my-2 font-display leading-tight">
+          <button v-if="isTicked" type="button" class="tap press" :aria-expanded="offered" @click="offer(!offered)">{{ heading }}</button>
+          <template v-else>{{ heading }}</template>
+        </h2>
+        <button v-if="progress.done < 1" class="button-quiet mt-auto px-3 text-sm" :disabled="disabled" @click="tick('minimum')">Tick it off</button>
+        <button v-else-if="isTicked && offered" class="press mt-auto min-h-12 px-4 text-sm font-semibold" aria-label="Undo the minimum’s tick" :disabled="disabled" @click="emit('untick', 'minimum')">Undo</button>
       </div>
       <!-- One circle for the day: dotted for the minimum, solid for the session. -->
       <div v-else class="goal flex flex-col items-center text-center">
-        <DoneTick v-if="whole.done || progress.done === 1" class="size-18 shrink-0" :full="whole.done" />
+        <!-- A tick that was tapped in can be tapped to take it back. -->
+        <button v-if="(whole.done || progress.done === 1) && hasTick" type="button" class="done-button press shrink-0 rounded-full" :aria-label="`${whole.done ? 'Done' : 'Minimum done'}: change`" :aria-expanded="offered" @click="offer(!offered)">
+          <DoneTick class="size-18" :full="whole.done" />
+        </button>
+        <DoneTick v-else-if="whole.done || progress.done === 1" class="size-18 shrink-0" :full="whole.done" />
         <QuarterRing v-else :done="0">
           <span v-if="whole.total > 0" class="font-display text-xl" aria-hidden="true">{{ whole.logged }}/{{ whole.total }}</span>
           <LineIcon v-else class="size-8 text-line" name="tick" />
         </QuarterRing>
         <h2 class="my-2 font-display leading-tight">{{ whole.done ? 'Done' : progress.done === 1 ? 'Minimum done' : (progress.missing ? `${progress.missing} not logged` : whole.total > 0 ? 'Exercises done' : 'Session') }}</h2>
         <p v-if="whole.total > 0 && !whole.done" class="sr-only">{{ whole.logged }} of {{ whole.total }} exercises logged.</p>
-        <button v-if="!whole.done" class="button-quiet mt-auto px-3 text-sm" :disabled="disabled" @click="emit('tick', 'program')">Did it all</button>
-        <button v-else-if="whole.ticked" class="press mt-auto min-h-12 px-4 text-sm font-semibold" aria-label="Undo the program’s tick" :disabled="disabled" @click="emit('untick', 'program')">Undo</button>
-        <button v-if="isTicked && !whole.done" class="press min-h-12 px-4 text-sm font-semibold" aria-label="Undo the minimum’s tick" :disabled="disabled" @click="emit('untick', 'minimum')">Undo</button>
+        <button v-if="!whole.done" class="button-quiet mt-auto px-3 text-sm" :disabled="disabled" @click="tick('program')">Did it all</button>
+        <button v-else-if="whole.ticked && offered" class="press mt-auto min-h-12 px-4 text-sm font-semibold" aria-label="Undo the program’s tick" :disabled="disabled" @click="emit('untick', 'program')">Undo</button>
+        <button v-if="isTicked && offered && !whole.done" class="press min-h-12 px-4 text-sm font-semibold" aria-label="Undo the minimum’s tick" :disabled="disabled" @click="emit('untick', 'minimum')">Undo</button>
         <!-- A day gone by can still be ticked for its minimum. -->
-        <button v-else-if="date < today && progress.done < 1" class="press min-h-12 px-4 text-sm font-semibold underline" :disabled="disabled" @click="emit('tick', 'minimum')">Tick the minimum</button>
+        <button v-else-if="date < today && progress.done < 1" class="press min-h-12 px-4 text-sm font-semibold underline" :disabled="disabled" @click="tick('minimum')">Tick the minimum</button>
       </div>
       <!-- Not a goal but a measure, so it has no ring. -->
       <div class="goal flex flex-col items-center text-center">

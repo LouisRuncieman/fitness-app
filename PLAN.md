@@ -188,3 +188,4 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 178. The Program tab opens on the whole program at this week, with the weeks gone by above it.
 179. All programs lists every program followed on a small calendar, each with a name, a summary, notes and its weeks. It suggests the next program and basic sessions when they are missing.
 180. Log, under More, is the whole log newest first.
+181. Undo goes a few minutes after a tick, and a tap on the tick brings it back. What was crossed off reads Didn’t do once editing is over.

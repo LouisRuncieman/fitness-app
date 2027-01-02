@@ -15,6 +15,8 @@ const props = defineProps<{
   /** Whether it can be logged without filling in numbers. */
   canTick: (plan: Exercise) => boolean
   disabled: boolean
+  /** While the log is being edited, what is crossed off is still a plan. Otherwise it is what happened. */
+  editing?: boolean
   /** For a day to come: only to see. */
   readOnly?: boolean
 }>()
@@ -54,7 +56,7 @@ const lastText = (name: string) => {
     </template>
     <ul v-if="skipped.length > 0" class="text-sm text-muted" :class="{ 'mt-3': plans.length > 0 }" aria-label="Not doing">
       <li v-for="(plan, index) in skipped" :key="index" class="flex items-center justify-between gap-3">
-        <span class="log-text">Not doing: {{ formatExercise(plan) }}</span>
+        <span class="log-text">{{ editing ? 'Not doing' : 'Didn’t do' }}: {{ formatExercise(plan) }}</span>
         <button type="button" class="press min-h-12 shrink-0 px-2 font-semibold" :disabled="disabled" :aria-label="`Undo not doing: ${plan.name}`" @click="emit('unskip', plan)">Undo</button>
       </li>
     </ul>
