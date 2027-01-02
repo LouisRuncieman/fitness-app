@@ -74,7 +74,7 @@ const listen = async (event: string, listener: (data: never) => void) => {
 const note = (plugin: string, method: string, data?: unknown) => void phone.calls.push({ plugin, method, data })
 
 /** Ours, in android/app/src/main/java. */
-const PLUGINS: Record<string, Record<string, unknown>> = { TrainingWidget: {}, Secrets: {}, Speech: {}, Screen: {}, Update: {} }
+const PLUGINS: Record<string, Record<string, unknown>> = { TrainingWidget: {}, Secrets: {}, Speech: {}, Screen: {}, Update: {}, AutoBackup: {} }
 
 vi.mock('@capacitor/core', () => ({
   Capacitor: { isNativePlatform: () => true },

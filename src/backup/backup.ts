@@ -69,7 +69,13 @@ export function parseBackup(text: string): Backup {
   }
   if (value?.app !== 'quarter') throw new Error('This is not a Quarter backup.')
   if (value.version !== 1 && value.version !== 2) throw new Error('This backup is from a newer version of Quarter. Update the app first.')
-  const { log, profile, program, savedAt, settings } = value
+  const { log, savedAt, settings } = value
+  let { profile, program } = value
+  // One that made itself copied the files as they were. One the app cannot read is left out, and the rest restores.
+  if ((value as { auto?: boolean }).auto) {
+    if (typeof profile === 'string' && !decodeProfile(profile)) profile = null
+    if (typeof program === 'string' && !programToRestore(program, '')) program = null
+  }
   const isFile = (file: unknown): file is string | null => typeof file === 'string' || file === null
   if (typeof log !== 'string' || !isFile(profile) || !isFile(program) || typeof savedAt !== 'string') {
     throw new Error('This backup is damaged.')
