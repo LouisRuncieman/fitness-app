@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { programProgress } from '../log/history'
 import type { LogEntry } from '../log/log'
 import { dayLine } from '../notifications/today'
-import { competitionOn, eventsOf, typesFor } from '../profile/competitions'
+import { competitionOn, hasResult, typesFor } from '../profile/competitions'
 import { bestDays } from '../profile/bestDays'
 import { profile } from '../profile/profile'
 import { programError, schedule } from '../program/current'
@@ -52,7 +52,7 @@ const state = computed(() => {
 })
 const bests = computed(() => bestDays.value.get(props.date) ?? [])
 /** The same as its tile on Program. */
-const isMissed = computed(() => !!props.entries && props.date < props.today && !state.value.isTicked && !(competition.value && eventsOf(competition.value).some(({ result }) => result)))
+const isMissed = computed(() => !!props.entries && props.date < props.today && !state.value.isTicked && !(competition.value && hasResult(competition.value)))
 /** A workout on this day came from the watch. */
 const fromWatch = computed(() => props.entries?.some(({ watch }) => watch) ?? false)
 const title = computed(() => activity.value?.label ?? (programError.value ? 'No program' : props.date === props.today && profile.value.sessions?.length ? 'Pick a session' : 'No plan'))

@@ -250,3 +250,8 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 
 ## Names in the log
 - An exercise’s name is held, not tapped, to change it.
+
+## Competition events
+- An event has exercises from the log’s list, in order, each on a card with its target and result side by side. The event can have a target and result as a whole.
+- A result is filled in from the log of the day, and left blank where that is not clear. What is typed stays.
+- One event of one exercise shows as that exercise alone.

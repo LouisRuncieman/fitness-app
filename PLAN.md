@@ -199,3 +199,4 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 189. The one-off calorie check is gone. The time circle has its own colour and says AVG. Clear, Added on, Program overview, a held name, and back to the page a day was opened from.
 190. The workout card is gone: the time circle opens it, and its notes are on the circles’ card.
 191. The Log is a year of coloured squares, filtered by year and month.
+192. A competition’s events are made of exercises, each with a target and a result, filled in from the day’s log.
