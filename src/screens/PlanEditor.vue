@@ -23,8 +23,9 @@ export function readPlanDraft(date: string): PlanDraft | undefined {
 </script>
 
 <script setup lang="ts">
+import { bareLines, formatPlan, parsePlan } from '../log/plan'
 import { computed, ref } from 'vue'
-import { formatExercise, parseExercise } from '../log/exercise'
+import { parseExercise } from '../log/exercise'
 import { savePlan } from '../log/storage'
 import { bareExercise } from '../program/bare'
 import { dayPlans, loadProgram, program } from '../program/current'
@@ -43,7 +44,7 @@ const draft = ref<PlanDraft>(
     goal: props.plan?.goal ?? '',
     minimum: props.plan?.minimum ?? '',
     minimumExercise: bareExercise(props.plan) ?? '',
-    exercises: (props.plan?.exercises ?? []).map(formatExercise).join('\n'),
+    exercises: formatPlan(props.plan?.exercises ?? []).join('\n'),
   },
 )
 const { busy, error, run } = useAction()
@@ -80,7 +81,7 @@ const save = (edited?: ProgramDay) =>
 function submit() {
   const { session, type, goal, minimum, minimumExercise, exercises } = draft.value
   // Lines left alone keep their fields exactly, whatever reading them again would give.
-  const known = new Map((props.plan?.exercises ?? []).map((exercise) => [formatExercise(exercise), exercise]))
+  const known = new Map(bareLines(props.plan?.exercises ?? []))
   void save({
     date: props.date,
     session: session.trim(),
@@ -88,11 +89,7 @@ function submit() {
     goal: goal.trim(),
     minimum: minimum.trim(),
     minimumExercise: (minimumExercise ?? bareExercise(props.plan) ?? '').trim(),
-    exercises: exercises
-      .split('\n')
-      .map((line) => line.trim())
-      .filter(Boolean)
-      .map((line) => known.get(line) ?? parseExercise(line)),
+    exercises: parsePlan(exercises.split('\n'), (line) => known.get(line) ?? parseExercise(line)),
   })
 }
 

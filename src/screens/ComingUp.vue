@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { Exercise as Planned } from '../log/exercise'
+import type { PlannedExercise as Planned } from '../log/exercise'
 
 /** What could not be saved, by date, so leaving the day does not lose it. */
 const unsaved = new Map<string, Planned[]>()
@@ -9,7 +9,7 @@ const unsaved = new Map<string, Planned[]>()
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { oneMore, withRpe, withStep, type Lines, type Place, type RpeChange } from '../log/circuit'
 import { log } from '../log/current'
-import { formatExercise, tidy, type Exercise } from '../log/exercise'
+import { formatExercise, tidy, type Exercise, type PlannedExercise } from '../log/exercise'
 import { exerciseOf, lastTimes, likeLastTime } from '../log/history'
 import { libraryNames } from '../log/library'
 import type { LogEntry } from '../log/log'
@@ -33,7 +33,14 @@ const findLast = computed(() => lastTimes(log.value?.entries ?? []))
 const last = (name: string) => findLast.value(name, props.date)
 const names = computed(libraryNames)
 
-const toRow = (exercise: Exercise): LogEntry => ({ id: crypto.randomUUID(), date: props.date, logged_at: '', raw_text: formatExercise(exercise), exercise })
+/** The circuit each row is in. Kept beside the rows, which are shown without them. */
+const circuits = new Map<string, string>()
+function toRow({ circuit, ...exercise }: PlannedExercise): LogEntry {
+  const id = crypto.randomUUID()
+  if (circuit) circuits.set(id, circuit)
+  return { id, date: props.date, logged_at: '', raw_text: formatExercise(exercise), exercise }
+}
+const planOf = (list: LogEntry[]): PlannedExercise[] => list.map(({ id, exercise }) => ({ ...exercise!, ...(circuits.has(id) && { circuit: circuits.get(id)! }) }))
 /** While editing, the planned exercises as rows of a log. They are in no log. */
 const rows = ref<LogEntry[]>((unsaved.get(props.date) ?? []).map(toRow))
 const isEditing = ref(unsaved.has(props.date))
@@ -79,8 +86,8 @@ const isSamePlan = (a: ProgramDay, b: ProgramDay) => {
 let saving: Promise<void> = Promise.resolve()
 let latest = 0
 /** Each save has all of the exercises, so only the last one matters. */
-const save = () => (saving = store(rows.value.map(({ exercise }) => exercise!), ++latest))
-async function store(exercises: Exercise[], turn: number) {
+const save = () => (saving = store(planOf(rows.value), ++latest))
+async function store(exercises: PlannedExercise[], turn: number) {
   try {
     // What was prescribed is kept with the change, so it must be the real one.
     await loadProgram()
@@ -122,7 +129,7 @@ const remove = (lines: Lines) => {
   return done
 }
 const bringBack = () => write(undo.value!.rows)
-const more = ({ id }: LogEntry) => write(rows.value.flatMap((row) => (row.id === id ? [row, toRow(oneMore(row.exercise!))] : row)))
+const more = ({ id }: LogEntry) => write(rows.value.flatMap((row) => (row.id === id ? [row, toRow({ ...oneMore(row.exercise!), ...(circuits.has(id) && { circuit: circuits.get(id)! }) })] : row)))
 const place = (places: Place[]) => write(places.flatMap(({ lines }) => lines.map(({ id }) => rows.value.find((row) => row.id === id)!)))
 const add = (name: string) => {
   isAdding.value = false

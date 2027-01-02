@@ -14,6 +14,9 @@ export interface Exercise {
   notes?: string
 }
 
+/** As a plan has it. Those with the same `circuit` are done round after round. */
+export type PlannedExercise = Exercise & { circuit?: string }
+
 export const EXERCISE_FIELDS = ['name', 'sets', 'reps', 'weight', 'time', 'distance', 'rpe', 'notes'] as const
 /** The numbers worth copying from last time. How it felt is different every time. */
 export const LOAD_FIELDS = ['sets', 'reps', 'weight', 'time', 'distance'] as const

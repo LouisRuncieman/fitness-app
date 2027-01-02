@@ -910,3 +910,31 @@ it('has no spoken log until AI is on', async () => {
   const app = await open('2026-12-30', false)
   expect(app.wrapper.findAll('button').some((button) => button.text() === 'Say it')).toBe(false)
 })
+
+describe('a planned circuit', () => {
+  const save = async () => {
+    vi.resetModules()
+    const { savePlan } = await import('../log/storage')
+    const exercises = [{ name: 'Squat', reps: '5' }, { name: 'Burpee', sets: '3', reps: '10', circuit: '1' }, { name: 'Push-up', sets: '3', reps: '5', circuit: '1' }]
+    await savePlan('2026-12-30', undefined, { date: '2026-12-30', session: 'Metcon', goal: '', minimum: '', type: 'conditioning', exercises })
+  }
+
+  it('goes into the log whole with one tick', async () => {
+    await save()
+    const app = await open('2026-12-30', false)
+    expect(app.wrapper.text()).toContain('Circuit, 3 rounds')
+    await app.press('Did the circuit with Burpee')
+    const [first, second, ...more] = app.entries().filter(({ exercise }) => exercise)
+    expect([first!.exercise!.name, second!.exercise!.name, more]).toEqual(['Burpee', 'Push-up', []])
+    expect([first!.circuit, second!.circuit]).toEqual(['plan-2026-12-30-1', 'plan-2026-12-30-1'])
+    expect(app.planned()).toEqual(['Squat 5 reps'])
+  })
+
+  it('is not lost to the editor, which saves an untouched plan as it was', async () => {
+    vi.resetModules()
+    const { bareLines, formatPlan, parsePlan } = await import('../log/plan')
+    const exercises = [{ name: 'Carry', reps: '10', weight: '9 kg ball', notes: 'under 1 min', sets: '3', circuit: '1' }]
+    const known = new Map(bareLines(exercises))
+    expect(parsePlan(formatPlan(exercises), (line) => known.get(line)!)).toEqual(exercises)
+  })
+})

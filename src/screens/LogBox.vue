@@ -8,7 +8,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { describe } from '../describe'
 import { successBuzz } from '../haptics'
 import type { Editor } from '../log/draft'
-import { EXERCISE_FIELDS, exerciseKey, formatExercise, isExact, startFromPlan, type Exercise } from '../log/exercise'
+import { EXERCISE_FIELDS, exerciseKey, formatExercise, isExact, startFromPlan, type Exercise, type PlannedExercise } from '../log/exercise'
 import { exerciseOf, isSame, lastTimes, likeLastTime, mostLogged, stillToDo } from '../log/history'
 import { createEntry, editEntry, isExercise, isWhole, type LogEntry } from '../log/log'
 import { log, logProblem, refreshLog } from '../log/current'
@@ -136,20 +136,23 @@ const DOUBLE_TAP_MS = 600
 let lastDone = -Infinity
 
 const lastDid = ({ name }: Exercise) => last(name)?.exercises[0]
-const fromPlan = (plan: Exercise): LogEntry => ({ ...createEntry(newId(), props.date, new Date(), startFromPlan(plan, lastDid(plan))), planned: formatExercise(plan) })
+/** What is planned in a circuit is logged into the same one. */
+const circuitOf = ({ circuit }: PlannedExercise, from = 'plan') => circuit && { circuit: `${from}-${props.date}-${circuit}` }
+const fromPlan = (plan: PlannedExercise): LogEntry => ({ ...createEntry(newId(), props.date, new Date(), startFromPlan(plan, lastDid(plan))), planned: formatExercise(plan), ...circuitOf(plan) })
 const canTick = (plan: Exercise) => isExact(plan, lastDid(plan))
 
-/** Into the log at once. What the plan leaves open, or is to be changed, is filled in there. */
-const didPlanned = (plan: Exercise, isChanged: boolean) => {
+/** Into the log at once. What the plan leaves open, or is to be changed, is filled in there. A circuit goes in whole. */
+const didPlanned = (plan: PlannedExercise, isChanged: boolean) => {
   if (performance.now() - lastDone < DOUBLE_TAP_MS) return
+  const done = plan.circuit ? planned.value.filter(({ circuit }) => circuit === plan.circuit) : [plan]
   return run(async () => {
-    const entry = fromPlan(plan)
-    await addEntries([entry])
+    const list = done.map(fromPlan)
+    await addEntries(list)
     lastDone = performance.now()
     successBuzz()
-    if (!canTick(plan) || isChanged) isEditing.value = true
+    if (!done.every(canTick) || isChanged) isEditing.value = true
     await loadLog()
-    if (isEditing.value) await show(entry.id)
+    if (isEditing.value) await show(list[0]!.id)
   }, 'Not saved.')
 }
 async function show(id: string) {
@@ -374,15 +377,16 @@ const moves = computed(() => {
   return left.map((move) => {
     // "1 sets" on its own says nothing.
     const { rpe: _, notes: __, sets: _sets, ...numbers } = startFromPlan(move, lastDid(move))
-    return { ...numbers, ...(numbers.reps && { sets: '1' }) }
+    return { ...numbers, ...(numbers.reps && { sets: '1' }), ...(move.circuit && { circuit: move.circuit }) }
   })
 })
-/** One set, beside the plan and not in place of it, which is still there to do. */
-const didMove = (move: Exercise) => {
+/** One set, beside the plan and not in place of it, which is still there to do. Of a circuit, one round. */
+const didMove = (tapped: PlannedExercise) => {
   if (performance.now() - lastDone < DOUBLE_TAP_MS) return
   const { date } = props
+  const done = tapped.circuit ? moves.value.filter(({ circuit }) => circuit === tapped.circuit) : [tapped]
   return run(async () => {
-    await addEntries([{ ...createEntry(newId(), date, new Date(), move), extra: true as const }])
+    await addEntries(done.map(({ circuit, ...move }) => ({ ...createEntry(newId(), date, new Date(), move), extra: true as const, ...circuitOf({ ...move, ...(circuit && { circuit }) }, 'minimum') })))
     lastDone = performance.now()
     successBuzz()
     await loadLog()

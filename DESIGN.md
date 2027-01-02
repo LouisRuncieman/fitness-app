@@ -67,6 +67,7 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 - Days gone by show both goals.
 
 ## Circuits
+- In a plan, a circuit's exercises are set in under the word *Circuit*, with its rounds, and one tick logs the whole circuit. What was not done is deleted in the log.
 - A circuit is set in, with one line down its side and no box. The line stops where it ends, so two in a row are told apart.
 - It has one number of rounds, at its top, and no RPE, neither there nor by round. Its exercises show reps and weight only, with *×3* beside them. A tap on that gives each round a line of its own: R1, R2, R3.
 - An exercise dropped on another makes a circuit of the two, as apps make a folder on a phone. The line comes down both while it is held over the other. Exercises are dragged in and out by their handle. One exercise on its own is no circuit. An exercise done fewer or more times than the circuit keeps its own sets, shown beside its reps.

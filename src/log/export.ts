@@ -1,4 +1,5 @@
 import { formatCsv } from '../csv'
+import { formatPlan } from './plan'
 import { EXERCISE_FIELDS, formatExercise } from './exercise'
 import type { ProgramDay } from '../program/program'
 import type { DayRecord, LogEntry } from './log'
@@ -9,7 +10,7 @@ const COLUMNS = ['id', 'date', 'logged_at', 'raw_text'] as const
 
 /** The day's plan next to each entry, so what was done can be compared with what was asked. */
 function planText(day: ProgramDay | null | undefined): string {
-  return day ? [`${day.session}: ${day.goal}`, ...day.exercises.map(formatExercise)].join('; ') : ''
+  return day ? [`${day.session}: ${day.goal}`, ...formatPlan(day.exercises)].join('; ') : ''
 }
 
 export const logToCsv = (entries: LogEntry[], plans: ReadonlyMap<string, DayRecord> = new Map(), efforts: ReadonlyMap<string, number> = new Map()) =>

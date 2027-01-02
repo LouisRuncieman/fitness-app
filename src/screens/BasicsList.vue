@@ -5,6 +5,7 @@ const draft = ref<ReturnType<typeof empty>>()
 </script>
 
 <script setup lang="ts">
+import { formatPlan, parsePlan } from '../log/plan'
 import { computed, ref } from 'vue'
 import { formatExercise, parseExercise } from '../log/exercise'
 import { editProfile, loaded, loadError, loadProfile, profile, saveError } from '../profile/profile'
@@ -17,7 +18,7 @@ const typed = (event: Event) => (event.target as HTMLInputElement).value
 function save() {
   const { session, type, minimum, exercises } = draft.value!
   const lines = exercises.split('\n').map((line) => line.trim()).filter(Boolean)
-  void editProfile('sessions', [...sessions.value, { date: '', session: session.trim(), type, goal: '', minimum: minimum.trim(), exercises: lines.map(parseExercise) }])
+  void editProfile('sessions', [...sessions.value, { date: '', session: session.trim(), type, goal: '', minimum: minimum.trim(), exercises: parsePlan(lines, parseExercise) }])
   draft.value = undefined
 }
 
@@ -37,7 +38,7 @@ const remove = (index: number) => void editProfile('sessions', sessions.value.fi
       <li v-for="(item, index) in sessions" :key="index" class="flex items-center gap-3 py-2">
         <div class="min-w-0 flex-1">
           <p class="font-display text-lg leading-tight wrap-anywhere">{{ item.session }}</p>
-          <p class="log-text text-sm text-muted">{{ [item.minimum, item.exercises.map(formatExercise).join('; ')].filter(Boolean).join(' · ') }}</p>
+          <p class="log-text text-sm text-muted">{{ [item.minimum, formatPlan(item.exercises).join('; ')].filter(Boolean).join(' · ') }}</p>
         </div>
         <button class="press grid size-12 shrink-0 place-items-center" :aria-label="`Delete ${item.session}`" @click="remove(index)">
           <svg class="size-5 fill-none stroke-current stroke-2" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>

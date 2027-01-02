@@ -40,10 +40,10 @@ it('asks nothing of earlier days or days without a minimum exercise', () => {
 it('offers the moves the minimum lists, where the program names none', () => {
   const metcon = { ...plan('', 'conditioning', ['Sandbag Squat']), minimumExercise: undefined, minimum: 'Home, 15 min, RPE 8. Non-stop rounds with 12.5kg dumbbells: 10 ground to overhead, 10 floor presses, 10 front squats, 10 burpees. Record your rounds.' }
   expect(minimumMoves(metcon)).toEqual([
-    { name: 'Dumbbell Ground to Overhead', reps: '10', weight: '12.5' },
-    { name: 'Dumbbell Floor Press', reps: '10', weight: '12.5' },
-    { name: 'Dumbbell Front Squat', reps: '10', weight: '12.5' },
-    { name: 'Burpee', reps: '10' },
+    { name: 'Dumbbell Ground to Overhead', reps: '10', weight: '12.5', circuit: '1' },
+    { name: 'Dumbbell Floor Press', reps: '10', weight: '12.5', circuit: '1' },
+    { name: 'Dumbbell Front Squat', reps: '10', weight: '12.5', circuit: '1' },
+    { name: 'Burpee', reps: '10', circuit: '1' },
   ])
   expect(minimumMoves({ ...metcon, minimum: 'Rounds: 10 front squats, 10 mystery moves.' })).toEqual(metcon.exercises)
 })

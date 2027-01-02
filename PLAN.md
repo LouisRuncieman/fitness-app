@@ -177,6 +177,5 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 167. Small things to tap, mostly in the log, take a finger over a taller area. Nothing looks different.
 168. Only the app's own cache can be handed to another app.
 169. Only a build of main is signed and published. A branch is built and tested.
-
-## Done when
-Three correct mornings, three days of logs exported, one update installed without data loss.
+170. A circuit can be written in a program and in old logs, and what is ticked in a plan or a minimum done in rounds goes in as one.
+171. One tick logs a whole circuit.

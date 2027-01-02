@@ -1,4 +1,5 @@
 import { bareExercise } from './bare'
+import { formatPlan } from '../log/plan'
 import { formatCsv } from '../csv'
 import { formatExercise, formatFeel } from '../log/exercise'
 import type { DayRecord, LogEntry } from '../log/log'
@@ -56,7 +57,7 @@ const day = (date: string) => `${date} ${formatDate(date).slice(0, 3)}`
 const flat = (text: string) => text.replace(/\s*\n\s*/g, ' / ').trim()
 
 function describePlan(plan: ProgramDay): string {
-  const exercises = plan.exercises.map(formatExercise).join('; ')
+  const exercises = formatPlan(plan.exercises).join('; ')
   return flat([`${plan.session} (${typeName(plan.type)})`, plan.goal, exercises && `Exercises: ${exercises}`, `Minimum: ${[bareExercise(plan), plan.minimum].filter(Boolean).join(', ')}`]
     .filter(Boolean)
     // The program's own full stops.
@@ -92,7 +93,7 @@ const toRow = (plan: ProgramDay) => [
   plan.minimum,
   bareExercise(plan) ?? '',
   typeName(plan.type),
-  plan.exercises.map(formatExercise).join('; '),
+  formatPlan(plan.exercises).join('; '),
 ]
 
 /** A program as the CSV that can be imported. */
@@ -164,6 +165,7 @@ First say in a few lines what you changed and why. Then give the whole program a
 - Type is one of: ${CHOOSABLE_TYPES.map(typeName).join(', ')}. Use conditioning for metcons, rowing and competitions.
 - An exercise name is the movement, spelled as before. Tempo, drop sets and the like go after the numbers, not in the name.
 - Exercises has each exercise with its numbers, separated by semicolons, such as Squat 3×5 95kg RPE 7; Row 1500 m; Plank 0:30. Leave it empty for runs and yoga, which my watch logs.
+- A circuit, done round after round, stands in square brackets with its rounds, such as 3 rounds [Push-ups 12 reps RPE 7; DB row 12 reps 12.5kg]. Leave out the number of rounds where there is none, as in an as-many-as-possible piece: [Burpees 10 reps; Front squat 10 reps].
 - Put any text with a comma in double quotes. Never use a double quote inside the text.
 
 For example:
