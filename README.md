@@ -124,7 +124,7 @@ A goal is chosen from lists (`src/profile/targets.ts`), so the log can always te
 
 ## Getting around
 
-The bar at the bottom (`BottomBar.vue`) has Home, Program, Tools, Analytics and More. Program (`AllDays.vue`) is the program being worked on: this week day by day, then the other weeks from Monday to Sunday. A day opens from it. On a day, the arrows beside the date go to the day before and after, and *All days* at the top goes back to the list. Everything else is behind More, which opens a drawer from the right over the current page (`MoreDrawer.vue`). A tap outside it, More again or Back closes it. Android's Back goes through the pages in the order they were opened (`navigation.ts`).
+The bar at the bottom (`BottomBar.vue`) has Home, Program, Tools, Analytics and More. Program (`AllDays.vue`) is the program being worked on: this week day by day among the other weeks from Monday to Sunday, opening at this week. A day opens from it. On a day, the arrows beside the date go to the day before and after, and *View program* at the top goes back to it. Everything else is behind More, which opens a drawer from the right over the current page (`MoreDrawer.vue`). A tap outside it, More again or Back closes it. Android's Back goes through the pages in the order they were opened (`navigation.ts`).
 
 ## Home
 

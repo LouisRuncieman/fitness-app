@@ -51,7 +51,7 @@ const state = computed(() => {
   return { text: text.charAt(0).toUpperCase() + text.slice(1), isTicked: done !== '', isFull }
 })
 const bests = computed(() => bestDays.value.get(props.date) ?? [])
-/** The same as its tile in All days. */
+/** The same as its tile on Program. */
 const isMissed = computed(() => !!props.entries && props.date < props.today && !state.value.isTicked && !(competition.value && eventsOf(competition.value).some(({ result }) => result)))
 /** A workout on this day came from the watch. */
 const fromWatch = computed(() => props.entries?.some(({ watch }) => watch) ?? false)

@@ -142,14 +142,14 @@ async function showFromMore(target: View) {
   pageTitle.value?.focus({ preventScroll: true })
 }
 
-/** Program opens on today. A tap on the page that is already open goes back to its top. */
+/** Program opens on all its days, at this week. A tap on the page that is already open goes back to its top, or to this week. */
 function choose(target: View) {
   // Under the drawer, a tap on the open page only closes it.
   const wasMoreOpen = isMoreOpen.value
   isMoreOpen.value = false
   if (wasMoreOpen && target === view.value) return
-  if (target === 'all' && !onToday.value) show('day')
-  else if (target !== view.value && target !== 'all') show(target)
+  if (target !== view.value) show(target)
+  else if (target === 'all') allDays.value?.showToday()
   else window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
@@ -243,7 +243,7 @@ onUnmounted(() => {
       <button v-if="view === 'day' && date !== today" class="tap press ml-auto min-h-10 rounded-full bg-ink px-4 text-sm font-semibold text-page" @click="date = today">Today</button>
       <button v-if="view === 'day'" class="tap press flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-card px-3 text-sm font-semibold" :class="date === today ? 'ml-auto' : 'ml-2'" @click="show('all')">
         <svg class="size-5 fill-none stroke-current stroke-2" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v16H3zM3 10.5h18M8 2v5M16 2v5" /></svg>
-        All days
+        View program
       </button>
       <!-- Opens over the page from the side it is on. -->
       <button ref="moreButton" class="press grid size-12 shrink-0 place-items-center" :class="{ 'ml-auto': view !== 'day' }" aria-haspopup="dialog" :aria-expanded="isMoreOpen" @click="isMoreOpen = !isMoreOpen">
