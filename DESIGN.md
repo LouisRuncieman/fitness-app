@@ -219,7 +219,15 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 - Use the maker's real logo from their download page or Simple Icons, never a redrawn one.
 
 ## Units
-- Cardio machines are kept in metres and running in km, however they are typed. Calories stay calories.
+- Cardio machines are kept in metres and running in km, however they are typed. Calories are a field of their own, never a distance.
+
+## Cardio machines
+- Rower, ski erg, bikes, elliptical, stair climber and treadmill always show distance, time and *cal* in the Log, also when only read, with a dash for what was not filled in. None is required. Other exercises show calories only if they have some.
+- The columns say *cal*, and the number has no unit in its box. Anywhere in a line it reads "45 cal".
+- With sets as well, there are five columns: sets gives its room to the distance, so that "5000 m" fits on a 320px phone.
+
+## Correcting old data
+- Where only the user knows what an old number meant, a card on Home lists those entries and changes nothing without a tap on each. It is only there while there is something to ask, and it goes with its code once worked through.
 - The volume of pull-ups and dips counts your bodyweight (the latest from your scales, or else About you) plus what was added. Bests and estimates go by the added weight alone.
 
 ## The minimum

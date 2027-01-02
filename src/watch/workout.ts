@@ -205,9 +205,9 @@ export const summaryTitle = ({ watch, exercise }: LogEntry, counts: Counts) =>
 /** The numbers of a whole workout, most important first. */
 export function summaryStats({ watch, exercise }: LogEntry): { label: string; value: string; unit?: string }[] {
   if (!watch) {
-    const { time = '', distance } = exercise ?? {}
+    const { time = '', distance, calories } = exercise ?? {}
     const isPlain = /^[\d.,]+$/.test(time)
-    return [{ label: 'Time', value: time, ...(isPlain && { unit: 'min' }) }, ...(distance ? [{ label: 'Distance', value: distance }] : [])]
+    return [{ label: 'Time', value: time, ...(isPlain && { unit: 'min' }) }, ...(distance ? [{ label: 'Distance', value: distance }] : []), ...(calories ? [{ label: 'Calories', value: calories }] : [])]
   }
   const { kind, seconds, metres, heartRate } = watch
   const stats: ReturnType<typeof summaryStats> = [{ label: 'Time', value: formatDuration(seconds) }]

@@ -259,7 +259,7 @@ const isEmpty = (entry: LogEntry) => {
   if (!exercise) return false
   const isNone = (key: 'sets' | 'reps') => typedIn.has(`${key} ${entry.id}`) && Number(exercise[key] ?? 1) === 0
   // No reps with a weight is a lift that failed, which stays.
-  return isNone('sets') || (isNone('reps') && !exercise.weight && !exercise.time && !exercise.distance) || (fresh.has(entry.id) && EXERCISE_FIELDS.every((field) => field === 'name' || !exercise[field]))
+  return isNone('sets') || (isNone('reps') && !exercise.weight && !exercise.time && !exercise.distance && !exercise.calories) || (fresh.has(entry.id) && EXERCISE_FIELDS.every((field) => field === 'name' || !exercise[field]))
 }
 /** Rows still to be chosen go with the editing. */
 const stopEditing = () => {

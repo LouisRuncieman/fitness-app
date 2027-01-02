@@ -6,7 +6,7 @@ import { useSaveOnLeave } from './useSaveOnLeave'
 
 /** One number of an exercise. Editing, it has a − and + if it has steps, and a tap on it types another, in the same place. */
 const props = defineProps<{
-  kind: 'sets' | 'reps' | 'weight' | 'distance' | 'time' | 'rpe'
+  kind: 'sets' | 'reps' | 'weight' | 'distance' | 'time' | 'calories' | 'rpe'
   /** As it is stored. */
   value?: string
   /** As it is read. */
@@ -26,8 +26,8 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ step: [sign: 1 | -1]; set: [value: string] }>()
 
-const MODES = { sets: 'numeric', reps: 'numeric', weight: 'decimal', distance: 'text', time: 'numeric', rpe: 'decimal' } as const
-const NAMES = { sets: 'Sets', reps: 'Reps', weight: 'Weight', distance: 'Distance', time: 'Time', rpe: 'RPE' }
+const MODES = { sets: 'numeric', reps: 'numeric', weight: 'decimal', distance: 'text', time: 'numeric', calories: 'numeric', rpe: 'decimal' } as const
+const NAMES = { sets: 'Sets', reps: 'Reps', weight: 'Weight', distance: 'Distance', time: 'Time', calories: 'Calories', rpe: 'RPE' }
 
 /** A range such as 8–10 has no next step, and takes the room. */
 const hasSteps = computed(() => !props.fixed && props.steps && (props.canDown || props.canUp))
@@ -60,6 +60,8 @@ function done() {
   // Only a weight can be less than nothing: an assisted pull-up.
   const typed = props.kind === 'weight' ? text : text.replace(/^[-−]+/, '')
   if (props.kind === 'time') return emit('set', typed && clockOf(typed.split(':').reduce((total, part) => total * 60 + Number(part), 0)))
+  // The column says what it is.
+  if (props.kind === 'calories') return emit('set', typed.replace(/\s*(?:kcal|cals?|calories)$/i, ''))
   emit('set', props.kind === 'distance' ? withUnit(typed, props.value, props.exercise) : typed)
 }
 useSaveOnLeave(done)

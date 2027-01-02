@@ -25,6 +25,7 @@ it('reads times, distances and plain counts', () => {
   expect(said('push ups 50')).toEqual(['Push-ups 50 reps'])
   expect(said('ran 5k')).toEqual(['Ran 5 km'])
   expect(said('row 45 calories')).toEqual(['Row 45 cal'])
+  expect(said('row 2 minutes 500 metres 45 calories')).toEqual(['Row 2 min 500 m 45 cal'])
 })
 
 it('hears where the next exercise starts', () => {

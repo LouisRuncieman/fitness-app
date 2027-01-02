@@ -22,7 +22,7 @@ const said = (entries: LogEntry[]) =>
       // All that is known of each, since the one not kept is removed.
       const known = entry.watch
         ? summaryStats(entry).map(({ value, unit }) => (unit ? `${value} ${unit}` : value))
-        : [`${Math.round(minutesOf(entry.exercise?.time) ?? 0)} min`, entry.exercise?.distance, entry.exercise?.rpe && `RPE ${entry.exercise.rpe}`, entry.exercise?.notes]
+        : [`${Math.round(minutesOf(entry.exercise?.time) ?? 0)} min`, entry.exercise?.distance, entry.exercise?.calories && `${entry.exercise.calories} cal`, entry.exercise?.rpe && `RPE ${entry.exercise.rpe}`, entry.exercise?.notes]
       return [entry.watch ? summaryTitle(entry, counts) : (entry.exercise?.name ?? 'Workout'), ...known].filter(Boolean).join(', ')
     })
     .join(' and ')

@@ -307,12 +307,22 @@ describe('LogBox', () => {
     files.set('log.jsonl', all.map((exercise, index) => JSON.stringify({ id: `${index}`, date: '2026-12-30', logged_at: '', raw_text: `${index}`, exercise }) + '\n').join(''))
     const app = await open('2026-12-30', false)
     const heads = () => app.wrapper.findAll('[aria-label="Logged"] > li').map((item) => item.find('[aria-hidden]').text())
-    expect(heads()).toEqual(['setsrepskgRPE', 'setstimeRPE', 'distancetimeRPE'])
+    expect(heads()).toEqual(['setsrepskgRPE', 'setstimeRPE', 'distancetimecalRPE'])
     expect(app.wrapper.find('[aria-label="Numbers of 2"]').text()).toMatch(/^1\s*sets/)
     await app.press('Edit the log')
     await app.press('Sets up: 2')
     await app.press('Add a set of Rowing Machine')
     expect(app.entries().flatMap(({ exercise }) => (exercise && exercise.name !== 'Squat' ? exercise : []))).toEqual([{ name: 'Plank', sets: '2', time: '1' }, { name: 'Rowing Machine', time: '2', distance: '560 m' }, { name: 'Rowing Machine', time: '2', distance: '560 m' }])
+  })
+
+  it('keeps calories beside a time on a cardio machine', async () => {
+    const row = { id: 'row', date: '2026-12-30', logged_at: '', raw_text: 'Rowing Machine 2:00', exercise: { name: 'Rowing Machine', time: '2:00' } }
+    files.set('log.jsonl', `${JSON.stringify(row)}\n`)
+    const app = await open('2026-12-30', false)
+    await app.press('Edit the log')
+    await app.put('calories of Rowing Machine 2:00', '45 cal')
+    expect(app.entries()[0]!.exercise).toEqual({ name: 'Rowing Machine', time: '2:00', calories: '45' })
+    expect(app.list()).toEqual(['Rowing Machine 2:00 45 cal'])
   })
 
   it('brings back what was deleted, in its place, until something else changes', async () => {
@@ -734,7 +744,7 @@ describe('LogBox', () => {
     const app = await open('2027-01-09')
     await app.wrapper.find('[aria-label="Change: Rowing Machine"]').trigger('click')
     await flushPromises()
-    await app.put('distance of Rowing Machine 45 cal', '50')
+    await app.put('calories of Rowing Machine 45 cal', '50')
     expect(app.list()).toEqual(['Rowing Machine 50 cal'])
     const before = app.planned().length
     const all = async () => {

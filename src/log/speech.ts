@@ -126,7 +126,8 @@ const PATTERNS: [RegExp, (match: string[]) => Partial<Exercise>][] = [
   [/\b(\d+(?:\.\d+)?) ?h\b(?:(?: and)? (\d+)(?: min\b|$))?/i, ([, h, min]) => ({ time: total(h, min) })],
   [/\b(\d+(?:\.\d+)?) ?min\b(?:(?: and)? (\d+)(?: sec\b|$))?/i, ([, min, sec]) => ({ time: total('', min, sec) })],
   [/\b(\d+) ?sec\b/i, ([, sec]) => ({ time: total('', '', sec) })],
-  [new RegExp(`(${NUMBER}) ?(km|m|cal)\\b`, 'i'), ([, amount, unit]) => ({ distance: `${amount} ${unit!.toLowerCase()}` })],
+  [new RegExp(`(${NUMBER}) ?(km|m)\\b`, 'i'), ([, amount, unit]) => ({ distance: `${amount} ${unit!.toLowerCase()}` })],
+  [new RegExp(`(${NUMBER}) ?cal\\b`, 'i'), ([, calories]) => ({ calories })],
   // "At 95" can only be the weight.
   [new RegExp(`(?:@ ?|\\b(?:at|with) )(${NUMBER})(?![\\d.–%])(?! percent)`, 'i'), ([, weight]) => ({ weight })],
 ]
@@ -154,7 +155,7 @@ function read(heard: string, names: string[]): Exercise {
     const bare = /^(\d+) (?=\D*$)|(?<=^\D*) (\d+)$/.exec(parts[0])
     const left = bare && trim(parts[0].replace(bare[0], ' '))
     const isKnown = names.some((known) => exerciseKey(known) === exerciseKey(left ?? ''))
-    if (bare && left && (isKnown || (!exercise.time && !exercise.distance))) {
+    if (bare && left && (isKnown || (!exercise.time && !exercise.distance && !exercise.calories))) {
       exercise.reps = bare[1] ?? bare[2]!
       parts[0] = left
     }

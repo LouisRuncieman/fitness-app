@@ -56,6 +56,7 @@ const COLUMNS = {
   weight: { name: 'Weight', by: settings.logging.weightStep },
   distance: { name: 'Distance' },
   time: { name: 'Time' },
+  calories: { name: 'Calories' },
 } as const
 type Key = 'sets' | 'reps' | 'weight'
 
@@ -84,7 +85,7 @@ function cardOf(lines: Lines) {
     circuit,
     columns,
     /** They stand below each other from card to card, with the RPE always last. A circuit has none. */
-    grid: rounds ? `repeat(${Math.max(columns.length, 2)}, minmax(0, 1fr))` : [...[0, 1, 2].map((index) => widthOf(columns[index]?.key ?? (index === 2 ? 'weight' : 'reps'))), ...columns.slice(3).map(({ key }) => widthOf(key)), widthOf('reps')].join(' '),
+    grid: rounds ? `repeat(${Math.max(columns.length, 2)}, minmax(0, 1fr))` : [...[0, 1, 2].map((index) => widthOf(columns[index]?.key ?? (index === 2 ? 'weight' : 'reps'), columns.length)), ...columns.slice(3).map(({ key }) => widthOf(key, columns.length)), widthOf('reps', columns.length)].join(' '),
     isNarrow: !rounds,
     hasSteps: columns.length < 4,
     /** Whether each round can have its own line, or the lines be one again. */
@@ -106,8 +107,12 @@ function cardOf(lines: Lines) {
   }
 }
 
-/** A weight has the longest numbers. */
-const widthOf = (key: Column) => `minmax(0, ${key === 'weight' ? 1.35 : 1}fr)`
+/** A weight has the longest numbers. With sets, distance, time and calories side by side, "5000 m" needs the room of the sets. */
+const widthOf = (key: Column, count: number) => {
+  const isCrowded = count > 3
+  if (key === 'weight' || (isCrowded && key === 'distance')) return 'minmax(0, 1.35fr)'
+  return `minmax(0, ${isCrowded && key === 'sets' ? 0.65 : 1}fr)`
+}
 
 function hintsOf({ planned, raw_text }: LogEntry, { name }: Exercise): string[] {
   const before = props.last(name)

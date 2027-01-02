@@ -22,8 +22,8 @@ export function setsApart(exercise: Exercise): Exercise[] {
     else runs.push({ reps: count, sets: 1 })
   }
   // How long or how far was said of the whole, so it is not counted again on each line.
-  const { notes, time, distance, ...rest } = exercise
-  return runs.map((run, index) => ({ ...rest, sets: String(run.sets), reps: run.reps, ...(index === 0 && { ...(notes && { notes }), ...(time && { time }), ...(distance && { distance }) }) }))
+  const { notes, time, distance, calories, ...rest } = exercise
+  return runs.map((run, index) => ({ ...rest, sets: String(run.sets), reps: run.reps, ...(index === 0 && { ...(notes && { notes }), ...(time && { time }), ...(distance && { distance }), ...(calories && { calories }) }) }))
 }
 
 /** The ids of the lines after the first are made from its own, so the same list always gives the same ones. */

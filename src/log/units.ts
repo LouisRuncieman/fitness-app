@@ -1,4 +1,4 @@
-import { properName, type Exercise } from './exercise'
+import { properName, tidy, type Exercise } from './exercise'
 
 /** Distances are kept in one unit for each kind of cardio: metres on a machine, km for running. */
 const MACHINE = /\b(rowing machine|ski erg|assault bike|stationary bike|elliptical)\b/i
@@ -6,6 +6,14 @@ const RUNNING = /\b(run|running|jog)\b/i
 /** Short efforts, which are said in metres. */
 const SHORT_RUN = /\b(shuttle|sprint)/i
 export const onMachine = (name: string) => MACHINE.test(name)
+/**
+ * Machines that are logged by time, distance and calories, whichever they show. A treadmill's distance is in km, as
+ * for any run. Going by the name, so the exercise list, which older versions fetch too, needs no new column.
+ */
+const CARDIO_MACHINE = /\b(rowing machine|ski erg|assault bike|stationary bike|elliptical|stair climber|treadmill)\b/i
+export const isCardioMachine = (name: string) => CARDIO_MACHINE.test(name)
+/** "45 cal", as it was kept in the distance before calories had a field of their own. */
+const IN_CALORIES = /^(\d+(?:[.,]\d+)?(?:\s*[–-]\s*\d+(?:[.,]\d+)?)?)\s*(?:kcal|cals?|calories)$/i
 /** Whether `inUsualUnit` knows what a bare number means. */
 export const hasUsualUnit = (name: string) => MACHINE.test(name) || (RUNNING.test(name) && !SHORT_RUN.test(name))
 /** The name of a machine and nothing else. */
@@ -38,8 +46,9 @@ const TIMED = /\b(yoga|stretch|skipping|battle ropes)\b/i
 /** The body alone. With a weight added it is an exercise of its own, such as Weighted Pull-up. */
 const BODY = /^(?!.*\b(?:weighted|assisted|machine|band\w*)\b).*\b(?:(?:pull|chin|muscle)-?up|dip)s?$/i
 /** What says how much of an exercise was done, going by its name. For most that is reps and weight. */
-export function measuresOf(name: string): ('reps' | 'weight' | 'distance' | 'time')[] {
+export function measuresOf(name: string): ('reps' | 'weight' | 'distance' | 'time' | 'calories')[] {
   if (LOADED_CARRY.test(name)) return ['weight', 'distance']
+  if (isCardioMachine(name)) return ['distance', 'time', 'calories']
   if (MACHINE.test(name) || RUNNING.test(name) || SHORT_RUN.test(name) || COVERED.test(name)) return ['distance', 'time']
   if (HELD.test(name) && /\b(weighted|sandbag|plate|dumbbell|kettlebell)\b/i.test(name)) return ['weight', 'time']
   return HELD.test(name) || TIMED.test(name) ? ['time'] : BODY.test(name) ? ['reps'] : ['reps', 'weight']
@@ -49,7 +58,7 @@ const AMOUNT = String.raw`(\d+(?:[.,]\d+)?(?:\s*(?:km|k|m))?)`
 const BEFORE = new RegExp(String.raw`^${AMOUNT}\s+(\D+)$`, 'i')
 const AFTER = new RegExp(String.raw`^(\D+?)\s+${AMOUNT}$`, 'i')
 
-/** An exercise as it is kept: its usual name, and a cardio distance in its usual unit. "1100 skierg" is Ski Erg, 1100 m. */
+/** An exercise as it is kept: its usual name, a cardio distance in its usual unit, and calories as calories. "1100 skierg" is Ski Erg, 1100 m. */
 export function asStored(typed: Exercise): Exercise {
   let { name, distance } = typed
   if (!distance) {
@@ -61,5 +70,8 @@ export function asStored(typed: Exercise): Exercise {
     if (rest && isDistance && isMachine(properName(rest))) [name, distance] = [rest, amount]
   }
   name = properName(name)
+  const calories = !typed.calories && distance ? IN_CALORIES.exec(distance.trim())?.[1] : undefined
+  // Tidied, so that its fields stand in the same order as on one typed this way: a restore compares them as text.
+  if (calories) return tidy({ ...typed, name, distance: '', calories })
   return { ...typed, name, ...(distance && { distance: inUsualUnit(name, distance) }) }
 }

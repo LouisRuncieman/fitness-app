@@ -53,8 +53,9 @@ function withWordsOf(kept: LogEntry[], gone: LogEntry[]): LogEntry | undefined {
   const said = gone.flatMap((entry) => entry.exercise ?? [])
   exercise.rpe ??= said.map(({ rpe }) => rpe).find(Boolean)
   const distance = to.watch?.metres || exercise.distance ? undefined : said.map((one) => one.distance).find(Boolean)
+  const calories = exercise.calories ? undefined : said.map((one) => one.calories).find(Boolean)
   const other = said.map(({ rpe }) => rpe).find((rpe) => rpe && rpe !== exercise.rpe)
-  const notes = [...new Set([exercise.notes, ...said.map((one) => one.notes), other && `RPE ${other}`, distance].filter(Boolean))].join(' · ')
+  const notes = [...new Set([exercise.notes, ...said.map((one) => one.notes), other && `RPE ${other}`, distance, calories && `${calories} cal`].filter(Boolean))].join(' · ')
   if (notes) exercise.notes = notes
   if (!exercise.rpe) delete exercise.rpe
   return exercise.rpe === to.exercise?.rpe && exercise.notes === to.exercise?.notes ? undefined : { ...to, exercise }
