@@ -483,6 +483,7 @@ onMounted(load)
         :last="last"
         :disabled="busy"
         :can-tick="canTick"
+        :editing="isEditing"
         @did="didPlanned"
         @did-all="didAll"
         @skip="skip"
