@@ -733,6 +733,12 @@
     display: flex;
     gap: 0.125rem;
   }
+  /* What waits to be followed, or the place for it. */
+  .next-program {
+    border: 2px dashed color-mix(in srgb, var(--ink) 30%, transparent);
+    border-radius: 1.25rem;
+    padding: 0.875rem 0.625rem;
+  }
   /* Something done besides the plan, in its own colour. */
   .extra {
     border-radius: 99px;

@@ -147,6 +147,14 @@ export function shownSpan(): Span {
   return spans.find(({ last }) => today <= last) ?? spans.at(-1)!
 }
 
+/** The program added to follow the one shown, if there is one. Its name is known only if it is the latest added. */
+export function nextProgram(): (Span & { name?: string }) | undefined {
+  const spans = spansOf(source.value, previous.value)
+  const shown = shownSpan()
+  const next = spans.find(({ first }) => first > shown.last)
+  return next && { ...next, ...(next.first === spans.at(-1)!.first && { name: shownName(source.value, '') }) }
+}
+
 /** From the first day of the program shown to the last day of any that has been added. */
 export const programSpan = (): Span => ({ first: shownSpan().first, last: endOf(source.value) ?? '' })
 

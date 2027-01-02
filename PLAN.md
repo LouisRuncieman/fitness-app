@@ -184,3 +184,4 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 174. Garmin workouts are added to old days that have exercises logged, and earlier years can be brought in again.
 175. A day with a typed workout time and Garmin's asks which to keep, one by one or Garmin's for all.
 176. Program is the current program alone: this week day by day, with today biggest, and the other weeks from Monday to Sunday with a short name in the middle of each day. Programs can carry that name.
+177. Program shows the next program under the current one, or where to add one.

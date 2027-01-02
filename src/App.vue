@@ -298,7 +298,7 @@ onUnmounted(() => {
     <template v-else-if="view === 'history'">
       <DaysTrained v-if="log" class="enter" :entries="entries" :today="today" @open="open" />
     </template>
-    <AllDays v-else-if="view === 'all'" ref="allDays" class="enter" :today="today" @open="open" @competition="openCompetition" @ready="onPageReady(() => allDays?.showToday())" />
+    <AllDays v-else-if="view === 'all'" ref="allDays" class="enter" :today="today" @open="open" @competition="openCompetition" @setup="show('program')" @ready="onPageReady(() => allDays?.showToday())" />
     <template v-else-if="view === 'analytics' || isCategory(view)">
       <p v-if="logProblem" class="panel" role="alert">{{ logProblem }}</p>
       <AnalyticsScreen v-else-if="log" :key="view" class="enter" :page="view" :log="log" :today="today" @open="open" @show="show" />

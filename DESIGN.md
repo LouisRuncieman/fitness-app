@@ -106,6 +106,7 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 - A competition has a gold border and gold glitter, on a square as on a row. No star.
 - A day that is over without its minimum is grey, on its tile and its card, whatever was planned and however much of it was logged. Today never is.
 - A day opens its own page.
+- Under the weeks to come is *Next program*, in a dashed outline: its name, when it starts and its weeks, or that there is none, which leads to Program setup.
 - The real patterns show at every size, yoga's flower included.
 
 ## Days to come
