@@ -191,3 +191,4 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 181. Undo goes a few minutes after a tick, and a tap on the tick brings it back. What was crossed off reads Didn’t do once editing is over.
 182. A third circle on the day shows the time and average heart rate, between done and RPE.
 183. The heart rate chart of a workout can be dragged along, has one title and shows the watch’s highest.
+184. The clock’s buttons are no longer behind the bottom bar, and holding the small clock pauses or deletes it.

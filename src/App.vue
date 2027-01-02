@@ -23,6 +23,7 @@ import AiSettings from './screens/AiSettings.vue'
 import AboutScreen from './screens/AboutScreen.vue'
 import AnalyticsScreen from './screens/AnalyticsScreen.vue'
 import AllDays from './screens/AllDays.vue'
+import ClockPill from './screens/ClockPill.vue'
 import BottomBar from './screens/BottomBar.vue'
 import BackupSettings from './screens/BackupSettings.vue'
 import CelebrationSheet from './screens/CelebrationSheet.vue'
@@ -51,7 +52,7 @@ import UpdateCard from './screens/UpdateCard.vue'
 import { checkForUpdate } from './update/update'
 import { updateWidget, widgetData } from './widget/widget'
 import { dayActivity } from './watch/activity'
-import { isRunning, isTiming, moment, run as clock, shown } from './tools/runner'
+import { isTiming, run as clock } from './tools/runner'
 
 const today = ref(localDate(new Date()))
 const { view, date, item, go, swap, back: goBack, onPageReady, startAt, remember, recall } = useNavigation(today.value)
@@ -334,15 +335,7 @@ onUnmounted(() => {
   </main>
 
   <!-- The clock carries on while the workout is on screen. -->
-  <button
-    v-if="clock && view !== 'tools'"
-    :inert="isMoreOpen"
-    class="press fixed right-[calc(0.75rem+env(safe-area-inset-right))] bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-10 min-h-12 rounded-full bg-ink px-5 font-display text-xl text-page"
-    aria-label="Back to the clock"
-    @click="show('tools')"
-  >
-    {{ moment.done ? 'Time!' : isRunning ? shown : `Paused ${shown}` }}
-  </button>
+  <ClockPill v-if="clock && view !== 'tools'" :inert="isMoreOpen" @open="show('tools')" />
 
   <Transition name="drawer">
     <MoreDrawer v-if="isMoreOpen" @show="showFromMore" @close="closeMore" />
