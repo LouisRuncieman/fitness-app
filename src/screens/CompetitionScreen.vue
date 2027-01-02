@@ -56,8 +56,10 @@ function toggle(type: TrainingType) {
 }
 const setEvent = (id: string, change: Partial<CompetitionEvent>) => set({ events: allEvents.value.map((event) => (event.id === id ? { ...event, ...change } : event)) })
 const addEvent = () => set({ events: [...allEvents.value, { id: crypto.randomUUID(), name: '' }] })
-const removeEvent = ({ id, name }: CompetitionEvent) => {
-  if (!name.trim() || confirm(`Delete "${name}"?`)) set({ events: allEvents.value.filter((event) => event.id !== id) })
+const removeEvent = (event: CompetitionEvent) => {
+  // Without a name it may still hold exercises.
+  const hasContent = [event.name, event.target, event.result].some((text) => text?.trim()) || exercisesOf(event).length > 0
+  if (!hasContent || confirm(`Delete "${event.name.trim() || 'this event'}"?`)) set({ events: allEvents.value.filter(({ id }) => id !== event.id) })
 }
 function finish() {
   if (events.value.length < allEvents.value.length) set({ events: events.value })

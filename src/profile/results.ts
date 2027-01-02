@@ -54,7 +54,8 @@ function liftResult({ name, target }: EventExercise, day: LogEntry[]): Amounts |
 
 /** Never stored unless typed, so a later sync cannot take the place of what the user wrote. `day` is the log of the competition's date. */
 export function resultOf(exercise: EventExercise, day: LogEntry[]): Amounts {
-  if (!isEmpty(exercise.result)) return exercise.result!
+  // Once typed, also when emptied again, or a box would fill itself while it is being changed.
+  if (exercise.result) return exercise.result
   return (isRun(exercise.name) ? runResult(exercise, day) : liftResult(exercise, day)) ?? {}
 }
 
