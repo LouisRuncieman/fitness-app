@@ -53,9 +53,9 @@ it('finds the first day a lift was reached', () => {
   expect(check(lift(200), log)).toEqual({ reachedOn: '2026-12-29', text: 'Best so far: 205 kg, Wed 30th Dec', part: 1 })
   expect(check(lift(200), log, '2026-12-30').reachedOn).toBe('2026-12-30')
   // It starts again for someone who did it before.
-  expect(check(lift(200), log, '2026-12-31')).toEqual({ before: '200 kg, Tue 29th Dec' })
+  expect(check(lift(200), log, '2026-12-31')).toEqual({ part: 0, before: '200 kg, Tue 29th Dec' })
   expect(check(lift(410), log)).toEqual({ text: 'Best so far: 205 kg, Wed 30th Dec', part: 0.5 })
-  expect(check(lift(100, 'Squat'), log)).toEqual({})
+  expect(check(lift(100, 'Squat'), log)).toEqual({ part: 0 })
   // Without reps.
   expect(check(lift(100, 'Squat'), [entry(TODAY, '', { exercise: { name: 'Squat', weight: '100' } })]).reachedOn).toBe(TODAY)
 })
@@ -83,7 +83,7 @@ it('takes runs from the watch, also when they stop a little short', () => {
   expect(check({ kind: 'run', km: 5, seconds: 1440 }, log).reachedOn).toBeUndefined()
   // A pace, not the time of the whole run. The distance still counts, as it does without any time.
   for (const text of ['Run 10 km at 5:00/km', 'Run 10 km']) {
-    expect(check({ kind: 'run', km: 5, seconds: 1500 }, [entry(TODAY, text)])).toEqual({})
+    expect(check({ kind: 'run', km: 5, seconds: 1500 }, [entry(TODAY, text)])).toEqual({ part: 0 })
     expect(check({ kind: 'run', km: 10 }, [entry(TODAY, text)]).reachedOn).toBe(TODAY)
   }
 })

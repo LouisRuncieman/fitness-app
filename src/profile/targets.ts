@@ -186,7 +186,9 @@ export function checker({ entries: all, schedule, today }: CheckData): (target: 
     const best = isNow(target) ? list.at(-1) : top(before ? list.filter(({ date }) => date >= since) : list)
     return {
       ...(reached && { reachedOn: reached.date }),
-      ...(best && best.part > 0 && { text: isNow(target) ? `Now: ${best.text}` : `Best so far: ${best.text}, ${formatDate(best.date, today)}`, part: Math.min(best.part, 1) }),
+      // With nothing to show yet, the bar is there and empty.
+      part: Math.min(best?.part ?? 0, 1),
+      ...(best && best.part > 0 && { text: isNow(target) ? `Now: ${best.text}` : `Best so far: ${best.text}, ${formatDate(best.date, today)}` }),
       ...(before && { before: `${before.text}, ${formatDate(before.date, today)}` }),
     }
   }
