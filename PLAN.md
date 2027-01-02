@@ -198,3 +198,4 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 188. From review: both numbers where an old time could be either, a program’s notes are never lost, room for the Today button on a narrow phone, and the Log shows days with only things crossed off.
 189. The one-off calorie check is gone. The time circle has its own colour and says AVG. Clear, Added on, Program overview, a held name, and back to the page a day was opened from.
 190. The workout card is gone: the time circle opens it, and its notes are on the circles’ card.
+191. The Log is a year of coloured squares, filtered by year and month.

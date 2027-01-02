@@ -117,7 +117,7 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 - The real patterns show at every size, yoga's flower included.
 
 ## Log
-- Under More, *Log* is everything that was logged, newest first, a panel for each day that opens it.
+- Under More, *Log* is drawn as the program is: a square for every day, a year at a time, the latest week first, with the year and month to choose from. Its squares are shorter.
 
 ## Crossed off
 - A planned exercise that was crossed off reads *Not doing* while the log is edited, and *Didn’t do* otherwise.

@@ -6,10 +6,10 @@ import { weekOf } from '../progress/days'
 import DayTile from './DayTile.vue'
 
 /** Days in weeks from Monday to Sunday. A day of a week that is not among them leaves its place empty. */
-const props = defineProps<{ days: DayRow[]; today: string }>()
+const props = defineProps<{ days: DayRow[]; today: string; newestFirst?: boolean }>()
 const emit = defineEmits<{ open: [date: string]; competition: [id: string] }>()
 
-const weeks = computed(() => {
+const inOrder = computed(() => {
   const byDate = new Map(props.days.map((day) => [day.date, day]))
   return [...new Set(props.days.map(({ date }) => weekOf(date)))].map((monday) => ({
     monday,
@@ -19,6 +19,7 @@ const weeks = computed(() => {
     }),
   }))
 })
+const weeks = computed(() => (props.newestFirst ? [...inOrder.value].reverse() : inOrder.value))
 </script>
 
 <template>

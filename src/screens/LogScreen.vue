@@ -1,29 +1,44 @@
 <script lang="ts">
 import { ref } from 'vue'
 
-/** So many days take a moment to draw. */
-const PAGE = 30
-/** Kept until the app is closed, so Back finds the list as it was. */
-const shown = ref(PAGE)
+/** Kept until the app is closed, so Back finds it as it was. No year is this one, and no month the whole year. */
+const chosenYear = ref<number>()
+const chosenMonth = ref<number>()
 </script>
 
 <script setup lang="ts">
-import { computed, nextTick, watch } from 'vue'
-import { tidyRpe } from '../log/exercise'
+import { computed, nextTick, onMounted, watch } from 'vue'
 import { log, logProblem } from '../log/current'
-import { byDate } from '../log/log'
-import { formatDate } from '../program/program'
+import { loadProfile } from '../profile/profile'
+import { schedule } from '../program/current'
+import { listDays } from '../program/days'
+import WeekGrid from './WeekGrid.vue'
 
-/** Everything that was logged, newest first. */
-defineProps<{ today: string }>()
-const emit = defineEmits<{ open: [date: string]; ready: [] }>()
+/** Everything that was logged, a year at a time, drawn as the program is, with the latest week first. */
+const props = defineProps<{ today: string }>()
+const emit = defineEmits<{ open: [date: string]; competition: [id: string]; ready: [] }>()
+onMounted(loadProfile)
 
-// A day on which things were only crossed off has its place too.
-const days = computed(() => {
-  const logged = byDate(log.value?.entries ?? [])
-  const dates = new Set([...logged.keys(), ...[...(log.value?.skipped ?? [])].filter(([, texts]) => texts.length > 0).map(([date]) => date)])
-  return [...dates].sort((a, b) => b.localeCompare(a)).map((date) => [date, logged.get(date) ?? []] as const)
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const yearOf = (date: string) => Number(date.slice(0, 4))
+const monthOf = (date: string) => Number(date.slice(5, 7))
+
+const entries = computed(() => (log.value?.entries ?? []).filter(({ date }) => date <= props.today))
+const years = computed(() => [...new Set([yearOf(props.today), ...entries.value.map(({ date }) => yearOf(date))])].sort((a, b) => b - a))
+const year = computed(() => (chosenYear.value && years.value.includes(chosenYear.value) ? chosenYear.value : yearOf(props.today)))
+
+/** Every day of the year from the first planned or logged, none left out, and none to come. */
+const ofYear = computed(() => {
+  const isOfYear = ({ date }: { date: string }) => yearOf(date) === year.value && date <= props.today
+  const logged = entries.value.filter(isOfYear)
+  const planned = schedule.value.filter(isOfYear)
+  if (logged.length === 0 && planned.length === 0) return []
+  const last = year.value === yearOf(props.today) ? props.today : `${year.value}-12-31`
+  return listDays(planned, logged, last)
 })
+const months = computed(() => [...new Set(ofYear.value.map(({ date }) => monthOf(date)))].sort((a, b) => a - b))
+const month = computed(() => (chosenMonth.value && months.value.includes(chosenMonth.value) ? chosenMonth.value : undefined))
+const days = computed(() => ofYear.value.filter(({ date }) => !month.value || monthOf(date) === month.value))
 
 watch(
   () => !!log.value || logProblem.value !== '',
@@ -40,18 +55,14 @@ watch(
   <section class="space-y-3">
     <h1 class="sr-only">Log</h1>
     <p v-if="logProblem" class="panel" role="alert">{{ logProblem }}</p>
-    <p v-else-if="log && days.length === 0" class="panel">Nothing is logged yet.</p>
-    <div v-for="[date, entries] in days.slice(0, shown)" :key="date" class="log-day panel">
-      <button class="press flex min-h-11 w-full items-center justify-between gap-3 text-left" :aria-label="`Open ${formatDate(date)}`" @click="emit('open', date)">
-        <span class="font-display text-lg">{{ formatDate(date, today) }}</span>
-        <span v-if="log!.efforts.has(date)" class="text-sm text-muted">RPE {{ tidyRpe(log!.efforts.get(date)!) }}</span>
-        <span class="text-muted" aria-hidden="true">›</span>
-      </button>
-      <ul class="divide-y divide-line">
-        <li v-for="entry in entries" :key="entry.id" class="log-text py-1.5">{{ entry.raw_text }}</li>
-        <li v-for="(text, index) in log!.skipped.get(date) ?? []" :key="index" class="log-text py-1.5 text-muted">Didn’t do: {{ text }}</li>
-      </ul>
+    <div class="flex flex-wrap gap-2" role="group" aria-label="Year">
+      <button v-for="each in years" :key="each" type="button" class="log-choice press" :aria-pressed="year === each" @click="chosenYear = each">{{ each }}</button>
     </div>
-    <button v-if="days.length > shown" class="button-quiet w-full" @click="shown += PAGE">Show more</button>
+    <div v-if="months.length > 1" class="flex flex-wrap gap-2" role="group" aria-label="Month">
+      <button type="button" class="log-choice press" :aria-pressed="!month" @click="chosenMonth = undefined">All</button>
+      <button v-for="each in months" :key="each" type="button" class="log-choice press" :aria-pressed="month === each" @click="chosenMonth = each">{{ MONTHS[each - 1] }}</button>
+    </div>
+    <p v-if="log && entries.length === 0" class="panel">Nothing is logged yet.</p>
+    <WeekGrid v-if="days.length > 0" class="is-compact" newest-first :days="days" :today="today" @open="emit('open', $event)" @competition="emit('competition', $event)" />
   </section>
 </template>
