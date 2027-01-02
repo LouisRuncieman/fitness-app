@@ -31,14 +31,7 @@ it('shows this week in full and the other weeks from Monday to Sunday', async ()
 
   await squares[6]!.find('button').trigger('click')
   expect(wrapper.emitted('open')).toEqual([['2027-01-11']])
-  // With nothing to follow this one, its place leads to where one is added.
-  await wrapper.find('button.next-program').trigger('click')
-  expect(wrapper.emitted('setup')).toHaveLength(1)
-
-  const { changeProgram } = await import('../program/current')
-  await changeProgram({ name: 'Spring', csv: 'Date,Session,Goal session,15-minute minimum,Type\n2027-02-01,Squat,Go,Go,weight training\n2027-02-08,Run,Go,Go,running' })
-  await flushPromises()
-  expect(wrapper.find('.next-program').text()).toContain('Spring. Starts Mon 1st Feb, 2 weeks.')
-  expect(wrapper.findAll('.next-program .tile')).toHaveLength(8)
+  await wrapper.findAll('button').find((button) => button.text() === 'All programs')!.trigger('click')
+  expect(wrapper.emitted('programs')).toHaveLength(1)
   vi.useRealTimers()
 })

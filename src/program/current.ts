@@ -21,13 +21,22 @@ export interface Span {
   last: string
 }
 
+/** A program that is or was followed. Its days are in the log once they have passed, so this is all that is kept of it. */
+export interface Followed extends Span {
+  /** What the imported file or text was called. */
+  name?: string
+  /** What the user calls it, and has written about it. */
+  title?: string
+  notes?: string
+}
+
 export interface Source {
   name: string
   csv: string
   /** Days of the program before it, up to the first day of this one. */
   kept?: ProgramDay[]
   /** The days of each program followed, oldest first, without overlaps. The last one is this one. */
-  spans?: Span[]
+  spans?: Followed[]
   /** As written before `spans`: where this one began once adjusted, and where the one still followed began. */
   start?: string
   lead?: string
@@ -122,7 +131,7 @@ const ownFirst = ({ csv }: Source) => parseProgram(csv)[0]?.date ?? ''
 const earliest = (...dates: string[]) => dates.sort()[0]!
 
 /** The programs followed, for one stored before they were written down. */
-function spansOf(own: Source, before: Source | undefined): Span[] {
+function spansOf(own: Source, before: Source | undefined): Followed[] {
   if (own.spans) return own.spans
   const last = endOf(own) ?? ''
   const begins = own.start ?? ownFirst(own)
@@ -144,15 +153,30 @@ function spansOf(own: Source, before: Source | undefined): Span[] {
 export function shownSpan(): Span {
   const spans = spansOf(source.value, previous.value)
   const today = localDate(new Date())
-  return spans.find(({ last }) => today <= last) ?? spans.at(-1)!
+  const { first, last } = spans.find((span) => today <= span.last) ?? spans.at(-1)!
+  return { first, last }
 }
 
-/** The program added to follow the one shown, if there is one. Its name is known only if it is the latest added. */
-export function nextProgram(): (Span & { name?: string }) | undefined {
-  const spans = spansOf(source.value, previous.value)
-  const shown = shownSpan()
-  const next = spans.find(({ first }) => first > shown.last)
-  return next && { ...next, ...(next.first === spans.at(-1)!.first && { name: shownName(source.value, '') }) }
+/** Only the name of the latest one added is known from its source. */
+const named = (spans: Followed[], own: Source) =>
+  spans.map((span, index) => (index === spans.length - 1 && !span.name && shownName(own, '') ? { ...span, name: shownName(own, '') } : span))
+
+/** Every program followed, oldest first. */
+export const programs = (): Followed[] => named(spansOf(source.value, previous.value), source.value)
+
+/** Notes what the user calls a program, and has written about it. The program is the one that starts on `first`. */
+export async function describeProgram(first: string, details: Pick<Followed, 'title' | 'notes'>): Promise<void> {
+  await loadProgram()
+  const stored = JSON.parse(storedText!) as Stored
+  const spans = programs().map((span) => (span.first === first ? { ...span, ...details } : span))
+  stored.current = { ...source.value, spans }
+  // The text of the program that came with the app is not what the file must keep.
+  const data = JSON.stringify(stored)
+  await Filesystem.writeFile({ ...BACKUP, data: storedText! })
+  await Filesystem.writeFile({ ...FILE, data })
+  storedText = data
+  source.value = stored.current
+  await Filesystem.writeFile({ ...BACKUP, data }).catch(() => undefined)
 }
 
 /** From the first day of the program shown to the last day of any that has been added. */
@@ -162,7 +186,7 @@ export const programSpan = (): Span => ({ first: shownSpan().first, last: endOf(
  * The programs followed once `next` is added. With the same last day as one of them, it is that one adjusted or
  * corrected, and begins no later. Whatever began on or after its first day is replaced by it.
  */
-function spansWith(next: Source, before: Span[]): Span[] {
+function spansWith(next: Source, before: Followed[]): Followed[] {
   const last = endOf(next) ?? ''
   // Going back to the last one brings back where that began.
   const known = next.csv === previous.value?.csv ? [...before, ...spansOf(previous.value, undefined)] : before
@@ -171,7 +195,10 @@ function spansWith(next: Source, before: Span[]): Span[] {
   const isBoth = before.some((span) => same.some((other) => span.last < other.first) && ownFirst(next) <= span.first)
   const first = earliest(...(isBoth ? [] : [ownFirst(next)]), ...same.map((span) => span.first))
   const earlier = before.filter((span) => span.first < first).map((span) => (span.last < first ? span : { ...span, last: addDays(first, -1) }))
-  return [...earlier, { first, last }]
+  // Adjusted or corrected, it is still called what it was, and keeps what was written about it.
+  const { title, notes } = same.at(-1) ?? {}
+  const name = shownName(next, '')
+  return [...earlier, { first, last, ...(name && { name }), ...(title && { title }), ...(notes && { notes }) }]
 }
 
 /** Every day of the program in use, the past ones as the log has them. */
@@ -190,7 +217,7 @@ export async function changeProgram(next: Source): Promise<void> {
   const { plans } = await (isLost ? readLog() : keepPlans(program.value, from))
   const { name, csv, kept } = next
   const own: Source = { name, csv, ...(kept && { kept }) }
-  next = { ...own, spans: spansWith(own, isLost ? [] : spansOf(source.value, previous.value)) }
+  next = { ...own, spans: spansWith(own, isLost ? [] : programs()) }
   const stored: Stored = { current: next, previous: isLost ? BUNDLED : source.value, from }
   if (storedText !== undefined) await Filesystem.writeFile({ ...BACKUP, data: storedText })
   const data = JSON.stringify(stored)
