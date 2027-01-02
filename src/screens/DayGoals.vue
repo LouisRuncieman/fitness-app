@@ -2,7 +2,7 @@
 import { computed, onUnmounted, ref } from 'vue'
 import { rpeStyle, tidyRpe } from '../log/exercise'
 import { programProgress } from '../log/history'
-import type { LogEntry } from '../log/log'
+import { isWhole, type LogEntry } from '../log/log'
 import { bareExercise } from '../program/bare'
 import { schedule } from '../program/current'
 import { lookUp } from '../program/program'
@@ -26,6 +26,8 @@ const props = defineProps<{
   disabled?: boolean
   /** Today's session is the goal, and the minimum is only shown once asked for. */
   show?: 'program' | 'minimum'
+  /** The workout is being added or edited, so it stays open. */
+  holdOpen?: boolean
 }>()
 const emit = defineEmits<{
   tick: [kind: 'minimum' | 'program']
@@ -53,6 +55,11 @@ function tick(kind: 'minimum' | 'program') {
   emit('tick', kind)
 }
 
+/** The workout itself, opened from its circle. */
+const isOpen = ref(false)
+const isShown = computed(() => isOpen.value || !!props.holdOpen)
+/** What was written about the day’s workouts, on the card with them. */
+const notes = computed(() => props.entries.filter(isWhole).flatMap(({ exercise }) => exercise?.notes?.trim() || []))
 const editing = ref(false)
 /** The rating outlives the workout it was about, but on an empty day it says nothing. */
 const rated = computed(() => (props.entries.length > 0 ? props.rpe : undefined))
@@ -139,15 +146,26 @@ const heading = computed(() => {
         <!-- A day gone by can still be ticked for its minimum. -->
         <button v-else-if="date < today && progress.done < 1" class="press min-h-12 px-4 text-sm font-semibold underline" :disabled="disabled" @click="tick('minimum')">Tick the minimum</button>
       </div>
-      <div v-if="workout" class="workout flex flex-col items-center text-center">
-        <p class="time-circle grid size-18 shrink-0 place-content-center rounded-full leading-tight">
-          <span class="font-display" :class="workout.time.length > 5 ? 'text-sm' : 'text-lg'">{{ workout.time }}</span>
-          <span v-if="workout.bpm" class="flex items-center justify-center gap-0.5 text-xs font-semibold">
-            <svg class="size-3 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15.5 2.5 12 2.5 8.5a4.9 4.9 0 0 1 9.5-1.8 4.9 4.9 0 0 1 9.5 1.8c0 3.5-2.5 7-9.5 12.5z" /></svg>
-            {{ workout.bpm }} <span aria-hidden="true">AVG</span><span class="sr-only"> beats a minute on average</span>
-          </span>
-        </p>
-        <h2 class="my-2 font-display leading-tight"><template v-if="workout.isGarmin"><span class="sr-only">Time and heart rate from </span><GarminMark /></template><template v-else>Time</template></h2>
+      <div class="workout flex flex-col items-center text-center">
+        <!-- Opens the workout below, to add it, write on it or change it. -->
+        <button
+          type="button"
+          class="workout-button press grid size-18 shrink-0 place-content-center rounded-full leading-tight"
+          :class="workout ? 'time-circle' : 'bg-page text-muted'"
+          :aria-label="workout ? `Workout: ${workout.time}${workout.bpm ? `, ${workout.bpm} beats a minute on average` : ''}` : 'Workout: none yet'"
+          :aria-expanded="isShown"
+          @click="isOpen = !isOpen"
+        >
+          <template v-if="workout">
+            <span class="font-display" :class="workout.time.length > 5 ? 'text-sm' : 'text-lg'">{{ workout.time }}</span>
+            <span v-if="workout.bpm" class="flex items-center justify-center gap-0.5 text-xs font-semibold">
+              <svg class="size-3 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15.5 2.5 12 2.5 8.5a4.9 4.9 0 0 1 9.5-1.8 4.9 4.9 0 0 1 9.5 1.8c0 3.5-2.5 7-9.5 12.5z" /></svg>
+              {{ workout.bpm }} AVG
+            </span>
+          </template>
+          <span v-else class="font-display text-xl" aria-hidden="true">–</span>
+        </button>
+        <h2 class="my-2 font-display leading-tight"><template v-if="workout?.isGarmin"><span class="sr-only">Time and heart rate from </span><GarminMark /></template><template v-else>Time</template></h2>
       </div>
       <!-- Not a goal but a measure, so it has no ring. -->
       <div class="goal flex flex-col items-center text-center">
@@ -167,6 +185,8 @@ const heading = computed(() => {
         <h2 class="my-2 font-display leading-tight"><abbr class="no-underline" title="How hard the session was, from 1 to 10">RPE</abbr></h2>
       </div>
     </div>
+    <p v-for="(note, index) in notes" :key="index" class="log-text mt-3 px-2">{{ note }}</p>
+    <div v-show="isShown" class="workout-open mt-4 border-t border-line px-2 pt-4"><slot name="workout" /></div>
     <template v-if="show === 'program' && !whole.done">
       <!-- A thumbs up, and no more: the whole session is what gets celebrated. -->
       <p v-if="progress.done === 1" class="mt-4 flex items-center gap-2 border-t border-line px-2 pt-3 text-sm font-semibold" role="status">

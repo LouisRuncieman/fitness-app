@@ -123,7 +123,8 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 - A planned exercise that was crossed off reads *Not doing* while the log is edited, and *Didn’t do* otherwise.
 
 ## The day's numbers
-- One card, in this order: was it done, then the time with the average heart rate under it in one circle, then the session RPE. The middle one is marked with Garmin's logo when it came from the watch, and is not there without a time.
+- One card, in this order: was it done, then the time with the average heart rate under it in one circle, then the session RPE. The middle one is marked with Garmin's logo when it came from the watch.
+- The time circle opens the workout below it, to add, edit or delete it. There is no card of its own. Its notes are written on the card with the circles.
 
 ## Clock
 - The full-screen clock covers the bottom bar, so its buttons are always in reach.

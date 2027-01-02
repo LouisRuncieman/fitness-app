@@ -587,7 +587,9 @@ describe('LogBox', () => {
     expect(app.wrapper.findAll('.editor label')).toHaveLength(1)
     await app.type('windy', 'Notes', '.editor')
     await app.press('Save')
-    expect(app.summary()).toMatch(/20:00.*windy/)
+    expect(app.summary()).toContain('20:00')
+    // The note is on the card with the circles.
+    expect(app.goals().text()).toContain('windy')
     // Its exercises are logged by hand.
     expect(app.wrapper.find('[aria-label="From the watch"]').exists()).toBe(false)
   })
@@ -647,7 +649,7 @@ describe('LogBox', () => {
     await rate(6)
     app = await open('2026-12-30', true, '2026-12-31')
     // One line, until it is opened again.
-    expect([box().endsWith('6RPE'), box().includes('How hard'), app.list()]).toEqual([true, false, ['Squat · RPE 8']])
+    expect([box().includes('6RPE'), box().includes('How hard'), app.list()]).toEqual([true, false, ['Squat · RPE 8']])
     const editRpe = () => app.press('Session RPE 6: change')
     // The circle opens the scale and closes it.
     for (const isOpen of [true, false, true]) {
