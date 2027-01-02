@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { addCompetition, eventsOf } from '../profile/competitions'
-import { competitionsAhead, competitionsOver, isGoal, suggested, withGoal } from '../profile/goals'
+import { addCompetition, eventsOf, exercisesOf } from '../profile/competitions'
+import { amountsText, resultOf } from '../profile/results'
+import { log } from '../log/current'
+import { competitionsAhead, competitionsOver, isGoal, suggested, withGoal, type Goal } from '../profile/goals'
 import { editProfile, loaded, loadError, loadProfile, profile, saveError } from '../profile/profile'
 import { schedule } from '../program/current'
 import { formatDate } from '../program/program'
@@ -16,6 +18,15 @@ const ahead = computed(() => competitionsAhead(goals.value, props.today))
 const over = computed(() => competitionsOver(goals.value, props.today))
 const suggestions = computed(() => suggested(goals.value, schedule.value, props.today))
 const dateOf = (date: string) => formatDate(date, props.today)
+
+/** Each result of a competition gone by, as one line. */
+const resultsOf = (goal: Goal) => {
+  const day = (log.value?.entries ?? []).filter(({ date }) => date === goal.date)
+  return eventsOf(goal).flatMap((event) => [
+    ...(event.result ? [`${event.name}: ${event.result}`] : []),
+    ...exercisesOf(event).flatMap((exercise) => (amountsText(resultOf(exercise, day)) ? [`${exercise.name}: ${amountsText(resultOf(exercise, day))}`] : [])),
+  ])
+}
 
 const name = ref('')
 function add(title: string, date?: string) {
@@ -70,7 +81,7 @@ onMounted(async () => {
             <button class="press w-full py-3 text-left" @click="emit('open', goal.id)">
               <span class="block font-semibold">{{ goal.title }}</span>
               <span v-if="goal.date" class="block text-sm text-muted">{{ dateOf(goal.date) }}</span>
-              <span v-for="event in eventsOf(goal).filter(({ result }) => result)" :key="event.id" class="block text-sm">{{ event.name }}: {{ event.result }}</span>
+              <span v-for="(text, index) in resultsOf(goal)" :key="index" class="block text-sm">{{ text }}</span>
             </button>
           </li>
         </ul>

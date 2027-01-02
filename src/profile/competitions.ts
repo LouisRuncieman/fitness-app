@@ -1,12 +1,18 @@
 import { schedule } from '../program/current'
 import { addDays, TRAINING_TYPES, type ProgramDay, type TrainingType } from '../program/program'
 import { isRun } from '../watch/activity'
-import { withGoal, type CompetitionEvent, type Goal } from './goals'
+import { withGoal, type CompetitionEvent, type EventExercise, type Goal } from './goals'
 import { editProfile, profile } from './profile'
 
 /** What another version may have stored in some other way is left out, and stays in the file. */
 export const eventsOf = ({ events }: Goal): CompetitionEvent[] =>
   Array.isArray(events) ? events.filter((event) => typeof event?.id === 'string' && typeof event.name === 'string') : []
+
+export const exercisesOf = ({ exercises }: CompetitionEvent): EventExercise[] =>
+  Array.isArray(exercises) ? exercises.filter((exercise) => typeof exercise?.id === 'string' && typeof exercise.name === 'string') : []
+
+/** Whether anything was typed as a result. */
+export const hasResult = (goal: Goal) => eventsOf(goal).some((event) => !!event.result?.trim() || exercisesOf(event).some(({ result }) => Object.values(result ?? {}).some((text) => text?.trim())))
 
 /** A session that is called a competition, such as "ATHX competition". */
 const isCalledOne = ({ session }: ProgramDay) => /\bcompetition$/i.test(session)

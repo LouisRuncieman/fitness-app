@@ -5,12 +5,24 @@ export const TERMS = { short: 'Short term', medium: 'Medium term', long: 'Long t
 export type Term = keyof typeof TERMS
 
 /** A part of a competition, in the user's own words. */
+/** The numbers of an exercise in an event, as they are typed in the log. */
+export type Amounts = Partial<Record<'sets' | 'reps' | 'weight' | 'time' | 'distance' | 'calories', string>>
+export interface EventExercise {
+  id: string
+  name: string
+  target?: Amounts
+  /** Only what the user typed. */
+  result?: Amounts
+}
+
 export interface CompetitionEvent {
   id: string
   name: string
   /** Such as "under 22 min". */
   target?: string
   result?: string
+  /** What it is made of, in order. `target` and `result` are then for the event as a whole. */
+  exercises?: EventExercise[]
 }
 
 /** Something to train for: a competition, or a goal. */
