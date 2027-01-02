@@ -65,7 +65,7 @@ const isShown = computed(() => {
 <template>
   <div v-if="isShown" class="panel space-y-6">
     <h2 class="font-display text-xl">From Garmin</h2>
-    <TrendChart v-if="about === 'fitness'" title="VO2 max" kind="line" summary="latest" :points="vo2Max" :ends="ends" :format="whole">
+    <TrendChart v-if="about === 'fitness'" data-graph="vo2" title="VO2 max" kind="line" summary="latest" :points="vo2Max" :ends="ends" :format="whole">
       <p class="mt-2 text-sm text-muted">Garmin’s estimate of how much oxygen you can use, mostly from runs. Higher is fitter. It moves slowly, so look at months.</p>
     </TrendChart>
     <TrendChart v-else-if="about === 'load'" :title="isDaily ? 'Garmin’s load each day' : 'Garmin’s load each week'" kind="bars" :points="load" :ends="ends" :format="whole">
@@ -76,7 +76,7 @@ const isShown = computed(() => {
         <h3 class="font-semibold">HRV status, last 7 days</h3>
         <p class="mt-1">{{ hrvStatus }}</p>
       </div>
-      <TrendChart v-if="has(charts.battery)" title="Body Battery, highest each day" kind="line" :points="charts.battery" :ends="ends" :format="whole">
+      <TrendChart v-if="has(charts.battery)" data-graph="battery" title="Body Battery, highest each day" kind="line" :points="charts.battery" :ends="ends" :format="whole">
         <p class="mt-2 text-sm text-muted">How full you got, out of 100, usually after sleep.</p>
       </TrendChart>
       <TrendChart v-if="has(charts.sleepScore)" title="Sleep score" kind="line" :points="charts.sleepScore" :ends="ends" :format="whole">

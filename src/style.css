@@ -432,6 +432,10 @@
   .is-compact .tile.is-square button {
     min-height: 4.25rem;
   }
+  /* Scrolled to, a graph stops under the title and the range. */
+  [data-graph] {
+    scroll-margin-top: calc(8rem + env(safe-area-inset-top));
+  }
   /* Under the page's title, which stays too. */
   .log-top {
     top: calc(3.5rem + env(safe-area-inset-top));
@@ -608,33 +612,6 @@
   }
   .field::placeholder {
     color: var(--muted);
-  }
-  .day-dot {
-    display: grid;
-    width: min(2.25rem, 100% - 4px);
-    aspect-ratio: 1;
-    place-items: center;
-    border-radius: 99px;
-    /* Seven must fit side by side, even with large text. */
-    font-size: min(0.875rem, 4.5vw);
-    font-weight: 600;
-  }
-  .day-dot.is-done {
-    background: var(--accent);
-    color: var(--on-accent);
-  }
-  .day-dot.is-part {
-    border: 2px solid var(--accent);
-  }
-  .day-dot.is-none {
-    background: var(--page);
-  }
-  .day-dot.is-later {
-    color: var(--muted);
-  }
-  .day-dot.is-today {
-    outline: 2px solid var(--ink);
-    outline-offset: 2px;
   }
   .day-step {
     display: flex;

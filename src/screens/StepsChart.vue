@@ -30,7 +30,7 @@ const ends = computed((): [string, string] => [axisDate(from.value, props.today)
 </script>
 
 <template>
-  <div v-if="hasAny" class="panel">
+  <div v-if="hasAny" class="panel" data-graph="steps">
     <TrendChart :title="isDaily ? 'Steps each day' : 'Steps, average day of each week'" kind="bars" :points="points" :ends="ends" :format="text" :average="average">
       <p class="mt-2 text-sm text-muted">Walking does not count towards your daily minimum.</p>
     </TrendChart>

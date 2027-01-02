@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import DaysTrained from './screens/DaysTrained.vue'
 import BasicsList from './screens/BasicsList.vue'
 import SetupTabs from './screens/SetupTabs.vue'
 import { App as NativeApp } from '@capacitor/app'
@@ -12,6 +11,7 @@ import { onNotificationTap } from './notifications/notifications'
 import { checkTime, dayLine, isLineDue, isLineForced, isMorning, markSeen } from './notifications/today'
 import { choices } from './notifications/choices'
 import { bestDays } from './profile/bestDays'
+import { competitionOn } from './profile/competitions'
 import { check } from './profile/goals'
 import { ifRestored } from './restored'
 import { loadProfile, profile } from './profile/profile'
@@ -113,7 +113,7 @@ const celebration = computed(() => {
 const title = computed(() => {
   // On a day, the way back to all of them takes its place.
   if (view.value === 'day') return 'Program'
-  return { home: 'Home', all: 'Program', analytics: 'Analytics', ...CATEGORIES, program: 'Program setup', tools: 'Tools', profile: 'Program setup', basics: 'Program setup', history: 'Days trained', goals: 'Goals by year', competitions: 'Competitions', competition: 'Competition', programs: 'All programs', programme: 'Program overview', log: 'Log', settings: 'Settings', about: 'About', debug: 'Debug' }[view.value]
+  return { home: 'Home', all: 'Program', analytics: 'Analytics', ...CATEGORIES, program: 'Program setup', tools: 'Tools', profile: 'Program setup', basics: 'Program setup', goals: 'Goals by year', competitions: 'Competitions', competition: 'Competition', programs: 'All programs', programme: 'Program overview', log: 'Log', settings: 'Settings', about: 'About', debug: 'Debug' }[view.value]
 })
 const planned = computed(() => schedule.value.map((day) => day.date))
 const first = computed(() => [today.value, earliestLogged.value ?? today.value, ...planned.value].sort()[0]!)
@@ -127,8 +127,21 @@ function open(day: string) {
 }
 /** From a day, back to the page it was opened from, as it was left. Otherwise to the whole program. */
 const leaveDay = () => (['all', 'programme', 'log'].includes(cameFrom() ?? '') ? void goBack() : show('all'))
-const openCompetition = (id: string) => go('competition', date.value, id)
-function show(target: View) {
+/** With a date among the days, its day is its page. */
+function openCompetition(id: string) {
+  const day = profile.value.targets?.find((goal) => goal.id === id)?.date
+  // Of two on one date, the day shows the first, so the other keeps a page of its own.
+  const isItsDay = !!day && competitionOn(profile.value.targets ?? [], schedule.value.find(({ date }) => date === day), day)?.id === id
+  if (isItsDay && day >= first.value && day <= last.value) open(day)
+  else go('competition', date.value, id)
+}
+const dayCompetition = computed(() => competitionOn(profile.value.targets ?? [], comingPlan.value, date.value)?.id)
+/** What a widget can ask for by name: a graph, on its page. */
+const GRAPHS: Record<string, View> = { streak: 'training', steps: 'training', sleep: 'recovery', battery: 'recovery', vo2: 'running' }
+/** The page scrolls down to this graph. */
+const find = ref('')
+function show(target: View, graph = '') {
+  find.value = graph
   // A day asked for by no date is today.
   go(target, target === 'day' ? today.value : date.value)
 }
@@ -171,8 +184,9 @@ function back() {
 }
 
 /** A new day, a tapped notification or widget starts afresh, as if the app was just opened. */
-function restart(target: View, day = today.value) {
+function restart(target: View, day = today.value, graph = '') {
   isMoreOpen.value = false
+  find.value = graph
   startAt(target, day)
 }
 
@@ -222,6 +236,7 @@ onMounted(() => {
       NativeApp.addListener('appUrlOpen', ({ url }) => {
         refresh()
         const page = /^quarter:\/\/show\/(\w+)$/.exec(url)?.[1]
+        if (page && Object.hasOwn(GRAPHS, page)) return restart(GRAPHS[page]!, today.value, page)
         if (page === 'analytics' || page === 'all' || (page && Object.hasOwn(CATEGORIES, page))) return restart(page as View)
         const day = /^quarter:\/\/day\/(\d{4}-\d{2}-\d{2})$/.exec(url)?.[1]
         // The widgets only have the days around today. The program may still be loading, so it cannot tell which days there are.
@@ -301,17 +316,15 @@ onUnmounted(() => {
         <p v-if="logProblem" class="panel mb-3" role="alert">{{ logProblem }}</p>
         <HomeScreen class="enter" :today="today" :log="log" @open="open" @show="show" @competition="openCompetition" />
       </template>
+      <CompetitionScreen v-else-if="dayCompetition" :key="dayCompetition" class="enter" :id="dayCompetition" :today="today" embedded @moved="openCompetition" />
       <DayPlan v-else :key="date" class="enter" :date="date" :today="today" :entries="log && shownEntries" @competition="openCompetition" />
       <!-- Nothing can be done yet, so there are no goals, only what is planned. -->
       <ComingUp v-if="view === 'day' && !canLog && comingPlan" :key="`coming ${date}`" class="mt-3" :date="date" :plan="comingPlan" />
     </template>
-    <template v-else-if="view === 'history'">
-      <DaysTrained v-if="log" class="enter" :entries="entries" :today="today" @open="open" />
-    </template>
     <AllDays v-else-if="view === 'all'" ref="allDays" class="enter" :today="today" @open="open" @competition="openCompetition" @programs="show('programs')" @ready="onPageReady(() => allDays?.showToday())" />
     <template v-else-if="view === 'analytics' || isCategory(view)">
       <p v-if="logProblem" class="panel" role="alert">{{ logProblem }}</p>
-      <AnalyticsScreen v-else-if="log" :key="view" class="enter" :page="view" :log="log" :today="today" @open="open" @show="show" />
+      <AnalyticsScreen v-else-if="log" :key="view" class="enter" :page="view" :log="log" :today="today" :find="find" @found="find = ''" @open="open" @show="show" />
     </template>
     <ProgramScreen v-else-if="view === 'program'" class="enter" :today="today" @profile="swap('profile')" />
     <LogScreen v-else-if="view === 'log'" class="enter" :today="today" @open="open" @competition="openCompetition" @ready="onPageReady()" />

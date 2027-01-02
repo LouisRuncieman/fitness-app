@@ -12,7 +12,7 @@ const items: { view: View; label: string; icon: string }[] = [
   { view: 'tools', label: 'Tools', icon: 'M3.5 13.5a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0-17 0M12 14V9.5M9 2h6' },
 ]
 /** A day is part of the program. The pages behind More have no place here. */
-const placeOf = (view: View) => (view === 'day' || view === 'programs' || view === 'programme' ? 'all' : view === 'history' || isCategory(view) ? 'analytics' : view)
+const placeOf = (view: View) => (view === 'day' || view === 'programs' || view === 'programme' ? 'all' : isCategory(view) ? 'analytics' : view)
 const marked = (item: View) => (!props.moreOpen && item === placeOf(props.current) ? 'page' : undefined)
 </script>
 

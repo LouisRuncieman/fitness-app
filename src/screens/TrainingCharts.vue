@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import type { LogEntry } from '../log/log'
 import { axisDate, formatDate, typeName, type TrainingType } from '../program/program'
-import { byWeekday, LEAST_KNOWN_DAYS, loads, loadStatus, minutesByEffort, minutesByType, minutesIn, minutesText, planKept, settled, toWeeks, type TrainedDay } from '../progress/days'
+import { byWeekday, LEAST_KNOWN_DAYS, loads, loadStatus, minutesByEffort, minutesByType, minutesIn, minutesText, planKept, settled, streaks, toWeeks, type TrainedDay } from '../progress/days'
 import settings from '../settings.json'
 import HeartCharts from './HeartCharts.vue'
 import RankBars from './RankBars.vue'
@@ -13,6 +13,9 @@ const props = defineProps<{ entries: LogEntry[]; all: TrainedDay[]; weeks: numbe
 
 const minimum = settings.minimumMinutes
 const days = computed(() => props.all.filter(({ date }) => date >= props.from))
+/** The longest of the time chosen, and the one that is going on, however far back it began. */
+const streak = computed(() => ({ most: streaks(days.value).best, now: streaks(props.all).current }))
+const inDays = (count: number) => `${count} ${count === 1 ? 'day' : 'days'}`
 
 /** Half a step is still at its own height. */
 const whole = (value: number) => String(Math.round(value * 10) / 10)
@@ -82,7 +85,13 @@ const weekdayPoints = computed(() =>
 
 <template>
   <div class="space-y-3">
-    <div class="panel">
+    <div class="panel" data-graph="streak">
+      <h2 class="font-semibold">Most days in a row</h2>
+      <p class="font-display text-2xl">{{ inDays(streak.most) }}</p>
+      <p class="text-sm text-muted">In the time chosen above. The run going on now is {{ inDays(streak.now) }}.</p>
+    </div>
+
+    <div class="panel" data-graph="minutes">
       <TrendChart
         :title="isDaily ? 'Minutes each day' : 'Minutes each week'"
         kind="bars"
@@ -97,7 +106,7 @@ const weekdayPoints = computed(() =>
       </TrendChart>
     </div>
 
-    <div v-if="loadPoints.length > 0" class="panel">
+    <div v-if="loadPoints.length > 0" class="panel" data-graph="load">
       <template v-if="!hasLoad">
         <h2 class="font-semibold">Training load, last 7 days</h2>
         <p class="mt-1">Not enough days have an RPE yet. It takes {{ LEAST_KNOWN_DAYS }} out of 7, and rest days count.</p>

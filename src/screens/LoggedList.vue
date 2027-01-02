@@ -287,14 +287,7 @@ function rename(lines: Lines, name: string) {
   if (name !== exerciseOf(lines[0]!)?.name) emit('rename', lines, name)
 }
 
-/** There is no line of no sets, so a minus from the last one takes the line away. It can be brought back. */
-const isLastSet = (exercise: Exercise, key: Column) => key === 'sets' && valueOf(exercise, key) === '1'
-function stepNumber(entry: LogEntry, key: Column, sign: 1 | -1) {
-  const exercise = exerciseOf(entry)
-  if (sign < 0 && exercise && isLastSet(exercise, key)) return remove([entry])
-  emit('step', entry, key as Key, sign * sizeOf(key))
-}
-
+const hasCrosses = (row: { circuit?: string; lines: unknown[] }) => !fixed.value && !row.circuit && row.lines.length > 1
 function setNumber(entry: LogEntry, key: Column, value: string) {
   if (key !== 'sets') keep(entry.id, key)
   emit('set', entry, key, value)
@@ -360,6 +353,7 @@ const canStep = (exercise: Exercise, key: Column, sign: 1 | -1) => sizeOf(key) >
 
         <!-- What the numbers are, once. -->
         <div v-if="row.columns.length > 0 || (!row.circuit && row.lines.some(({ exercise }) => exercise?.rpe))" class="mt-1 flex gap-1.5 text-center text-xs text-muted" aria-hidden="true">
+          <span v-if="hasCrosses(row)" class="w-6 shrink-0" />
           <span v-if="row.lines[0]!.round" class="w-6 shrink-0" />
           <div class="grid flex-1 gap-1.5" :style="{ gridTemplateColumns: row.grid }">
             <span v-for="{ key, label } in row.columns" :key="key">{{ label }}</span>
@@ -368,6 +362,8 @@ const canStep = (exercise: Exercise, key: Column, sign: 1 | -1) => sizeOf(key) >
         </div>
         <div v-for="{ entry, exercise, round, notes } in row.lines" :key="entry.id" :data-id="entry.id" :data-text="entry.raw_text">
           <div v-if="row.columns.length > 0 || round || (!row.circuit && exercise?.rpe)" class="relative mt-1 flex items-center gap-1.5" @pointerdown="startHold($event, entry.id)" @pointermove="moveHold" @pointerup="stopHold" @pointercancel="stopHold" @contextmenu="!fixed && $event.preventDefault()">
+            <!-- One line of several goes with its cross. A single one goes with the whole exercise. -->
+            <button v-if="hasCrosses(row)" type="button" class="line-cross press grid h-9 w-6 shrink-0 place-items-center text-muted" :disabled="disabled" :aria-label="`Delete the set ${entry.raw_text}`" @pointerdown.stop @click="remove([entry])"><LineIcon class="size-4" name="cross" /></button>
             <!-- A tap on "×3" gives each round its own line, and back while they are still alike. -->
             <component
               :is="!fixed && row.canSwitch ? 'button' : 'span'"
@@ -392,11 +388,11 @@ const canStep = (exercise: Exercise, key: Column, sign: 1 | -1) => sizeOf(key) >
                 :exercise="row.name"
                 :steps="sizeOf(column) > 0 && row.hasSteps"
                 :narrow="row.isNarrow"
-                :can-down="!!exercise && (canStep(exercise, column, -1) || isLastSet(exercise, column))"
+                :can-down="!!exercise && canStep(exercise, column, -1)"
                 :can-up="!!exercise && canStep(exercise, column, 1)"
                 :fixed="fixed"
                 :disabled="disabled"
-                @step="stepNumber(entry, column, $event)"
+                @step="emit('step', entry, column as Key, $event * sizeOf(column))"
                 @set="setNumber(entry, column, $event)"
               />
               <NumberBox v-if="!row.circuit" class="col-[-2/-1]" kind="rpe" :value="exercise?.rpe" :text="exercise?.rpe" label="RPE" :of="entry.raw_text" :exercise="row.name" :steps="row.hasSteps" narrow :can-down="canStepRpe(exercise?.rpe, -1)" :can-up="canStepRpe(exercise?.rpe, 1)" :fixed="fixed" :disabled="disabled" @step="emit('rpe', entry, { by: $event })" @set="emit('rpe', entry, { to: $event })" />

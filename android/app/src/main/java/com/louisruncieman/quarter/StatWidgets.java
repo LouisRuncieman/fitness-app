@@ -261,7 +261,7 @@ public class StatWidgets {
 
         @Override
         String page() {
-            return "all";
+            return "streak";
         }
 
         @Override
@@ -295,7 +295,7 @@ public class StatWidgets {
 
         @Override
         String page() {
-            return "recovery";
+            return "sleep";
         }
 
         @Override
@@ -326,7 +326,7 @@ public class StatWidgets {
 
         @Override
         String page() {
-            return "recovery";
+            return "battery";
         }
 
         @Override
@@ -404,7 +404,7 @@ public class StatWidgets {
 
         @Override
         String page() {
-            return "training";
+            return "steps";
         }
 
         @Override
@@ -430,7 +430,7 @@ public class StatWidgets {
 
         @Override
         String page() {
-            return "running";
+            return "vo2";
         }
 
         /** It moves slowly, so one from another day is still right. */

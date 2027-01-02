@@ -9,20 +9,13 @@ import TypePattern from './TypePattern.vue'
 
 /** One card for each kind of numbers, with the few that matter most. Each opens its own page. */
 const props = defineProps<{ log: LogContents; all: TrainedDay[]; today: string }>()
-const emit = defineEmits<{ show: [page: Category | 'history'] }>()
+const emit = defineEmits<{ show: [page: Category] }>()
 
 const cards = computed(() => overview(props.log, props.all, schedule.value, props.today))
 </script>
 
 <template>
   <div class="space-y-3">
-    <button class="panel press flex w-full items-center justify-between gap-3 border-2 border-line text-left" @click="emit('show', 'history')">
-      <span>
-        <span class="block font-display text-xl">Days trained</span>
-        <span class="block text-sm">Every month since you started</span>
-      </span>
-      <svg class="size-5 shrink-0 fill-none stroke-current stroke-[2.6]" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
-    </button>
     <button
       v-for="card in cards"
       :key="card.page"

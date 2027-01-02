@@ -92,7 +92,7 @@ const ms = (value: number) => `${Math.round(value)} ms`
       </ul>
       <p class="mt-2 font-semibold">{{ verdict }}</p>
     </div>
-    <TrendChart :title="isDaily ? 'Sleep each night' : 'Sleep, average night of each week'" kind="bars" :points="sleep" :ends="ends" :goal="{ value: goal, label: `Goal ${goal} h` }" :format="whole" :say="sayHours" :average="shown.length > 0 ? average / 60 : undefined">
+    <TrendChart data-graph="sleep" :title="isDaily ? 'Sleep each night' : 'Sleep, average night of each week'" kind="bars" :points="sleep" :ends="ends" :goal="{ value: goal, label: `Goal ${goal} h` }" :format="whole" :say="sayHours" :average="shown.length > 0 ? average / 60 : undefined">
       <p class="mt-2 text-sm text-muted"><template v-if="shown.length > 0">The average is without very short nights. </template>Adults are advised {{ goal }} hours or more, which is not always up to you.</p>
     </TrendChart>
     <div v-if="stages.length > 0" class="space-y-3">

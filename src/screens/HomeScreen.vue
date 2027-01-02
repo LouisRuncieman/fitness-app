@@ -20,7 +20,7 @@ import TypePattern from './TypePattern.vue'
 
 /** The main numbers at a glance. Each card opens the page with the rest. `log` is undefined until it has been read. */
 const props = defineProps<{ today: string; log?: LogContents }>()
-const emit = defineEmits<{ open: [date: string]; show: [view: View]; competition: [id: string] }>()
+const emit = defineEmits<{ open: [date: string]; show: [view: View, graph?: string]; competition: [id: string] }>()
 
 const entriesOn = (date: string) => props.log?.entries.filter((entry) => entry.date === date) ?? []
 const planOn = (date: string) => schedule.value.find((day) => day.date === date)
@@ -134,7 +134,7 @@ const training = computed(() => {
     </template>
 
     <div class="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-3">
-      <button class="home-card" @click="emit('show', 'history')">
+      <button class="home-card" @click="emit('show', 'training', 'streak')">
         <span class="home-label"><LineIcon name="streak" />Day streak</span>
         <span class="font-display text-3xl leading-none">{{ log ? streak.current : '–' }}</span>
         <span v-if="log" class="text-sm">{{ streak.current === 1 ? 'day' : 'days' }} in a row<template v-if="streak.best > streak.current">, best {{ streak.best }}</template></span>
@@ -142,39 +142,39 @@ const training = computed(() => {
           <span v-for="(done, index) in lately" :key="index" class="h-2.5 flex-1 rounded-full" :class="done ? 'bg-accent' : 'bg-line'" />
         </span>
       </button>
-      <button class="home-card" @click="log && log.nights.size === 0 ? emit('show', 'settings') : emit('show', 'recovery')">
+      <button class="home-card" @click="log && log.nights.size === 0 ? emit('show', 'settings') : emit('show', 'recovery', 'sleep')">
         <span class="home-label"><LineIcon name="sleep" />Sleep</span>
         <span class="font-display text-xl leading-tight">{{ sleep.value }}</span>
         <span class="text-sm">{{ sleep.text }}</span>
         <span v-if="sleep.more" class="mt-auto pt-2 text-sm text-muted">{{ sleep.more }}</span>
       </button>
-      <button class="home-card" @click="emit('show', 'training')">
+      <button class="home-card" @click="emit('show', 'training', 'load')">
         <span class="home-label"><LineIcon name="status" />Training status</span>
         <span class="font-display text-xl leading-tight">{{ training.value }}</span>
         <span class="text-sm">{{ training.text }}</span>
       </button>
-      <button class="home-card" @click="emit('show', 'training')">
+      <button class="home-card" @click="emit('show', 'training', 'minutes')">
         <span class="home-label"><LineIcon name="week" />Time trained</span>
         <span class="font-display text-xl leading-tight">{{ log ? short(minutesText(minutesIn(week))) : '–' }}</span>
         <span v-if="log" class="text-sm">this week, on {{ trained }} {{ trained === 1 ? 'day' : 'days' }}</span>
       </button>
-      <button class="home-card" @click="emit('show', steps.isMissing ? 'settings' : 'training')">
+      <button class="home-card" @click="steps.isMissing ? emit('show', 'settings') : emit('show', 'training', 'steps')">
         <span class="home-label"><LineIcon name="steps" />Steps</span>
         <span class="font-display text-xl leading-tight">{{ steps.value }}</span>
         <span class="text-sm">{{ steps.text }}</span>
         <span v-if="steps.more" class="mt-auto pt-2 text-sm text-muted">{{ steps.more }}</span>
       </button>
-      <button v-if="battery" class="home-card" @click="emit('show', 'recovery')">
+      <button v-if="battery" class="home-card" @click="emit('show', 'recovery', 'battery')">
         <span class="home-label"><LineIcon name="battery" />Body Battery</span>
         <span class="font-display text-xl leading-tight">{{ battery.value }}</span>
         <span class="text-sm">{{ battery.text }}</span>
       </button>
-      <button v-if="vo2Max" class="home-card" @click="emit('show', 'running')">
+      <button v-if="vo2Max" class="home-card" @click="emit('show', 'running', 'vo2')">
         <span class="home-label"><LineIcon name="vo2" />VO2 max</span>
         <span class="font-display text-xl leading-tight">{{ vo2Max.value }}</span>
         <span class="text-sm">{{ vo2Max.text }}</span>
       </button>
-      <button v-for="card in measured" :key="card.title" class="home-card" @click="emit('show', 'body')">
+      <button v-for="card in measured" :key="card.title" class="home-card" @click="emit('show', 'body', card.icon)">
         <span class="home-label"><LineIcon :name="card.icon" />{{ card.title }}</span>
         <span class="font-display text-xl leading-tight">{{ card.value }}</span>
         <span class="text-sm">{{ card.text }}</span>

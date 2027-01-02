@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { programProgress } from '../log/history'
-import type { LogEntry } from '../log/log'
+import { isExercise, type LogEntry } from '../log/log'
 import { dayLine } from '../notifications/today'
 import { competitionOn, hasResult, typesFor } from '../profile/competitions'
 import { bestDays } from '../profile/bestDays'
@@ -46,13 +46,13 @@ const state = computed(() => {
   const { missing } = progress.value
   // Minutes to go are the minimum's business, and today that is not the goal unless asked for.
   const counting = isToday && (!plan.value || readMinimumMode(props.date))
-  const short = missing ? `${minutes} min, ${missing.toLowerCase()} not logged` : minutes ? (counting ? `${settings.minimumMinutes - minutes} min to go` : `${minutes} min`) : done ? '' : isToday ? 'Not done yet' : 'Not done'
+  const short = competition.value && props.entries.some(isExercise) ? '' : missing ? `${minutes} min, ${missing.toLowerCase()} not logged` : minutes ? (counting ? `${settings.minimumMinutes - minutes} min to go` : `${minutes} min`) : done ? '' : isToday ? 'Not done yet' : 'Not done'
   const text = [done, isDone.value ? '' : short].filter(Boolean).join(', ')
   return { text: text.charAt(0).toUpperCase() + text.slice(1), isTicked: done !== '', isFull }
 })
 const bests = computed(() => bestDays.value.get(props.date) ?? [])
 /** The same as its tile on Program. */
-const isMissed = computed(() => !!props.entries && props.date < props.today && !state.value.isTicked && !(competition.value && hasResult(competition.value)))
+const isMissed = computed(() => !!props.entries && props.date < props.today && !state.value.isTicked && !(competition.value && (hasResult(competition.value) || props.entries.some(isExercise))))
 /** A workout on this day came from the watch. */
 const fromWatch = computed(() => props.entries?.some(({ watch }) => watch) ?? false)
 const title = computed(() => activity.value?.label ?? (programError.value ? 'No program' : props.date === props.today && profile.value.sessions?.length ? 'Pick a session' : 'No plan'))
