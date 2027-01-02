@@ -8,7 +8,7 @@ answers()
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { describe } from '../describe'
-import { doubts, keepAsTime, typedNumber, wasCalories, type Doubt } from '../log/calorieFix'
+import { doubts, keepAsTime, typedReadings, wasCalories, type Doubt } from '../log/calorieFix'
 import { refreshLog } from '../log/current'
 import type { LogEntry } from '../log/log'
 import { formatDate } from '../program/program'
@@ -22,7 +22,8 @@ const all = computed(() => doubts(props.entries, given.value))
 const isOpen = ref(false)
 /** What was typed over the suggestion, by entry id. */
 const typed = ref<Record<string, string>>({})
-const numberOf = ({ entry, time }: Doubt) => typed.value[entry.id] ?? typedNumber(time)
+// Where two numbers would give the same time, neither is filled in.
+const numberOf = ({ entry, time }: Doubt) => typed.value[entry.id] ?? (typedReadings(time).length === 1 ? typedReadings(time)[0]! : '')
 const isNumber = (text: string) => /^\d+$/.test(text.trim()) && Number(text) > 0
 const busy = ref(false)
 const error = ref('')
@@ -55,6 +56,10 @@ const allTime = () => {
         <li v-for="doubt in all.slice(0, AT_ONCE)" :key="doubt.entry.id" class="py-3">
           <p class="text-sm text-muted">{{ formatDate(doubt.entry.date) }}</p>
           <p class="font-semibold">{{ doubt.name }}, time {{ doubt.time }}<template v-if="doubt.distance">, {{ doubt.distance }}</template></p>
+          <div v-if="typedReadings(doubt.time).length > 1" class="mt-2 flex flex-wrap items-center gap-2" role="group" :aria-label="`Which number: ${doubt.entry.raw_text}`">
+            <span class="text-sm">Which did you type?</span>
+            <button v-for="reading in typedReadings(doubt.time)" :key="reading" type="button" class="pill-button" :aria-pressed="numberOf(doubt) === reading" :disabled="busy" @click="typed[doubt.entry.id] = reading">{{ reading }}</button>
+          </div>
           <div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-3">
             <input class="field mt-0! w-20! text-center" type="text" inputmode="numeric" autocomplete="off" :aria-label="`Calories of ${doubt.entry.raw_text}`" :value="numberOf(doubt)" :disabled="busy" @input="typed[doubt.entry.id] = ($event.target as HTMLInputElement).value" />
             <button type="button" class="pill-button" :disabled="busy || !isNumber(numberOf(doubt))" :aria-label="`${numberOf(doubt)} calories: ${doubt.entry.raw_text}`" @click="calories(doubt)">Calories</button>

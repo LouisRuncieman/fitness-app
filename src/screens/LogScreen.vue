@@ -18,7 +18,12 @@ import { formatDate } from '../program/program'
 defineProps<{ today: string }>()
 const emit = defineEmits<{ open: [date: string]; ready: [] }>()
 
-const days = computed(() => [...byDate(log.value?.entries ?? [])].sort(([a], [b]) => b.localeCompare(a)))
+// A day on which things were only crossed off has its place too.
+const days = computed(() => {
+  const logged = byDate(log.value?.entries ?? [])
+  const dates = new Set([...logged.keys(), ...[...(log.value?.skipped ?? [])].filter(([, texts]) => texts.length > 0).map(([date]) => date)])
+  return [...dates].sort((a, b) => b.localeCompare(a)).map((date) => [date, logged.get(date) ?? []] as const)
+})
 
 watch(
   () => !!log.value || logProblem.value !== '',

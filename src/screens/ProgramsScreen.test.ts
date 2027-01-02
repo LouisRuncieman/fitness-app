@@ -36,5 +36,12 @@ it('lists every program, suggests what is missing, and keeps notes through an ad
   await current.changeProgram({ name: 'Spring again', csv: CSV.replace('Squat', 'Deadlift') })
   expect(current.programs().at(-1)).toMatchObject({ title: 'Base', notes: 'Felt good', name: 'Spring again' })
   expect(files.get('program.json')).toContain('Felt good')
+  // Going back to the one before an adjustment keeps what was written since.
+  await current.describeProgram('2027-02-01', { title: 'Base', notes: 'Edited' })
+  await current.changeProgram({ name: 'Spring', csv: CSV })
+  expect(current.programs().at(-1)).toMatchObject({ title: 'Base', notes: 'Edited' })
+  // One that runs a week longer is still the same program.
+  await current.changeProgram({ name: 'Longer', csv: `${CSV}\n2027-02-15,Row,Go,Go,conditioning` })
+  expect(current.programs().at(-1)).toMatchObject({ first: '2027-02-01', last: '2027-02-15', title: 'Base', notes: 'Edited' })
   vi.useRealTimers()
 })

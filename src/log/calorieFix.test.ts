@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { asCalories, doubts, typedNumber } from './calorieFix'
+import { asCalories, doubts, typedNumber, typedReadings } from './calorieFix'
 import { createEntry } from './log'
 import type { Exercise } from './exercise'
 
@@ -8,6 +8,10 @@ const SINCE = { since: '2027-01-02T00:00:00Z', kept: [] }
 
 it('reads back what was typed into a time', () => {
   expect(['45', '0:45', '2:00', '1:02:00', '45 sec'].map(typedNumber)).toEqual(['45', '45', '200', '10200', '45'])
+})
+
+it('gives both numbers where two would have made the same time', () => {
+  expect(['0:45', '1:30', '2:10', '1:45'].map(typedReadings)).toEqual([['45'], ['130', '90'], ['210', '170'], ['145']])
 })
 
 it('asks only about a time on a cardio machine, saved before calories had a field', () => {

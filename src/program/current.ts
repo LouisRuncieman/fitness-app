@@ -132,7 +132,8 @@ const earliest = (...dates: string[]) => dates.sort()[0]!
 
 /** The programs followed, for one stored before they were written down. */
 function spansOf(own: Source, before: Source | undefined): Followed[] {
-  if (own.spans) return own.spans
+  // The program that came with the app may end on another day in a newer version of it.
+  if (own.spans) return own.name === BUNDLED.name && own.spans.length === 1 ? [{ ...own.spans[0]!, last: endOf(own) ?? '' }] : own.spans
   const last = endOf(own) ?? ''
   const begins = own.start ?? ownFirst(own)
   if (own.start) return [{ first: begins, last }]
@@ -195,8 +196,14 @@ function spansWith(next: Source, before: Followed[]): Followed[] {
   const isBoth = before.some((span) => same.some((other) => span.last < other.first) && ownFirst(next) <= span.first)
   const first = earliest(...(isBoth ? [] : [ownFirst(next)]), ...same.map((span) => span.first))
   const earlier = before.filter((span) => span.first < first).map((span) => (span.last < first ? span : { ...span, last: addDays(first, -1) }))
-  // Adjusted or corrected, it is still called what it was, and keeps what was written about it.
-  const { title, notes } = same.at(-1) ?? {}
+  // Adjusted, extended or corrected, it is still called what it was. Nothing written about what it replaces is lost.
+  const replaced = before.filter((span) => span.first >= first || span.last === last)
+  // Only with nothing replaced is it one gone back to, and then what was written is with the one before.
+  const kept = replaced.length > 0 ? replaced : same.slice(-1)
+  const title = (kept.find((span) => span.last === last) ?? kept.find((span) => span.first === first))?.title
+  const written = kept.flatMap((span) => span.notes ?? [])
+  // Paragraph by paragraph where two are put together, so going back and forth does not say anything twice.
+  const notes = written.length > 1 ? [...new Set(written.join('\n\n').split('\n\n'))].join('\n\n') : written[0]
   const name = shownName(next, '')
   return [...earlier, { first, last, ...(name && { name }), ...(title && { title }), ...(notes && { notes }) }]
 }
