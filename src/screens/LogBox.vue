@@ -423,23 +423,13 @@ onMounted(load)
       <EntryEditor v-bind="editorProps" v-on="editorEvents" />
     </div>
 
-    <!-- What was done comes right after the plan, but an empty box does not. -->
-    <DayGoals v-if="summaries.length === 0" v-bind="goalProps" v-on="goalEvents" />
-
-    <WorkoutSummary
-      v-if="log"
-      :entries="summaries"
-      :disabled="busy"
-      :editing="!!editor"
-      :editor-for="editorPlace"
-      @add="addSummary"
-      @edit="edit"
-      @remove="remove"
-    >
-      <template #editor><EntryEditor v-if="editorProps" v-bind="editorProps" v-on="editorEvents" /></template>
-    </WorkoutSummary>
-
-    <DayGoals v-if="summaries.length > 0" v-bind="goalProps" v-on="goalEvents" />
+    <DayGoals v-bind="goalProps" :hold-open="!!editorPlace && editorPlace !== 'apart'" v-on="goalEvents">
+      <template #workout>
+        <WorkoutSummary v-if="log" :entries="summaries" :disabled="busy" :editing="!!editor" :editor-for="editorPlace" @add="addSummary" @edit="edit" @remove="remove">
+          <template #editor><EntryEditor v-if="editorProps" v-bind="editorProps" v-on="editorEvents" /></template>
+        </WorkoutSummary>
+      </template>
+    </DayGoals>
 
     <p v-if="message" class="panel" role="status">{{ message }}</p>
 
