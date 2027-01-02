@@ -6,10 +6,10 @@ import { weekOf } from '../progress/days'
 import DayTile from './DayTile.vue'
 
 /** Days in weeks from Monday to Sunday. A day of a week that is not among them leaves its place empty. */
-const props = defineProps<{ days: DayRow[]; today: string; newestFirst?: boolean }>()
+const props = defineProps<{ days: DayRow[]; today: string; /** Only the squares: the page says what they are. */ plain?: boolean }>()
 const emit = defineEmits<{ open: [date: string]; competition: [id: string] }>()
 
-const inOrder = computed(() => {
+const weeks = computed(() => {
   const byDate = new Map(props.days.map((day) => [day.date, day]))
   return [...new Set(props.days.map(({ date }) => weekOf(date)))].map((monday) => ({
     monday,
@@ -19,16 +19,15 @@ const inOrder = computed(() => {
     }),
   }))
 })
-const weeks = computed(() => (props.newestFirst ? [...inOrder.value].reverse() : inOrder.value))
 </script>
 
 <template>
-  <div class="space-y-3">
-    <div class="grid grid-cols-7 gap-1 text-center text-xs font-bold text-muted" aria-hidden="true">
+  <div :class="plain ? 'space-y-1' : 'space-y-3'">
+    <div v-if="!plain" class="grid grid-cols-7 gap-1 text-center text-xs font-bold text-muted" aria-hidden="true">
       <span v-for="(letter, index) in 'MTWTFSS'" :key="index">{{ letter }}</span>
     </div>
     <div v-for="week in weeks" :key="week.monday">
-      <h3 class="mb-1 text-sm font-semibold text-muted">Week of {{ axisDate(week.monday, today) }}</h3>
+      <h3 v-if="!plain" class="mb-1 text-sm font-semibold text-muted">Week of {{ axisDate(week.monday, today) }}</h3>
       <ol class="grid grid-cols-7 gap-1">
         <template v-for="place in week.places" :key="place.date">
           <DayTile v-if="place.day" :day="place.day" :today="today" @open="emit('open', $event)" @competition="emit('competition', $event)" />

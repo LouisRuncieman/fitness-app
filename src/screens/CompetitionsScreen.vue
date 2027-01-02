@@ -24,7 +24,7 @@ const resultsOf = (goal: Goal) => {
   const day = (log.value?.entries ?? []).filter(({ date }) => date === goal.date)
   return eventsOf(goal).flatMap((event) => [
     ...(event.result ? [`${event.name}: ${event.result}`] : []),
-    ...exercisesOf(event).flatMap((exercise) => (amountsText(resultOf(exercise, day)) ? [`${exercise.name}: ${amountsText(resultOf(exercise, day))}`] : [])),
+    ...exercisesOf(event).flatMap((exercise) => (amountsText(exercise.name, resultOf(exercise, day)) ? [`${exercise.name}: ${amountsText(exercise.name, resultOf(exercise, day))}`] : [])),
   ])
 }
 

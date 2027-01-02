@@ -200,3 +200,4 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 190. The workout card is gone: the time circle opens it, and its notes are on the circles’ card.
 191. The Log is a year of coloured squares, filtered by year and month.
 192. A competition’s events are made of exercises, each with a target and a result, filled in from the day’s log.
+193. Lowercase avg, the bottom bar stays under the clock, Program returns to where it was left, the Log is month by month, a minus takes away the last set, a shorter hold for names, and competition exercises use the log’s boxes.

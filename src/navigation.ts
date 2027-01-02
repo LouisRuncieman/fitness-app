@@ -22,8 +22,26 @@ export function useNavigation(today: string) {
   /** Where the page was scrolled to, if Back led to it. All days needs it again once the log has been read. */
   let scrollBack: number | undefined
 
+  /** The days and programs: the Program tab goes back to where it was left among them. */
+  const isProgram = (of: View) => of === 'all' || of === 'day' || of === 'programs' || of === 'programme'
+  let left: { view: View; date: string; item: string; scroll: number; at: number } | undefined
+  function noteProgram() {
+    if (isProgram(view.value)) left = { view: view.value, date: date.value, item: item.value, scroll: window.scrollY, at: Date.now() }
+  }
+
+  /** False if nothing was left, or too long ago. */
+  function resumeProgram(): boolean {
+    if (!left || Date.now() - left.at >= KEPT_MS) return false
+    const page = left
+    go(page.view, page.date, page.item)
+    scrollBack = page.scroll
+    void nextTick(() => window.scrollTo(0, page.scroll))
+    return true
+  }
+
   function go(target: View, day: string, id = '') {
     if (target === view.value && (target !== 'day' || day === date.value)) return
+    noteProgram()
     visited.push({ view: view.value, date: date.value, item: item.value, scroll: window.scrollY })
     view.value = target
     date.value = day
@@ -46,6 +64,7 @@ export function useNavigation(today: string) {
   function back(): boolean {
     const page = visited.pop()
     if (!page) return false
+    noteProgram()
     view.value = page.view
     date.value = page.date
     item.value = page.item
@@ -84,5 +103,5 @@ export function useNavigation(today: string) {
       // Damaged, so Home.
     }
   }
-  return { view, date, item, go, swap, back, cameFrom, onPageReady, startAt, remember, recall }
+  return { view, date, item, go, swap, back, cameFrom, isProgram, resumeProgram, onPageReady, startAt, remember, recall }
 }

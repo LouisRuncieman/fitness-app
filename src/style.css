@@ -432,6 +432,10 @@
   .is-compact .tile.is-square button {
     min-height: 4.25rem;
   }
+  /* Under the page's title, which stays too. */
+  .log-top {
+    top: calc(3.5rem + env(safe-area-inset-top));
+  }
   .log-choice {
     min-height: 2.75rem;
     min-width: 3.25rem;
@@ -461,7 +465,8 @@
     /* Only with very large text, or a phone on its side. */
     overflow-y: auto;
     background: #000;
-    padding: calc(1rem + env(safe-area-inset-top)) calc(1rem + env(safe-area-inset-right)) calc(1rem + env(safe-area-inset-bottom))
+    /* The bottom bar stays over it, so its buttons end above that. */
+    padding: calc(1rem + env(safe-area-inset-top)) calc(1rem + env(safe-area-inset-right)) calc(5.5rem + env(safe-area-inset-bottom))
       calc(1rem + env(safe-area-inset-left));
     color: #fff;
   }

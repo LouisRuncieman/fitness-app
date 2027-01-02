@@ -83,7 +83,7 @@ const roundTotal = computed(() => (settings.value.mode === 'emom' ? settings.val
 
 <template>
   <!-- Like the clock on a gym wall: black in light mode too, and readable from the floor. -->
-  <section v-if="run" class="wall-clock fixed inset-0 z-40 flex flex-col" :class="moment.done ? 'is-done' : `is-${moment.phase.kind}`" aria-label="Clock">
+  <section v-if="run" class="wall-clock fixed inset-0 z-20 flex flex-col" :class="moment.done ? 'is-done' : `is-${moment.phase.kind}`" aria-label="Clock">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <p class="font-display text-2xl" role="status">{{ state }}</p>
       <div class="flex flex-wrap gap-2">

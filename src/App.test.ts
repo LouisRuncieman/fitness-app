@@ -82,6 +82,8 @@ const step = async (days: 1 | -1) => {
 /** Program opens on today. */
 const openToday = async () => {
   await choose('Program')
+  // The tab goes back to where it was left, so a second tap may be needed for the whole program.
+  if (!app.find('.tile[aria-current] button').exists()) await choose('Program')
   await app.find('.tile[aria-current] button').trigger('click')
   await flushPromises()
 }
@@ -396,10 +398,22 @@ describe('moving between days', () => {
   })
 })
 
+describe('the Program tab', () => {
+  it('goes back to where it was left, and to the whole program on another tap', async () => {
+    await openToday()
+    await choose('Home')
+    await choose('Program')
+    expect(app.find('nav[aria-label="Days"]').exists()).toBe(true)
+    await choose('Program')
+    expect(app.find('.tile').exists()).toBe(true)
+  })
+})
+
 describe('the full log', () => {
   it('is under More, and each day of it opens', async () => {
     await choose('Log')
     expect(heading()).toBe('Log')
+    await app.find('[aria-label="Choose the year and month"]').trigger('click')
     expect(app.find('[aria-label="Year"]').text()).toContain('20')
     await app.find('.tile button[aria-label*="Squat"]').trigger('click')
     await flushPromises()
