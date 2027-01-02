@@ -39,6 +39,7 @@ import LogBox from './screens/LogBox.vue'
 import MoreDrawer from './screens/MoreDrawer.vue'
 import NotificationSettings from './screens/NotificationSettings.vue'
 import ProgramScreen from './screens/ProgramScreen.vue'
+import LogScreen from './screens/LogScreen.vue'
 import ProgramsScreen from './screens/ProgramsScreen.vue'
 import ProgramPage from './screens/ProgramPage.vue'
 import OldLogs from './screens/OldLogs.vue'
@@ -109,7 +110,7 @@ const celebration = computed(() => {
 const title = computed(() => {
   // On a day, the way back to all of them takes its place.
   if (view.value === 'day') return 'Program'
-  return { home: 'Home', all: 'Program', analytics: 'Analytics', ...CATEGORIES, program: 'Program setup', tools: 'Tools', profile: 'Program setup', basics: 'Program setup', history: 'Days trained', goals: 'Goals by year', competitions: 'Competitions', competition: 'Competition', programs: 'All programs', programme: 'Program', settings: 'Settings', about: 'About', debug: 'Debug' }[view.value]
+  return { home: 'Home', all: 'Program', analytics: 'Analytics', ...CATEGORIES, program: 'Program setup', tools: 'Tools', profile: 'Program setup', basics: 'Program setup', history: 'Days trained', goals: 'Goals by year', competitions: 'Competitions', competition: 'Competition', programs: 'All programs', programme: 'Program', log: 'Log', settings: 'Settings', about: 'About', debug: 'Debug' }[view.value]
 })
 const planned = computed(() => schedule.value.map((day) => day.date))
 const first = computed(() => [today.value, earliestLogged.value ?? today.value, ...planned.value].sort()[0]!)
@@ -306,6 +307,7 @@ onUnmounted(() => {
       <AnalyticsScreen v-else-if="log" :key="view" class="enter" :page="view" :log="log" :today="today" @open="open" @show="show" />
     </template>
     <ProgramScreen v-else-if="view === 'program'" class="enter" :today="today" @profile="swap('profile')" />
+    <LogScreen v-else-if="view === 'log'" class="enter" :today="today" @open="open" @ready="onPageReady()" />
     <ProgramsScreen v-else-if="view === 'programs'" class="enter" :today="today" @open="(first) => go('programme', date, first)" @show="show" />
     <ProgramPage v-else-if="view === 'programme'" :key="item" class="enter" :first="item" :today="today" @open="open" @competition="openCompetition" />
     <ToolsScreen v-else-if="view === 'tools'" @leave="show('day')" />
