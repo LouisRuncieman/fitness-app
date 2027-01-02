@@ -262,3 +262,4 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 - A card on Home that shows a number opens its page scrolled to that graph, and so do the round widgets. Training has the most days in a row, for the time chosen.
 - Every graph can be slid along sideways with a finger, and tapped. A move up or down only scrolls.
 - A competition with a date among the days has one page, which is its day: details and events on top, and under them the log, headed *Results*, with the events’ exercises ready to log. A tap opens the numbers to fill in, as a target is not a result.
+- Automatic backup, under Settings after Backup, is off until a place is chosen with Android’s own picker. Daily or weekly, one file or a new one each time. If it fails, Home says so.

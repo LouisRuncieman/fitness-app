@@ -15,6 +15,7 @@ import { competitionOn } from './profile/competitions'
 import { check } from './profile/goals'
 import { ifRestored } from './restored'
 import { loadProfile, profile } from './profile/profile'
+import { autoStatus, hasAutoBackup, refreshAutoBackup } from './backup/auto'
 import { programError, schedule } from './program/current'
 import { addWords } from './log/words'
 import { log, logProblem, refreshLog } from './log/current'
@@ -25,6 +26,7 @@ import AnalyticsScreen from './screens/AnalyticsScreen.vue'
 import AllDays from './screens/AllDays.vue'
 import ClockPill from './screens/ClockPill.vue'
 import BottomBar from './screens/BottomBar.vue'
+import AutoBackupSettings from './screens/AutoBackupSettings.vue'
 import BackupSettings from './screens/BackupSettings.vue'
 import CelebrationSheet from './screens/CelebrationSheet.vue'
 import ConnectedApps from './screens/ConnectedApps.vue'
@@ -213,6 +215,8 @@ let listeners: Promise<PluginListenerHandle>[] = []
 let stopTaps: () => void
 
 onMounted(() => {
+  void refreshAutoBackup()
+  document.addEventListener('visibilitychange', refreshAutoBackup)
   // For the goals that were reached.
   void loadProfile()
   document.addEventListener('visibilitychange', rememberOnLeaving)
@@ -247,6 +251,7 @@ onMounted(() => {
   }
 })
 onUnmounted(() => {
+  document.removeEventListener('visibilitychange', refreshAutoBackup)
   document.removeEventListener('visibilitychange', rememberOnLeaving)
   document.removeEventListener('visibilitychange', refresh)
   document.removeEventListener('visibilitychange', lookForUpdate)
@@ -312,7 +317,7 @@ onUnmounted(() => {
       <template v-if="view === 'home'">
         <SafetyCard class="mb-3" />
         <UpdateCard class="mb-3" />
-        <button v-for="problem in [garminProblem, healthProblem].filter(Boolean)" :key="problem" class="panel mb-3 w-full border-2 border-accent text-left" @click="show('settings')">{{ problem }}</button>
+        <button v-for="problem in [garminProblem, healthProblem, autoStatus?.error].filter(Boolean)" :key="problem" class="panel mb-3 w-full border-2 border-accent text-left" @click="show('settings')">{{ problem }}</button>
         <p v-if="logProblem" class="panel mb-3" role="alert">{{ logProblem }}</p>
         <HomeScreen class="enter" :today="today" :log="log" @open="open" @show="show" @competition="openCompetition" />
       </template>
@@ -348,6 +353,7 @@ onUnmounted(() => {
       <AiSettings />
       <NotificationSettings @problem="notificationProblem = $event" />
       <BackupSettings />
+      <AutoBackupSettings v-if="hasAutoBackup()" />
       <OldLogs :today="today" />
       <button class="button-quiet w-full" @click="show('debug')">Debug</button>
     </section>
