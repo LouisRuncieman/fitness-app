@@ -42,8 +42,11 @@ jobs:
       - run: npm run test:auckland
       - run: npm run sync
 
+      # Only for main: every signed build installs over the app on the phone, so nothing unreviewed is signed.
+      # Branches are still built and tested.
       - name: Load signing key
         id: key
+        if: github.ref == 'refs/heads/main'
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
@@ -79,12 +82,9 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release.apk "$apk"
           "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "$apk"
           tag="v$VITE_APP_VERSION"
-          # The app only offers versions from main, because a branch may be unfinished or lack what is on main.
-          kind=()
-          [ "$GITHUB_REF" = refs/heads/main ] || kind=(--prerelease)
           # With the file at once, or the app could find a release that has none yet. Only a re-run finds one already there.
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" "$apk" --clobber
           else
-            gh release create "$tag" "$apk" "${kind[@]}" --target "$GITHUB_SHA" --title "Quarter $VITE_APP_VERSION" --notes "Tap quarter.apk below to install."
+            gh release create "$tag" "$apk" --target "$GITHUB_SHA" --title "Quarter $VITE_APP_VERSION" --notes "Tap quarter.apk below to install."
           fi
