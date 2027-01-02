@@ -61,8 +61,6 @@ const props = defineProps<{
   peak?: string
   /** The heading above already says what this is. */
   untitled?: boolean
-  /** A finger sliding sideways moves along the points. Up and down still scrolls the page. */
-  scrub?: boolean
 }>()
 
 /** Given by a page whose charts can lead to a day. */
@@ -126,15 +124,17 @@ function nearestTo(event: MouseEvent) {
 
 /** How far a finger goes sideways before it is a slide and not a tap. */
 const SLOP_PX = 6
-let from: number | undefined
+let from: { x: number; y: number } | undefined
 let slid = false
 function press(event: PointerEvent) {
   slid = false
-  if (!props.scrub) return
-  from = event.clientX
+  from = { x: event.clientX, y: event.clientY }
 }
 function slide(event: PointerEvent) {
-  if (from === undefined || (!slid && Math.abs(event.clientX - from) < SLOP_PX)) return
+  if (!from) return
+  const across = Math.abs(event.clientX - from.x)
+  // Up and down is the page scrolling, which highlights nothing.
+  if (!slid && (across < SLOP_PX || across < Math.abs(event.clientY - from.y) * 1.5)) return
   if (!slid) (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId)
   slid = true
   chosen.value = nearestTo(event)?.position
@@ -166,8 +166,7 @@ function step(by: number) {
       </p>
       <div class="mt-14 flex gap-2">
         <div
-          class="plot relative h-36 flex-1"
-          :class="{ 'touch-pan-y': scrub }"
+          class="plot relative h-36 flex-1 touch-pan-y"
           role="slider"
           tabindex="0"
           :aria-label="title"

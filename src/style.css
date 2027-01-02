@@ -609,33 +609,6 @@
   .field::placeholder {
     color: var(--muted);
   }
-  .day-dot {
-    display: grid;
-    width: min(2.25rem, 100% - 4px);
-    aspect-ratio: 1;
-    place-items: center;
-    border-radius: 99px;
-    /* Seven must fit side by side, even with large text. */
-    font-size: min(0.875rem, 4.5vw);
-    font-weight: 600;
-  }
-  .day-dot.is-done {
-    background: var(--accent);
-    color: var(--on-accent);
-  }
-  .day-dot.is-part {
-    border: 2px solid var(--accent);
-  }
-  .day-dot.is-none {
-    background: var(--page);
-  }
-  .day-dot.is-later {
-    color: var(--muted);
-  }
-  .day-dot.is-today {
-    outline: 2px solid var(--ink);
-    outline-offset: 2px;
-  }
   .day-step {
     display: flex;
     align-items: center;

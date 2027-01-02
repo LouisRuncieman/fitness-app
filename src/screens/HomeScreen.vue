@@ -134,7 +134,7 @@ const training = computed(() => {
     </template>
 
     <div class="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-3">
-      <button class="home-card" @click="emit('show', 'history')">
+      <button class="home-card" @click="emit('show', 'log')">
         <span class="home-label"><LineIcon name="streak" />Day streak</span>
         <span class="font-display text-3xl leading-none">{{ log ? streak.current : '–' }}</span>
         <span v-if="log" class="text-sm">{{ streak.current === 1 ? 'day' : 'days' }} in a row<template v-if="streak.best > streak.current">, best {{ streak.best }}</template></span>
@@ -158,7 +158,7 @@ const training = computed(() => {
         <span class="font-display text-xl leading-tight">{{ log ? short(minutesText(minutesIn(week))) : '–' }}</span>
         <span v-if="log" class="text-sm">this week, on {{ trained }} {{ trained === 1 ? 'day' : 'days' }}</span>
       </button>
-      <button class="home-card" @click="emit('show', steps.isMissing ? 'settings' : 'training')">
+      <button class="home-card" @click="emit('show', steps.isMissing ? 'settings' : 'steps')">
         <span class="home-label"><LineIcon name="steps" />Steps</span>
         <span class="font-display text-xl leading-tight">{{ steps.value }}</span>
         <span class="text-sm">{{ steps.text }}</span>

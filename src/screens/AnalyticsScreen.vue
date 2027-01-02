@@ -22,8 +22,8 @@ import StepsChart from './StepsChart.vue'
 import StrengthCharts from './StrengthCharts.vue'
 import TrainingCharts from './TrainingCharts.vue'
 
-const props = defineProps<{ page: 'analytics' | Category; log: LogContents; today: string }>()
-const emit = defineEmits<{ open: [date: string]; show: [view: View] }>()
+const props = defineProps<{ page: 'analytics' | Category; log: LogContents; today: string; findSteps?: boolean }>()
+const emit = defineEmits<{ open: [date: string]; show: [view: View]; found: [] }>()
 provide('openDay', (date: string) => emit('open', date))
 
 /** What Garmin itself adds to a page. */
@@ -67,7 +67,7 @@ const charts = computed(() => ({ entries: props.log.entries, body: props.log.bod
       <StrengthCharts v-else-if="page === 'strength'" v-bind="charts" />
       <BodyCharts v-else-if="page === 'body'" :body="log.body" :from="start" :today="today" />
       <RecoveryCharts v-else :nights="log.nights" :from="start" :today="today" />
-      <StepsChart v-if="page === 'training'" :body="log.body" :from="start" :today="today" />
+      <StepsChart v-if="page === 'training'" :body="log.body" :from="start" :today="today" :find="findSteps" @found="emit('found')" />
       <GarminCharts v-if="GARMIN[page]" :body="log.body" :about="GARMIN[page]!" :from="start" :today="today" />
     </template>
   </section>

@@ -404,7 +404,7 @@ public class StatWidgets {
 
         @Override
         String page() {
-            return "training";
+            return "steps";
         }
 
         @Override

@@ -40,7 +40,6 @@ const rows = computed(() => {
     <TrendChart
       :title="title"
       untitled
-      scrub
       :peak="entry.watch!.maxHeartRate ? `${entry.watch!.maxHeartRate} bpm` : undefined"
       kind="line"
       :points="points"
