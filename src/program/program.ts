@@ -156,15 +156,31 @@ export function formatDate(date: string, today = localDate(new Date())): string 
   return withYear(`${at.toLocaleDateString('en-GB', { weekday: 'short' })} ${ordinal(at.getDate())} ${monthOf(at)}`, date, today)
 }
 
-/** How far a day is from today, e.g. "Tomorrow", "+3 days", "+1 week, 3 days" or "2 days ago". */
+/** From this many days on, months say enough. */
+const MONTHS_FROM = 20 * 7
+const count = (number: number, unit: string) => (number === 0 ? [] : [`${number} ${unit}${number === 1 ? '' : 's'}`])
+
+/** Whole calendar months from one day to a later one. */
+function monthsBetween(from: string, to: string): number {
+  const [a, b] = [atNoon(from), atNoon(to)]
+  return (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth() - (b.getDate() < a.getDate() ? 1 : 0)
+}
+
+/**
+ * How far a day is from today, coarser the further it is: "Tomorrow", "+3 days", "+1 week, 3 days",
+ * "7 months ago", "2 years, 2 months ago".
+ */
 export function fromToday(date: string, today: string): string {
   const days = Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000)
   if (days === 0) return 'Today'
   if (days === 1) return 'Tomorrow'
   if (days === -1) return 'Yesterday'
-  const count = (number: number, unit: string) => (number === 0 ? [] : [`${number} ${unit}${number === 1 ? '' : 's'}`])
-  const distance = [...count(Math.floor(Math.abs(days) / 7), 'week'), ...count(Math.abs(days) % 7, 'day')].join(', ')
-  return days > 0 ? `+${distance}` : `${distance} ago`
+  const months = days > 0 ? monthsBetween(today, date) : monthsBetween(date, today)
+  const parts =
+    Math.abs(days) < MONTHS_FROM
+      ? [...count(Math.floor(Math.abs(days) / 7), 'week'), ...count(Math.abs(days) % 7, 'day')]
+      : [...count(Math.floor(months / 12), 'year'), ...count(months % 12, 'month')]
+  return days > 0 ? `+${parts.join(', ')}` : `${parts.join(', ')} ago`
 }
 
 /** With the year, where it is not this one. */

@@ -104,4 +104,7 @@ it('says how far a day is from today', () => {
   const from = (days: number) => fromToday(addDays('2026-12-30', days), '2026-12-30')
   expect([0, 1, 2, 7, 8, 10, 14].map(from)).toEqual(['Today', 'Tomorrow', '+2 days', '+1 week', '+1 week, 1 day', '+1 week, 3 days', '+2 weeks'])
   expect([-1, -2, -7, -10].map(from)).toEqual(['Yesterday', '2 days ago', '1 week ago', '1 week, 3 days ago'])
+  // The further off, the coarser: weeks up to twenty, then months, then years and months.
+  const on = (date: string) => fromToday(date, '2027-01-02')
+  expect(['2026-08-16', '2026-08-15', '2026-03-01', '2026-01-02', '2024-10-20', '2025-01-03', '2027-11-05'].map(on)).toEqual(['19 weeks, 6 days ago', '4 months ago', '10 months ago', '1 year ago', '2 years, 2 months ago', '1 year, 11 months ago', '+10 months'])
 })
