@@ -66,6 +66,10 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 - Reaching the minimum gets a thumbs up and a line, nothing bigger, and the rest of the session comes back for whoever is up to it.
 - Days gone by show both goals.
 
+## Two times for one day
+
+- A typed workout time and Garmin's of the same day and kind (gym, run or yoga) are asked about under Connected apps, under Garmin: one day at a time, newest first, with *Use Garmin*, *Keep mine* and, for more than one day, *Use Garmin on all*, which asks first.
+
 ## Circuits
 - In a plan, a circuit's exercises are set in under the word *Circuit*, with its rounds, and one tick logs the whole circuit. What was not done is deleted in the log.
 - A circuit is set in, with one line down its side and no box. The line stops where it ends, so two in a row are told apart.

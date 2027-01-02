@@ -7,6 +7,7 @@ import { askSoon, connect, disconnect, isConnected, olderYears, readAgain, readO
 import { formatDate, localDate } from '../program/program'
 import settings from '../settings.json'
 import { chooseSource, type Kind, type Source } from '../watch/sources'
+import DoubleTimes from './DoubleTimes.vue'
 
 // This also does the reading, so keep it mounted even while its screen is hidden.
 const emit = defineEmits<{ logged: []; problem: [text: string]; connected: [isOn: boolean]; added: [] }>()
@@ -202,6 +203,7 @@ onUnmounted(() => document.removeEventListener('visibilitychange', onVisible))
         <button v-if="chosen !== undefined" class="button-quiet w-full" :disabled="busy" @click="bring">{{ isBringing ? `Getting ${chosen}…` : `Bring in ${chosen}` }}</button>
         <p v-if="isBringing || brought" class="text-sm text-muted" role="status">{{ isBringing ? 'This can take a few minutes. Keep the app open.' : brought }}</p>
       </div>
+      <DoubleTimes />
       <button v-if="isFailing" class="button-quiet w-full" @click="stopReminding">Stop reminding me on Home</button>
       <button v-if="!isLeaving" class="button-quiet w-full" :disabled="busy" @click="isLeaving = true">Disconnect</button>
       <template v-else>
