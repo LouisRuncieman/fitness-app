@@ -223,6 +223,13 @@ function startHold(event: PointerEvent, id: string) {
 }
 const moveHold = (event: PointerEvent) => Math.hypot(event.clientX - heldAt.x, event.clientY - heldAt.y) > 10 && stopHold()
 const HOLD_LINE_MS = 450
+/** A name is held, not tapped, to change it: a tap was too easy to make by accident. */
+const HOLD_NAME_MS = 600
+function holdName(event: PointerEvent, key: string) {
+  stopHold()
+  heldAt = { x: event.clientX, y: event.clientY }
+  hold = setTimeout(() => (open.value = { what: 'name', id: key }), HOLD_NAME_MS)
+}
 let isHeld = false
 
 // What is below moves up under the finger, which may tap once more.
@@ -320,7 +327,7 @@ const canStep = (exercise: Exercise, key: Column, sign: 1 | -1) => sizeOf(key) >
       <div v-else :class="[gapOf(index), { 'in-circuit': isInside(row, index) }]">
         <NameSearch v-if="isOpen('name', row.key)" :names="names" :from="row.name" :disabled="disabled" @pick="rename(row.entries, $event)" @cancel="close" />
         <div v-else class="relative flex min-h-9 items-center gap-1">
-          <component :is="fixed ? 'p' : 'button'" :type="fixed ? undefined : 'button'" class="min-w-0 flex-1 text-left leading-tight font-semibold wrap-anywhere" :class="{ 'min-h-9': !fixed, tap: !fixed && !row.circuit }" :disabled="fixed ? undefined : disabled" :aria-label="fixed ? undefined : `Change ${row.name} into another exercise`" @click="!fixed && (open = { what: 'name', id: row.key })">{{ row.name }}</component>
+          <component :is="fixed ? 'p' : 'button'" :type="fixed ? undefined : 'button'" class="min-w-0 flex-1 text-left leading-tight font-semibold wrap-anywhere" :class="{ 'select-none': !fixed, 'min-h-9': !fixed, tap: !fixed && !row.circuit }" :disabled="fixed ? undefined : disabled" :aria-label="fixed ? undefined : `Change ${row.name} into another exercise`" @pointerdown="!fixed && holdName($event, row.key)" @pointermove="moveHold" @pointerup="stopHold" @pointercancel="stopHold" @contextmenu="!fixed && $event.preventDefault()" @click="!fixed && $event.detail === 0 && (open = { what: 'name', id: row.key })">{{ row.name }}</component>
           <button
             v-if="!fixed"
             type="button"

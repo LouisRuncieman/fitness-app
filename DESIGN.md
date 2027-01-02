@@ -35,7 +35,7 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 - One circle for the day. A dotted circle with a tick is the minimum, a solid one the whole session, on the day, its card and its tile. The whole session counts as the day done, whatever the watch timed.
 - Until then, the circle counts the exercises: "3/10, Exercises done".
 - *Low energy?* is minimum mode.
-- The session RPE has no button: a tap on its circle opens the scale below it, and another closes it. Until it is filled in, the scale is open. *Undo* is under a tick for three minutes after it is tapped in. After that, a tap on the circle brings it back. A circle that the log filled does nothing when tapped.
+- The session RPE has no button: a tap on its circle opens the scale below it, and another closes it. Until it is filled in, the scale is open. *Undo* is under a tick for three minutes after it is tapped in. A tap on the circle later offers *Clear*. A circle that the log filled does nothing when tapped.
 
 ## Principles
 - **One thing, one place.** Don't show the same thing twice in different forms. Home's card and the card at the top of a day are one component (`DayCard.vue`). What was planned and what was done are one Log.
@@ -134,7 +134,7 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 - *Edit* changes that plan in the same way as a log, for that day only, and *Back to the program's plan* undoes it. Nothing can be ticked off. A day changed by hand stays so when a new program is imported.
 
 ## Finding a day
-- The Program tab opens on the whole program, at this week. From a day, *View program* at the top leads there.
+- The Program tab opens on the whole program, at this week. From a day, *View program* at the top goes back to where the day was opened from, as it was left, and otherwise to the whole program.
 - How far off a day is gets coarser the further it is: days, then weeks and days, and from twenty weeks whole months, then years and months (*2 years, 2 months ago*).
 - All days ever are under Analytics (the streak on Home leads there): pick a year to see all of it small, or a month.
 - A trained day has its training type's colour (an outline if the minimum was not reached), and keeps its date with the tick.
@@ -246,3 +246,6 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 ## Training types
 - Running, weight training, calisthenics, yoga and conditioning. Conditioning is a metcon, a circuit or other mixed work with weights or machines, and the type is never called Metcon. Hard running is running. All gym lifting, Olympic and bodybuilding included, is weight training. Calisthenics is for a calisthenics class or session, not for push-ups and rows at the gym.
 - A run or yoga day has no exercises to log, so the watch completes it once it reaches the time or distance in the goal. Yoga is never done in full in less than the minimum.
+
+## Names in the log
+- An exercise’s name is held, not tapped, to change it.

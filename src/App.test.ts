@@ -353,7 +353,8 @@ describe('moving between days', () => {
     await press('ATHX')
     expect(await times(native.back)).toBe(0)
     await press('ATHX')
-    expect(await times(() => press('View program'))).toBe(1)
+    // The same from the button: back to the list as it was left.
+    expect(await times(() => press('View program'))).toBe(0)
   })
 
   it('goes back page by page, then leaves the app', async () => {

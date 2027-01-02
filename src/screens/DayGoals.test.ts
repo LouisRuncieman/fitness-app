@@ -17,7 +17,7 @@ it('offers Undo for a few minutes after a tick, and later on a tap of the tick',
   await nextTick()
   expect(undo()).toBe(false)
   await wrapper.find('h2 button').trigger('click')
-  expect(undo()).toBe(true)
+  expect(wrapper.find('[aria-label="Clear the minimum’s tick"]').text()).toBe('Clear')
 })
 
 it('puts the watch’s time and average heart rate in one circle', () => {

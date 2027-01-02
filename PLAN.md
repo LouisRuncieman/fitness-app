@@ -196,3 +196,4 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 186. Cardio machines take time, distance and calories, none required. A one-off card on Home asks whether old times were really calories (`src/log/calorieFix.ts` and `src/screens/CalorieFix.vue`, to be deleted once done).
 187. Today’s row in Program is the same size as the others, with a Today pill under its date.
 188. From review: both numbers where an old time could be either, a program’s notes are never lost, room for the Today button on a narrow phone, and the Log shows days with only things crossed off.
+189. The one-off calorie check is gone. The time circle has its own colour and says AVG. Clear, Added on, Program overview, a held name, and back to the page a day was opened from.

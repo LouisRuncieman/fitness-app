@@ -423,6 +423,11 @@
   :is(.plan-button, .plan-button-quiet):disabled {
     opacity: 0.6;
   }
+  /* Its own light colour in both themes: the page’s is nearly black in the dark one. */
+  .time-circle {
+    background: #cfe8f7;
+    color: #14110f;
+  }
   .clock-step {
     width: 3.25rem;
     height: 3.25rem;
