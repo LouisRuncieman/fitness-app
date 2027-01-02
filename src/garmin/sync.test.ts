@@ -133,7 +133,7 @@ it('goes on from where Garmin stopped a long first read, and reads all again fro
   pages.dailysummaries = { data: [{ calendarDate: '2026-03-01', stress: { avgLevel: 30 } }] }
   await sync.connect('key')
   await sync.syncBody()
-  expect(saved().since).toBe('2026-01-01 2')
+  expect(saved().since).toBe('2026-01-01 3')
   native.text = JSON.stringify({ ...saved(), since: undefined })
   native.request.mockClear()
   await sync.syncBody(true)
@@ -142,7 +142,7 @@ it('goes on from where Garmin stopped a long first read, and reads all again fro
 
 it('goes on after being cut short, without starting again each time', async () => {
   await sync.connect('key')
-  native.text = JSON.stringify({ ...saved(), since: '2026-01-01 2', partial: { variability: { to: '2026-09-09' } } })
+  native.text = JSON.stringify({ ...saved(), since: '2026-01-01 3', partial: { variability: { to: '2026-09-09' } } })
   await sync.syncBody()
   expect(asked('hrv/daily')[0]!.url).toContain('/2026-09-06/')
   expect(saved().partial).toEqual({})
@@ -195,12 +195,12 @@ it('keeps a workout on the day it was where it was done', async () => {
   expect((await log()).entries.map(({ id, date }) => [id, date])).toEqual([['watch-2026-12-29T22:00:00.000Z', '2026-12-30']])
 })
 
-it('fills in old days unless a workout was typed in there, and leaves a deleted workout deleted', async () => {
+it('fills in old days whatever is logged there, and leaves a deleted workout deleted', async () => {
   native.file = line({ id: 'typed', date: '2026-11-02', logged_at: '', raw_text: 'Gym 60 min', summary: true }) + line({ id: 'old-lift', date: '2026-11-03', logged_at: '', raw_text: 'Squat 5×5', exercise: { name: 'Squat' } }) + watch('2026-12-30', '10:00:00') + line({ deleted: 'watch-2026-12-30T10:00:00.000Z' })
   pages['activities/search'] = [activity('2026-11-01 10:00:00'), activity('2026-11-02 10:00:00'), activity('2026-11-03 10:00:00'), activity('2026-12-30 10:00:03')]
   await sync.connect('key')
   await sync.syncBody()
-  expect((await log()).entries.map(({ id }) => id)).toEqual(['typed', 'old-lift', 'watch-2026-11-01T10:00:00.000Z', 'watch-2026-11-03T10:00:00.000Z'])
+  expect((await log()).entries.map(({ id }) => id)).toEqual(['typed', 'old-lift', 'watch-2026-11-01T10:00:00.000Z', 'watch-2026-11-02T10:00:00.000Z', 'watch-2026-11-03T10:00:00.000Z'])
 })
 
 it('does not log an old run twice because the two sources disagree about when it started', async () => {
@@ -305,5 +305,5 @@ it('offers a year again that was brought in under the old rules', async () => {
   native.text = JSON.stringify({ key: 'key', since: '2026-01-01', imported: [2025], read: { summaries: '2026-12-31' } })
   expect((await sync.olderYears())!.filter(({ isImported }) => isImported)).toEqual([])
   await sync.syncBody()
-  expect([saved().since, saved().imported, asked('dailysummaries')[0]!.url.includes('startDate=2026-01-01')]).toEqual(['2026-01-01 2', undefined, true])
+  expect([saved().since, saved().imported, asked('dailysummaries')[0]!.url.includes('startDate=2026-01-01')]).toEqual(['2026-01-01 3', undefined, true])
 })

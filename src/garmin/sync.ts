@@ -76,7 +76,7 @@ function* spans(readTo: string | undefined, today: string, chunk = chunkDays): G
 }
 
 /** What was read under other rules is read again. The second took workouts to days with exercises logged. */
-const RULES = `${historyFrom} 2`
+const RULES = `${historyFrom} 3`
 function current(connection: Connection): Connection {
   if (connection.since === RULES) return connection
   const { imported: _, older: __, olderFailed: ___, ...rest } = connection
@@ -84,10 +84,8 @@ function current(connection: Connection): Connection {
 }
 
 /**
- * Adds and corrects workouts. From before the days Health Connect is checked for, a new one is not added
- * to a day with a workout typed in as a whole, which is probably the same one. Exercises alone do not say
- * how long the training took, so those days get it. Runs are always added: the numbers count a typed
- * run on the same day only once. On those days, one at the same time as a
+ * Adds and corrects workouts, also to days that have something logged: where a time was typed in too, the
+ * user is asked which to keep. From before the days Health Connect is checked for, one at the same time as a
  * workout that is logged or was deleted is that one, even if the two disagree about when it started.
  */
 function saveWorkouts(found: WatchWorkout[], today: string): Promise<number> {
@@ -95,7 +93,6 @@ function saveWorkouts(found: WatchWorkout[], today: string): Promise<number> {
   const read = found.flatMap((workout) => workoutEntry(workout, counts, new Date()) ?? [])
   return addChosen((contents) => {
     const isLogged = (id: string) => contents.entries.some((entry) => entry.id === id)
-    const isTypedIn = (date: string) => contents.entries.some((entry) => entry.summary && !entry.watch && entry.date === date)
     const startOf = (id: string) => Date.parse(id.slice('watch-'.length))
     const logged = new Map(contents.entries.flatMap((entry) => (entry.watch ? [[entry.id, entry.watch.seconds] as const] : [])))
     const deleted = [...contents.seenIds].filter((id) => id.startsWith('watch-') && !logged.has(id))
@@ -107,7 +104,7 @@ function saveWorkouts(found: WatchWorkout[], today: string): Promise<number> {
       )
     }
     const known = withKnownIds(read, contents.seenIds).filter((entry) => entry.date >= recent || isLogged(entry.id) || !isSameTime(entry))
-    return newEntries(known.filter(({ id, date, watch }) => date >= recent || watch!.kind.startsWith('running') || isLogged(id) || !isTypedIn(date)), contents)
+    return newEntries(known, contents)
   })
 }
 
