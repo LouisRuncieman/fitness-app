@@ -23,6 +23,8 @@ export const plannedOf = (goal: Goal): PlannedExercise[] =>
       return { name, ...fixed }
     })
 
+export const hasExercises = (goal: Goal) => eventsOf(goal).some((event) => exercisesOf(event).length > 0)
+
 /** Whether anything was typed as a result. */
 export const hasResult = (goal: Goal) => eventsOf(goal).some((event) => !!event.result?.trim() || exercisesOf(event).some(({ result }) => Object.values(result ?? {}).some((text) => text?.trim())))
 

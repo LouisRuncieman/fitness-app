@@ -13,7 +13,7 @@ import { exerciseOf, isSame, lastTimes, likeLastTime, mostLogged, stillToDo } fr
 import { createEntry, editEntry, isExercise, isWhole, type LogEntry } from '../log/log'
 import { log, logProblem, refreshLog } from '../log/current'
 import { addChosen, addEntries, deleteEntry, saveEffort, saveOrder, saveSkipped, updateEntry } from '../log/storage'
-import { competitionOn, plannedOf } from '../profile/competitions'
+import { competitionOn, hasExercises, plannedOf } from '../profile/competitions'
 import { profile } from '../profile/profile'
 import { bareExercise } from '../program/bare'
 import { schedule } from '../program/current'
@@ -60,8 +60,7 @@ const competition = computed(() => {
   return found?.id ? found : undefined
 })
 const remaining = computed(() => {
-  const events = competition.value ? plannedOf(competition.value) : []
-  const plans = events.length > 0 ? events : (schedule.value.find((day) => day.date === props.date)?.exercises ?? [])
+  const plans = competition.value && hasExercises(competition.value) ? plannedOf(competition.value) : (schedule.value.find((day) => day.date === props.date)?.exercises ?? [])
   // Before the log is read, everything would wrongly look undone. Without the program, it would look like a rest day.
   return log.value ? stillToDo(plans, shown.value, log.value.skipped.get(props.date) ?? []) : { todo: [], skipped: [] }
 })
