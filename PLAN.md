@@ -194,3 +194,4 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 184. The clock’s buttons are no longer behind the bottom bar, and holding the small clock pauses or deletes it.
 185. A tap in the log shows at once after years of logs: the log is read from the file once, what is added is added to what was read, and the widget numbers wait until the taps stop.
 186. Cardio machines take time, distance and calories, none required. A one-off card on Home asks whether old times were really calories (`src/log/calorieFix.ts` and `src/screens/CalorieFix.vue`, to be deleted once done).
+187. Today’s row in Program is the same size as the others, with a Today pill under its date.

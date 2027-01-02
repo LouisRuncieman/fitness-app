@@ -209,10 +209,10 @@
       right: 16px;
     }
   }
-  .tile.is-row:not(.is-now) .pattern-middle {
+  .tile.is-row .pattern-middle {
     scale: 0.6;
   }
-  .tile.is-row:not(.is-now) .pattern-middle.is-flower {
+  .tile.is-row .pattern-middle.is-flower {
     top: 12px;
   }
   @container (max-width: 64px) {
@@ -679,13 +679,9 @@
     font-size: 1.125rem;
     font-stretch: 108%;
   }
+  /* The date and the pill under it must leave today as tall as the other rows. */
   .tile.is-row.is-now button {
-    align-items: flex-start;
-    min-height: 9rem;
-    padding-block: 1rem;
-  }
-  .tile.is-row.is-now .name {
-    font-size: min(1.875rem, 7.4vw);
+    padding-block: 0.25rem;
   }
   .tile.is-row .marks {
     position: relative;
@@ -755,8 +751,12 @@
   .tile .is-today {
     border-radius: 99px;
     background: var(--on-type);
-    padding: 0.125rem 0.5rem;
+    padding: 0 0.5rem;
     color: #fff;
+  }
+  .tile.is-empty .is-today {
+    background: var(--ink);
+    color: var(--card);
   }
   .is-dragged {
     z-index: 1;

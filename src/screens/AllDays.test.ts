@@ -22,7 +22,7 @@ it('shows this week in full and the other weeks from Monday to Sunday', async ()
   // The week of today, each day with its whole name.
   expect(wrapper.findAll('.tile.is-row')).toHaveLength(7)
   expect(wrapper.find('.tile.is-now').text()).toContain('Run intervals')
-  expect(wrapper.find('.tile.is-now').text()).toContain('Min: Jog')
+  expect(wrapper.find('.tile.is-now .is-today').text()).toBe('Today')
   expect(wrapper.findAll('h3').map((week) => week.text())).toEqual(['Week of 28th Dec 2026', 'Week of 11th Jan', 'Week of 18th Jan'])
   const squares = wrapper.findAll('.tile.is-square')
   expect(squares.slice(6, 9).map((tile) => tile.find('.name').text())).toEqual(['Heavy legs', 'Run', '3 km'])
