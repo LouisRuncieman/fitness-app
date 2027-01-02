@@ -12,7 +12,7 @@ import { counts, dayActivity, family } from '../watch/activity'
 import { dayProgress, summaryStats, summaryTitle } from '../watch/workout'
 
 /** What the home screen widget knows. TrainingWidget.java reads it, so change both together. */
-export interface WidgetData {
+interface WidgetData {
   minimumMinutes: number
   /** From yesterday to the end of the program, because the app may not be opened for days. */
   days: { date: string; title: string; type: TrainingType; label: string }[]
@@ -36,7 +36,7 @@ function quotesOf(program: ProgramDay[], today: string): WidgetData['quotes'] {
 }
 
 /** For the widgets with numbers. StatWidgets.java reads it. */
-export interface WidgetNumbers {
+interface WidgetNumbers {
   /** The day they are from. The widgets say so when it is no longer today. */
   date: string
   /** Days in a row. Tomorrow it is still right if today is done. */
@@ -73,8 +73,8 @@ interface WidgetLog {
 
 const capitalise = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
-/** A day at a glance. Home shows the same as the widget. */
-export function dayLog(program: ProgramDay[], entries: LogEntry[], day: string): WidgetLog {
+/** A day at a glance. */
+function dayLog(program: ProgramDay[], entries: LogEntry[], day: string): WidgetLog {
   const logged = entries.filter(({ date }) => date === day)
   const { done, minutes } = dayProgress(logged, settings.minimumMinutes)
   const plan = program.find(({ date }) => date === day)

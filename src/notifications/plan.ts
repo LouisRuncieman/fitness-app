@@ -3,7 +3,7 @@ import settings from '../settings.json'
 import { asText, lineAt, type Line, type LineKind } from './lines'
 import { isTime, type NotificationChoices } from './choices'
 
-export interface PlannedNotification {
+interface PlannedNotification {
   id: number
   title: string
   body: string

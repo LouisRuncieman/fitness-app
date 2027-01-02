@@ -11,7 +11,7 @@ interface Activity {
   type: TrainingType
 }
 
-export interface DayActivity {
+interface DayActivity {
   /** What the day is called. Undefined if nothing was planned or done. */
   main?: Activity
   /** Done as well. */

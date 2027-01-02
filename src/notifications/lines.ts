@@ -15,5 +15,5 @@ export function lineAt(kind: LineKind, position: number): Line {
 }
 
 /** A quote gets its marks. */
-export const wordsOf = ({ text, by }: Line) => (by ? `“${text.replace('--', ' ')}”` : text)
+const wordsOf = ({ text, by }: Line) => (by ? `“${text.replace('--', ' ')}”` : text)
 export const asText = (line: Line) => (line.by ? `${wordsOf(line)} ${line.by}` : line.text)

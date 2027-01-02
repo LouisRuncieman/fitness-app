@@ -403,15 +403,6 @@
     font-size: 1.5rem;
     font-weight: 700;
   }
-  .stepper {
-    width: 3.25rem;
-    height: 3rem;
-    border-radius: 1rem;
-    background: var(--page);
-    font-size: 1.5rem;
-    font-weight: 700;
-  }
-  .stepper:disabled,
   .clock-step:disabled {
     opacity: 0.4;
   }

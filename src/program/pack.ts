@@ -49,7 +49,7 @@ const PROFILE_LABELS: [ProfileField, string, string?][] = [
   ['other', 'Anything else'],
 ]
 
-export const HEADER = ['Date', 'Day', 'Session', 'Goal session', '15-minute minimum', 'Minimum exercise', 'Type', 'Exercises']
+const HEADER = ['Date', 'Day', 'Session', 'Goal session', '15-minute minimum', 'Minimum exercise', 'Type', 'Exercises']
 
 const day = (date: string) => `${date} ${formatDate(date).slice(0, 3)}`
 /** On one line, or it could be read as part of the list around it. */

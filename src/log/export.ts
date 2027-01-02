@@ -26,7 +26,7 @@ export const logToCsv = (entries: LogEntry[], plans: ReadonlyMap<string, DayReco
     ]),
   ])
 
-export interface ExportResult {
+interface ExportResult {
   exported: number
   /** Damaged log lines, which cannot be included. */
   unreadable: number

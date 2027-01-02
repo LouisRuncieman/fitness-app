@@ -1,7 +1,7 @@
 import { ref, watch } from 'vue'
 
 /** What was said but is not in the log yet. Android may close the app at any moment, so it is stored. */
-export interface Words {
+interface Words {
   /** Changes with every edit, so saving the same words twice cannot log them twice. */
   batch: string
   /** The day it was said on. */

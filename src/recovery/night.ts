@@ -61,7 +61,7 @@ export function lowestPulse(beats: Beat[], asleep: Span[]): number | undefined {
 }
 
 /** When someone was asleep: without the times awake, if the watch tells them apart. */
-export const asleepIn = (sleeps: Sleep[]): Span[] =>
+const asleepIn = (sleeps: Sleep[]): Span[] =>
   joined(sleeps.flatMap(({ stages, from, to }) => (stages.length > 0 ? stages.filter(({ stage }) => stage !== 'awake' && stage !== 'inBed') : [{ from, to }])))
 
 /** All sleep that ended on one day, naps and broken nights included, as one night. */

@@ -9,7 +9,7 @@ const HOST = 'https://personal.connectapi.garmin.com'
 const TOKEN = `${HOST}/personalapitoken-service/personal-api/personal-api-key/token`
 
 /** `key`: Garmin does not accept the key. `busy`: too many requests, so try later. `offline`: not reached at all. */
-export type Refusal = 'key' | 'token' | 'busy' | 'offline' | 'other'
+type Refusal = 'key' | 'token' | 'busy' | 'offline' | 'other'
 
 export class GarminError extends Error {
   constructor(

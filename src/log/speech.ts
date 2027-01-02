@@ -1,7 +1,7 @@
 import { exerciseKey, tidy, type Exercise } from './exercise'
 
 /** One exercise out of what was said, with the words it came from. */
-export interface Spoken {
+interface Spoken {
   heard: string
   exercise: Exercise
 }

@@ -12,7 +12,7 @@ const HOUR = 3_600_000
 
 export const version = import.meta.env.VITE_APP_VERSION ?? 'dev'
 
-export interface Release {
+interface Release {
   version: string
   url: string
   sha256: string

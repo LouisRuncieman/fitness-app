@@ -39,7 +39,7 @@ const CHECKS: Partial<Record<keyof Exercise, [fits: (text: string) => boolean, s
   rpe: [(text) => RANGE.test(text) && Number(text.split(/[–-]/).at(-1)) <= 10, 'a number from 1 to 10'],
 }
 
-export interface OldLog {
+interface OldLog {
   /** Those to add. */
   entries: LogEntry[]
   /** The ids of earlier rows that a corrected table no longer has. */

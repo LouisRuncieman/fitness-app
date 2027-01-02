@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { mount } from '@vue/test-utils'
-import { expect, it } from 'vitest'
+import { expect, it, onTestFinished, vi } from 'vitest'
 import type { LogContents, LogEntry } from '../log/log'
 import { loaded, profile } from '../profile/profile'
 import { program } from '../program/current'
@@ -41,6 +41,9 @@ it('shows what Garmin adds once there is something from today', () => {
 })
 
 it('counts down to the next competition only, and shows how goals are going', async () => {
+  // A date has its year once it is not this one, so the clock has to be the one the test means.
+  vi.setSystemTime(new Date(`${TODAY}T12:00:00`))
+  onTestFinished(() => void vi.useRealTimers())
   loaded.value = true
   const contents = { ...log(0), entries: [{ id: 'a', date: TODAY, logged_at: '', raw_text: 'Deadlift 1×1 150kg' }] }
   expect(card('Goals', contents)).toContain('Set a goal')

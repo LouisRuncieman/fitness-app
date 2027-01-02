@@ -1,7 +1,7 @@
 import { listedCounting } from './library'
 
 /** How the weight and reps written for an exercise add up to all that was moved. */
-export interface Counting {
+interface Counting {
   /** Two weights, such as a dumbbell in each hand: the weight written is one of them. */
   two: boolean
   /** The reps written are for each leg or arm. */

@@ -90,7 +90,7 @@ export function stillToDo(plans: Exercise[], logged: LogEntry[], skipped: readon
   return { todo, skipped: out }
 }
 
-export interface ProgramProgress {
+interface ProgramProgress {
   /** Every planned exercise is logged, or the session was ticked off. */
   done: boolean
   ticked: boolean
