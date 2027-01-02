@@ -1,9 +1,10 @@
+import settings from '../settings.json'
 import { isExercise, isTick, isWhole, type HeartCurve, type LogContents, type LogEntry, type WatchDetails } from '../log/log'
 import { isOld } from '../log/oldLogs'
 import { minutesOf } from '../log/exercise'
 import { exerciseOf } from '../log/history'
 import { schedule } from '../program/state'
-import { localDate, type TrainingType } from '../program/program'
+import { localDate, type TrainingType, addDays } from '../program/program'
 import { counts } from './activity'
 import { programProgress } from '../log/history'
 import { minimumMissing } from './minimumWork'
@@ -149,6 +150,9 @@ function timedProgress(entries: LogEntry[], minimumMinutes: number): DayProgress
   return minutes > 0 && (done < 1 || minutes >= minimumMinutes) ? { done, minutes } : { done }
 }
 
+/** Brought in well after the day, from the watch's history. */
+const cameLate = ({ watch, date, logged_at }: LogEntry) => !!watch && logged_at.slice(0, 10) > addDays(date, settings.watch.daysToCheck)
+
 /**
  * For the older days. The watch, or a workout typed in as a whole, says how long the training took. Exercises are only
  * parts of it. Without either, an exercise without a readable time counts as done, because there is no
@@ -156,8 +160,8 @@ function timedProgress(entries: LogEntry[], minimumMinutes: number): DayProgress
  */
 export function dayProgress(entries: LogEntry[], minimumMinutes: number): DayProgress {
   if (entries.some(({ date }) => date >= OWN_TIME_FROM)) return timedProgress(entries, minimumMinutes)
-  // A watch workout brought in later, such as a short warm-up run, must not undo a day of old workouts.
-  if (entries.some(isOld) && entries.some(({ watch }) => watch)) {
+  // A watch workout brought in later, such as a short warm-up, must not undo a day that was done by what was typed.
+  if ((entries.some(isOld) && entries.some(({ watch }) => watch)) || entries.some(cameLate)) {
     const typed = dayProgress(entries.filter(({ watch }) => !watch), minimumMinutes)
     const both = progressBefore(entries, minimumMinutes)
     return typed.done > both.done ? { ...both, done: typed.done } : both

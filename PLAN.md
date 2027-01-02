@@ -181,3 +181,4 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 171. One tick logs a whole circuit.
 172. A day far off is counted in months and years, and a year with nothing in it is not offered.
 173. Leaving closes the goal form, and a goal with nothing logged yet keeps its empty bar.
+174. Garmin workouts are added to old days that have exercises logged, and earlier years can be brought in again.

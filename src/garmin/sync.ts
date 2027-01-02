@@ -75,17 +75,27 @@ function* spans(readTo: string | undefined, today: string, chunk = chunkDays): G
   }
 }
 
+/** What was read under other rules is read again. The second took workouts to days with exercises logged. */
+const RULES = `${historyFrom} 2`
+function current(connection: Connection): Connection {
+  if (connection.since === RULES) return connection
+  const { imported: _, older: __, olderFailed: ___, ...rest } = connection
+  return { ...rest, since: RULES, read: {}, never: [], partial: {} }
+}
+
 /**
- * Adds and corrects workouts. From before the days Health Connect is checked for, a new one is only
- * added to a day without a log, because on the others it was probably typed in. Runs are always added:
- * the numbers count a typed run on the same day only once. On those days, one at the same time as a
+ * Adds and corrects workouts. From before the days Health Connect is checked for, a new one is not added
+ * to a day with a workout typed in as a whole, which is probably the same one. Exercises alone do not say
+ * how long the training took, so those days get it. Runs are always added: the numbers count a typed
+ * run on the same day only once. On those days, one at the same time as a
  * workout that is logged or was deleted is that one, even if the two disagree about when it started.
  */
 function saveWorkouts(found: WatchWorkout[], today: string): Promise<number> {
   const recent = addDays(today, 1 - settings.watch.daysToCheck)
   const read = found.flatMap((workout) => workoutEntry(workout, counts, new Date()) ?? [])
   return addChosen((contents) => {
-    const isLogged = (key: 'id' | 'date', value: string) => contents.entries.some((entry) => entry[key] === value)
+    const isLogged = (id: string) => contents.entries.some((entry) => entry.id === id)
+    const isTypedIn = (date: string) => contents.entries.some((entry) => entry.summary && !entry.watch && entry.date === date)
     const startOf = (id: string) => Date.parse(id.slice('watch-'.length))
     const logged = new Map(contents.entries.flatMap((entry) => (entry.watch ? [[entry.id, entry.watch.seconds] as const] : [])))
     const deleted = [...contents.seenIds].filter((id) => id.startsWith('watch-') && !logged.has(id))
@@ -96,8 +106,8 @@ function saveWorkouts(found: WatchWorkout[], today: string): Promise<number> {
         deleted.some((other) => startOf(other) >= from - DELETED_NEAR && startOf(other) < to)
       )
     }
-    const known = withKnownIds(read, contents.seenIds).filter((entry) => entry.date >= recent || isLogged('id', entry.id) || !isSameTime(entry))
-    return newEntries(known.filter(({ id, date, watch }) => date >= recent || watch!.kind.startsWith('running') || isLogged('id', id) || !isLogged('date', date)), contents)
+    const known = withKnownIds(read, contents.seenIds).filter((entry) => entry.date >= recent || isLogged(entry.id) || !isSameTime(entry))
+    return newEntries(known.filter(({ id, date, watch }) => date >= recent || watch!.kind.startsWith('running') || isLogged(id) || !isTypedIn(date)), contents)
   })
 }
 
@@ -113,7 +123,7 @@ async function save({ read, nights, workouts }: (typeof REQUESTS)[number], answe
 async function readYear(year: number): Promise<BodyResult> {
   const saved = await readConnection()
   if (!saved) return { added: 0, problems: [] }
-  let connection = await withToken(saved)
+  let connection = await withToken(current(saved))
   const start = `${year}-01-01`
   // Up to where the history that is read by itself begins.
   const end = [`${year}-12-31`, addDays(historyFrom, -1)].sort()[0]!
@@ -175,8 +185,7 @@ let askedAt = -Infinity
 async function sync(): Promise<BodyResult> {
   const saved = await readConnection()
   if (!saved) return { added: 0, problems: [] }
-  let connection = await withToken(saved)
-  if (connection.since !== historyFrom) connection = { ...connection, since: historyFrom, read: {}, never: [], partial: {} }
+  let connection = await withToken(current(saved))
   const ask = async (path: string) => {
     try {
       return await fetchJson(path, connection.token)
@@ -265,7 +274,8 @@ export const isConnected = () => inTurn(async () => (await readConnection()) !==
 
 /** The years before the history that can be brought in, the latest first, and whether each one is. Undefined without a connection. */
 export const olderYears = () => inTurn(async () => {
-  const saved = await readConnection()
+  const old = await readConnection()
+  const saved = old && current(old)
   const first = Number(historyFrom.slice(0, 4)) - (historyFrom.slice(5) === '01-01' ? 1 : 0)
   return saved && Array.from({ length: olderYearsShown }, (_, back) => ({ year: first - back, isImported: saved.imported?.includes(first - back) ?? false }))
 })
