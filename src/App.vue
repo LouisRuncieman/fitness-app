@@ -54,7 +54,12 @@ const today = ref(localDate(new Date()))
 const { view, date, item, go, swap, back: goBack, onPageReady, startAt, remember, recall } = useNavigation(today.value)
 // Not if a widget or notification has already opened a page.
 ifRestored(() => view.value === 'home' && recall())
-const rememberOnLeaving = () => void (document.visibilityState === 'hidden' && remember())
+/** Android may stop the app once it is left, so what still waits is done now. */
+const rememberOnLeaving = () => {
+  if (document.visibilityState !== 'hidden') return
+  remember()
+  if (widgetDue !== undefined) giveWidget()
+}
 const notificationProblem = ref(false)
 const pageTitle = ref<HTMLElement>()
 const allDays = ref<InstanceType<typeof AllDays>>()
@@ -71,10 +76,18 @@ const logBox = ref<InstanceType<typeof LogBox>>()
 const canLog = computed(() => view.value === 'day' && date.value <= today.value)
 const comingPlan = computed(() => schedule.value.find((day) => day.date === date.value))
 const shownEntries = computed(() => (canLog.value ? entries.value.filter((entry) => entry.date === date.value) : []))
-// Also on every start and every new day, which keeps the widget's plan up to date.
-watch([log, schedule, today, () => choices.value.lines], () => {
+let widgetDue: ReturnType<typeof setTimeout> | undefined
+function giveWidget() {
+  clearTimeout(widgetDue)
+  widgetDue = undefined
   // Before the log is read, a finished day would look undone. Without the program, it would look like a rest day.
   if (log.value && !programError.value) void updateWidget(widgetData(schedule.value, log.value, today.value))
+}
+// Also on every start and every new day, which keeps the widget's plan up to date. Its numbers take a moment
+// after years of training, so the screen is drawn first.
+watch([log, schedule, today, () => choices.value.lines], () => {
+  clearTimeout(widgetDue)
+  widgetDue = setTimeout(giveWidget)
 })
 
 const onToday = computed(() => view.value === 'day' && date.value === today.value)
@@ -213,6 +226,7 @@ onUnmounted(() => {
   document.removeEventListener('visibilitychange', refresh)
   document.removeEventListener('visibilitychange', lookForUpdate)
   clearInterval(timer)
+  clearTimeout(widgetDue)
   stopTaps()
   for (const listener of listeners) void listener.then((handle) => handle.remove())
 })

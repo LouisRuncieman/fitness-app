@@ -33,13 +33,21 @@ export const owned = ref(read())
 const SHORT: Record<string, string> = { db: 'dumbbell', kb: 'kettlebell', bb: 'barbell' }
 
 /** The same for every way to write the words of a name: "DB Bench-press" and "dumbbell bench press". */
-export const matchKey = (name: string) =>
-  name
-    .toLowerCase()
-    .split(/[^\p{L}\p{N}]+/u)
-    .map((word) => SHORT[word] ?? word)
-    .join('')
-    .replace(/s$/, '')
+export const matchKey = (name: string) => {
+  let key = keys.get(name)
+  if (key === undefined) {
+    key = name
+      .toLowerCase()
+      .split(/[^\p{L}\p{N}]+/u)
+      .map((word) => SHORT[word] ?? word)
+      .join('')
+      .replace(/s$/, '')
+    keys.set(name, key)
+  }
+  return key
+}
+/** A log of years asks for the same few names thousands of times. */
+const keys = new Map<string, string>()
 
 const HEAD = 'name,group,two dumbbells,each arm or leg,other names,personal best'
 

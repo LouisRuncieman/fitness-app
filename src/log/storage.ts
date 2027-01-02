@@ -87,12 +87,25 @@ export const deleteChosen = (isChosen: (entry: LogEntry) => boolean) =>
     return entries.length
   })
 
+interface Change {
+  entries: LogEntry[]
+  /** Ids of entries to delete. */
+  gone: string[]
+  orders: [date: string, ids: string[]][]
+}
+
+/** In one write. False if there was nothing to write. Only from within a turn. */
+async function appendChange({ entries, gone, orders }: Change) {
+  const data = gone.map(encodeDeletion).join('') + encodeEntries(entries) + orders.map(([date, ids]) => encodeOrder(date, ids)).join('')
+  if (data) await Filesystem.appendFile({ ...LOG, data })
+  return data !== ''
+}
+
 /** Adds and deletes entries, chosen from what is in the log, in one write, and puts days in order. */
-export const changeChosen = <Change extends { entries: LogEntry[]; gone: string[]; orders: [date: string, ids: string[]][] }>(choose: (contents: LogContents) => Change) =>
+export const changeChosen = <Chosen extends Change>(choose: (contents: LogContents) => Chosen) =>
   inTurn(async () => {
     const change = choose(await read())
-    const data = change.gone.map(encodeDeletion).join('') + encodeEntries(change.entries) + change.orders.map(([date, ids]) => encodeOrder(date, ids)).join('')
-    if (data) await Filesystem.appendFile({ ...LOG, data })
+    await appendChange(change)
     return change
   })
 
@@ -100,24 +113,43 @@ export const changeChosen = <Change extends { entries: LogEntry[]; gone: string[
 export const updateEntry = (id: string, change: (entry: LogEntry) => LogEntry) =>
   addChosen(({ entries }) => entries.filter((entry) => entry.id === id).map(change))
 
+/** Gives the log its own copy of the plans it needs by now, and puts them in `contents` too. Only from within a turn. */
+async function addPlans(contents: LogContents, program: ProgramDay[], today: string) {
+  const early = plansToDrop(contents, today)
+  // A day to come that was changed by hand stays, but what it was changed from is what the program says now.
+  for (const [date, record] of contents.plans) {
+    const day = program.find((other) => other.date === date) ?? null
+    if (date <= today || !record.edited || JSON.stringify(record.day) === JSON.stringify(day)) continue
+    await Filesystem.appendFile({ ...LOG, data: encodePlans([[date, { ...record, day }]]) })
+    contents.plans.set(date, { ...record, day })
+  }
+  const missing = plansToKeep(program, contents, today)
+  if (early.length + missing.length > 0) {
+    await Filesystem.appendFile({ ...LOG, data: early.map(encodePlanDrop).join('') + encodePlans(missing) })
+  }
+  for (const date of early) contents.plans.delete(date)
+  for (const [date, record] of missing) contents.plans.set(date, record)
+}
+
 /** Reads the log, after giving it its own copy of the plans it needs by now. */
 export const keepPlans = (program: ProgramDay[], today: string): Promise<LogContents> =>
   inTurn(async () => {
     const contents = await read()
-    const early = plansToDrop(contents, today)
-    // A day to come that was changed by hand stays, but what it was changed from is what the program says now.
-    for (const [date, record] of contents.plans) {
-      const day = program.find((other) => other.date === date) ?? null
-      if (date <= today || !record.edited || JSON.stringify(record.day) === JSON.stringify(day)) continue
-      await Filesystem.appendFile({ ...LOG, data: encodePlans([[date, { ...record, day }]]) })
-      contents.plans.set(date, { ...record, day })
+    await addPlans(contents, program, today)
+    return contents
+  })
+
+/**
+ * `keepPlans`, then each tidy-up in turn, on what the one before left. The log is read once, and again only
+ * after a tidy-up wrote something, because the file grows with the years.
+ */
+export const readTidied = (program: ProgramDay[], today: string, tidyUps: ((contents: LogContents) => Change)[]): Promise<LogContents> =>
+  inTurn(async () => {
+    let contents = await read()
+    await addPlans(contents, program, today)
+    for (const tidyUp of tidyUps) {
+      if (await appendChange(tidyUp(contents))) contents = await read()
     }
-    const missing = plansToKeep(program, contents, today)
-    if (early.length + missing.length > 0) {
-      await Filesystem.appendFile({ ...LOG, data: early.map(encodePlanDrop).join('') + encodePlans(missing) })
-    }
-    for (const date of early) contents.plans.delete(date)
-    for (const [date, record] of missing) contents.plans.set(date, record)
     return contents
   })
 

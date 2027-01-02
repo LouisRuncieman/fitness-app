@@ -169,6 +169,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 159. A list of reps is kept as its sets, also for what was already imported, and a date from another year has its year.
 160. Garmin history from before 2026 can be brought in, by choosing a year.
 161. Only the main lifts have personal bests, as the exercise list says.
+162. Saving is quicker: the log is read once, and the screen is redrawn before the widget numbers are worked out.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.
