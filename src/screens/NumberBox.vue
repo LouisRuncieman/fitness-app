@@ -71,7 +71,7 @@ useSaveOnLeave(done)
     <template v-else>
       <!-- Taller than they look, for the finger. -->
       <button v-if="hasSteps" type="button" class="step press" :class="narrow ? '-ml-0.5 w-5.5' : 'w-7 min-[400px]:w-8'" :disabled="disabled || !canDown" :aria-label="`${NAMES[kind]} down: ${of}`" @click="emit('step', -1)">−</button>
-      <component :is="fixed ? 'p' : 'button'" :type="fixed ? undefined : 'button'" class="min-w-0 flex-1 self-center truncate leading-9 font-semibold" :class="{ 'text-sm': isLong }" :disabled="fixed ? undefined : disabled" :aria-label="fixed ? undefined : `Type ${NAMES[kind].toLowerCase()} of ${of}`" @click="!fixed && type()">{{ text ?? (kind === 'rpe' ? '' : '–') }}<span class="sr-only"> {{ kind === 'rpe' && !text ? 'No RPE' : label }}</span></component>
+      <component :is="fixed ? 'p' : 'button'" :type="fixed ? undefined : 'button'" class="min-w-0 flex-1 self-center truncate font-semibold" :class="[{ 'text-sm': isLong }, fixed ? 'leading-9' : '-my-1 leading-11']" :disabled="fixed ? undefined : disabled" :aria-label="fixed ? undefined : `Type ${NAMES[kind].toLowerCase()} of ${of}`" @click="!fixed && type()">{{ text ?? (kind === 'rpe' ? '' : '–') }}<span class="sr-only"> {{ kind === 'rpe' && !text ? 'No RPE' : label }}</span></component>
       <button v-if="hasSteps" type="button" class="step press" :class="narrow ? '-mr-0.5 w-5.5' : 'w-7 min-[400px]:w-8'" :disabled="disabled || !canUp" :aria-label="`${NAMES[kind]} up: ${of}`" @click="emit('step', 1)">+</button>
     </template>
   </div>

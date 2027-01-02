@@ -443,7 +443,7 @@ onMounted(load)
     <div class="panel">
       <div class="flex items-center justify-between gap-3">
         <h2 class="font-display text-xl">Log</h2>
-        <button v-if="watched.length + exercises.length + planned.length + blanks.length > 0" type="button" class="press -my-2 min-h-12 px-2 text-sm font-semibold underline" :aria-label="isEditing ? 'Finish editing the log' : 'Edit the log'" @click="isEditing ? finish() : (isEditing = true)">{{ isEditing ? 'Done' : 'Edit' }}</button>
+        <button v-if="watched.length + exercises.length + planned.length + blanks.length > 0" type="button" class="tap press -my-2 min-h-12 px-2 text-sm font-semibold underline" :aria-label="isEditing ? 'Finish editing the log' : 'Edit the log'" @click="isEditing ? finish() : (isEditing = true)">{{ isEditing ? 'Done' : 'Edit' }}</button>
       </div>
       <ul v-if="watched.length > 0" aria-label="From the watch">
         <WatchRow v-for="entry in watched" :key="entry.id" :entry="entry" :locked="!isEditing" :disabled="busy || editor?.id === entry.id" @note="noteWatched(entry, $event)" />

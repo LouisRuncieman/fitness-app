@@ -215,7 +215,7 @@ onUnmounted(() => document.removeEventListener('visibilitychange', onVisible))
       <p v-if="isRefused" class="font-semibold">Garmin no longer accepts your key, so it needs a new one.</p>
       <p v-else>Your workouts, sleep, heart rate and weight, read straight from Garmin.</p>
       <ol class="list-decimal space-y-1 pl-5">
-        <li>Open <a class="font-semibold underline" :href="KEY_PAGE" target="_blank" rel="noreferrer">Garmin’s key page</a> and sign in.</li>
+        <li>Open <a class="tap font-semibold underline" :href="KEY_PAGE" target="_blank" rel="noreferrer">Garmin’s key page</a> and sign in.</li>
         <li>Create a key. One year is the longest it can last.</li>
         <li>Copy it straight away, because Garmin shows it only once, and paste it here.</li>
       </ol>
