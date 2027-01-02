@@ -1,10 +1,13 @@
-import { ref } from 'vue'
-import library from './library.json'
+import { ref, shallowRef } from 'vue'
+import bundled from '../../exercises.csv?raw'
+import { parseCsv } from '../csv'
+import settings from '../settings.json'
 
 /*
- * One name for each exercise, so that its history and bests stay together. The app ships a fixed list
- * (library.json, by group, checked against the public-domain free-exercise-db), and the owner can add
- * to it on the phone. Another way of writing a name points to it.
+ * One name for each exercise, so that its history and bests stay together. The list is exercises.csv
+ * (checked against the public-domain free-exercise-db). The app ships a copy and fetches the latest,
+ * so it changes without a new version, and the owner can add to it on the phone. Another way of writing
+ * a name points to it.
  */
 
 interface Owned {
@@ -38,58 +41,149 @@ export const matchKey = (name: string) =>
     .join('')
     .replace(/s$/, '')
 
-/** Other words for the same thing. */
-const SAME: [name: string, ...others: string[]][] = [
-  ['Push-up', 'press up'],
-  ['Romanian Deadlift', 'rdl'],
-  ['Overhead Press', 'ohp', 'strict press', 'military press'],
-  ['Shoulder to Overhead', 's2oh', 'stoh'],
-  ['Dumbbell Ground to Overhead', 'dumbbell gtoh', 'dumbbell g2oh'],
-  ['Ground to Overhead', 'gtoh', 'g2oh'],
-  ['Dumbbell Bench Press', 'dumbbell bench'],
-  ['Bench Press', 'bench', 'barbell bench press'],
-  ['Barbell Lunge', 'lunge'],
-  ['Burpee Over Bench', 'burpees over bench'],
-  ['Sandbag Squat', 'sandbag squats'],
-  ['Bulgarian Split Squat', 'rear foot elevated split squat', 'rfess'],
-  ['Toes to Bar', 't2b', 'toes 2 bar'],
-  ['Chest-to-bar Pull-up', 'c2b', 'chest to bar'],
-  ['Handstand Push-up', 'hspu'],
-  ['Skull Crusher', 'skullcrusher'],
-  ['Squat', 'back squat'],
-  ['Rowing Machine', 'row', 'rowing', 'row erg', 'rower'],
-  ['Assault Bike', 'air bike', 'echo bike'],
-  ['Skipping', 'jump rope'],
-  ['Farmer\'s Carry', 'farmer carry', 'farmer walk', 'farmers walk'],
-]
+const HEAD = 'name,group,two dumbbells,each arm or leg,other names'
 
-const shipped = Object.values(library as Record<string, string[]>).flat()
+/** Throws if the file cannot be used as a whole, so that half a list never takes the place of a good one. */
+export function readList(text: string) {
+  const [head, ...rows] = parseCsv(text)
+  if (head?.map((cell) => cell.trim().toLowerCase()).join() !== HEAD) throw new Error(`The first line has to be: ${HEAD}`)
+  const names: string[] = []
+  /** By match key. A name comes before what is only another word for one. */
+  const byName = new Map<string, string>()
+  const byOther = new Map<string, string>()
+  const counting = new Map<string, { two: boolean; sides: boolean }>()
+  for (const row of rows) {
+    const [name = '', group = '', two = '', sides = '', others = ''] = row.map((cell) => cell.trim())
+    const flags = [two, sides].map((flag) => flag.toLowerCase())
+    if (row.length !== 5 || !matchKey(name) || !group || flags.some((flag) => flag !== 'yes' && flag !== '') || byName.has(matchKey(name))) throw new Error(`This row cannot be used: ${row.join()}`)
+    names.push(name)
+    byName.set(matchKey(name), name)
+    counting.set(name, { two: flags[0] === 'yes', sides: flags[1] === 'yes' })
+    for (const other of others.split(';')) {
+      const key = matchKey(other)
+      if (!key) continue
+      // Which one it means would depend on the order of the rows.
+      if ((byOther.get(key) ?? name) !== name) throw new Error(`"${other.trim()}" is another name for two exercises`)
+      byOther.set(key, name)
+    }
+  }
+  if (names.length === 0) throw new Error('The list is empty')
+  return { names, byName, usual: new Map([...byName, ...byOther]), counting }
+}
 
-const usual = new Map<string, string>([
-  ...shipped.map((name): [string, string] => [matchKey(name), name]),
-  ...SAME.flatMap(([name, ...others]) => others.map((other): [string, string] => [matchKey(other), name])),
-])
+const version = import.meta.env.VITE_APP_VERSION ?? 'dev'
+const LIST_KEY = 'exercises'
+const DAY = 86_400_000
 
-/** Looked up, because a long log asks for thousands of names at once. */
-const shippedByKey = new Map([...shipped].reverse().map((name) => [matchKey(name), name]))
+interface Fetched {
+  /** The version of the app that fetched it: a newer app may ship a newer list than this. */
+  version: string
+  at: number
+  csv: string
+}
+
+function fetched(): { at: number; list: ReturnType<typeof readList> } | undefined {
+  try {
+    const saved = JSON.parse(localStorage.getItem(LIST_KEY)!) as Fetched
+    return saved.version === version ? { at: saved.at, list: readList(saved.csv) } : undefined
+  } catch {
+    return undefined
+  }
+}
+
+const shippedList = readList(bundled)
+const list = shallowRef(fetched()?.list ?? shippedList)
+
+/*
+ * Other words that saved entries may be rewritten from. They are fixed here and never taken from the
+ * list: one added there by mistake, or to fold two exercises into one, would be saved over the log.
+ */
+const REWRITTEN: Record<string, string[]> = {
+  'Push-up': ['press up'],
+  'Romanian Deadlift': ['rdl'],
+  'Overhead Press': ['ohp', 'strict press', 'military press'],
+  'Shoulder to Overhead': ['s2oh', 'stoh'],
+  'Dumbbell Ground to Overhead': ['dumbbell gtoh', 'dumbbell g2oh'],
+  'Ground to Overhead': ['gtoh', 'g2oh'],
+  'Dumbbell Bench Press': ['dumbbell bench'],
+  'Bench Press': ['bench', 'barbell bench press'],
+  'Barbell Lunge': ['lunge'],
+  'Burpee Over Bench': ['burpees over bench'],
+  'Sandbag Squat': ['sandbag squats'],
+  'Bulgarian Split Squat': ['rear foot elevated split squat', 'rfess'],
+  'Toes to Bar': ['t2b', 'toes 2 bar'],
+  'Chest-to-bar Pull-up': ['c2b', 'chest to bar'],
+  'Handstand Push-up': ['hspu'],
+  'Skull Crusher': ['skullcrusher'],
+  Squat: ['back squat'],
+  'Rowing Machine': ['row', 'rowing', 'row erg', 'rower'],
+  'Assault Bike': ['air bike', 'echo bike'],
+  Skipping: ['jump rope'],
+  "Farmer's Carry": ['farmer carry', 'farmer walk', 'farmers walk'],
+}
+const forRewrites = {
+  ...shippedList,
+  usual: new Map([...shippedList.byName, ...Object.entries(REWRITTEN).flatMap(([name, others]) => others.map((other): [string, string] => [matchKey(other), name]))]),
+}
+
+/** Set while the log is being rewritten. */
+let only: typeof shippedList | undefined
+const current = () => only ?? list.value
+
+/**
+ * For what rewrites the log for good. A mistake in the fetched list can be put right there, but a name
+ * that was saved over another could not be.
+ */
+export function asShipped<T>(read: () => T): T {
+  only = forRewrites
+  try {
+    return read()
+  } finally {
+    only = undefined
+  }
+}
+
+/** Fetches the latest list, at most once a day. Anything wrong with it leaves the one there is. */
+export async function refreshList(): Promise<void> {
+  const saved = fetched()
+  if (saved && Date.now() - saved.at < DAY) return
+  try {
+    const response = await fetch(settings.exerciseListUrl, { cache: 'no-store' })
+    if (!response.ok) return
+    const csv = await response.text()
+    const next = readList(csv)
+    // Far shorter than what came with the app is a file cut off.
+    if (next.names.length < shippedList.names.length / 2) return
+    localStorage.setItem(LIST_KEY, JSON.stringify({ version, at: Date.now(), csv } satisfies Fetched))
+    list.value = next
+  } catch {
+    // Offline, or not a list.
+  }
+}
+
+/** Whether the latest list has this as an exercise in itself, and not as another word for one. */
+export const isListed = (name: string) => list.value.byName.has(matchKey(name))
+
+/** What the list says about how an exercise is counted. Nothing for one of the owner's own. */
+export const listedCounting = (name: string) => current().counting.get(libraryName(name) ?? '')
 
 /** The name in the library that this one means, if there is no doubt. */
 export function libraryName(name: string): string | undefined {
   const key = matchKey(name)
   const { added, aliases } = owned.value
   // A name the app ships is always itself: an old saved choice must not move its history elsewhere.
-  const own = shippedByKey.get(key)
+  const own = current().byName.get(key)
   if (own) return own
   const alias = aliases[key]
   // What was pointed to may have been renamed since ("Back Squat" is now "Squat").
-  if (alias) return usual.get(matchKey(alias)) ?? alias
-  return added.find((other) => matchKey(other) === key) ?? usual.get(key)
+  if (alias) return current().usual.get(matchKey(alias)) ?? alias
+  return added.find((other) => matchKey(other) === key) ?? current().usual.get(key)
 }
 
 /** The name in the list the app ships, without what was added on the phone. Old free text has none. */
 export function curatedName(name: string): string | undefined {
   const known = libraryName(name)
-  return known && shipped.includes(known) ? known : undefined
+  return known && current().counting.has(known) ? known : undefined
 }
 
 /** With a weight added, these are another exercise. */
@@ -108,7 +202,7 @@ export function keyNow(stored: string): string {
 export const removeFromLibrary = (name: string) => write({ ...owned.value, added: owned.value.added.filter((other) => other !== name) })
 
 /** All there is to choose from. */
-export const libraryNames = () => [...new Set([...owned.value.added, ...shipped])].sort()
+export const libraryNames = () => [...new Set([...owned.value.added, ...current().names])].sort()
 
 function write(next: Owned) {
   owned.value = next

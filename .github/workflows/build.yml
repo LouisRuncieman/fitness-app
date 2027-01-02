@@ -3,6 +3,8 @@ name: Build APK
 on:
   push:
     branches: [main, 'claude/**']
+    # The app fetches the exercise list itself, so a change to it alone needs no new version.
+    paths-ignore: [exercises.csv]
   workflow_dispatch:
 
 permissions:

@@ -1,4 +1,5 @@
 {
+  "exerciseListUrl": "https://raw.githubusercontent.com/LouisRuncieman/quarter/main/exercises.csv",
   "ai": false,
   "aiLevels": {
     "monthlyUsd": { "basic": 0, "premium": 2, "pro": 5 },

@@ -164,6 +164,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 154. The days of each program added are kept, so Current program is always just the one today is in.
 155. A first time is a personal best, each logged line is checked, and the most in one set is one too.
 156. Pendulum Squat and Machine Crunch are on the exercise list.
+157. The exercise list is a CSV, with how each one is counted, and the app fetches the latest without a new version.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.

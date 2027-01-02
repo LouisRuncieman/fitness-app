@@ -1,6 +1,6 @@
 import { formatExercise } from './exercise'
 import { exerciseOf } from './history'
-import { curatedName, libraryName } from './library'
+import { asShipped, curatedName, isListed, libraryName, matchKey } from './library'
 import { isExercise, type LogEntry } from './log'
 import { asStored, onMachine } from './units'
 
@@ -16,13 +16,17 @@ function readText(entry: LogEntry) {
  * The entries whose exercise is written another way than it is kept now, as they should read.
  * The wording from before stays on each.
  */
-export const renamed = (entries: LogEntry[]): LogEntry[] =>
+export const renamed = (entries: LogEntry[]): LogEntry[] => asShipped(() => rewritten(entries))
+
+const rewritten = (entries: LogEntry[]): LogEntry[] =>
   entries.flatMap((entry) => {
     if (!isExercise(entry)) return []
     const exercise = entry.exercise ?? readText(entry)
     if (!exercise) return []
     const next = asStored(exercise)
     if (!next.name || (entry.exercise && next.name === exercise.name && next.distance === exercise.distance)) return []
+    // "Strict Press" may since have become an exercise of its own, which this app does not ship yet.
+    if (matchKey(next.name) !== matchKey(exercise.name) && isListed(exercise.name)) return []
     return [{ ...entry, exercise: next, raw_text: formatExercise(next), ...(!entry.exercise && { fromWords: true as const }), original_text: entry.original_text ?? entry.raw_text }]
   })
 

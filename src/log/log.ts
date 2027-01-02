@@ -166,6 +166,8 @@ export function createEntry(id: string, date: string, now: Date, typed: Exercise
 /** An edited entry keeps its id, day and first save time. The watch's own summary cannot be changed. */
 export function editEntry(entry: LogEntry, typed: Exercise): LogEntry {
   const exercise = written(typed)
+  // A name that was not touched stays as it was saved, whatever the exercise list calls it by now.
+  if (entry.exercise && typed.name === entry.exercise.name) exercise.name = entry.exercise.name
   if (entry.watch) return { ...entry, exercise }
   const { fromWords, ...rest } = entry
   // Choosing the right name says nothing new about how long it took.

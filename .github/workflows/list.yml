@@ -1,0 +1,21 @@
+name: Check the exercise list
+
+# A change to the list alone builds no app, so it is checked here.
+on:
+  push:
+    paths: [exercises.csv]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx vitest run --dir src src/log/library.test.ts
