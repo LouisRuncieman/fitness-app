@@ -160,7 +160,7 @@ const heading = computed(() => {
             <span class="font-display" :class="workout.time.length > 5 ? 'text-sm' : 'text-lg'">{{ workout.time }}</span>
             <span v-if="workout.bpm" class="flex items-center justify-center gap-0.5 text-xs font-semibold">
               <svg class="size-3 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15.5 2.5 12 2.5 8.5a4.9 4.9 0 0 1 9.5-1.8 4.9 4.9 0 0 1 9.5 1.8c0 3.5-2.5 7-9.5 12.5z" /></svg>
-              {{ workout.bpm }} AVG
+              {{ workout.bpm }} avg
             </span>
           </template>
           <span v-else class="font-display text-xl" aria-hidden="true">–</span>

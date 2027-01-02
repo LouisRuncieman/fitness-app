@@ -7,7 +7,7 @@ const chosenMonth = ref<number>()
 </script>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, watch } from 'vue'
 import { log, logProblem } from '../log/current'
 import { loadProfile } from '../profile/profile'
 import { schedule } from '../program/current'
@@ -19,7 +19,17 @@ const props = defineProps<{ today: string }>()
 const emit = defineEmits<{ open: [date: string]; competition: [id: string]; ready: [] }>()
 onMounted(loadProfile)
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+
+/** The filters fold away into one line, and again as soon as the page moves. */
+const isChoosing = ref(false)
+const fold = () => (isChoosing.value = false)
+onMounted(() => window.addEventListener('scroll', fold, { passive: true }))
+onUnmounted(() => window.removeEventListener('scroll', fold))
+function chooseMonth(chosen?: number) {
+  chosenMonth.value = chosen
+  isChoosing.value = false
+}
 const yearOf = (date: string) => Number(date.slice(0, 4))
 const monthOf = (date: string) => Number(date.slice(5, 7))
 
@@ -38,7 +48,10 @@ const ofYear = computed(() => {
 })
 const months = computed(() => [...new Set(ofYear.value.map(({ date }) => monthOf(date)))].sort((a, b) => a - b))
 const month = computed(() => (chosenMonth.value && months.value.includes(chosenMonth.value) ? chosenMonth.value : undefined))
-const days = computed(() => ofYear.value.filter(({ date }) => !month.value || monthOf(date) === month.value))
+/** The latest month first, each a calendar of its own. */
+const shownMonths = computed(() =>
+  (month.value ? [month.value] : [...months.value].reverse()).map((number) => ({ number, days: ofYear.value.filter(({ date }) => monthOf(date) === number) })),
+)
 
 watch(
   () => !!log.value || logProblem.value !== '',
@@ -55,14 +68,30 @@ watch(
   <section class="space-y-3">
     <h1 class="sr-only">Log</h1>
     <p v-if="logProblem" class="panel" role="alert">{{ logProblem }}</p>
-    <div class="flex flex-wrap gap-2" role="group" aria-label="Year">
-      <button v-for="each in years" :key="each" type="button" class="log-choice press" :aria-pressed="year === each" @click="chosenYear = each">{{ each }}</button>
-    </div>
-    <div v-if="months.length > 1" class="flex flex-wrap gap-2" role="group" aria-label="Month">
-      <button type="button" class="log-choice press" :aria-pressed="!month" @click="chosenMonth = undefined">All</button>
-      <button v-for="each in months" :key="each" type="button" class="log-choice press" :aria-pressed="month === each" @click="chosenMonth = each">{{ MONTHS[each - 1] }}</button>
+    <!-- Stays at the top, with what is chosen and what the columns are. -->
+    <div class="log-top sticky z-[5] -mx-1 bg-page px-1 pb-1">
+      <button type="button" class="log-choice press flex items-center gap-1.5" aria-label="Choose the year and month" :aria-expanded="isChoosing" @click="isChoosing = !isChoosing">
+        {{ month ? `${MONTHS[month - 1]} ${year}` : year }}
+        <svg class="size-4 fill-none stroke-current stroke-[2.6]" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" /></svg>
+      </button>
+      <!-- Over the page, so that opening it moves nothing. -->
+      <div v-if="isChoosing" class="absolute inset-x-0 top-full space-y-3 rounded-b-3xl border-b-2 border-line bg-page px-1 py-3">
+        <div class="flex flex-wrap gap-2" role="group" aria-label="Year">
+          <button v-for="each in years" :key="each" type="button" class="log-choice press" :aria-pressed="year === each" @click="chosenYear = each">{{ each }}</button>
+        </div>
+        <div v-if="months.length > 1" class="flex flex-wrap gap-2" role="group" aria-label="Month">
+          <button type="button" class="log-choice press" :aria-pressed="!month" @click="chooseMonth()">All</button>
+          <button v-for="each in months" :key="each" type="button" class="log-choice press" :aria-pressed="month === each" @click="chooseMonth(each)">{{ MONTHS[each - 1]!.slice(0, 3) }}</button>
+        </div>
+      </div>
+      <div class="mt-2 grid grid-cols-7 gap-1 text-center text-xs font-bold text-muted" aria-hidden="true">
+        <span v-for="(letter, index) in 'MTWTFSS'" :key="index">{{ letter }}</span>
+      </div>
     </div>
     <p v-if="log && entries.length === 0" class="panel">Nothing is logged yet.</p>
-    <WeekGrid v-if="days.length > 0" class="is-compact" newest-first :days="days" :today="today" @open="emit('open', $event)" @competition="emit('competition', $event)" />
+    <div v-for="each in shownMonths" :key="each.number">
+      <h2 class="mb-1 font-display text-lg">{{ MONTHS[each.number - 1] }}</h2>
+      <WeekGrid class="is-compact" plain :days="each.days" :today="today" @open="emit('open', $event)" @competition="emit('competition', $event)" />
+    </div>
   </section>
 </template>

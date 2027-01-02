@@ -1,7 +1,7 @@
 import { exerciseOf } from '../log/history'
 import { formatLoad, LOAD_FIELDS, sameExercise, type Exercise } from '../log/exercise'
 import { isExercise, type LogEntry } from '../log/log'
-import { measuresOf } from '../log/units'
+import { asStored, measuresOf } from '../log/units'
 import { isRun } from '../watch/activity'
 import { formatDuration } from '../watch/workout'
 import type { Amounts, EventExercise } from './goals'
@@ -65,4 +65,7 @@ export function fieldsOf({ name, target }: EventExercise, result: Amounts): Fiel
   return LOAD_FIELDS.filter((field) => usual.includes(field) || (field === 'sets' && usual.includes('reps')) || target?.[field] || result[field])
 }
 
-export const amountsText = (amounts: Amounts | undefined) => (isEmpty(amounts) ? '' : formatLoad({ name: '', ...amounts }))
+/** In the exercise's usual unit, as the log has it: a run of "3" is 3 km. */
+export const storedAmounts = (name: string, amounts: Amounts): Amounts => amountsOf(asStored({ name, ...amounts }))
+
+export const amountsText = (name: string, amounts: Amounts | undefined) => (isEmpty(amounts) ? '' : formatLoad({ name: '', ...storedAmounts(name, amounts!) }))

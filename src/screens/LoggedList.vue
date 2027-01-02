@@ -224,7 +224,7 @@ function startHold(event: PointerEvent, id: string) {
 const moveHold = (event: PointerEvent) => Math.hypot(event.clientX - heldAt.x, event.clientY - heldAt.y) > 10 && stopHold()
 const HOLD_LINE_MS = 450
 /** A name is held, not tapped, to change it: a tap was too easy to make by accident. */
-const HOLD_NAME_MS = 600
+const HOLD_NAME_MS = 240
 function holdName(event: PointerEvent, key: string) {
   stopHold()
   heldAt = { x: event.clientX, y: event.clientY }
@@ -285,6 +285,14 @@ const writeNote = (id: string) => (open.value = { what: 'note', id })
 function rename(lines: Lines, name: string) {
   close()
   if (name !== exerciseOf(lines[0]!)?.name) emit('rename', lines, name)
+}
+
+/** There is no line of no sets, so a minus from the last one takes the line away. It can be brought back. */
+const isLastSet = (exercise: Exercise, key: Column) => key === 'sets' && valueOf(exercise, key) === '1'
+function stepNumber(entry: LogEntry, key: Column, sign: 1 | -1) {
+  const exercise = exerciseOf(entry)
+  if (sign < 0 && exercise && isLastSet(exercise, key)) return remove([entry])
+  emit('step', entry, key as Key, sign * sizeOf(key))
 }
 
 function setNumber(entry: LogEntry, key: Column, value: string) {
@@ -384,11 +392,11 @@ const canStep = (exercise: Exercise, key: Column, sign: 1 | -1) => sizeOf(key) >
                 :exercise="row.name"
                 :steps="sizeOf(column) > 0 && row.hasSteps"
                 :narrow="row.isNarrow"
-                :can-down="!!exercise && canStep(exercise, column, -1)"
+                :can-down="!!exercise && (canStep(exercise, column, -1) || isLastSet(exercise, column))"
                 :can-up="!!exercise && canStep(exercise, column, 1)"
                 :fixed="fixed"
                 :disabled="disabled"
-                @step="emit('step', entry, column as Key, $event * sizeOf(column))"
+                @step="stepNumber(entry, column, $event)"
                 @set="setNumber(entry, column, $event)"
               />
               <NumberBox v-if="!row.circuit" class="col-[-2/-1]" kind="rpe" :value="exercise?.rpe" :text="exercise?.rpe" label="RPE" :of="entry.raw_text" :exercise="row.name" :steps="row.hasSteps" narrow :can-down="canStepRpe(exercise?.rpe, -1)" :can-up="canStepRpe(exercise?.rpe, 1)" :fixed="fixed" :disabled="disabled" @step="emit('rpe', entry, { by: $event })" @set="emit('rpe', entry, { to: $event })" />

@@ -229,6 +229,8 @@ export async function leave() {
 /** Program opens on today. */
 export async function openToday() {
   await press('Program')
+  // The tab goes back to where it was left, so a second tap may be needed for the whole program.
+  if (!document.querySelector('.tile[aria-current] button')) await press('Program')
   document.querySelector<HTMLButtonElement>('.tile[aria-current] button')!.click()
   await settle()
 }

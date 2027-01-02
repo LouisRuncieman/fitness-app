@@ -117,7 +117,7 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 - The real patterns show at every size, yoga's flower included.
 
 ## Log
-- Under More, *Log* is drawn as the program is: a square for every day, a year at a time, the latest week first, with the year and month to choose from. Its squares are shorter.
+- Under More, *Log* is a calendar of a year: a square for every day, month by month with the latest first, Monday to Sunday in columns. The chosen year or month and the weekday letters stay at the top, and the choices fold away.
 
 ## Crossed off
 - A planned exercise that was crossed off reads *Not doing* while the log is edited, and *Didn’t do* otherwise.
@@ -127,7 +127,7 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 - The time circle opens the workout below it, to add, edit or delete it. There is no card of its own. Its notes are written on the card with the circles.
 
 ## Clock
-- The full-screen clock covers the bottom bar, so its buttons are always in reach.
+- The bottom bar stays over the full-screen clock, whose buttons end above it.
 - The small clock on other pages goes back to it on a tap. Held, it offers *Pause* or *Carry on*, and *Delete*.
 
 ## Days to come
@@ -255,3 +255,7 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 - An event has exercises from the log’s list, in order, each on a card with its target and result side by side. The event can have a target and result as a whole.
 - A result is filled in from the log of the day, and left blank where that is not clear. What is typed stays.
 - One event of one exercise shows as that exercise alone.
+
+## Program tab
+- Coming from another page, it is where it was left. Tapped again, it is the whole program.
+- A minus from one set takes the line away, with *Undo*.

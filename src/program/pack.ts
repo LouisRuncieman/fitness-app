@@ -112,7 +112,7 @@ function goals({ profile, entries, program, today }: PackData): string[] {
     return `- ${kind}: ${flat(title)}${known && ` (${known})`}${notes ? `. ${flat(notes)}` : ''}`
   }
   return [
-    ...competitionsAhead(all, today).map((goal) => line('Competition', goal, [goal.date ? `on ${day(goal.date)}` : 'no date', goal.types && typesFor(goal).map(typeName).join(' and '), goal.team && `with ${flat(goal.team)}`, ...eventsOf(goal).filter((event) => event.name.trim() || exercisesOf(event).length > 0).map((event) => [`event: ${flat(event.name)}`, ...exercisesOf(event).map(({ name, target }) => flat(`${name} ${amountsText(target)}`)), ...(event.target ? [`target ${flat(event.target)}`] : [])].join(', '))])),
+    ...competitionsAhead(all, today).map((goal) => line('Competition', goal, [goal.date ? `on ${day(goal.date)}` : 'no date', goal.types && typesFor(goal).map(typeName).join(' and '), goal.team && `with ${flat(goal.team)}`, ...eventsOf(goal).filter((event) => event.name.trim() || exercisesOf(event).length > 0).map((event) => [`event: ${flat(event.name)}`, ...exercisesOf(event).map(({ name, target }) => flat(`${name} ${amountsText(name, target)}`)), ...(event.target ? [`target ${flat(event.target)}`] : [])].join(', '))])),
     ...check(all, { entries, schedule: program, today })
       .filter(({ isReached }) => !isReached)
       .map(({ goal, progress }) => line('Goal', goal, [goal.term && TERMS[goal.term].toLowerCase(), goal.date && `by ${day(goal.date)}`, progress.text?.replace('Best', 'best').replace('Now', 'now')])),

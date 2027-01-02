@@ -55,7 +55,7 @@ import { dayActivity } from './watch/activity'
 import { isTiming, run as clock } from './tools/runner'
 
 const today = ref(localDate(new Date()))
-const { view, date, item, go, swap, back: goBack, cameFrom, onPageReady, startAt, remember, recall } = useNavigation(today.value)
+const { view, date, item, go, swap, back: goBack, cameFrom, isProgram, resumeProgram, onPageReady, startAt, remember, recall } = useNavigation(today.value)
 // Not if a widget or notification has already opened a page.
 ifRestored(() => view.value === 'home' && recall())
 /** Android may stop the app once it is left, so what still waits is done now. */
@@ -156,6 +156,8 @@ function choose(target: View) {
   const wasMoreOpen = isMoreOpen.value
   isMoreOpen.value = false
   if (wasMoreOpen && target === view.value) return
+  // From elsewhere, the Program tab is where it was left. Tapped again, it is the whole program.
+  if (target === 'all' && !isProgram(view.value) && resumeProgram()) return
   if (target !== view.value) show(target)
   else if (target === 'all') allDays.value?.showToday()
   else window.scrollTo({ top: 0, behavior: 'smooth' })

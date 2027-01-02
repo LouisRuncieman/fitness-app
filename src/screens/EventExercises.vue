@@ -1,24 +1,40 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { nextValue, setsShown, withStep } from '../log/circuit'
+import { textOf } from '../log/columns'
 import { libraryNames } from '../log/library'
 import type { LogEntry } from '../log/log'
 import type { Amounts, EventExercise } from '../profile/goals'
-import { amountsText, fieldsOf, resultOf, type Field } from '../profile/results'
+import { amountsText, fieldsOf, resultOf, storedAmounts, type Field } from '../profile/results'
 import LineIcon from './LineIcon.vue'
 import NameSearch from './NameSearch.vue'
+import NumberBox from './NumberBox.vue'
 
 /** The exercises of one event, each with its target and result side by side. `day` is the log of the competition's date. */
 const props = defineProps<{ exercises: EventExercise[]; day: LogEntry[]; editing: boolean }>()
 const emit = defineEmits<{ change: [exercises: EventExercise[]] }>()
 
 const isChoosing = ref(false)
-const value = (event: Event) => (event.target as HTMLInputElement).value
 const set = (id: string, change: Partial<EventExercise>) => emit('change', props.exercises.map((exercise) => (exercise.id === id ? { ...exercise, ...change } : exercise)))
-const setTarget = (exercise: EventExercise, field: Field, text: string) => set(exercise.id, { target: { ...exercise.target, [field]: text } })
+
+/* The same boxes as in the log, for what is aimed for and for what was done. */
+const SIDES = ['target', 'result'] as const
+type Side = (typeof SIDES)[number]
+const amountsOn = (exercise: EventExercise, side: Side): Amounts => (side === 'target' ? (exercise.target ?? {}) : resultOf(exercise, props.day))
 // What the log filled in is kept along with the number that was changed.
-const setResult = (exercise: EventExercise, field: Field, text: string) => set(exercise.id, { result: { ...resultOf(exercise, props.day), [field]: text } })
+const put = (exercise: EventExercise, side: Side, amounts: Amounts) => set(exercise.id, { [side]: storedAmounts(exercise.name, amounts) })
+const columns = (exercise: EventExercise) => fieldsOf(exercise, resultOf(exercise, props.day))
 const label = (field: Field) => (field === 'weight' ? 'kg' : field === 'calories' ? 'cal' : field)
-const shown = (amounts: Amounts | undefined) => amountsText(amounts) || '–'
+const STEPS: Partial<Record<Field, number>> = { sets: 1, reps: 1, weight: 2.5 }
+const isStepped = (field: Field): field is 'sets' | 'reps' | 'weight' => field in STEPS
+const canStep = (amounts: Amounts, field: Field, sign: 1 | -1) => isStepped(field) && nextValue(field, field === 'sets' ? setsShown({ name: '', ...amounts }) : amounts[field], sign * STEPS[field]!) !== undefined
+function step(exercise: EventExercise, side: Side, field: Field, sign: 1 | -1) {
+  if (!isStepped(field)) return
+  const next = withStep({ name: exercise.name, ...amountsOn(exercise, side) }, field, sign * STEPS[field]!)
+  if (next) put(exercise, side, next)
+}
+const textFor = (exercise: EventExercise, side: Side, field: Field) => textOf({ name: exercise.name, ...storedAmounts(exercise.name, amountsOn(exercise, side)) }, field, label(field)) || undefined
+const shown = (exercise: EventExercise, side: Side) => amountsText(exercise.name, amountsOn(exercise, side)) || '–'
 
 function add(name: string) {
   isChoosing.value = false
@@ -43,17 +59,39 @@ const remove = ({ id, name }: EventExercise) => confirm(`Delete "${name}"?`) && 
           <button type="button" class="icon-button -mr-2" :aria-label="`Delete ${exercise.name}`" @click="remove(exercise)"><LineIcon name="bin" /></button>
         </template>
       </div>
-      <div v-if="editing" class="mt-1 grid grid-cols-[3.5rem_minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 text-sm">
-        <span /><span class="text-muted">Target</span><span class="text-muted">Result</span>
-        <template v-for="field in fieldsOf(exercise, resultOf(exercise, day))" :key="field">
-          <span>{{ label(field) }}</span>
-          <input class="field mt-0! bg-card!" autocomplete="off" :aria-label="`${exercise.name} target ${field}`" :value="exercise.target?.[field] ?? ''" @input="setTarget(exercise, field, value($event))" />
-          <input class="field mt-0! bg-card!" autocomplete="off" :aria-label="`${exercise.name} result ${field}`" :value="resultOf(exercise, day)[field] ?? ''" @input="setResult(exercise, field, value($event))" />
-        </template>
-      </div>
+      <template v-if="editing">
+        <!-- What the numbers are, once. -->
+        <div class="mt-1 grid gap-1.5 text-center text-xs text-muted" :style="{ gridTemplateColumns: `repeat(${columns(exercise).length}, minmax(0, 1fr))` }" aria-hidden="true">
+          <span v-for="field in columns(exercise)" :key="field">{{ label(field) }}</span>
+        </div>
+        <div v-for="side in SIDES" :key="side" class="mt-1" role="group" :aria-label="`${side} of ${exercise.name}`">
+          <p class="mb-0.5 text-sm text-muted first-letter:uppercase">{{ side }}</p>
+          <div class="grid gap-1.5" :style="{ gridTemplateColumns: `repeat(${columns(exercise).length}, minmax(0, 1fr))` }">
+            <NumberBox
+              v-for="field in columns(exercise)"
+              :key="field"
+              class="bg-card!"
+              :kind="field"
+              :value="amountsOn(exercise, side)[field]"
+              :text="textFor(exercise, side, field)"
+              :label="label(field)"
+              :of="`${exercise.name} ${side}`"
+              :exercise="exercise.name"
+              :steps="isStepped(field)"
+              :narrow="columns(exercise).length > 2"
+              :can-down="canStep(amountsOn(exercise, side), field, -1)"
+              :can-up="canStep(amountsOn(exercise, side), field, 1)"
+              :fixed="false"
+              :disabled="false"
+              @step="step(exercise, side, field, $event)"
+              @set="put(exercise, side, { ...amountsOn(exercise, side), [field]: $event })"
+            />
+          </div>
+        </div>
+      </template>
       <dl v-else class="mt-1 grid grid-cols-2 gap-2">
-        <div><dt class="text-sm text-muted">Target</dt><dd class="wrap-anywhere">{{ shown(exercise.target) }}</dd></div>
-        <div><dt class="text-sm text-muted">Result</dt><dd class="font-display leading-tight wrap-anywhere">{{ shown(resultOf(exercise, day)) }}</dd></div>
+        <div><dt class="text-sm text-muted">Target</dt><dd class="wrap-anywhere">{{ shown(exercise, 'target') }}</dd></div>
+        <div><dt class="text-sm text-muted">Result</dt><dd class="font-display leading-tight wrap-anywhere">{{ shown(exercise, 'result') }}</dd></div>
       </dl>
     </div>
     <template v-if="editing">
