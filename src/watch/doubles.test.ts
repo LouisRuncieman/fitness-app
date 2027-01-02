@@ -8,13 +8,14 @@ vi.mock('@capacitor/filesystem', () => ({
 }))
 
 const { doublesIn, keepOne } = await import('./doubles')
-const { readLog } = await import('../log/storage')
+const { forgetLog, readLog } = await import('../log/storage')
 
 const typed = (date: string, more = {}) => ({ id: `typed-${date}`, date, logged_at: '', raw_text: 'Workout 60 min', summary: true, exercise: { name: 'Workout', time: '60', ...more } })
 const watch = (date: string) => ({ id: `watch-${date}`, date, logged_at: '', raw_text: 'Strength', watch: { kind: 'strengthTraining', seconds: 2880 } })
 const lift = { id: 'lift', date: '2026-03-01', logged_at: '', raw_text: 'Squat', exercise: { name: 'Squat' } }
 
 beforeEach(() => {
+  forgetLog()
   file = [typed('2026-03-01', { rpe: '7', notes: 'hard' }), watch('2026-03-01'), lift, typed('2026-03-02'), watch('2026-03-02'), typed('2026-03-03')].map((entry) => JSON.stringify(entry) + '\n').join('')
 })
 

@@ -1,6 +1,7 @@
 import { timesMoved } from '../log/counting'
 import { exerciseKey } from '../log/exercise'
 import { exerciseOf } from '../log/history'
+import { libraryState } from '../log/library'
 import type { LogEntry } from '../log/log'
 import { rpeOf } from './days'
 
@@ -55,20 +56,32 @@ export const isOwnWeight = (name: string) => /\b(pull-?ups?|chin-?ups?|dips?)\b/
  * weight. Without one they are as typed, which is what bests and estimates go by.
  */
 export function liftsIn(entries: LogEntry[], bodyweight = 0): Lift[] {
+  const state = libraryState()
+  // After a change to the log, nearly all of it was read before, and an entry is never changed, only replaced.
   return entries.flatMap((entry) => {
-    const exercise = exerciseOf(entry)
-    const own = exercise && bodyweight > 0 && isOwnWeight(exercise.name) ? bodyweight : 0
-    // "+10", "bw + 10kg" and "bodyweight" all say what was added.
-    const weight = own ? (kilos(exercise!.weight?.replace(/^(?:bodyweight|bw)?\s*\+?\s*/i, '')) ?? (/^(bodyweight|bw)?$/i.test(exercise!.weight?.trim() ?? '') ? 0 : undefined)) : kilos(exercise?.weight)
-    const found = repsIn(exercise?.reps)
-    if (!exercise || weight === undefined || (!weight && !own) || !found) return []
-    const { reps, listed } = found
-    const isList = listed.length > 0
-    const sets = isList ? listed.length : (numbersIn(exercise.sets)[0] ?? 1)
-    const volume = (weight + own) * timesMoved(exercise.name) * (isList ? listed.reduce((total, count) => total + count, 0) : sets * reps)
-    const max = weight ? estimateMax(weight, reps, rpeOf(entry)) : undefined
-    return [{ date: entry.date, key: exerciseKey(exercise.name), name: exercise.name, weight, reps, sets, volume, ...(max && { max }) }]
+    const known = read.get(entry)
+    if (known && known.state === state && known.bodyweight === bodyweight) return known.lifts
+    const lifts = liftOf(entry, bodyweight)
+    read.set(entry, { state, bodyweight, lifts })
+    return lifts
   })
+}
+
+const read = new WeakMap<LogEntry, { state: object; bodyweight: number; lifts: Lift[] }>()
+
+function liftOf(entry: LogEntry, bodyweight: number): Lift[] {
+  const exercise = exerciseOf(entry)
+  const own = exercise && bodyweight > 0 && isOwnWeight(exercise.name) ? bodyweight : 0
+  // "+10", "bw + 10kg" and "bodyweight" all say what was added.
+  const weight = own ? (kilos(exercise!.weight?.replace(/^(?:bodyweight|bw)?\s*\+?\s*/i, '')) ?? (/^(bodyweight|bw)?$/i.test(exercise!.weight?.trim() ?? '') ? 0 : undefined)) : kilos(exercise?.weight)
+  const found = repsIn(exercise?.reps)
+  if (!exercise || weight === undefined || (!weight && !own) || !found) return []
+  const { reps, listed } = found
+  const isList = listed.length > 0
+  const sets = isList ? listed.length : (numbersIn(exercise.sets)[0] ?? 1)
+  const volume = (weight + own) * timesMoved(exercise.name) * (isList ? listed.reduce((total, count) => total + count, 0) : sets * reps)
+  const max = weight ? estimateMax(weight, reps, rpeOf(entry)) : undefined
+  return [{ date: entry.date, key: exerciseKey(exercise.name), name: exercise.name, weight, reps, sets, volume, ...(max && { max }) }]
 }
 
 /** The best estimate of each day, oldest first. */

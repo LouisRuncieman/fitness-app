@@ -5,7 +5,7 @@ import { createQueue } from '../queue'
 import { decodeDraft, decodeEditor, encodeDraft, type Draft, type Editor } from './draft'
 import type { ProgramDay } from '../program/program'
 import { isPartOf } from '../recovery/night'
-import { decodeLog, encodeBody, encodeDeletion, encodeEffort, encodeEntries, encodeNights, encodeOrder, encodePlanDrop, encodePlans, encodeSkipped, plansToDrop, plansToKeep, type BodyDay, type DayRecord, type LogContents, type LogEntry, type Night } from './log'
+import { addLines, contentsOf, emptyLog, encodeBody, encodeDeletion, encodeEffort, encodeEntries, encodeNights, encodeOrder, encodePlanDrop, encodePlans, encodeSkipped, plansToDrop, plansToKeep, type BodyDay, type DayRecord, type LogContents, type LogEntry, type LogState, type Night } from './log'
 
 export const LOG = inStorage('log.jsonl')
 // Two copies, written in turn: a write cut short can only damage one of them.
@@ -14,13 +14,45 @@ const DRAFTS = [0, 1].map((slot) => inStorage(`draft-${slot}.json`))
 /** One at a time, because a workout from the watch can arrive while something typed is being saved. */
 const inTurn = createQueue()
 
-/** Only from within a turn. */
-const read = async (): Promise<LogContents> => decodeLog((await readText(LOG)) ?? '')
+/*
+ * After years the file is too long to read for every tap. It is read once, and what is added here is added
+ * to what was read as well. Nothing else writes it, apart from a restore, which says so with `forgetLog`.
+ */
+let kept: { state: LogState; contents?: LogContents } | undefined
+
+/** Only from within a turn. The same object until something is written, so it must not be changed. */
+const read = async (): Promise<LogContents> => {
+  if (!kept) {
+    const state = emptyLog()
+    addLines(state, (await readText(LOG)) ?? '')
+    kept = { state }
+  }
+  return (kept.contents ??= contentsOf(kept.state))
+}
+
+/** Only from within a turn. Every addition to the log goes through here. */
+async function add(data: string) {
+  try {
+    await Filesystem.appendFile({ ...LOG, data })
+  } catch (cause) {
+    // Part of it may have been written, so the file is read again to tell.
+    forgetLog()
+    throw cause
+  }
+  if (!kept) return
+  addLines(kept.state, data)
+  kept.contents = undefined
+}
+
+/** For when the file was written some other way. It is then read again. */
+export function forgetLog() {
+  kept = undefined
+}
 
 /** Waits its turn, so it never sees half of what is being written. */
 export const readLog = (): Promise<LogContents> => inTurn(read)
 
-const append = (data: string) => inTurn(() => Filesystem.appendFile({ ...LOG, data }))
+const append = (data: string) => inTurn(() => add(data))
 
 export const addEntries = (entries: LogEntry[]) => append(encodeEntries(entries))
 export const deleteEntry = (id: string) => append(encodeDeletion(id))
@@ -35,7 +67,7 @@ export const saveSkipped = (date: string, exercises: string[]) => append(encodeS
 export const addChosen = (choose: (contents: LogContents) => LogEntry[]) =>
   inTurn(async () => {
     const entries = choose(await read())
-    if (entries.length > 0) await Filesystem.appendFile({ ...LOG, data: encodeEntries(entries) })
+    if (entries.length > 0) await add(encodeEntries(entries))
     return entries.length
   })
 
@@ -50,7 +82,7 @@ export const saveNights = (found: ReadonlyMap<string, Night>) =>
       const merged = isOlder ? { ...night, ...old, ...(night.pulse !== undefined && { pulse: night.pulse }), settled: night.settled } : { ...old, ...night }
       return old && Object.entries(merged).every(([key, value]) => old[key as keyof Night] === value) ? [] : [[date, merged]]
     })
-    if (changed.length > 0) await Filesystem.appendFile({ ...LOG, data: encodeNights(changed) })
+    if (changed.length > 0) await add(encodeNights(changed))
     return changed.length
   })
 
@@ -75,7 +107,7 @@ export const saveBody = (found: ReadonlyMap<string, BodyDay>) =>
   inTurn(async () => {
     const { body } = await read()
     const changed = [...found].filter(([date, day]) => Object.entries(day).some(([key, value]) => body.get(date)?.[key as keyof BodyDay] !== value))
-    if (changed.length > 0) await Filesystem.appendFile({ ...LOG, data: encodeBody(changed) })
+    if (changed.length > 0) await add(encodeBody(changed))
     return changed.length
   })
 
@@ -83,7 +115,7 @@ export const saveBody = (found: ReadonlyMap<string, BodyDay>) =>
 export const deleteChosen = (isChosen: (entry: LogEntry) => boolean) =>
   inTurn(async () => {
     const entries = (await read()).entries.filter(isChosen)
-    if (entries.length > 0) await Filesystem.appendFile({ ...LOG, data: entries.map(({ id }) => encodeDeletion(id)).join('') })
+    if (entries.length > 0) await add(entries.map(({ id }) => encodeDeletion(id)).join(''))
     return entries.length
   })
 
@@ -97,7 +129,7 @@ interface Change {
 /** In one write. False if there was nothing to write. Only from within a turn. */
 async function appendChange({ entries, gone, orders }: Change) {
   const data = gone.map(encodeDeletion).join('') + encodeEntries(entries) + orders.map(([date, ids]) => encodeOrder(date, ids)).join('')
-  if (data) await Filesystem.appendFile({ ...LOG, data })
+  if (data) await add(data)
   return data !== ''
 }
 
@@ -113,51 +145,41 @@ export const changeChosen = <Chosen extends Change>(choose: (contents: LogConten
 export const updateEntry = (id: string, change: (entry: LogEntry) => LogEntry) =>
   addChosen(({ entries }) => entries.filter((entry) => entry.id === id).map(change))
 
-/** Gives the log its own copy of the plans it needs by now, and puts them in `contents` too. Only from within a turn. */
+/** Gives the log its own copy of the plans it needs by now. Only from within a turn. */
 async function addPlans(contents: LogContents, program: ProgramDay[], today: string) {
   const early = plansToDrop(contents, today)
   // A day to come that was changed by hand stays, but what it was changed from is what the program says now.
   for (const [date, record] of contents.plans) {
     const day = program.find((other) => other.date === date) ?? null
     if (date <= today || !record.edited || JSON.stringify(record.day) === JSON.stringify(day)) continue
-    await Filesystem.appendFile({ ...LOG, data: encodePlans([[date, { ...record, day }]]) })
-    contents.plans.set(date, { ...record, day })
+    await add(encodePlans([[date, { ...record, day }]]))
   }
   const missing = plansToKeep(program, contents, today)
   if (early.length + missing.length > 0) {
-    await Filesystem.appendFile({ ...LOG, data: early.map(encodePlanDrop).join('') + encodePlans(missing) })
+    await add(early.map(encodePlanDrop).join('') + encodePlans(missing))
   }
-  for (const date of early) contents.plans.delete(date)
-  for (const [date, record] of missing) contents.plans.set(date, record)
 }
 
 /** Reads the log, after giving it its own copy of the plans it needs by now. */
 export const keepPlans = (program: ProgramDay[], today: string): Promise<LogContents> =>
   inTurn(async () => {
-    const contents = await read()
-    await addPlans(contents, program, today)
-    return contents
+    await addPlans(await read(), program, today)
+    return read()
   })
 
-/**
- * `keepPlans`, then each tidy-up in turn, on what the one before left. The log is read once, and again only
- * after a tidy-up wrote something, because the file grows with the years.
- */
+/** `keepPlans`, then each tidy-up in turn, on what the one before left. */
 export const readTidied = (program: ProgramDay[], today: string, tidyUps: ((contents: LogContents) => Change)[]): Promise<LogContents> =>
   inTurn(async () => {
-    let contents = await read()
-    await addPlans(contents, program, today)
-    for (const tidyUp of tidyUps) {
-      if (await appendChange(tidyUp(contents))) contents = await read()
-    }
-    return contents
+    await addPlans(await read(), program, today)
+    for (const tidyUp of tidyUps) await appendChange(tidyUp(await read()))
+    return read()
   })
 
 /** Lets a new program change a day that has something logged but is not done yet. One changed by hand stays. */
 export const releasePlan = (date: string, minimumMinutes: number): Promise<void> =>
   inTurn(async () => {
     const { entries, plans } = await read()
-    if (plans.has(date) && !plans.get(date)!.edited && !isDayDone(entries, date, minimumMinutes)) await Filesystem.appendFile({ ...LOG, data: encodePlanDrop(date) })
+    if (plans.has(date) && !plans.get(date)!.edited && !isDayDone(entries, date, minimumMinutes)) await add(encodePlanDrop(date))
   })
 
 /** The whole log as it is, damaged lines included. */
@@ -173,9 +195,9 @@ export const savePlan = (date: string, prescribed: ProgramDay | undefined, edite
     const { plans } = await read()
     const kept = plans.get(date)
     const record: DayRecord = { day: kept ? kept.day : (prescribed ?? null), ...(edited && { edited }) }
-    await Filesystem.appendFile({ ...LOG, data: encodePlans([[date, record]]) })
+    await add(encodePlans([[date, record]]))
     planSaves++
-    return plans.set(date, record)
+    return (await read()).plans
   })
 
 let draftVersion = 0

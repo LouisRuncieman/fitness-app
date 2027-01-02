@@ -1,6 +1,6 @@
 import { Filesystem } from '@capacitor/filesystem'
 import { inStorage, readText } from '../files'
-import { keepPlans, LOG, logFile } from '../log/storage'
+import { forgetLog, keepPlans, LOG, logFile } from '../log/storage'
 import { decodeProfile, profileFile } from '../profile/profile'
 import { bundledFrom, isUntouched, loadProgram, program, programError, programFile, programToRestore } from '../program/current'
 import { addDays, localDate } from '../program/program'
@@ -208,6 +208,7 @@ export async function finishRestore(): Promise<boolean> {
     await Filesystem.writeFile({ ...RESTORE, data })
   }
   if (!isDone) await Filesystem.writeFile({ ...LOG, data: after })
+  forgetLog()
   for (const [path, data] of Object.entries(files)) await write(path, data)
   for (const [key, value] of Object.entries(settings)) {
     if (value === null) localStorage.removeItem(key)

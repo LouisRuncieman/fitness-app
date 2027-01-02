@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { beforeEach, expect, it, vi } from 'vitest'
-import { callsOf, chooseFile, isReloaded, openToday, phone, press, settle, startApp, wipe } from './testing/phone'
+import { callsOf, chooseFile, isReloaded, leave, openToday, phone, press, settle, startApp, wipe } from './testing/phone'
 
 // The whole app, from main.ts, with only the phone replaced. Everything else about it is in the tests beside the code.
 
@@ -31,6 +31,7 @@ it('keeps a logged day through a restart, a backup and a new phone', async () =>
   await startApp()
   await log('Zercher squat')
   expect(logged()).toContain('Zercher Squat')
+  await leave()
   expect(widget().logs[1].lines).toEqual(['Zercher Squat'])
   await startApp()
   expect(logged()).toContain('Zercher Squat')
@@ -63,6 +64,7 @@ it('shows what the watch did as soon as it is read, with nights and notification
   expect(file).toContain('"night":"2026-12-19"')
   // Without another start.
   expect(home()).toContain('7 h')
+  await leave()
   expect(widget().logs[0]).toMatchObject({ title: 'Run', done: 1 })
 
   expect(callsOf('LocalNotifications', 'requestPermissions')).toHaveLength(1)
@@ -172,7 +174,7 @@ it('says on Home when Health Connect or Garmin no longer lets it in', async () =
   expect(home()).not.toContain('Health Connect no longer')
 })
 
-it('shows a changed plan on the widget at once', async () => {
+it('shows a changed plan on the widget as soon as the app is left', async () => {
   await startApp()
   await openToday()
   await press('About this session')
@@ -182,6 +184,7 @@ it('shows a changed plan on the widget at once', async () => {
   title.dispatchEvent(new Event('input'))
   await settle()
   await press('Save')
+  await leave()
   expect(widget().days.find(({ date }: { date: string }) => date === '2026-12-30').title).toBe('Sled day')
 })
 

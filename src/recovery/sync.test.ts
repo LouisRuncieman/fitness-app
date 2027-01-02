@@ -15,7 +15,7 @@ vi.mock('@capacitor/filesystem', () => ({
   Filesystem: { readFile: async () => ({ data: log.text }), appendFile: async ({ data }: { data: string }) => void (log.text += data) },
 }))
 const { syncRecovery } = await import('./sync')
-const { readLog } = await import('../log/storage')
+const { forgetLog, readLog } = await import('../log/storage')
 
 const sample = (startDate: string, endDate: string, value = 0, sourceId = GARMIN) => ({ startDate, endDate, value, sourceId })
 const ALL: HealthDataType[] = ['sleep', 'heartRate', 'restingHeartRate', 'heartRateVariability']
@@ -26,6 +26,7 @@ const nights = async (): Promise<[string, Night][]> => [...(await readLog()).nig
 beforeEach(() => {
   vi.stubEnv('TZ', 'UTC')
   log.text = ''
+  forgetLog()
   vi.useFakeTimers({ now: new Date('2026-12-30T09:00:00Z'), toFake: ['Date'] })
   const pulse = Array.from({ length: 420 }, (_, index) => {
     const time = new Date(Date.parse('2026-12-29T23:00:00Z') + index * 60_000).toISOString()

@@ -192,3 +192,4 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 182. A third circle on the day shows the time and average heart rate, between done and RPE.
 183. The heart rate chart of a workout can be dragged along, has one title and shows the watch’s highest.
 184. The clock’s buttons are no longer behind the bottom bar, and holding the small clock pauses or deletes it.
+185. A tap in the log shows at once after years of logs: the log is read from the file once, what is added is added to what was read, and the widget numbers wait until the taps stop.

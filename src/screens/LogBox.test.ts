@@ -131,6 +131,8 @@ describe('LogBox', () => {
     await app.type('Plank')
     const run = { id: 'watch-1', date: '2026-12-30', logged_at: '', raw_text: 'Run', watch: { kind: 'running', seconds: 60 } }
     files.set('log.jsonl', JSON.stringify(run))
+    // Written by someone else, which in the app only a restore does.
+    ;(await import('../log/storage')).forgetLog()
     await app.refreshLog()
     await flushPromises()
     // It is the whole workout, so it is not listed as an exercise.

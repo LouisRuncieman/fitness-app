@@ -31,6 +31,9 @@ export const partId = (id: string, index: number) => (index === 0 ? id : `${id}.
 
 /** The saved entries with a list, as they should be: the lines to add, and the order of their days. */
 export function listsApart(entries: LogEntry[], seenIds: ReadonlySet<string>): { entries: LogEntry[]; gone: string[]; orders: [date: string, ids: string[]][] } {
+  // Nearly always there is no list, and this is asked after every tap.
+  const isList = (entry: LogEntry) => !!entry.exercise && !entry.watch && setsApart(entry.exercise)[0] !== entry.exercise
+  if (!entries.some(isList)) return { entries: [], gone: [], orders: [] }
   const taken = new Set(seenIds)
   /** A list typed again on a line that was split before must not take the place of its other lines. */
   const newId = (id: string, index: number) => {

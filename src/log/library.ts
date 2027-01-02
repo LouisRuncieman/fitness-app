@@ -180,17 +180,40 @@ export const hasBest = (name: string) => current().withBest.has(libraryName(name
 /** What the list says about how an exercise is counted. Nothing for one of the owner's own. */
 export const listedCounting = (name: string) => current().counting.get(libraryName(name) ?? '')
 
+/** What each name was found to mean, by the list and the owner's own names it was looked up in. */
+const meant = new WeakMap<object, { owned: Owned; names: Map<string, string | undefined> }>()
+
+/**
+ * The same object for as long as every name means what it meant, for what keeps what it worked out. A new
+ * list or a change of the owner's own names makes another.
+ */
+export function libraryState() {
+  const list = current()
+  const own = owned.value
+  let found = meant.get(list)
+  if (found?.owned !== own) meant.set(list, (found = { owned: own, names: new Map() }))
+  return found
+}
+
 /** The name in the library that this one means, if there is no doubt. */
 export function libraryName(name: string): string | undefined {
+  const list = current()
+  const found = libraryState()
+  const own = found.owned
+  // A log of years asks for the same few names thousands of times.
+  if (!found.names.has(name)) found.names.set(name, lookUpName(name, list, own))
+  return found.names.get(name)
+}
+
+function lookUpName(name: string, list: typeof shippedList, { added, aliases }: Owned): string | undefined {
   const key = matchKey(name)
-  const { added, aliases } = owned.value
   // A name the app ships is always itself: an old saved choice must not move its history elsewhere.
-  const own = current().byName.get(key)
+  const own = list.byName.get(key)
   if (own) return own
   const alias = aliases[key]
   // What was pointed to may have been renamed since ("Back Squat" is now "Squat").
-  if (alias) return current().usual.get(matchKey(alias)) ?? alias
-  return added.find((other) => matchKey(other) === key) ?? current().usual.get(key)
+  if (alias) return list.usual.get(matchKey(alias)) ?? alias
+  return added.find((other) => matchKey(other) === key) ?? list.usual.get(key)
 }
 
 /** The name in the list the app ships, without what was added on the phone. Old free text has none. */
