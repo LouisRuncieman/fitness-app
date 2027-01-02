@@ -51,7 +51,9 @@ it('sees no change in a day that an older version stored with how hard it is', (
   expect(previewProgram('a', text, old, '2027-01-01', false).changes).toEqual([])
 })
 
-it('does not call it a change that a day now has a short name', () => {
+it('counts a new short name as a change, but not the one the day was already shown with', () => {
   const plain = parseProgram('Date,Session,Goal session,15-minute minimum,Type\n2027-03-01,Squat,Go,Go,weight training')
-  expect(previewProgram('a', `${NAMED}\n2027-03-01,Squat,Squat,Go,Go,weight training`, plain, '2027-02-01', false).changes).toEqual([])
+  const changes = (name: string) => previewProgram('a', `${NAMED}\n2027-03-01,Squat,${name},Go,Go,weight training`, plain, '2027-02-01', false).changes
+  expect(changes('Squat')).toEqual([])
+  expect(changes('Legs')).toHaveLength(1)
 })
