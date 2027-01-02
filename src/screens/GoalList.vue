@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onBeforeUnmount } from 'vue'
 import { sameExercise } from '../log/exercise'
 import type { LogContents } from '../log/log'
 import { check, daysUntil, TERMS, type CheckedGoal, type Term } from '../profile/goals'
@@ -54,6 +54,19 @@ function save() {
   else if (isInWords.value) submit({ ...(term && { term }), ...(since.value && { since: since.value }), ...(isDone && { isDone }), ...(isDone && doneOn && { doneOn }) })
 }
 
+/** What the form says, to tell whether anything was changed in it. */
+const saidBy = (goal: GoalForm) => JSON.stringify([goal.fields ?? fieldsOf(goal.target), goal.term ?? '', goal.since ?? '', goal.date ?? '', goal.notes?.trim() ?? '', !!goal.isDone])
+
+// Leaving closes the form. What was changed is saved if the user says so.
+onBeforeUnmount(() => {
+  if (!form.value) return
+  if (saidBy(form.value) !== saidBy(goals.value.find(({ id }) => id === form.value!.id) ?? { id: '', title: '', ...(form.value.since && { since: form.value.since }) })) {
+    if (!target.value && !isInWords.value) window.alert('The goal was not finished, so it was not saved.')
+    else if (window.confirm(`Save your changes to the goal${target.value ? ` “${titleOf(target.value)}”` : ''}?`)) save()
+  }
+  form.value = undefined
+})
+
 /** Cleared keeps the old one. Without a date, a goal that was reached would start again today. */
 function setSince(since: string) {
   if (since) form.value = { ...form.value!, since }
@@ -87,6 +100,7 @@ const reachedText = ({ progress, reachedOn }: CheckedGoal) => (progress.reachedO
             <span class="block font-display text-xl leading-tight">{{ goal.title }}</span>
             <span v-if="progress.part !== undefined" class="goal-bar my-2"><span :style="{ width: `${progress.part * 100}%` }" /></span>
             <span v-if="progress.text" class="block text-sm">{{ progress.text }}</span>
+            <span v-else-if="progress.before" class="block text-sm">Done before: {{ progress.before }}. Not yet since you set it.</span>
             <span v-if="goal.date" class="block text-sm">{{ due(goal.date) }}</span>
             <span v-if="goal.notes" class="log-text block text-sm text-muted">{{ goal.notes }}</span>
           </button>

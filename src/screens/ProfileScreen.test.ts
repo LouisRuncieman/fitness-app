@@ -246,6 +246,35 @@ describe('goals', () => {
     expect(page).toContain('Set on Sun 1st Mar 2026Reached on Thu 31st Dec 2026')
   })
 
+  it('closes the goal form on leaving, and saves what was changed if wanted', async () => {
+    const ask = vi.fn(() => true)
+    const tell = vi.fn()
+    const leave = async (change: (app: Awaited<ReturnType<typeof start>>) => Promise<unknown>, isWanted = true) => {
+      const app = await start()
+      vi.stubGlobal('confirm', ask.mockImplementation(() => isWanted))
+      vi.stubGlobal('alert', tell)
+      await change(app)
+      app.wrapper.unmount()
+      await flushPromises()
+      expect(localStorage.getItem('goalForm')).toBeNull()
+    }
+    const make = (kg: string) => async ({ wrapper, press }: Awaited<ReturnType<typeof start>>) => {
+      await press('Add a goal')
+      await field(wrapper, 'Type').setValue('strength')
+      await field(wrapper, 'Exercise').setValue('Squat')
+      await field(wrapper, 'Max weight').setValue(kg)
+    }
+    // Only looked at: nothing to ask.
+    await leave(({ press }) => press('Add a goal'))
+    await leave(make('140'), false)
+    expect([ask.mock.calls.length, files.size]).toEqual([1, 0])
+    await leave(make('140'))
+    expect((stored().targets as Goal[]).map(({ title }) => title)).toEqual(['Squat 140 kg'])
+    await leave(({ press }) => press('Change Squat 140 kg'))
+    await leave(make(''))
+    expect([ask.mock.calls.length, tell.mock.calls.length]).toEqual([2, 1])
+  })
+
   it('leaves the competition an older version had half typed for its own page, and ignores what makes no sense', async () => {
     const { wrapper } = await start()
     wrapper.unmount()
