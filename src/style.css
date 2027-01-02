@@ -322,6 +322,19 @@
   .step:disabled {
     opacity: 0.4;
   }
+  /* Taken for 44px by a finger, without looking any taller. Not on what cuts its own text off. */
+  .tap,
+  .pill-button {
+    position: relative;
+  }
+  .tap::after,
+  .pill-button::after {
+    content: '';
+    position: absolute;
+    inset: 50% 0 auto;
+    height: max(100%, 2.75rem);
+    translate: 0 -50%;
+  }
   .pill-button:disabled {
     opacity: 0.45;
   }

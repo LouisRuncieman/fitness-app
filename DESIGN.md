@@ -24,7 +24,7 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 
 **Shape and space**
 - Cards are `.panel`: round corners, no border, 12px apart. Inside a card, a number sits in a small `bg-page` box, and boxes and rows have no border either.
-- Anything to tap is at least 44px high, also where it looks smaller.
+- Anything to tap is at least 44px high, also where it looks smaller. The `.tap` class gives that to what looks smaller, without moving anything.
 
 **Buttons**
 - As few as will do. Look for a tap, a drag or a − and + before adding a button, and use one or two words on it.

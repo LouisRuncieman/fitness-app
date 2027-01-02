@@ -174,6 +174,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 164. Code and styles that nothing used are gone.
 165. The Log screen's saving, Undo and circuits, and the choice of its columns, are in files of their own.
 166. A distance typed over another no longer keeps a unit the new number cannot be in.
+167. Small things to tap, mostly in the log, take a finger over a taller area. Nothing looks different.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.
