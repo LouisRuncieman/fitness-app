@@ -58,6 +58,7 @@ const stop = () => run(stopAutoBackup, 'It could not be turned off.')
         {{ autoStatus.lastAt ? `Last made ${at(autoStatus.lastAt)}` : 'None made yet' }}, {{ autoStatus.isInDrive ? 'to Google Drive' : 'to this phone' }}.
       </p>
       <p v-if="autoStatus.error" class="font-semibold" role="alert">{{ autoStatus.error }}</p>
+      <p v-if="mode !== autoStatus.mode" class="text-sm font-semibold">To change the files, choose where again.</p>
       <button class="button w-full" :disabled="busy" @click="choose">Choose where again</button>
       <button class="button-quiet w-full" :disabled="busy" @click="stop">Turn off</button>
     </template>
