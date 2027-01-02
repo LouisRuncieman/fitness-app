@@ -188,4 +188,4 @@ Settings has three levels (`src/ai/level.ts`). Nothing calls an AI yet. Each cal
 
 ## Exercise list
 
-`exercises.csv` is the list of exercises: name, group, whether the weight written is one of two dumbbells, whether the reps are for each arm or leg (`yes` or empty), and other names for it, split by `;`. The app ships a copy and fetches the latest from `main` once a day (`exerciseListUrl` in `src/settings.json`), so a change to the file alone needs no new version. If the fetched file has a mistake in it, the app keeps the list it had.
+`exercises.csv` is the list of exercises: name, group, whether the weight written is one of two dumbbells, whether the reps are for each arm or leg (`yes` or empty), other names for it, split by `;`, and whether it can have a personal best. The app ships a copy and fetches the latest from `main` once a day (`exerciseListUrl` in `src/settings.json`), so a change to the file alone needs no new version. If the fetched file has a mistake in it, the app keeps the list it had.

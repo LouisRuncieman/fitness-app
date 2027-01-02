@@ -41,7 +41,7 @@ export const matchKey = (name: string) =>
     .join('')
     .replace(/s$/, '')
 
-const HEAD = 'name,group,two dumbbells,each arm or leg,other names'
+const HEAD = 'name,group,two dumbbells,each arm or leg,other names,personal best'
 
 /** Throws if the file cannot be used as a whole, so that half a list never takes the place of a good one. */
 export function readList(text: string) {
@@ -52,13 +52,15 @@ export function readList(text: string) {
   const byName = new Map<string, string>()
   const byOther = new Map<string, string>()
   const counting = new Map<string, { two: boolean; sides: boolean }>()
+  const withBest = new Set<string>()
   for (const row of rows) {
-    const [name = '', group = '', two = '', sides = '', others = ''] = row.map((cell) => cell.trim())
-    const flags = [two, sides].map((flag) => flag.toLowerCase())
-    if (row.length !== 5 || !matchKey(name) || !group || flags.some((flag) => flag !== 'yes' && flag !== '') || byName.has(matchKey(name))) throw new Error(`This row cannot be used: ${row.join()}`)
+    const [name = '', group = '', two = '', sides = '', others = '', best = ''] = row.map((cell) => cell.trim())
+    const flags = [two, sides, best].map((flag) => flag.toLowerCase())
+    if (row.length !== 6 || !matchKey(name) || !group || flags.some((flag) => flag !== 'yes' && flag !== '') || byName.has(matchKey(name))) throw new Error(`This row cannot be used: ${row.join()}`)
     names.push(name)
     byName.set(matchKey(name), name)
     counting.set(name, { two: flags[0] === 'yes', sides: flags[1] === 'yes' })
+    if (flags[2] === 'yes') withBest.add(name)
     for (const other of others.split(';')) {
       const key = matchKey(other)
       if (!key) continue
@@ -68,7 +70,7 @@ export function readList(text: string) {
     }
   }
   if (names.length === 0) throw new Error('The list is empty')
-  return { names, byName, usual: new Map([...byName, ...byOther]), counting }
+  return { names, byName, usual: new Map([...byName, ...byOther]), counting, withBest }
 }
 
 const version = import.meta.env.VITE_APP_VERSION ?? 'dev'
@@ -163,6 +165,9 @@ export async function refreshList(): Promise<void> {
 
 /** Whether the latest list has this as an exercise in itself, and not as another word for one. */
 export const isListed = (name: string) => list.value.byName.has(matchKey(name))
+
+/** Only the lifts that are worth a personal best have one. Which, the list says. One of the owner's own has none. */
+export const hasBest = (name: string) => current().withBest.has(libraryName(name) ?? '')
 
 /** What the list says about how an exercise is counted. Nothing for one of the owner's own. */
 export const listedCounting = (name: string) => current().counting.get(libraryName(name) ?? '')
