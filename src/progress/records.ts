@@ -1,8 +1,8 @@
-import { hasBest } from '../log/library'
+import { mainLifts } from '../profile/bests'
 import type { LogEntry } from '../log/log'
 import { formatDuration } from '../watch/workout'
 import { minutesIn, streaks, toWeeks, type TrainedDay } from './days'
-import { liftNames, liftsIn } from './lifts'
+import { liftNames } from './lifts'
 import { runsIn } from './runs'
 
 export interface Record {
@@ -22,7 +22,7 @@ const number = (value: number) => String(Math.round(value * 10) / 10)
 export function recordsIn(entries: LogEntry[], days: TrainedDay[], runDays: ReadonlySet<string>): { lifts: Record[]; runs: Record[]; time: Record[] } {
   // A wrong clock can leave entries from the future.
   const past = entries.filter(({ date }) => date <= (days.at(-1)?.date ?? ''))
-  const all = liftsIn(past).filter(({ name }) => hasBest(name)).sort((a, b) => a.date.localeCompare(b.date))
+  const all = mainLifts(past).sort((a, b) => a.date.localeCompare(b.date))
   const lifts = liftNames(all).map(({ key, name }): Record => {
     const top = best(all.filter((lift) => lift.key === key), ({ weight, reps }) => weight + reps / 1000)!
     return { label: name, text: `${number(top.weight)} kg × ${top.reps}`, date: top.date }

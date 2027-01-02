@@ -74,3 +74,8 @@ it('gives a lift that is not one of the main ones no best', () => {
   const rows = [lift('Barbell Row', '70', TODAY)]
   expect([liftBests(rows, empty).slice(4), bestsByDay(rows, new Set(), empty).size]).toEqual([[], 0])
 })
+
+it('takes a pull-up with a weight for the weighted one, and knows other words for the main lifts', () => {
+  const done = [lift('Pull-up', '10', TODAY), lift('Conventional Deadlift', '140', TODAY)]
+  expect(bestsByDay(done, new Set(), empty).get(TODAY)!.map(({ name }) => name).sort()).toEqual(['Deadlift 140 kg', 'Weighted Pull-up 10 kg'])
+})

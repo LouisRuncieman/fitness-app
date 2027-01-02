@@ -72,7 +72,7 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 - An exercise dropped on another makes a circuit of the two, as apps make a folder on a phone. The line comes down both while it is held over the other. Exercises are dragged in and out by their handle. One exercise on its own is no circuit. An exercise done fewer or more times than the circuit keeps its own sets, shown beside its reps.
 
 ## Bests
-- Only the main lifts have personal bests: the squats, deadlifts, presses, jerks, cleans, snatches and weighted pull-ups and dips. The exercise list says which.
+- Only the main lifts have personal bests: the squats, deadlifts, presses, jerks, cleans and snatches (not those from the hang), and weighted pull-ups and dips. The exercise list says which.
 - All-time bests are filled in from the log. A typed one stands, marked as typed, until something logged later beats it. A best is your heaviest weight or fastest time yet, the first time included, or the most in one set (reps × weight, doubled for two dumbbells or two sides; the number of sets does not matter), once there is an earlier set of several reps to beat. Each logged line that was one has a small medal. A new best set today gets the celebration sheet; a first time does not.
 - A day on which a best was set has a small gold medal: on its tile beside the tick, and on its card with what the best was.
 - Under each best stands the day it was done, which opens that day.

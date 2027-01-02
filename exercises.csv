@@ -41,7 +41,7 @@ Single-leg Curl,Lunge and single leg,,yes,,
 Single-leg Romanian Deadlift,Lunge and single leg,,yes,,
 Single-leg Calf Raise,Lunge and single leg,,yes,,
 Single-leg Hip Thrust,Lunge and single leg,,yes,,
-Deadlift,Hinge,,,,yes
+Deadlift,Hinge,,,conventional deadlift,yes
 Sumo Deadlift,Hinge,,,,yes
 Romanian Deadlift,Hinge,,,rdl,
 Dumbbell Romanian Deadlift,Hinge,yes,,,
@@ -69,7 +69,7 @@ Seated Calf Raise,Leg machines,,,,
 Hip Abduction,Leg machines,,,,
 Hip Adduction,Leg machines,,,,
 Cable Glute Kickback,Leg machines,,,,
-Bench Press,Horizontal press,,,bench; barbell bench press,yes
+Bench Press,Horizontal press,,,bench; barbell bench press; barbell bench,yes
 Incline Bench Press,Horizontal press,,,,
 Decline Bench Press,Horizontal press,,,,
 Close-grip Bench Press,Horizontal press,,,,

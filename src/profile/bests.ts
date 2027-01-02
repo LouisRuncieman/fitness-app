@@ -1,6 +1,6 @@
 import { timesMoved } from '../log/counting'
 import { exerciseKey } from '../log/exercise'
-import { hasBest, keyNow } from '../log/library'
+import { hasBest, keyNow, weightedName } from '../log/library'
 import type { LogEntry } from '../log/log'
 import { kilos, liftsIn } from '../progress/lifts'
 import { runsIn } from '../progress/runs'
@@ -53,9 +53,16 @@ const typedKg = (text: string) => kilos(text) ?? parseKg(text)
 const heavier = (a: number, b: number) => a > b
 const faster = (a: number, b: number) => a < b
 
+/** The lifts that can have a best. A pull-up or dip with a weight is the weighted one, however it was logged. */
+export const mainLifts = (entries: LogEntry[]) =>
+  liftsIn(entries).flatMap((lift) => {
+    const name = weightedName(lift.name)
+    return hasBest(name) ? [{ ...lift, name, key: exerciseKey(name) }] : []
+  })
+
 const liftsDone = (entries: LogEntry[]) => {
   const saved = new Map(entries.map((entry) => [entry, entry.logged_at]))
-  return [...saved].flatMap(([entry, at]) => liftsIn([entry]).filter(({ name, reps }) => reps > 0 && hasBest(name)).map((lift) => ({ key: lift.key, name: lift.name, value: lift.weight, reps: lift.reps, id: entry.id, date: lift.date, at })))
+  return [...saved].flatMap(([entry, at]) => mainLifts([entry]).filter(({ reps }) => reps > 0).map((lift) => ({ key: lift.key, name: lift.name, value: lift.weight, reps: lift.reps, id: entry.id, date: lift.date, at })))
 }
 
 export interface LiftBest {
