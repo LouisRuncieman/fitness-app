@@ -45,7 +45,8 @@ it('says what is wrong with each row', () => {
 
 it('asks for exactly the table it reads, with every name it knows', () => {
   const text = oldLogRequest(TODAY)
-  expect(text).toContain(HEAD)
+  // With the column for circuits, which an older table may leave out.
+  expect(text).toContain(HEAD.replace('notes,', 'notes,circuit,'))
   expect(read(formatCsv(libraryNames().map((name) => ['2024-03-18', name, ...Array<string>(8).fill('')])).slice(1))).toMatchObject({ problems: [], unknown: [] })
 })
 
@@ -139,4 +140,14 @@ it('keeps a list of reps as its sets, in the table and in what was saved before'
   expect(idsIn(split, saved + encodeEntries([{ ...before, exercise: { name: 'Pull-up', sets: '5', reps: '7' } }]))).toEqual(['b', 'first 7'])
   expect(idsIn(saved + encodeDeletion(before.id), split)).toEqual(idsIn(split, saved + encodeDeletion(before.id)).concat().sort())
   expect(idsIn(split, saved)).toEqual(['b', 'first 10', 'part 5', 'part 7'])
+})
+
+it('keeps a circuit, and the ids of rows that are in none', () => {
+  const head = 'date,exercise,sets,reps,weight,time,distance,rpe,notes,original'
+  const withColumn = head.replace('notes,', 'notes,circuit,')
+  const old = readOldLog(`${head}\n2024-03-18,Burpee,3,10,,,,,,`, { entries: [], seenIds: new Set() }, '2027-01-02')
+  const next = readOldLog(`${withColumn}\n2024-03-18,Burpee,3,10,,,,,,,\n2024-03-19,Burpee,3,10,,,,,,1,\n2024-03-19,Push-up,3,5,,,,,,1,`, { entries: [], seenIds: new Set() }, '2027-01-02')
+  expect(next.problems).toEqual([])
+  expect(next.entries[0]!.id).toBe(old.entries[0]!.id)
+  expect(next.entries.map(({ circuit }) => circuit)).toEqual([undefined, 'old-2024-03-19-1', 'old-2024-03-19-1'])
 })

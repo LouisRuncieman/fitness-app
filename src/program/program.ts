@@ -1,5 +1,6 @@
 import { parseCsv } from '../csv'
-import { plannedExercise, type Exercise } from '../log/exercise'
+import type { PlannedExercise } from '../log/exercise'
+import { parsePlan } from '../log/plan'
 
 /** Each kind of training has its own colour and pattern. */
 export const TRAINING_TYPES = ['running', 'powerlifting', 'calisthenics', 'bodybuilding', 'yoga', 'conditioning'] as const
@@ -28,7 +29,7 @@ export interface ProgramDay {
   /** The one thing to do in the minimum, such as "Jog". Programs made before this have none. */
   minimumExercise?: string
   /** The exact prescription, where there is one. */
-  exercises: Exercise[]
+  exercises: PlannedExercise[]
 }
 
 type Lookup =
@@ -93,10 +94,7 @@ export function parseProgram(csv: string): ProgramDay[] {
         minimum: (row[at.minimum] ?? '').replace(/^Minimum:\s*/, ''),
         ...(bare !== -1 && { minimumExercise: (row[bare] ?? '').trim() }),
         type,
-        exercises: (row[exercises] ?? '')
-          .split(/[;\n]/)
-          .filter((line) => line.trim() !== '')
-          .map(plannedExercise),
+        exercises: parsePlan((row[exercises] ?? '').split(/[;\n]/)),
       }
     })
     .sort((a, b) => a.date.localeCompare(b.date))

@@ -49,6 +49,7 @@ What the app knows is in modules that load it once and are shared: `program/curr
 Colours are set in `src/style.css`, and again for the widgets in `colors.xml`. Each type has a second colour for its pattern, and a small icon made of the same lines (`LineIcon.vue`). Light, dark or following the phone is chosen in Settings.
 
 ### Importing another one
+In the Exercises column, a circuit stands in square brackets with its rounds, if any: `3 rounds [Push-ups 12 reps; DB row 12 reps]`.
 
 More, then New program: choose a CSV file or paste the text, see what changes, then use it. The columns are the same. `Day` is optional, but if it is there it must match the date, which catches a program with its dates one off. The app starts with `program.csv`, which is bundled at build time.
 

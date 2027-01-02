@@ -10,7 +10,10 @@ import { partId, setsApart, wholeId } from './sets'
  * and the app checks that table and adds it to past days. It only ever adds, and knows its own rows by their id.
  */
 
-const COLUMNS = ['date', ...EXERCISE_FIELDS.map((field) => (field === 'name' ? 'exercise' : field)), 'original']
+const FIELDS = ['date', ...EXERCISE_FIELDS.map((field) => (field === 'name' ? 'exercise' : field))]
+const COLUMNS = [...FIELDS, 'circuit', 'original']
+/** Tables from before circuits have no column for them. */
+const REQUIRED = [...FIELDS, 'original']
 const ID = 'old-'
 export const isOld = ({ id }: LogEntry) => id.startsWith(ID)
 
@@ -115,7 +118,7 @@ export function readOldLog(text: string, log: Pick<LogContents, 'entries' | 'see
   const twice = [...new Set(datesIn.flatMap((dates, index) => [...dates].filter((date) => datesIn.some((other, at) => at > index && other.has(date)))))]
   if (twice.length > 0) return { ...result, problems: [`${twice.slice(0, 5).join(', ')}${twice.length > 5 ? ` and ${twice.length - 5} more days` : ''} ${twice.length === 1 ? 'is' : 'are'} in more than one table. Keep only the last version, with each day in one table.`] }
   const rows = tables.flatMap(([, ...rest]) => rest)
-  const missing = COLUMNS.filter((name) => !names.includes(name))
+  const missing = REQUIRED.filter((name) => !names.includes(name))
   if (missing.length > 0) return { ...result, problems: [`The first line has no column ${missing.join(', ')}.`] }
 
   const own = new Set(log.entries.filter((entry) => !isOld(entry) && (isExercise(entry) || entry.summary || entry.program || entry.minimum)).map(({ date }) => date))
@@ -155,14 +158,16 @@ export function readOldLog(text: string, log: Pick<LogContents, 'entries' | 'see
     const parts = setsApart(exercise)
     if (parts[0]!.reps?.includes(',')) return problem(`sets is ${exercise.sets}, but reps lists ${exercise.reps!.split(',').length}.`)
     // As written, because what the app makes of a name can change.
-    const row = JSON.stringify(COLUMNS.slice(0, -1).map(at))
+    // A row without a circuit keeps the id it had before there were any.
+    const circuit = at('circuit')
+    const row = JSON.stringify([...FIELDS.map(at), ...(circuit ? [circuit] : [])])
     const count = (seen.get(row) ?? 0) + 1
     seen.set(row, count)
     const id = `${ID}${date}-${hash(`${row}${count}`)}`
     if (own.has(date)) return void taken.add(date)
     const original = at('original')
     // As if it was saved on that day, so that it does not undo a best that was typed in since.
-    const lines = parts.map((part, at): LogEntry => ({ ...createEntry(partId(id, at), date, new Date(`${date}T12:00:00Z`), part), ...(original && { original_text: original }), ...(at > 0 && { extra: true as const }) }))
+    const lines = parts.map((part, at): LogEntry => ({ ...createEntry(partId(id, at), date, new Date(`${date}T12:00:00Z`), part), ...(original && { original_text: original }), ...(at > 0 && { extra: true as const }), ...(circuit && { circuit: `${ID}${date}-${circuit}` }) }))
     table.set(date, [...(table.get(date) ?? []), ...lines])
   })
   for (const [date, entries] of table) {
@@ -205,6 +210,7 @@ The table
 - date: like 2024-03-18. Only days before ${today}.
 - exercise: a name from the list below, spelled exactly like it. If nothing in it is the same movement, ask me, then use a short name of your own. Tempo, pauses and grips are notes, not part of the name.
 - sets: a whole number.
+- circuit: for exercises done round after round, the same mark on each of them, such as 1, and another for a second circuit that day. Their sets are the number of rounds. Leave it empty otherwise, and leave their rpe empty.
 - reps: of one set, always a single whole number such as 5, never a list or a range. If the sets differ, write one row for each run of the same number: 10,7,7,7,5 is three rows, 1 set of 10, 3 sets of 7 and 1 set of 5. Reps on each side are written once: 8/8 is 8.
 - weight: kilograms, only the number. Turn pounds into kilograms, rounded to 0.5. For dumbbells, the weight of one. For a pull-up, chin-up or dip, only what was added, under the name that starts with Weighted. Empty if it was bodyweight.
 - time: minutes as a number, or like 7:30. Not the rest between sets.

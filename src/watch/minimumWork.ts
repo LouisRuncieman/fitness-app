@@ -1,4 +1,4 @@
-import { sameExercise, type Exercise } from '../log/exercise'
+import { sameExercise, type PlannedExercise } from '../log/exercise'
 import { exerciseOf, programProgress } from '../log/history'
 import { libraryName } from '../log/library'
 import type { LogEntry } from '../log/log'
@@ -35,21 +35,23 @@ const yogaSeconds = (entries: LogEntry[]) => entries.reduce((sum, { watch }) => 
  * A program that names no minimum exercise may still list the moves in its minimum: "rounds with 12.5kg
  * dumbbells: 10 front squats, 10 burpees." All of them have to be known, or none is taken.
  */
-function listedMoves(minimum: string): Exercise[] {
+function listedMoves(minimum: string): PlannedExercise[] {
   const [, lead = '', list = ''] = /^(.*?):\s*(\d+ [^,:;.]+(?:,\s*(?:and\s+)?\d+ [^,:;.]+)+)/s.exec(minimum) ?? []
   const weight = /(\d+(?:\.\d+)?)\s*kg dumbbells/i.exec(lead)?.[1]
-  const moves = list.split(',').flatMap((part): Exercise[] => {
-    const [, reps, words = ''] = /^\s*(?:and\s+)?(\d+) (.+?)\s*$/.exec(part) ?? []
+  const isCircuit = /\brounds?\b/i.test(lead)
+  const moves = list.split(',').flatMap((part): PlannedExercise[] => {
+    const [, count = '', unit, words = ''] = /^\s*(?:and\s+)?(\d+) (?:(sec|min) )?(.+?)(?:\s+each(?: arm| leg| side)?)?\s*$/.exec(part) ?? []
     const ways = [words, words.replace(/es$/i, '')]
-    const held = weight ? ways.map((way) => libraryName(`dumbbell ${way}`)).find(Boolean) : undefined
+    const held = weight && !unit ? ways.map((way) => libraryName(`dumbbell ${way}`)).find(Boolean) : undefined
     const name = held ?? ways.map(libraryName).find(Boolean)
-    return name ? [{ name, reps: reps!, ...(held && { weight }) }] : []
+    const amount = unit ? { time: unit === 'sec' ? `${count} sec` : count } : { reps: count }
+    return name ? [{ name, ...amount, ...(held && { weight }), ...(isCircuit && { circuit: '1' }) }] : []
   })
   return list && moves.length === list.split(',').length ? moves : []
 }
 
 /** The planned exercises that make up the minimum, for minimum mode. None for a run or yoga. */
-export function minimumMoves(plan: ProgramDay): Exercise[] {
+export function minimumMoves(plan: ProgramDay): PlannedExercise[] {
   const text = textOf(plan)
   if (plan.type === 'running' || plan.type === 'yoga') return []
   if (!text) {
@@ -57,7 +59,7 @@ export function minimumMoves(plan: ProgramDay): Exercise[] {
     return listed.length > 0 ? listed : plan.exercises
   }
   if (isOneOf(text)) return plan.exercises
-  const moves = liftsIn(text).flatMap((needed): Exercise | Exercise[] => {
+  const moves = liftsIn(text).flatMap((needed): PlannedExercise | PlannedExercise[] => {
     if (!needed) return []
     return plan.exercises.find(({ name }) => sameExercise(name, needed)) ?? plan.exercises.find(({ name }) => covers(needed, name)) ?? { name: needed }
   })

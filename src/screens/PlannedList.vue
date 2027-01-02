@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { formatExercise, type Exercise } from '../log/exercise'
+import { formatExercise, type Exercise, type PlannedExercise } from '../log/exercise'
+import { roundsFrom } from '../log/plan'
 import type { LastTime } from '../log/history'
 import LineIcon from './LineIcon.vue'
 
 /** The part of the log still to be filled in: the planned exercises, each ready to log. */
 const props = defineProps<{
   title: string
-  plans: Exercise[]
+  plans: PlannedExercise[]
   /** The planned ones that will not be done. */
   skipped: Exercise[]
   last: (name: string) => LastTime | undefined
@@ -35,14 +36,15 @@ const lastText = (name: string) => {
     <template v-if="plans.length > 0">
       <h3 class="font-semibold">{{ title }}</h3>
       <ul class="divide-y divide-line" aria-label="Planned, not done yet">
-        <li v-for="(plan, index) in plans" :key="index" class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3">
+        <li v-for="(plan, index) in plans" :key="index" class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3" :class="{ 'pl-3': plan.circuit }">
+          <p v-if="plan.circuit && plan.circuit !== plans[index - 1]?.circuit" class="-ml-3 w-full text-sm font-semibold">Circuit{{ roundsFrom(plans, index) ? `, ${roundsFrom(plans, index)} rounds` : '' }}</p>
           <!-- Muted, with an empty dashed edge: filled in already, but not in the log. -->
           <div class="flex-[1_1_7rem] border-l-2 border-dashed border-muted pl-3 text-muted">
             <p class="log-text">{{ formatExercise(plan) }}</p>
             <p v-if="lastText(plan.name)" class="text-sm">Last time: {{ lastText(plan.name) }}</p>
           </div>
           <div v-if="!readOnly" class="ml-auto flex shrink-0">
-            <button type="button" class="icon-button" :disabled="disabled" :aria-label="`Did it: ${plan.name}`" @click="emit('did', plan, false)"><LineIcon name="tick" /></button>
+            <button type="button" class="icon-button" :disabled="disabled" :aria-label="plan.circuit ? `Did the circuit with ${plan.name}` : `Did it: ${plan.name}`" @click="emit('did', plan, false)"><LineIcon name="tick" /></button>
             <button type="button" class="icon-button" :disabled="disabled" :aria-label="`Not doing: ${plan.name}`" @click="emit('skip', plan)"><LineIcon name="cross" /></button>
             <button type="button" class="icon-button" :disabled="disabled" :aria-label="`Change: ${plan.name}`" @click="emit('did', plan, true)"><LineIcon name="edit" /></button>
           </div>

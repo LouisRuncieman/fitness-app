@@ -58,7 +58,7 @@ export function likeLastTime(name: string, last: (name: string) => LastTime | un
 }
 
 /** Planned exercises with no entry yet that day. Each entry covers one: the one it was logged from, or one of that name. */
-export function notDone(plans: Exercise[], logged: LogEntry[]): Exercise[] {
+export function notDone<Plan extends Exercise>(plans: Plan[], logged: LogEntry[]): Plan[] {
   const left = [...plans]
   const take = (matches: (plan: Exercise) => boolean) => {
     const index = left.findIndex(matches)
@@ -81,7 +81,7 @@ export const isSame = (plan: Exercise, text: string) => formatExercise(plan) ===
  * What is not logged yet, apart from what will not be done. A skipped exercise is not a done one, so it
  * only matters here and never to the progress. One that was logged after all no longer counts as skipped.
  */
-export function stillToDo(plans: Exercise[], logged: LogEntry[], skipped: readonly string[]): { todo: Exercise[]; skipped: Exercise[] } {
+export function stillToDo<Plan extends Exercise>(plans: Plan[], logged: LogEntry[], skipped: readonly string[]): { todo: Plan[]; skipped: Plan[] } {
   const todo = notDone(plans, logged)
   const out = skipped.flatMap((text) => {
     const index = todo.findIndex((plan) => isSame(plan, text))
