@@ -11,7 +11,7 @@ import { fitnessDays, hrvDays, loadDays, measureDays, sleepDays, stepDays, summa
 import { readConnection, writeConnection, type Connection } from './secrets'
 import { nightHrvFrom, nightsFrom, restingFrom, workoutsFrom, type FoundNights } from './workouts'
 
-const { historyFrom, chunkDays, repeatDays, minutesBetween } = settings.garmin
+const { historyFrom, chunkDays, repeatDays, minutesBetween, olderYears: olderYearsShown } = settings.garmin
 
 interface Request {
   /** What was read is remembered under this name. */
@@ -110,16 +110,13 @@ async function save({ read, nights, workouts }: (typeof REQUESTS)[number], answe
   return { added, dates: Array.from(days, ([date]) => date) }
 }
 
-/** The year before what has been read so far. */
-const yearBefore = ({ from }: Pick<Connection, 'from'>) => Number((from ?? historyFrom).slice(0, 4)) - (((from ?? historyFrom).slice(5) === '01-01') ? 1 : 0)
-
-async function readYear(): Promise<BodyResult> {
+async function readYear(year: number): Promise<BodyResult> {
   const saved = await readConnection()
   if (!saved) return { added: 0, problems: [] }
   let connection = await withToken(saved)
-  const year = yearBefore(connection)
   const start = `${year}-01-01`
-  const end = addDays(connection.from ?? historyFrom, -1)
+  // Up to where the history that is read by itself begins.
+  const end = [`${year}-12-31`, addDays(historyFrom, -1)].sort()[0]!
   const today = localDate(new Date())
   const problems = new Set<string>()
   let added = 0
@@ -130,7 +127,7 @@ async function readYear(): Promise<BodyResult> {
     const { name, path, isNeeded, chunk = chunkDays } = request
     if (isNeeded && !isNeeded()) continue
     try {
-      const done = connection.older?.[name]
+      const done = connection.older?.[year]?.[name]
       for (let from = done ? addDays(done, 1) : start; from <= end; from = addDays(from, chunk)) {
         const last = addDays(from, chunk - 1)
         const to = last < end ? last : end
@@ -146,7 +143,7 @@ async function readYear(): Promise<BodyResult> {
         }
         added += (await save(request, answers.get(url), today)).added
         // Noted, so that a year that was cut short goes on from there.
-        connection = { ...connection, older: { ...connection.older, [name]: to } }
+        connection = { ...connection, older: { ...connection.older, [year]: { ...connection.older?.[year], [name]: to } } }
         await writeConnection(connection)
       }
     } catch (cause) {
@@ -162,9 +159,13 @@ async function readYear(): Promise<BodyResult> {
   }
   // A kind that Garmin will not give for a year must not keep the years before it out of reach: the second
   // time, the year counts as read. Not when the rest was not even asked for.
-  const isDone = problems.size === 0 || (!isStopped && connection.olderFailed === year)
-  const { older, olderFailed: _, ...rest } = connection
-  await writeConnection(isDone ? { ...rest, from: start } : { ...rest, older, ...(!isStopped && { olderFailed: year }) })
+  const failed = connection.olderFailed ?? []
+  const isDone = problems.size === 0 || (!isStopped && failed.includes(year))
+  const others = failed.filter((other) => other !== year)
+  if (isDone) {
+    const { [year]: _, ...older } = connection.older ?? {}
+    await writeConnection({ ...connection, older, olderFailed: others, imported: [...(connection.imported ?? []), year] })
+  } else await writeConnection({ ...connection, olderFailed: isStopped ? failed : [...others, year] })
   return { added, problems: [...problems], ...(isOffline && { isOffline }) }
 }
 
@@ -262,14 +263,15 @@ export const askSoon = () => {
 
 export const isConnected = () => inTurn(async () => (await readConnection()) !== undefined)
 
-/** The earlier year that can be brought in next. Undefined without a connection. */
-export const olderYear = () => inTurn(async () => {
+/** The years before the history that can be brought in, the latest first, and whether each one is. Undefined without a connection. */
+export const olderYears = () => inTurn(async () => {
   const saved = await readConnection()
-  return saved && yearBefore(saved)
+  const first = Number(historyFrom.slice(0, 4)) - (historyFrom.slice(5) === '01-01' ? 1 : 0)
+  return saved && Array.from({ length: olderYearsShown }, (_, back) => ({ year: first - back, isImported: saved.imported?.includes(first - back) ?? false }))
 })
 
 /** Brings in one earlier year. What could not be read is read by asking again. */
-export const readOlder = (): Promise<BodyResult> => inTurn(readYear)
+export const readOlder = (year: number): Promise<BodyResult> => inTurn(() => readYear(year))
 
 /** Keeps the key only once Garmin has accepted it. */
 export const connect = (text: string): Promise<void> =>
@@ -279,7 +281,7 @@ export const connect = (text: string): Promise<void> =>
     const token = await fetchToken(key)
     // What was read with an older key is still in the log.
     const old = await readConnection().catch(() => undefined)
-    await writeConnection({ key, ...token, ...(old && { read: old.read, never: old.never, since: old.since, partial: old.partial, from: old.from, older: old.older }) })
+    await writeConnection({ key, ...token, ...(old && { read: old.read, never: old.never, since: old.since, partial: old.partial, imported: old.imported, older: old.older, olderFailed: old.olderFailed }) })
     askedAt = -Infinity
   })
 
@@ -289,7 +291,7 @@ export const readAgain = (): Promise<void> =>
     const saved = await readConnection()
     if (!saved) return void (askedAt = -Infinity)
     // The earlier years are offered again, to be read the new way.
-    const { from: _, older: __, ...rest } = saved
+    const { imported: _, older: __, olderFailed: ___, ...rest } = saved
     await writeConnection({ ...rest, read: {}, never: [], partial: {} })
     askedAt = -Infinity
   })

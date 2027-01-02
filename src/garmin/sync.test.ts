@@ -279,24 +279,24 @@ it('takes everything from Garmin without Health Connect, whatever was preferred'
   chooseSource('garmin')
 })
 
-it('brings in one earlier year at a time, and goes on with one that was cut short', async () => {
+it('brings in whichever earlier year is asked for, and goes on with one that was cut short', async () => {
   await sync.connect('key')
   await sync.syncBody()
-  expect(await sync.olderYear()).toBe(2025)
+  const imported = async () => (await sync.olderYears())!.filter(({ isImported }) => isImported).map(({ year }) => year)
+  expect((await sync.olderYears())!.map(({ year }) => year).slice(0, 2)).toEqual([2025, 2024])
   pages = { dailysummaries: 500 }
-  expect((await sync.readOlder()).problems).not.toEqual([])
-  expect(await sync.olderYear()).toBe(2025)
-  // Refused twice, it counts as read, and the year before is offered.
-  await sync.readOlder()
-  expect(await sync.olderYear()).toBe(2024)
+  expect((await sync.readOlder(2025)).problems).not.toEqual([])
+  expect(await imported()).toEqual([])
+  // Refused twice, it counts as read.
+  await sync.readOlder(2025)
+  expect(await imported()).toEqual([2025])
   await sync.readAgain()
-  expect(await sync.olderYear()).toBe(2025)
-  await sync.readOlder()
+  expect(await imported()).toEqual([])
   native.request.mockClear()
-  pages = { dailysummaries: { data: [{ calendarDate: '2025-03-01', stress: { avgLevel: 20 } }] } }
-  expect(await sync.readOlder()).toEqual({ added: 1, problems: [] })
+  pages = { dailysummaries: { data: [{ calendarDate: '2024-03-01', stress: { avgLevel: 20 } }] } }
+  expect(await sync.readOlder(2024)).toEqual({ added: 1, problems: [] })
   const spans = asked('dailysummaries').map(({ url }) => url.split('?')[1])
-  expect([spans[0], spans.at(-1)]).toEqual(['startDate=2025-01-01&endDate=2025-01-28', 'startDate=2025-12-31&endDate=2025-12-31'])
-  expect(native.file).toContain('{"body":"2025-03-01","stress":20}')
-  expect([await sync.olderYear(), saved().from, saved().older]).toEqual([2024, '2025-01-01', undefined])
+  expect([spans[0], spans.at(-1)]).toEqual(['startDate=2024-01-01&endDate=2024-01-28', 'startDate=2024-12-30&endDate=2024-12-31'])
+  expect(native.file).toContain('{"body":"2024-03-01","stress":20}')
+  expect([await imported(), saved().older]).toEqual([[2024], {}])
 })
