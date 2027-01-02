@@ -286,6 +286,12 @@ it('brings in one earlier year at a time, and goes on with one that was cut shor
   pages = { dailysummaries: 500 }
   expect((await sync.readOlder()).problems).not.toEqual([])
   expect(await sync.olderYear()).toBe(2025)
+  // Refused twice, it counts as read, and the year before is offered.
+  await sync.readOlder()
+  expect(await sync.olderYear()).toBe(2024)
+  await sync.readAgain()
+  expect(await sync.olderYear()).toBe(2025)
+  await sync.readOlder()
   native.request.mockClear()
   pages = { dailysummaries: { data: [{ calendarDate: '2025-03-01', stress: { avgLevel: 20 } }] } }
   expect(await sync.readOlder()).toEqual({ added: 1, problems: [] })

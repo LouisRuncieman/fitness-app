@@ -1,4 +1,5 @@
 import { isExercise, isTick, isWhole, type HeartCurve, type LogContents, type LogEntry, type WatchDetails } from '../log/log'
+import { isOld } from '../log/oldLogs'
 import { minutesOf } from '../log/exercise'
 import { exerciseOf } from '../log/history'
 import { schedule } from '../program/current'
@@ -155,6 +156,16 @@ function timedProgress(entries: LogEntry[], minimumMinutes: number): DayProgress
  */
 export function dayProgress(entries: LogEntry[], minimumMinutes: number): DayProgress {
   if (entries.some(({ date }) => date >= OWN_TIME_FROM)) return timedProgress(entries, minimumMinutes)
+  // A watch workout brought in later, such as a short warm-up run, must not undo a day of old workouts.
+  if (entries.some(isOld) && entries.some(({ watch }) => watch)) {
+    const typed = dayProgress(entries.filter(({ watch }) => !watch), minimumMinutes)
+    const both = progressBefore(entries, minimumMinutes)
+    return typed.done > both.done ? { ...both, done: typed.done } : both
+  }
+  return progressBefore(entries, minimumMinutes)
+}
+
+function progressBefore(entries: LogEntry[], minimumMinutes: number): DayProgress {
   // What the app read from old words later must not change a day that was done.
   const typedOf = ({ exercise, fromWords }: LogEntry) => (fromWords ? undefined : exercise)
   const ticked = entries.some(isTick)

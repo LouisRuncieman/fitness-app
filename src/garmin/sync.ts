@@ -124,6 +124,7 @@ async function readYear(): Promise<BodyResult> {
   const problems = new Set<string>()
   let added = 0
   let isOffline = false
+  let isStopped = false
   const answers = new Map<string, unknown>()
   for (const request of REQUESTS) {
     const { name, path, isNeeded, chunk = chunkDays } = request
@@ -152,16 +153,18 @@ async function readYear(): Promise<BodyResult> {
       if (cause instanceof GarminError && cause.refusal !== 'other') {
         if (cause.refusal === 'key') throw cause
         isOffline = cause.refusal === 'offline'
+        isStopped = true
         problems.add(cause.message)
         break
       }
       problems.add(cause instanceof Error ? cause.message : String(cause))
     }
   }
-  if (problems.size === 0) {
-    const { older: _, ...rest } = connection
-    await writeConnection({ ...rest, from: start })
-  }
+  // A kind that Garmin will not give for a year must not keep the years before it out of reach: the second
+  // time, the year counts as read. Not when the rest was not even asked for.
+  const isDone = problems.size === 0 || (!isStopped && connection.olderFailed === year)
+  const { older, olderFailed: _, ...rest } = connection
+  await writeConnection(isDone ? { ...rest, from: start } : { ...rest, older, ...(!isStopped && { olderFailed: year }) })
   return { added, problems: [...problems], ...(isOffline && { isOffline }) }
 }
 

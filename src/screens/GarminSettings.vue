@@ -87,18 +87,23 @@ async function read(isAsked: boolean) {
 
 const bring = () =>
   run(async () => {
-    const asked = year.value
+    // Looked up again, because choosing another source starts the years over.
+    const asked = await olderYear()
+    year.value = asked
     brought.value = ''
     isBringing.value = true
     try {
       const result = await readOlder()
       errors.value = result.problems
       if (result.added > 0) emit('logged')
-      brought.value =
-        result.problems.length > 0
-          ? `Not all of ${asked} could be read. Tap again to get the rest.`
-          : `${asked}: ${result.added === 0 ? 'Garmin had nothing new' : `${result.added} added or updated`}.`
       year.value = await olderYear()
+      const count = result.added === 0 ? 'nothing new' : `${result.added} added or updated`
+      brought.value =
+        result.problems.length === 0
+          ? `${asked}: ${count}.`
+          : year.value === asked
+            ? `Not all of ${asked} could be read. Tap again to get the rest.`
+            : `${asked}: ${count}, but Garmin would not give all of it.`
     } finally {
       isBringing.value = false
     }
@@ -135,6 +140,7 @@ const choose = (kind: Kind, source: Source) =>
     chooseSource(kind, source)
     if (source !== 'garmin') return
     await readAgain()
+    year.value = await olderYear()
     await read(true)
   })
 

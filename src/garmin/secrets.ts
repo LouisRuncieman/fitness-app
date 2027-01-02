@@ -24,6 +24,8 @@ export interface Connection {
   from?: string
   /** How far each kind of number has got through the year being brought in. */
   older?: Record<string, string>
+  /** The year that could not all be read the last time. */
+  olderFailed?: number
 }
 
 const Secrets = registerPlugin<{ read(): Promise<{ text?: string }>; write(options: { text?: string }): Promise<void> }>('Secrets')

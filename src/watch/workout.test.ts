@@ -1,3 +1,4 @@
+import type { LogEntry } from '../log/log'
 import { describe, expect, it } from 'vitest'
 import { decodeLog, editEntry, encodeDeletion, encodeEntries } from '../log/log'
 import { renamed } from '../log/rename'
@@ -157,4 +158,10 @@ it('keeps an old day done when only the name of its words is put right', () => {
   expect(dayProgress([editEntry(named, { name: 'Ski Erg', time: '2' })], 15).done).toBe(1)
   // A time the owner types is how long it was.
   expect(dayProgress([editEntry(named, { name: 'Rowing Machine', time: '20' })], 15)).toMatchObject({ minutes: 20 })
+})
+
+it('does not let a short run brought in later undo a day of old workouts', () => {
+  const lift: LogEntry = { id: 'old-a', date: '2025-03-01', logged_at: '', raw_text: 'Squat 3×5 100kg', exercise: { name: 'Squat', sets: '3', reps: '5', weight: '100' } }
+  const warmUp: LogEntry = { id: 'w', date: '2025-03-01', logged_at: '', raw_text: 'Run', watch: { kind: 'running', seconds: 480 } }
+  expect(dayProgress([lift, warmUp], 15).done).toBe(1)
 })
