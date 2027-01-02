@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { asOne, linesOf, nextValue, roundsOf, setsShown, type Lines, type Place, type RpeChange } from '../log/circuit'
-import { formatLoad, parseExercise, type Exercise } from '../log/exercise'
+import { asOne, linesOf, nextValue, roundsOf, type Lines, type Place, type RpeChange } from '../log/circuit'
+import { columnsOf, MEASURES, textOf, valueOf, type Column, type Measure } from '../log/columns'
+import { formatLoad, type Exercise } from '../log/exercise'
 import { exerciseOf, type LastTime } from '../log/history'
 import { holdBuzz } from '../haptics'
 import type { LogEntry } from '../log/log'
-import { measuresOf } from '../log/units'
 import { bestLines } from '../profile/bestDays'
 import { formatDate } from '../program/program'
-import { isOwnWeight } from '../progress/lifts'
 import { moved, useReorder } from '../reorder'
 import settings from '../settings.json'
 import BestMark from './BestMark.vue'
@@ -58,49 +57,13 @@ const COLUMNS = {
   distance: { name: 'Distance' },
   time: { name: 'Time' },
 } as const
-type Column = keyof typeof COLUMNS
 type Key = 'sets' | 'reps' | 'weight'
 
 const fixed = computed(() => props.locked)
 
-const MEASURES = ['reps', 'weight', 'distance', 'time'] as const
-type Measure = (typeof MEASURES)[number]
 /** Columns that were asked for, or typed in. They stay while editing, also when their number is cleared. By entry id. */
 const kept = ref<Record<string, Measure[]>>({})
 const keep = (id: string, key: Measure) => (kept.value = { ...kept.value, [id]: [...(kept.value[id] ?? []), key] })
-
-/** The numbers of an exercise, one column for each kind, so that what they are is said once. */
-function columnsOf(lines: Lines, exercises: Exercise[], isInRounds: boolean, isOdd: boolean): { key: Column; label: string }[] {
-  const has = (key: Column) => exercises.some((exercise) => exercise[key])
-  const isWanted = (key: Measure) => has(key) || (!fixed.value && lines.some(({ id }) => kept.value[id]?.includes(key)))
-  const { planned } = lines[0]!
-  const plan = planned ? parseExercise(planned) : undefined
-  const usual = measuresOf(exercises[0]!.name)
-  // Without any number yet, the plan says what it is measured in, or else the name.
-  const wanted = [MEASURES.filter(isWanted), MEASURES.filter((key) => plan?.[key]), usual].find((keys) => keys.length > 0)!
-  const isUsual = wanted.some((key) => usual.includes(key))
-  const isShown = (key: Measure) => {
-    if (wanted.includes(key) || (!fixed.value && plan?.[key]) || (isUsual && usual.includes(key))) return true
-    // A lift has reps and a weight, and what goes far also takes time.
-    if (key === 'weight') return wanted.includes('reps') && usual.includes('weight')
-    // A plank with only a weight still has to say how long.
-    if (usual.includes('time') && !usual.includes('distance') && wanted.join() === 'weight') return key === 'time'
-    if (key === 'reps') return !isUsual && wanted.includes('weight') && wanted.length === 1
-    return key === 'time' && wanted.length === 1 && wanted[0] === 'distance' && !usual.includes('weight')
-  }
-  // Three times 500 m is mostly three rows.
-  const isGo = wanted.includes('distance') && !wanted.includes('reps') && !wanted.includes('weight')
-  const showsSets = !isInRounds && (!isGo || isOdd || exercises.some(({ sets }) => sets && sets !== '1'))
-  const keys: Column[] = [...(showsSets ? (['sets'] as const) : []), ...MEASURES.filter(isShown)]
-  const weight = has('weight') && exercises.some((exercise) => /[a-z]/i.test(exercise.weight ?? '')) ? 'weight' : exercises.some(({ name }) => isOwnWeight(name)) ? '+ kg' : 'kg'
-  return keys.filter((key) => !fixed.value || exercises.some((exercise) => valueOf(exercise, key))).map((key) => ({ key, label: key === 'weight' ? weight : key }))
-}
-/** In a column that also has "bodyweight", a number says its own unit. */
-const textOf = (exercise: Exercise, key: Column, label: string) => {
-  const value = valueOf(exercise, key)
-  return label === 'weight' && value && /^[\d.,–-]+$/.test(value) ? `${value} kg` : value
-}
-const valueOf = (exercise: Exercise, key: Column) => (key === 'sets' ? setsShown(exercise) : key === 'time' ? exercise.time && formatLoad({ name: '', time: exercise.time }) : exercise[key])
 
 function cardOf(lines: Lines) {
   const { circuit, raw_text } = lines[0]!
@@ -112,7 +75,7 @@ function cardOf(lines: Lines) {
   const isByRound = !!rounds && lines.length > 1 && lines.every((line) => Number(exerciseOf(line)?.sets ?? 1) === 1)
   const isInRounds = !!rounds && (isByRound || (lines.length === 1 && Number(exercise?.sets ?? rounds) === rounds))
   const exercises = lines.flatMap((line) => exerciseOf(line) ?? [])
-  const columns = exercises.length > 0 ? columnsOf(lines, exercises, isInRounds, !!rounds && !isInRounds) : []
+  const columns = exercises.length > 0 ? columnsOf(lines, exercises, { isInRounds, isOdd: !!rounds && !isInRounds, fixed: fixed.value, kept: kept.value }) : []
   return {
     kind: 'card' as const,
     key: lines[0]!.id,
