@@ -87,7 +87,7 @@ const heading = computed(() => {
     <div class="grid grid-cols-[repeat(auto-fit,minmax(min(5.5rem,100%),1fr))] gap-x-2 gap-y-5">
       <!-- The minutes are only counted out in minimum mode, and on a day with nothing planned. -->
       <div v-if="show === 'minimum' || (!plan && !whole.ticked)" class="goal flex flex-col items-center text-center">
-        <QuarterRing v-if="showMinutes" :done="progress.done">
+        <QuarterRing v-if="showMinutes" :done="progress.done" @click="isTicked && offer(!offered)">
           <!-- Done, but nothing says for how long. -->
           <svg v-if="progress.done === 1 && progress.minutes === undefined" class="size-9 fill-none stroke-current stroke-[3.5]" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 5L20 6" /></svg>
           <template v-else>
