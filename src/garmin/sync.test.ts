@@ -278,3 +278,25 @@ it('takes everything from Garmin without Health Connect, whatever was preferred'
   setHealthConnected(true)
   chooseSource('garmin')
 })
+
+it('brings in whichever earlier year is asked for, and goes on with one that was cut short', async () => {
+  await sync.connect('key')
+  await sync.syncBody()
+  const imported = async () => (await sync.olderYears())!.filter(({ isImported }) => isImported).map(({ year }) => year)
+  expect((await sync.olderYears())!.map(({ year }) => year).slice(0, 2)).toEqual([2025, 2024])
+  pages = { dailysummaries: 500 }
+  expect((await sync.readOlder(2025)).problems).not.toEqual([])
+  expect(await imported()).toEqual([])
+  // Refused twice, it counts as read.
+  await sync.readOlder(2025)
+  expect(await imported()).toEqual([2025])
+  await sync.readAgain()
+  expect(await imported()).toEqual([])
+  native.request.mockClear()
+  pages = { dailysummaries: { data: [{ calendarDate: '2024-03-01', stress: { avgLevel: 20 } }] } }
+  expect(await sync.readOlder(2024)).toEqual({ added: 1, problems: [] })
+  const spans = asked('dailysummaries').map(({ url }) => url.split('?')[1])
+  expect([spans[0], spans.at(-1)]).toEqual(['startDate=2024-01-01&endDate=2024-01-28', 'startDate=2024-12-30&endDate=2024-12-31'])
+  expect(native.file).toContain('{"body":"2024-03-01","stress":20}')
+  expect([await imported(), saved().older]).toEqual([[2024], {}])
+})

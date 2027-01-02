@@ -2,7 +2,7 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-const api = vi.hoisted(() => ({ connect: vi.fn(), disconnect: vi.fn(), isConnected: vi.fn(), syncBody: vi.fn(), readAgain: vi.fn(), askSoon: vi.fn(), getAccess: vi.fn(), syncWorkouts: vi.fn(), openHealthSettings: vi.fn(), getRecoveryAccess: vi.fn(), syncRecovery: vi.fn(), requestHealthAccess: vi.fn(), canReadSteps: vi.fn(), syncSteps: vi.fn(), getMeasureAccess: vi.fn(), syncMeasures: vi.fn() }))
+const api = vi.hoisted(() => ({ connect: vi.fn(), disconnect: vi.fn(), isConnected: vi.fn(), syncBody: vi.fn(), readAgain: vi.fn(), olderYears: vi.fn(), readOlder: vi.fn(), askSoon: vi.fn(), getAccess: vi.fn(), syncWorkouts: vi.fn(), openHealthSettings: vi.fn(), getRecoveryAccess: vi.fn(), syncRecovery: vi.fn(), requestHealthAccess: vi.fn(), canReadSteps: vi.fn(), syncSteps: vi.fn(), getMeasureAccess: vi.fn(), syncMeasures: vi.fn() }))
 vi.mock('../garmin/sync', () => api)
 vi.mock('../watch/watch', () => api)
 vi.mock('../watch/access', () => api)

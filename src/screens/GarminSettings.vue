@@ -3,7 +3,7 @@ import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { Capacitor } from '@capacitor/core'
 import { describe } from '../describe'
 import { GarminError } from '../garmin/api'
-import { askSoon, connect, disconnect, isConnected, readAgain, syncBody } from '../garmin/sync'
+import { askSoon, connect, disconnect, isConnected, olderYears, readAgain, readOlder, syncBody } from '../garmin/sync'
 import { formatDate, localDate } from '../program/program'
 import settings from '../settings.json'
 import { chooseSource, type Kind, type Source } from '../watch/sources'
@@ -21,6 +21,18 @@ const key = ref('')
 const busy = ref(false)
 const checked = ref('')
 const errors = ref<string[]>([])
+/** The earlier years, the one chosen to bring in, and what came of the last one. */
+const years = ref<{ year: number; isImported: boolean }[]>([])
+const chosen = ref<number>()
+const isBringing = ref(false)
+const brought = ref('')
+/** The latest year that is not in yet is chosen, unless the choice still stands. */
+async function lookUpYears() {
+  years.value = isOn.value ? ((await olderYears()) ?? []) : []
+  const open = years.value.filter(({ isImported }) => !isImported)
+  if (!open.some(({ year }) => year === chosen.value)) chosen.value = open[0]?.year
+}
+watch(isOn, lookUpYears)
 watch([isOn, isRefused], () => emit('connected', isOn.value === true && !isRefused.value))
 
 /** Garmin no longer accepts the key. The app says so on Home too, because nothing new would come in. */
@@ -80,6 +92,29 @@ async function read(isAsked: boolean) {
   checked.value = `Refreshed at ${time}: ${result.added === 0 ? 'nothing new' : `${result.added} added or updated`}.`
 }
 
+const bring = () =>
+  run(async () => {
+    const asked = chosen.value!
+    brought.value = ''
+    isBringing.value = true
+    try {
+      const result = await readOlder(asked)
+      errors.value = result.problems
+      if (result.added > 0) emit('logged')
+      await lookUpYears()
+      const isIn = years.value.some(({ year, isImported }) => year === asked && isImported)
+      const count = result.added === 0 ? 'nothing new' : `${result.added} added or updated`
+      brought.value =
+        result.problems.length === 0
+          ? `${asked}: ${count}.`
+          : isIn
+            ? `${asked}: ${count}, but Garmin would not give all of it.`
+            : `Not all of ${asked} could be read. Bring it in again to get the rest.`
+    } finally {
+      isBringing.value = false
+    }
+  })
+
 const add = () =>
   run(async () => {
     // Not marked as refused, because the error next to the field already says so.
@@ -111,6 +146,7 @@ const choose = (kind: Kind, source: Source) =>
     chooseSource(kind, source)
     if (source !== 'garmin') return
     await readAgain()
+    await lookUpYears()
     await read(true)
   })
 
@@ -154,7 +190,18 @@ onUnmounted(() => document.removeEventListener('visibilitychange', onVisible))
     </h3>
     <template v-if="isOn && !isRefused">
       <p>Connected, and read when you open the app, at most every {{ settings.garmin.minutesBetween }} minutes.</p>
-      <button class="button-quiet w-full" :disabled="busy" @click="run(() => read(true))">{{ busy ? 'Refreshing…' : 'Refresh' }}</button>
+      <button class="button-quiet w-full" :disabled="busy" @click="run(() => read(true))">{{ busy && !isBringing ? 'Refreshing…' : 'Refresh' }}</button>
+      <div v-if="years.length > 0" class="space-y-2">
+        <label class="field-label">
+          Older history from Garmin
+          <select v-model="chosen" class="field" :disabled="busy || chosen === undefined">
+            <option v-if="chosen === undefined" :value="undefined">All imported</option>
+            <option v-for="{ year, isImported } in years" :key="year" :value="year" :disabled="isImported">{{ year }}{{ isImported ? ' · Imported' : '' }}</option>
+          </select>
+        </label>
+        <button v-if="chosen !== undefined" class="button-quiet w-full" :disabled="busy" @click="bring">{{ isBringing ? `Getting ${chosen}…` : `Bring in ${chosen}` }}</button>
+        <p v-if="isBringing || brought" class="text-sm text-muted" role="status">{{ isBringing ? 'This can take a few minutes. Keep the app open.' : brought }}</p>
+      </div>
       <button v-if="isFailing" class="button-quiet w-full" @click="stopReminding">Stop reminding me on Home</button>
       <button v-if="!isLeaving" class="button-quiet w-full" :disabled="busy" @click="isLeaving = true">Disconnect</button>
       <template v-else>

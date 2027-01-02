@@ -179,6 +179,7 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 
 ## Other brands
 - Data from Garmin is marked with Garmin's logo on a white pill; Health Connect has its own icon beside its name.
+- Older Garmin history is brought in from its settings by choosing a year from a list. A year that is in is greyed out and marked "Imported".
 - Both are small and subtle: they say where data came from, not more.
 - Use the maker's real logo from their download page or Simple Icons, never a redrawn one.
 

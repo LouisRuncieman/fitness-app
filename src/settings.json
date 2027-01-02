@@ -49,6 +49,7 @@
   },
   "garmin": {
     "historyFrom": "2026-01-01",
+    "olderYears": 10,
     "chunkDays": 28,
     "repeatDays": 3,
     "minutesBetween": 10,

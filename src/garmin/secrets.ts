@@ -20,6 +20,12 @@ export interface Connection {
   since?: string
   /** How far a read that was cut short got, and the latest day it had something for. */
   partial?: Record<string, { to: string; latest?: string }>
+  /** The years before the history that the user brought in. */
+  imported?: number[]
+  /** For a year that is not all in yet: how far each kind of number has got. */
+  older?: Record<string, Record<string, string>>
+  /** The years that could not all be read the last time. */
+  olderFailed?: number[]
 }
 
 const Secrets = registerPlugin<{ read(): Promise<{ text?: string }>; write(options: { text?: string }): Promise<void> }>('Secrets')
