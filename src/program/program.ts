@@ -152,10 +152,10 @@ function ordinal(day: number): string {
 
 const monthOf = (at: Date) => at.toLocaleDateString('en-GB', { month: 'short' })
 
-/** "Tue 15th Dec", which is how every date in the app is written. */
-export function formatDate(date: string): string {
+/** "Tue 15th Dec", which is how every date in the app is written, with its year if that is not this one. */
+export function formatDate(date: string, today = localDate(new Date())): string {
   const at = atNoon(date)
-  return `${at.toLocaleDateString('en-GB', { weekday: 'short' })} ${ordinal(at.getDate())} ${monthOf(at)}`
+  return withYear(`${at.toLocaleDateString('en-GB', { weekday: 'short' })} ${ordinal(at.getDate())} ${monthOf(at)}`, date, today)
 }
 
 /** How far a day is from today, e.g. "Tomorrow", "+3 days", "+1 week, 3 days" or "2 days ago". */
@@ -171,9 +171,6 @@ export function fromToday(date: string, today: string): string {
 
 /** With the year, where it is not this one. */
 const withYear = (text: string, date: string, today: string) => (date.slice(0, 4) === today.slice(0, 4) ? text : `${text} ${date.slice(0, 4)}`)
-
-/** For a tapped point on a chart, with its day. */
-export const pointDate = (date: string, today: string) => withYear(formatDate(date), date, today)
 
 /** For under a chart, where the day of the week says nothing. */
 export const axisDate = (date: string, today: string) => withYear(`${ordinal(atNoon(date).getDate())} ${monthOf(atNoon(date))}`, date, today)

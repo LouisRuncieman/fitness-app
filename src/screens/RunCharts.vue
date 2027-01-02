@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import type { LogEntry } from '../log/log'
 import { schedule } from '../program/current'
-import { axisDate, pointDate } from '../program/program'
+import { axisDate, formatDate } from '../program/program'
 import { placeOf } from '../progress/days'
 import { runDaysIn, runsIn, summaryOf, type Run } from '../progress/runs'
 import { formatDuration } from '../watch/workout'
@@ -33,7 +33,7 @@ const bpm = (value: number) => `${Math.round(value)} bpm`
 const line = (read: (run: Run) => number | undefined, format: (value: number) => string) =>
   runs.value.flatMap((run): Point[] => {
     const value = read(run)
-    return value === undefined ? [] : [{ label: `${run.km.toFixed(2)} km, ${pointDate(run.date, props.today)}`, value, text: format(value), at: placeOf(run.date, props.from, props.today), date: run.date }]
+    return value === undefined ? [] : [{ label: `${run.km.toFixed(2)} km, ${formatDate(run.date, props.today)}`, value, text: format(value), at: placeOf(run.date, props.from, props.today), date: run.date }]
   })
 const pace = computed(() => line((run) => run.pace, (value) => `${formatDuration(value)}/km`))
 const heartRate = computed(() => line((run) => run.heartRate, (value) => `${value} bpm`))

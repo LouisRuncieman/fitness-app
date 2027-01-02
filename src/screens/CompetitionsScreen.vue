@@ -15,7 +15,7 @@ const goals = computed(() => profile.value.targets ?? [])
 const ahead = computed(() => competitionsAhead(goals.value, props.today))
 const over = computed(() => competitionsOver(goals.value, props.today))
 const suggestions = computed(() => suggested(goals.value, schedule.value, props.today))
-const dateOf = (date: string) => `${formatDate(date)} ${date.slice(0, 4)}`
+const dateOf = (date: string) => formatDate(date, props.today)
 
 const name = ref('')
 function add(title: string, date?: string) {

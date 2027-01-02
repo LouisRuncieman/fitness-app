@@ -68,7 +68,7 @@ function pick(next: string, keepOpen: boolean) {
   period.value = next
   isFilterOpen.value = keepOpen
 }
-const dateOf = (date: string) => (date.slice(0, 4) === props.today.slice(0, 4) ? formatDate(date) : `${formatDate(date)} ${date.slice(0, 4)}`)
+const dateOf = (date: string) => formatDate(date, props.today)
 type Tile = (typeof days.value)[number]
 
 /** How big a day was, by the RPE of its session. A competition has a row of its own. */

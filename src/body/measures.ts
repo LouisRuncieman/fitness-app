@@ -69,7 +69,7 @@ const AVERAGE_DAY = { calories: 'an average day', floors: 'a day with some' }
 
 /** The cards for Home: only of what was measured lately. */
 export function bodyCards(body: Body, today: string): BodyCard[] {
-  const day = (date: string) => (date === today ? 'today' : date === addDays(today, -1) ? 'yesterday' : formatDate(date))
+  const day = (date: string) => (date === today ? 'today' : date === addDays(today, -1) ? 'yesterday' : formatDate(date, today))
   const format = (key: MeasureKey, value: number) => MEASURES[key].format(value)
   const measured = (key: MeasureKey) => latestOf(body, key, today, MEASURED_DAYS)
   /** One from days ago would say nothing about now. */

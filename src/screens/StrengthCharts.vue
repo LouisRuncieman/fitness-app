@@ -10,7 +10,7 @@ import { computed, onMounted } from 'vue'
 import type { BodyDay, LogEntry } from '../log/log'
 import { liftBests, USUAL } from '../profile/bests'
 import { loadProfile, profile } from '../profile/profile'
-import { axisDate, pointDate } from '../program/program'
+import { axisDate, formatDate } from '../program/program'
 import { placeOf } from '../progress/days'
 import { liftNames, liftsIn, maxByDay } from '../progress/lifts'
 import TrendChart, { barsFrom, type Point } from './TrendChart.vue'
@@ -36,7 +36,7 @@ const whole = (value: number) => String(Math.round(value * 10) / 10)
 
 const points = computed(() =>
   maxByDay(lifts.value.filter((lift) => lift.key === key.value)).map(
-    (lift): Point => ({ label: `${kg(lift.weight)} × ${lift.reps}, ${pointDate(lift.date, props.today)}`, value: lift.max, text: `${Math.round(lift.max!)} kg`, at: placeOf(lift.date, props.from, props.today), date: lift.date }),
+    (lift): Point => ({ label: `${kg(lift.weight)} × ${lift.reps}, ${formatDate(lift.date, props.today)}`, value: lift.max, text: `${Math.round(lift.max!)} kg`, at: placeOf(lift.date, props.from, props.today), date: lift.date }),
   ),
 )
 const best = computed(() => {

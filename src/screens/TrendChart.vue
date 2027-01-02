@@ -1,5 +1,5 @@
 <script lang="ts">
-import { addDays, axisDate, pointDate } from '../program/program'
+import { addDays, axisDate, formatDate } from '../program/program'
 import { weeksFrom } from '../progress/days'
 
 const THIS_WEEK = 'This week so far'
@@ -14,14 +14,13 @@ export function barsFrom(from: string, today: string): { each: 'day' | 'week'; s
   if (today > addDays(from, 6)) return { each: 'week', spans: weeksFrom(from, today).map((week) => ({ ...week, label: weekLabel(week, today), partial: isPartWeek(week) })) }
   const spans = []
   // A day without training is a day's zero, and counts in the average like any other.
-  for (let day = from; day <= today; day = addDays(day, 1)) spans.push({ from: day, to: day, label: pointDate(day, today), partial: day === today })
+  for (let day = from; day <= today; day = addDays(day, 1)) spans.push({ from: day, to: day, label: formatDate(day, today), partial: day === today })
   return { each: 'day', spans }
 }
 </script>
 
 <script setup lang="ts">
 import { computed, inject, ref, watch } from 'vue'
-import { formatDate } from '../program/program'
 import { scaleFor } from '../progress/scale'
 
 export interface Point {

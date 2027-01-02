@@ -67,7 +67,7 @@ const title = computed(() => activity.value?.label ?? (programError.value ? 'No 
     <div v-else-if="activity" class="pattern-box"><div class="pattern-below"><TypePattern :type="activity.type" class="h-[100cqh]! overflow-visible [mask-image:none]" /></div></div>
     <GoldStars v-if="competition" />
     <component :is="opens ? 'button' : 'div'" class="block w-full px-5 py-4 text-left" :class="{ 'after:absolute after:inset-0 after:z-[1]': opens }" @click="opens && emit('open')">
-      <span class="relative block text-sm font-semibold">{{ fromToday(date, today) }}, {{ formatDate(date) }}</span>
+      <span class="relative block text-sm font-semibold">{{ fromToday(date, today) }}, {{ formatDate(date, today) }}</span>
       <span class="relative mt-4 flex min-h-5 flex-wrap items-center gap-x-3.5 text-sm font-semibold"><span v-for="type in types" :key="type" class="flex items-center gap-1.5"><LineIcon :name="type" /><span class="first-letter:uppercase">{{ typeName(type) }}</span></span></span>
       <component :is="opens ? 'span' : 'h1'" class="relative block font-display leading-none" :style="{ fontSize: titleSize(title) }">{{ title }}</component>
       <span class="relative mt-2 flex min-h-6 items-center gap-1.5 font-medium">
