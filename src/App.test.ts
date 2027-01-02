@@ -390,6 +390,18 @@ describe('moving between days', () => {
   })
 })
 
+describe('the full log', () => {
+  it('is under More, and each day of it opens', async () => {
+    await choose('Log')
+    expect(heading()).toBe('Log')
+    const day = app.find('.log-day')
+    expect(day.text()).toContain('Squat')
+    await day.find('button').trigger('click')
+    await flushPromises()
+    expect(app.find('nav[aria-label="Days"]').exists()).toBe(true)
+  })
+})
+
 describe('the More drawer', () => {
   const drawer = () => app.find('[role=dialog]')
   const more = () => app.find('header [aria-haspopup=dialog]')

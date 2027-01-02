@@ -116,6 +116,9 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 - Only a name and notes are kept of an old program. Its days are those in the log.
 - The real patterns show at every size, yoga's flower included.
 
+## Log
+- Under More, *Log* is everything that was logged, newest first, a panel for each day that opens it.
+
 ## Days to come
 - A day that has not come has no circles for goals or RPE, because there is nothing to do yet. Its Log shows what is planned, with the numbers of last time.
 - *Edit* changes that plan in the same way as a log, for that day only, and *Back to the program's plan* undoes it. Nothing can be ticked off. A day changed by hand stays so when a new program is imported.
