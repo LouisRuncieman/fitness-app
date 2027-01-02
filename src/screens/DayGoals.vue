@@ -7,13 +7,14 @@ import { bareExercise } from '../program/bare'
 import { schedule } from '../program/current'
 import { lookUp } from '../program/program'
 import settings from '../settings.json'
-import { dayProgress } from '../watch/workout'
+import { dayProgress, formatDuration } from '../watch/workout'
 import DoneTick from './DoneTick.vue'
+import GarminMark from './GarminMark.vue'
 import LineIcon from './LineIcon.vue'
 import QuarterRing from './QuarterRing.vue'
 import SessionEffort from './SessionEffort.vue'
 
-/** Two goals, the minimum and the whole program, and beside them how hard it was. */
+/** Whether it was done, then how long it took and the heart rate, then how hard it was. */
 const props = defineProps<{
   date: string
   today: string
@@ -72,6 +73,20 @@ const progress = computed(() => dayProgress(props.entries, settings.minimumMinut
 const isTicked = computed(() => props.entries.some(({ minimum }) => minimum))
 const hasTick = computed(() => isTicked.value || props.entries.some(({ program }) => program))
 const whole = computed(() => programProgress(plan.value, props.entries))
+/** The day's workouts as one: their time, and the average heart rate over those that have it. */
+const workout = computed(() => {
+  const watched = props.entries.flatMap(({ watch }) => watch ?? [])
+  if (watched.length === 0) {
+    // Typed in. In minimum mode the ring already counts it.
+    const minutes = props.show === 'minimum' || (!plan.value && !whole.value.ticked) ? undefined : progress.value.minutes
+    return minutes ? { time: `${minutes} min` } : undefined
+  }
+  const measured = watched.filter(({ heartRate }) => heartRate)
+  const sum = (values: number[]) => values.reduce((total, value) => total + value, 0)
+  const bpm = measured.length > 0 ? Math.round(sum(measured.map(({ heartRate, seconds }) => heartRate! * seconds)) / sum(measured.map(({ seconds }) => seconds))) : undefined
+  // Health Connect is only read for what Garmin's app wrote there, so both came from Garmin.
+  return { time: formatDuration(sum(watched.map(({ seconds }) => seconds))), bpm, isGarmin: true }
+})
 const heading = computed(() => {
   if (props.entries.length === 0) return 'Minimum'
   if (!showMinutes.value) return 'Logged'
@@ -84,7 +99,7 @@ const heading = computed(() => {
 <template>
   <section class="panel px-3" aria-label="Goals">
     <!-- Fewer beside each other only if large text leaves no room. -->
-    <div class="grid grid-cols-[repeat(auto-fit,minmax(min(5.5rem,100%),1fr))] gap-x-2 gap-y-5">
+    <div class="grid grid-cols-[repeat(auto-fit,minmax(min(5rem,100%),1fr))] gap-x-2 gap-y-5">
       <!-- The minutes are only counted out in minimum mode, and on a day with nothing planned. -->
       <div v-if="show === 'minimum' || (!plan && !whole.ticked)" class="goal flex flex-col items-center text-center">
         <QuarterRing v-if="showMinutes" :done="progress.done" @click="isTicked && offer(!offered)">
@@ -120,6 +135,16 @@ const heading = computed(() => {
         <button v-if="isTicked && offered && !whole.done" class="press min-h-12 px-4 text-sm font-semibold" aria-label="Undo the minimum’s tick" :disabled="disabled" @click="emit('untick', 'minimum')">Undo</button>
         <!-- A day gone by can still be ticked for its minimum. -->
         <button v-else-if="date < today && progress.done < 1" class="press min-h-12 px-4 text-sm font-semibold underline" :disabled="disabled" @click="tick('minimum')">Tick the minimum</button>
+      </div>
+      <div v-if="workout" class="workout flex flex-col items-center text-center">
+        <p class="grid size-18 shrink-0 place-content-center rounded-full bg-page leading-tight">
+          <span class="font-display" :class="workout.time.length > 5 ? 'text-sm' : 'text-lg'">{{ workout.time }}</span>
+          <span v-if="workout.bpm" class="flex items-center justify-center gap-0.5 text-xs font-semibold">
+            <svg class="size-3 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15.5 2.5 12 2.5 8.5a4.9 4.9 0 0 1 9.5-1.8 4.9 4.9 0 0 1 9.5 1.8c0 3.5-2.5 7-9.5 12.5z" /></svg>
+            {{ workout.bpm }}<span class="sr-only"> beats a minute on average</span>
+          </span>
+        </p>
+        <h2 class="my-2 font-display leading-tight"><template v-if="workout.isGarmin"><span class="sr-only">Time and heart rate from </span><GarminMark /></template><template v-else>Time</template></h2>
       </div>
       <!-- Not a goal but a measure, so it has no ring. -->
       <div class="goal flex flex-col items-center text-center">

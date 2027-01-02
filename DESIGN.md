@@ -122,6 +122,9 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 ## Crossed off
 - A planned exercise that was crossed off reads *Not doing* while the log is edited, and *Didn’t do* otherwise.
 
+## The day's numbers
+- One card, in this order: was it done, then the time with the average heart rate under it in one circle, then the session RPE. The middle one is marked with Garmin's logo when it came from the watch, and is not there without a time.
+
 ## Days to come
 - A day that has not come has no circles for goals or RPE, because there is nothing to do yet. Its Log shows what is planned, with the numbers of last time.
 - *Edit* changes that plan in the same way as a log, for that day only, and *Back to the program's plan* undoes it. Nothing can be ticked off. A day changed by hand stays so when a new program is imported.
