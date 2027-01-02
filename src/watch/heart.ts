@@ -2,7 +2,7 @@ import { parseBpm } from '../profile/profile'
 import type { HeartCurve, LogEntry } from '../log/log'
 import settings from '../settings.json'
 
-export interface Beat {
+interface Beat {
   /** Milliseconds. */
   time: number
   bpm: number
@@ -44,7 +44,7 @@ export function curveFrom(readings: Beat[], start: number, end: number): { maxHe
 /** Whether there is nothing left to wait for. The readings can arrive later than the workout. */
 export const isComplete = ({ bpm }: HeartCurve) => bpm.filter((value) => value !== null).length >= bpm.length * 0.9
 
-export interface MaxHeartRate {
+interface MaxHeartRate {
   bpm: number
   /** From the profile. Otherwise it is only the highest seen so far, which can be too low. */
   isTyped: boolean

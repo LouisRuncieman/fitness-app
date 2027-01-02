@@ -171,6 +171,7 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 161. Only the main lifts have personal bests, as the exercise list says.
 162. Saving is quicker: the log is read once, and the screen is redrawn before the widget numbers are worked out.
 163. A test holds how the code is layered, and the three files that imported each other in a circle no longer do.
+164. Code and styles that nothing used are gone.
 
 ## Done when
 Three correct mornings, three days of logs exported, one update installed without data loss.

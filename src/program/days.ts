@@ -2,7 +2,7 @@ import type { LogEntry } from '../log/log'
 import type { Goal } from '../profile/goals'
 import { addDays, type ProgramDay } from './program'
 
-export interface DayRow {
+interface DayRow {
   date: string
   plan?: ProgramDay
   entries: LogEntry[]

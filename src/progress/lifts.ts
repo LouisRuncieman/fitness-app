@@ -5,7 +5,7 @@ import type { LogEntry } from '../log/log'
 import { rpeOf } from './days'
 
 /** One logged line of sets with a weight. */
-export interface Lift {
+interface Lift {
   date: string
   key: string
   name: string

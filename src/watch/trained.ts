@@ -2,7 +2,7 @@ import { byDate, type LogEntry } from '../log/log'
 import { addDays } from '../program/program'
 import { dayProgress } from './workout'
 
-export type DayState = 'done' | 'part' | 'none' | 'later' | 'outside'
+type DayState = 'done' | 'part' | 'none' | 'later' | 'outside'
 
 /**
  * One month as whole weeks, Monday first. Days before the first one planned or logged are outside, as are

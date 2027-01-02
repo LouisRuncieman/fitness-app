@@ -117,13 +117,13 @@ export function heirOf(entry: LogEntry, all: LogEntry[]): LogEntry | undefined {
 /** A tap on − or +, or what was typed in its place. */
 export type RpeChange = { by: 1 | -1 } | { to: string }
 /** What one tap makes of an RPE. Empty starts at 1, one less than 1 is empty again, and there is no more than 10. From a half it goes to the next whole one. */
-export function nextRpe(rpe: number | undefined, by: 1 | -1): number | undefined {
+function nextRpe(rpe: number | undefined, by: 1 | -1): number | undefined {
   if (rpe === undefined) return by > 0 ? 1 : undefined
   const next = by < 0 ? Math.ceil(rpe) + by : Math.floor(rpe) + by
   return next < 1 ? undefined : Math.min(10, next)
 }
 /** One that was typed. Empty takes it away, and what is no number changes nothing. */
-export function typedRpe(text: string): number | undefined | null {
+function typedRpe(text: string): number | undefined | null {
   if (!text.trim()) return undefined
   const rpe = Number(text.replace(',', '.'))
   return rpe > 0 ? Math.min(10, Math.max(1, rpe)) : null

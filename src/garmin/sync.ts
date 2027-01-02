@@ -40,7 +40,7 @@ const REQUESTS: Request[] = [
   { name: 'weight', path: (from, to) => `/weight-service/weight/all/${from}/${to}`, read: weightDays, isNeeded: () => fromGarmin('body'), chunk: 364 },
 ]
 
-export interface BodyResult {
+interface BodyResult {
   /** Days, nights and workouts added or updated. */
   added: number
   /** Why some of it could not be read. */

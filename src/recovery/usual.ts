@@ -49,7 +49,7 @@ export interface Reading {
   isSign: boolean
 }
 
-export interface Recovery {
+interface Recovery {
   asleep: Reading
   pulse?: Reading
   hrv?: Reading

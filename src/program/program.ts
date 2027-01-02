@@ -31,7 +31,7 @@ export interface ProgramDay {
   exercises: Exercise[]
 }
 
-export type Lookup =
+type Lookup =
   | { kind: 'session'; day: ProgramDay }
   | { kind: 'before'; firstDay: ProgramDay }
   | { kind: 'after'; lastDay: ProgramDay }

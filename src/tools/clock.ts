@@ -32,7 +32,7 @@ export const DEFAULTS: ClockSettings = {
 
 export const LEAD_IN = 3
 
-export interface Phase {
+interface Phase {
   kind: 'ready' | 'work' | 'rest'
   /** Infinity for a stopwatch without a cap. */
   seconds: number
@@ -55,7 +55,7 @@ export function phasesOf(settings: ClockSettings): Phase[] {
   return settings.leadIn ? [{ kind: 'ready', seconds: LEAD_IN, round: 1 }, ...phases] : phases
 }
 
-export interface Moment {
+interface Moment {
   phase: Phase
   /** Seconds into this phase, and left of it. */
   passed: number

@@ -101,7 +101,7 @@ export function streaks(days: TrainedDay[]): { current: number; best: number } {
   return { current, best }
 }
 
-export interface Period {
+interface Period {
   from: string
   to: string
   days: TrainedDay[]
@@ -126,7 +126,7 @@ export function toWeeks(days: TrainedDay[]): Period[] {
 
 export const minutesIn = (days: TrainedDay[]) => sum(days.map(({ minutes }) => minutes))
 
-export interface Load {
+interface Load {
   date: string
   /** The last seven days together, at the average of those known. Undefined if too few are. */
   load: number | undefined

@@ -115,7 +115,7 @@ export function newEntries(found: LogEntry[], { entries, seenIds }: LogContents)
   })
 }
 
-export interface DayProgress {
+interface DayProgress {
   /** 0 to 1, for the ring. */
   done: number
   /** Whole minutes from the watch or typed in, if there are any. */

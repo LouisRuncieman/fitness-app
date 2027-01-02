@@ -5,7 +5,7 @@ import { minutesIn, streaks, toWeeks, type TrainedDay } from './days'
 import { liftNames } from './lifts'
 import { runsIn } from './runs'
 
-export interface Record {
+interface Record {
   label: string
   text: string
   /** Undefined if it was not on one day. */

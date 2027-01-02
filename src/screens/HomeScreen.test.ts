@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { mount } from '@vue/test-utils'
-import { expect, it } from 'vitest'
+import { expect, it, onTestFinished, vi } from 'vitest'
 import type { LogContents, LogEntry } from '../log/log'
 import { loaded, profile } from '../profile/profile'
 import { program } from '../program/current'
@@ -41,6 +41,9 @@ it('shows what Garmin adds once there is something from today', () => {
 })
 
 it('counts down to the next competition only, and shows how goals are going', async () => {
+  // A date has its year once it is not this one, so the clock has to be the one the test means.
+  vi.setSystemTime(new Date(`${TODAY}T12:00:00`))
+  onTestFinished(() => void vi.useRealTimers())
   loaded.value = true
   const contents = { ...log(0), entries: [{ id: 'a', date: TODAY, logged_at: '', raw_text: 'Deadlift 1×1 150kg' }] }
   expect(card('Goals', contents)).toContain('Set a goal')
@@ -49,7 +52,7 @@ it('counts down to the next competition only, and shows how goals are going', as
     ...profile.value,
     targets: [{ id: 'b', title: 'Later', date: '2027-02-10', ...comp }, { id: 'a', title: 'Hyrox', date: '2027-01-10', ...comp }, { id: 'c', title: 'Deadlift 200 kg', target: { kind: 'lift', name: 'Deadlift', kg: 200 } }, { id: 'd', title: 'Deadlift 140 kg', target: { kind: 'lift', name: 'Deadlift', kg: 140 } }, { id: 'e', title: 'Touch my toes' }],
   }
-  expect(card('Upcoming competition', contents)).toBe('Upcoming competitionHyroxSun 10th Jan10days to go')
+  expect(card('Upcoming competition', contents)).toBe('Upcoming competitionHyroxSun 10th Jan 202710days to go')
   // The one that was reached is gone.
   expect(card('Goals', contents)).toBe('GoalsDeadlift 200 kgTouch my toes')
 })

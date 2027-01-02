@@ -2,7 +2,7 @@ import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core'
 import { ref, watch } from 'vue'
 
 export const MODES = { system: 'Phone', light: 'Light', dark: 'Dark' } as const
-export type Mode = keyof typeof MODES
+type Mode = keyof typeof MODES
 
 /** Storage can be blocked or hold an old value, and a theme is never worth failing to start over. */
 function storedMode(): Mode {

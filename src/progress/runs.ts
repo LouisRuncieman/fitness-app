@@ -18,7 +18,7 @@ export interface Run {
 /** Shorter ones say little about pace. */
 export const LEAST_KM = 0.5
 
-export interface RunSummary {
+interface RunSummary {
   runs: number
   km: number
   /** Seconds for each kilometre, over all of them together. */

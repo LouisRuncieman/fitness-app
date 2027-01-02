@@ -10,7 +10,7 @@ import { mean } from '../progress/days'
 export type MeasureKey = 'weight' | 'bodyFat' | 'systolic' | 'diastolic' | 'calories' | 'floors' | 'breaths' | 'oxygen'
 type Body = ReadonlyMap<string, BodyDay>
 
-export interface Measure {
+interface Measure {
   /** For Settings. */
   name: string
   /** Above its chart. */
@@ -35,7 +35,7 @@ export const MEASURES: Record<MeasureKey, Measure> = {
 }
 export const MEASURE_KEYS = Object.keys(MEASURES) as MeasureKey[]
 
-export interface Known {
+interface Known {
   date: string
   value: number
 }
@@ -53,7 +53,7 @@ export function latestOf(body: Body, key: MeasureKey | 'vo2Max', today: string, 
   return { ...latest, ...(before && { before: before.value }) }
 }
 
-export interface BodyCard {
+interface BodyCard {
   icon: 'weight' | 'pressure' | 'calories' | 'floors' | 'breaths'
   title: string
   value: string

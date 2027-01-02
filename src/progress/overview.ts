@@ -13,7 +13,7 @@ import { formatDuration } from '../watch/workout'
 export const WEEKS = 8
 
 /** One kind of numbers in short, for the Analytics overview and the widgets. */
-export interface Card {
+interface Card {
   page: Category
   title: string
   value: string

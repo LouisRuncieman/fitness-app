@@ -121,7 +121,7 @@ export function withBests(profile: Profile, entries: LogEntry[], runDays: Readon
   return filled
 }
 
-export interface NewBest {
+interface NewBest {
   id: string
   name: string
   /** The logged lines that earned it: each one that beat all before it. */
