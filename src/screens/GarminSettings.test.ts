@@ -3,7 +3,7 @@ import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { GarminError } from '../garmin/api'
 
-const api = vi.hoisted(() => ({ connect: vi.fn(), disconnect: vi.fn(), isConnected: vi.fn(), syncBody: vi.fn(), readAgain: vi.fn() }))
+const api = vi.hoisted(() => ({ connect: vi.fn(), disconnect: vi.fn(), isConnected: vi.fn(), syncBody: vi.fn(), readAgain: vi.fn(), olderYear: vi.fn(), readOlder: vi.fn() }))
 vi.mock('../garmin/sync', () => api)
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => true } }))
 const { default: GarminSettings } = await import('./GarminSettings.vue')

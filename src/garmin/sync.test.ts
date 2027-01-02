@@ -278,3 +278,19 @@ it('takes everything from Garmin without Health Connect, whatever was preferred'
   setHealthConnected(true)
   chooseSource('garmin')
 })
+
+it('brings in one earlier year at a time, and goes on with one that was cut short', async () => {
+  await sync.connect('key')
+  await sync.syncBody()
+  expect(await sync.olderYear()).toBe(2025)
+  pages = { dailysummaries: 500 }
+  expect((await sync.readOlder()).problems).not.toEqual([])
+  expect(await sync.olderYear()).toBe(2025)
+  native.request.mockClear()
+  pages = { dailysummaries: { data: [{ calendarDate: '2025-03-01', stress: { avgLevel: 20 } }] } }
+  expect(await sync.readOlder()).toEqual({ added: 1, problems: [] })
+  const spans = asked('dailysummaries').map(({ url }) => url.split('?')[1])
+  expect([spans[0], spans.at(-1)]).toEqual(['startDate=2025-01-01&endDate=2025-01-28', 'startDate=2025-12-31&endDate=2025-12-31'])
+  expect(native.file).toContain('{"body":"2025-03-01","stress":20}')
+  expect([await sync.olderYear(), saved().from, saved().older]).toEqual([2024, '2025-01-01', undefined])
+})

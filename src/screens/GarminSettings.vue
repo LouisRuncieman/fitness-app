@@ -3,7 +3,7 @@ import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { Capacitor } from '@capacitor/core'
 import { describe } from '../describe'
 import { GarminError } from '../garmin/api'
-import { askSoon, connect, disconnect, isConnected, readAgain, syncBody } from '../garmin/sync'
+import { askSoon, connect, disconnect, isConnected, olderYear, readAgain, readOlder, syncBody } from '../garmin/sync'
 import { formatDate, localDate } from '../program/program'
 import settings from '../settings.json'
 import { chooseSource, type Kind, type Source } from '../watch/sources'
@@ -21,6 +21,11 @@ const key = ref('')
 const busy = ref(false)
 const checked = ref('')
 const errors = ref<string[]>([])
+/** The earlier year that can be brought in next, and what came of the last one. */
+const year = ref<number>()
+const isBringing = ref(false)
+const brought = ref('')
+watch(isOn, async (on) => (year.value = on ? await olderYear() : undefined))
 watch([isOn, isRefused], () => emit('connected', isOn.value === true && !isRefused.value))
 
 /** Garmin no longer accepts the key. The app says so on Home too, because nothing new would come in. */
@@ -79,6 +84,25 @@ async function read(isAsked: boolean) {
   const time = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
   checked.value = `Refreshed at ${time}: ${result.added === 0 ? 'nothing new' : `${result.added} added or updated`}.`
 }
+
+const bring = () =>
+  run(async () => {
+    const asked = year.value
+    brought.value = ''
+    isBringing.value = true
+    try {
+      const result = await readOlder()
+      errors.value = result.problems
+      if (result.added > 0) emit('logged')
+      brought.value =
+        result.problems.length > 0
+          ? `Not all of ${asked} could be read. Tap again to get the rest.`
+          : `${asked}: ${result.added === 0 ? 'Garmin had nothing new' : `${result.added} added or updated`}.`
+      year.value = await olderYear()
+    } finally {
+      isBringing.value = false
+    }
+  })
 
 const add = () =>
   run(async () => {
@@ -154,7 +178,11 @@ onUnmounted(() => document.removeEventListener('visibilitychange', onVisible))
     </h3>
     <template v-if="isOn && !isRefused">
       <p>Connected, and read when you open the app, at most every {{ settings.garmin.minutesBetween }} minutes.</p>
-      <button class="button-quiet w-full" :disabled="busy" @click="run(() => read(true))">{{ busy ? 'Refreshing…' : 'Refresh' }}</button>
+      <button class="button-quiet w-full" :disabled="busy" @click="run(() => read(true))">{{ busy && !isBringing ? 'Refreshing…' : 'Refresh' }}</button>
+      <template v-if="year">
+        <button class="button-quiet w-full" :disabled="busy" @click="bring">{{ isBringing ? `Getting ${year}…` : `Bring in ${year}` }}</button>
+        <p class="text-sm text-muted" role="status">{{ isBringing ? 'This can take a few minutes. Keep the app open.' : brought || 'Older history from Garmin, one year at a time.' }}</p>
+      </template>
       <button v-if="isFailing" class="button-quiet w-full" @click="stopReminding">Stop reminding me on Home</button>
       <button v-if="!isLeaving" class="button-quiet w-full" :disabled="busy" @click="isLeaving = true">Disconnect</button>
       <template v-else>
