@@ -46,7 +46,7 @@ it('says what is wrong with each row', () => {
 it('asks for exactly the table it reads, with every name it knows', () => {
   const text = oldLogRequest(TODAY)
   // With the column for circuits, which an older table may leave out.
-  expect(text).toContain(HEAD.replace('notes,', 'notes,circuit,'))
+  expect(text).toContain(HEAD.replace('distance,', 'distance,calories,').replace('notes,', 'notes,circuit,'))
   expect(read(formatCsv(libraryNames().map((name) => ['2024-03-18', name, ...Array<string>(8).fill('')])).slice(1))).toMatchObject({ problems: [], unknown: [] })
 })
 
@@ -150,4 +150,13 @@ it('keeps a circuit, and the ids of rows that are in none', () => {
   expect(next.problems).toEqual([])
   expect(next.entries[0]!.id).toBe(old.entries[0]!.id)
   expect(next.entries.map(({ circuit }) => circuit)).toEqual([undefined, 'old-2024-03-19-1', 'old-2024-03-19-1'])
+})
+
+it('takes calories in their own column or in the distance, and rows without them keep their id', () => {
+  const head = HEAD.replace('distance,', 'distance,calories,')
+  const rows = readOldLog(`${head}\n2024-03-18,Rowing Machine,,,,7:30,,45,,,row`, empty, TODAY)
+  expect(rows.entries[0]!.exercise).toEqual({ name: 'Rowing Machine', time: '7:30', calories: '45' })
+  expect(read('2024-03-18,Rowing Machine,,,,,45 cal,,,row').entries[0]!.exercise).toEqual({ name: 'Rowing Machine', calories: '45' })
+  const without = read('2024-03-18,Squat,3,5,100,,,,,').entries[0]!.id
+  expect(readOldLog(`${head}\n2024-03-18,Squat,3,5,100,,,,,,`, empty, TODAY).entries[0]!.id).toBe(without)
 })

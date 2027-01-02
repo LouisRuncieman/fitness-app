@@ -150,4 +150,4 @@ export function withRpe(exercise: Exercise, change: RpeChange): Exercise | undef
 export const oneMore = ({ rpe: _, notes: __, ...numbers }: Exercise): Exercise => ({ ...numbers, ...(numbers.sets && { sets: '1' }) })
 
 /** Numbers without sets are one set. Only a name says nothing of how much. */
-export const setsShown = ({ sets, reps, weight, time, distance }: Exercise) => sets ?? (reps || weight || time || distance ? '1' : undefined)
+export const setsShown = ({ sets, reps, weight, time, distance, calories }: Exercise) => sets ?? (reps || weight || time || distance || calories ? '1' : undefined)

@@ -27,3 +27,8 @@ it('leaves alone what it cannot be sure of', () => {
 it('asks for a weight only where there is one', () => {
   expect(['Plank', 'Pull-up', 'Ring Dip', 'Weighted Pull-up', 'Assisted Pull-up', 'Squat', 'Sit-up'].map((name) => measuresOf(name).join())).toEqual(['time', 'reps', 'reps', 'reps,weight', 'reps,weight', 'reps,weight', 'reps,weight'])
 })
+
+it('keeps calories from the distance in their own field', () => {
+  expect(asStored({ name: 'row', distance: '45 cal' })).toEqual({ name: 'Rowing Machine', calories: '45' })
+  expect(asStored({ name: 'Rowing Machine', distance: '45 cal', calories: '30' })).toEqual({ name: 'Rowing Machine', distance: '45 cal', calories: '30' })
+})

@@ -8,8 +8,10 @@ export interface Exercise {
   weight?: string
   /** In minutes if it is only a number, or like 7:30. */
   time?: string
-  /** With its unit, such as 5 km or 45 cal. */
+  /** With its unit, such as 5 km or 500 m. */
   distance?: string
+  /** A number, as a cardio machine counts them. */
+  calories?: string
   rpe?: string
   notes?: string
 }
@@ -17,9 +19,9 @@ export interface Exercise {
 /** As a plan has it. Those with the same `circuit` are done round after round. */
 export type PlannedExercise = Exercise & { circuit?: string }
 
-export const EXERCISE_FIELDS = ['name', 'sets', 'reps', 'weight', 'time', 'distance', 'rpe', 'notes'] as const
+export const EXERCISE_FIELDS = ['name', 'sets', 'reps', 'weight', 'time', 'distance', 'calories', 'rpe', 'notes'] as const
 /** The numbers worth copying from last time. How it felt is different every time. */
-export const LOAD_FIELDS = ['sets', 'reps', 'weight', 'time', 'distance'] as const
+export const LOAD_FIELDS = ['sets', 'reps', 'weight', 'time', 'distance', 'calories'] as const
 
 const isNumber = (value: string) => /^[\d.,–-]+$/.test(value)
 const isRange = (value: string) => /\d\s*[–-]\s*\d/.test(value)
@@ -67,7 +69,7 @@ export function tidy(exercise: Exercise): Exercise {
 }
 
 /** "3×5 95kg", without the name. */
-export function formatLoad({ sets, reps, weight, time, distance }: Exercise): string {
+export function formatLoad({ sets, reps, weight, time, distance, calories }: Exercise): string {
   const parts: string[] = []
   if (sets && reps) parts.push(`${sets}×${reps}`)
   else if (sets) parts.push(`${sets} sets`)
@@ -75,6 +77,7 @@ export function formatLoad({ sets, reps, weight, time, distance }: Exercise): st
   if (weight) parts.push(isNumber(weight) ? `${weight}kg` : weight)
   if (time) parts.push(isNumber(time) ? `${time} min` : time)
   if (distance) parts.push(distance)
+  if (calories) parts.push(isNumber(calories) ? `${calories} cal` : calories)
   return parts.join(' ')
 }
 
@@ -90,7 +93,7 @@ const FREE = String.raw`(?<![\d.,+–-]|\d\s*[×x]\s*)(${RANGE})\s*`
 // A rest is not training time.
 const NOT_REST = String.raw`(?<!\brest\s*(?:of\s*)?)`
 const PATTERNS: [RegExp, (match: RegExpExecArray) => Partial<Exercise>][] = [
-  [new RegExp(String.raw`(${RANGE})\s*[×x]\s*(${RANGE})(?![\d.,]*\s*(?:km|m|kg|cal|min|sec|s)\b)`, 'i'), (m) => ({ sets: m[1], reps: m[2] })],
+  [new RegExp(String.raw`(${RANGE})\s*[×x]\s*(${RANGE})(?![\d.,]*\s*(?:km|m|kg|kcal|cals?|calories|min|sec|s)\b)`, 'i'), (m) => ({ sets: m[1], reps: m[2] })],
   [new RegExp(`${FREE}reps\\b`, 'i'), (m) => ({ reps: m[1] })],
   [new RegExp(`(?:@|\\bat)?\\s*${FREE}kg\\b`, 'i'), (m) => ({ weight: m[1] })],
   [/\bbodyweight\b/i, (m) => ({ weight: m[0] })],
@@ -98,7 +101,8 @@ const PATTERNS: [RegExp, (match: RegExpExecArray) => Partial<Exercise>][] = [
   [new RegExp(String.raw`${NOT_REST}(?<![\d:])\d+:\d{2}(?::\d{2})?\b(?!\s*rest)`, 'i'), (m) => ({ time: m[0] })],
   [new RegExp(`${NOT_REST}${FREE}min\\b(?!\\s*rest)`, 'i'), (m) => ({ time: m[1] })],
   [new RegExp(`${NOT_REST}${FREE}(?:sec|s)\\b(?!\\s*rest)`, 'i'), (m) => ({ time: m[0] })],
-  [new RegExp(`${FREE}(?:km|m|cal)\\b`, 'i'), (m) => ({ distance: m[0] })],
+  [new RegExp(`${FREE}(?:km|m)\\b`, 'i'), (m) => ({ distance: m[0] })],
+  [new RegExp(`${FREE}(?:kcal|cals?|calories)\\b`, 'i'), (m) => ({ calories: m[1] })],
 ]
 
 /** Reads one line such as "Squat 3×5 95kg". What does not fit an empty field becomes notes, so nothing is lost. */
@@ -169,7 +173,7 @@ export function startFromPlan(plan: Exercise, last?: Exercise): Exercise {
 
 /** Whether "did it" says everything, so there is nothing left to fill in. Push-ups had no weight last time either. */
 export function isExact(plan: Exercise, last?: Exercise): boolean {
-  const hasLoad = Boolean(plan.weight || plan.time || plan.distance || (plan.reps && last?.reps && !last.weight))
+  const hasLoad = Boolean(plan.weight || plan.time || plan.distance || plan.calories || (plan.reps && last?.reps && !last.weight))
   // The plan does not say it, so the user should.
   if (!plan.weight && last?.weight) return false
   return hasLoad && LOAD_FIELDS.every((field) => !plan[field] || !isRange(plan[field]))

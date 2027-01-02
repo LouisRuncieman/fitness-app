@@ -86,7 +86,7 @@ export function exerciseChoices(entries: LogEntry[], schedule: ProgramDay[]): { 
   const usual = new Set(LIFTS.map(exerciseKey))
   return {
     lifts: unique([...LIFTS, ...names(all.filter(({ weight }) => kilos(weight)))]),
-    bodyweight: unique([...BODYWEIGHT, ...names(all.filter(({ name, weight, distance, reps, time }) => !kilos(weight) && !distance && (reps || time) && !usual.has(exerciseKey(name))))]),
+    bodyweight: unique([...BODYWEIGHT, ...names(all.filter(({ name, weight, distance, calories, reps, time }) => !kilos(weight) && !distance && !calories && (reps || time) && !usual.has(exerciseKey(name))))]),
   }
 }
 

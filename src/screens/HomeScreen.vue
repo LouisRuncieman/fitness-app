@@ -13,6 +13,7 @@ import { latestVo2Max } from '../progress/vo2'
 import { compared, hoursText, recoveryOn } from '../recovery/usual'
 import settings from '../settings.json'
 import { dayActivity } from '../watch/activity'
+import CalorieFix from './CalorieFix.vue'
 import CompetitionCard from './CompetitionCard.vue'
 import DayCard from './DayCard.vue'
 import LineIcon from './LineIcon.vue'
@@ -108,6 +109,9 @@ const training = computed(() => {
         <span class="block font-display text-xl leading-tight">{{ tomorrow.label }}</span>
       </span>
     </button>
+
+    <!-- A one-off, to be deleted with its files once it has been worked through. -->
+    <CalorieFix v-if="log" :entries="log.entries" />
 
     <template v-if="profileLoaded">
       <CompetitionCard v-if="competition" :goal="competition" :today="today" label="Upcoming competition" opens @open="emit('competition', competition.id)" />

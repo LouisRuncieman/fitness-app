@@ -10,12 +10,15 @@ const emit = defineEmits<{ change: [exercise: Exercise]; save: []; cancel: [] }>
 const FIELDS = [
   { key: 'time', label: 'Total time', hint: 'min', mode: 'text' },
   { key: 'distance', label: 'Distance', hint: '5 km', mode: 'text' },
+  { key: 'calories', label: 'Calories', hint: 'cal', mode: 'numeric' },
   { key: 'rpe', label: 'RPE', hint: '1–10', mode: 'decimal' },
 ] as const
 /** The RPE of a whole workout has its own box now, but one typed here before can still be changed. */
 const rated = !!props.editor.exercise.rpe
+/** Only there if they were typed, which was in the distance before they had a field. */
+const counted = !!props.editor.exercise.calories
 const isWatch = computed(() => props.editor.watchText !== undefined)
-const fields = computed(() => FIELDS.filter(({ key }) => (key === 'rpe' ? rated : !isWatch.value)))
+const fields = computed(() => FIELDS.filter(({ key }) => (key === 'rpe' ? rated : !isWatch.value && (key !== 'calories' || counted))))
 // The time is the point of a whole workout, so it must be one that can be counted.
 const canSave = computed(() => isWatch.value || minutesOf(props.editor.exercise.time?.trim()) !== undefined)
 

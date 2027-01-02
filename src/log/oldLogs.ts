@@ -10,9 +10,11 @@ import { partId, setsApart, wholeId } from './sets'
  * and the app checks that table and adds it to past days. It only ever adds, and knows its own rows by their id.
  */
 
-const FIELDS = ['date', ...EXERCISE_FIELDS.map((field) => (field === 'name' ? 'exercise' : field))]
-const COLUMNS = [...FIELDS, 'circuit', 'original']
-/** Tables from before circuits have no column for them. */
+const ALL = ['date', ...EXERCISE_FIELDS.map((field) => (field === 'name' ? 'exercise' : field))]
+/** What a row's id is made from. Calories came later, and only add to it where a row has them. */
+const FIELDS = ALL.filter((field) => field !== 'calories')
+const COLUMNS = [...ALL, 'circuit', 'original']
+/** Tables from before circuits or calories have no column for them. */
 const REQUIRED = [...FIELDS, 'original']
 const ID = 'old-'
 export const isOld = ({ id }: LogEntry) => id.startsWith(ID)
@@ -38,7 +40,8 @@ const CHECKS: Partial<Record<keyof Exercise, [fits: (text: string) => boolean, s
   reps: [(text) => /^\d+(\s*,\s*\d+)*$/.test(text), 'a whole number, such as 5, or a list such as 5,5,4 for sets that differ'],
   weight: [(text) => RANGE.test(text), 'kilograms as a number only, such as 62.5'],
   time: [(text) => minutesOf(text) !== undefined, 'minutes, or like 7:30'],
-  distance: [(text) => new RegExp(`^${NUMBER}\\s*(km|m|cal)$`).test(text), 'a number with km, m or cal'],
+  distance: [(text) => new RegExp(`^${NUMBER}\\s*(km|m|cal)$`).test(text), 'a number with km or m'],
+  calories: [(text) => new RegExp(`^${NUMBER}$`).test(text), 'a number only, such as 45'],
   rpe: [(text) => RANGE.test(text) && Number(text.split(/[–-]/).at(-1)) <= 10, 'a number from 1 to 10'],
 }
 
@@ -160,7 +163,7 @@ export function readOldLog(text: string, log: Pick<LogContents, 'entries' | 'see
     // As written, because what the app makes of a name can change.
     // A row without a circuit keeps the id it had before there were any.
     const circuit = at('circuit')
-    const row = JSON.stringify([...FIELDS.map(at), ...(circuit ? [circuit] : [])])
+    const row = JSON.stringify([...FIELDS.map(at), ...(circuit ? [circuit] : []), ...(at('calories') ? [`${at('calories')} cal`] : [])])
     const count = (seen.get(row) ?? 0) + 1
     seen.set(row, count)
     const id = `${ID}${date}-${hash(`${row}${count}`)}`
@@ -214,7 +217,8 @@ The table
 - reps: of one set, always a single whole number such as 5, never a list or a range. If the sets differ, write one row for each run of the same number: 10,7,7,7,5 is three rows, 1 set of 10, 3 sets of 7 and 1 set of 5. Reps on each side are written once: 8/8 is 8.
 - weight: kilograms, only the number. Turn pounds into kilograms, rounded to 0.5. For dumbbells, the weight of one. For a pull-up, chin-up or dip, only what was added, under the name that starts with Weighted. Empty if it was bodyweight.
 - time: minutes as a number, or like 7:30. Not the rest between sets.
-- distance: with its unit: km, m or cal.
+- distance: with its unit: km or m.
+- calories: only the number, as a rowing machine or bike shows it. Calories are not a time.
 - rpe: 1 to 10, only if the log says it.
 - notes: anything else worth keeping, short.
 - original: the exact words of my log that this row came from.

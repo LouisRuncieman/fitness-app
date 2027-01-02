@@ -10,7 +10,10 @@ it('shows what an exercise is measured in', () => {
   expect(shown({ name: 'Squat' })).toEqual(['sets', 'reps', 'kg'])
   expect(shown({ name: 'Pull-up', reps: '5' })).toEqual(['sets', 'reps'])
   expect(shown({ name: 'Weighted Pull-up', weight: '20' })).toEqual(['sets', 'reps', '+ kg'])
-  expect(shown({ name: 'Rowing Machine', distance: '500 m' })).toEqual(['distance', 'time'])
+  expect(shown({ name: 'Rowing Machine', distance: '500 m' })).toEqual(['distance', 'time', 'cal'])
+  // All three are there on a cardio machine, whichever has a number, also once it is only read.
+  for (const exercise of [{ name: 'Assault Bike' }, { name: 'Ski Erg', calories: '45' }, { name: 'Stair Climber', time: '5' }])
+    for (const fixed of [false, true]) expect(shown(exercise, { fixed }).filter((label) => label !== 'sets')).toEqual(['distance', 'time', 'cal'])
   expect(shown({ name: 'Plank' })).toEqual(['sets', 'time'])
 })
 
