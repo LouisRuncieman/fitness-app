@@ -40,7 +40,7 @@ What the app knows is in modules that load it once and are shared: `program/curr
 4. Ideas: voice logging, web version for other people, dismissible swipe cards suggesting what to do (bonus, for fun).
 
 ## Program file
-`program.csv` columns: Date, Day, Session, Goal session, 15-minute minimum, Minimum exercise (optional, such as "Jog"), Type, Exercises. Others, such as the Effort of older files, are left alone.
+`program.csv` columns: Date, Day, Session, Goal session, 15-minute minimum, Minimum exercise (optional, such as "Jog"), Short name (optional, for the small tiles, such as "Heavy legs"), Type, Exercises. Others, such as the Effort of older files, are left alone.
 
 `Exercises` is optional: the exact prescription, one per exercise, separated by `;`, such as `Squat 3×5 95kg RPE 7; Row 1500 m; Plank 0:30; Dips 3×10 bodyweight`. These appear in the Log card as "Not done yet", each with a tick, a cross and a pencil. If there is a weight, time or distance and no range, one tap logs it. Otherwise it goes into the log to fill in the real numbers there. A planned RPE is never logged as the actual one. Runs and yoga are left out, because they arrive from Garmin.
 
@@ -124,7 +124,7 @@ A goal is chosen from lists (`src/profile/targets.ts`), so the log can always te
 
 ## Getting around
 
-The bar at the bottom (`BottomBar.vue`) has Home, Program, Tools, Analytics and More. Program is the list of all days (`AllDays.vue`), scrolled to today, and a day opens from it. On a day, the arrows beside the date go to the day before and after, and *All days* at the top goes back to the list. Everything else is behind More, which opens a drawer from the right over the current page (`MoreDrawer.vue`). A tap outside it, More again or Back closes it. Android's Back goes through the pages in the order they were opened (`navigation.ts`).
+The bar at the bottom (`BottomBar.vue`) has Home, Program, Tools, Analytics and More. Program (`AllDays.vue`) is the program being worked on: this week day by day, then the other weeks from Monday to Sunday. A day opens from it. On a day, the arrows beside the date go to the day before and after, and *All days* at the top goes back to the list. Everything else is behind More, which opens a drawer from the right over the current page (`MoreDrawer.vue`). A tap outside it, More again or Back closes it. Android's Back goes through the pages in the order they were opened (`navigation.ts`).
 
 ## Home
 

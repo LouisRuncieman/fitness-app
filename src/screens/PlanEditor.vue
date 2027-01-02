@@ -85,6 +85,8 @@ function submit() {
   void save({
     date: props.date,
     session: session.trim(),
+    // It named the session as it was.
+    ...(props.plan?.shortName && session.trim() === props.plan.session && { shortName: props.plan.shortName }),
     type: type as TrainingType,
     goal: goal.trim(),
     minimum: minimum.trim(),

@@ -2,31 +2,43 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { expect, it, vi } from 'vitest'
 
-const line = (date: string) => JSON.stringify({ id: date, date, logged_at: '', raw_text: 'Squat', exercise: { name: 'Squat' } })
 vi.mock('@capacitor/filesystem', () => ({
   Directory: { Data: 'DATA' },
   Encoding: { UTF8: 'utf8' },
-  Filesystem: { readFile: ({ path }: { path: string }) => (path === 'log.jsonl' ? Promise.resolve({ data: `${line('2022-03-01')}\n${line('2024-05-01')}\n` }) : Promise.reject(new Error('File does not exist.'))) },
+  Filesystem: { readFile: () => Promise.reject(new Error('File does not exist.')), writeFile: () => Promise.resolve(), appendFile: () => Promise.resolve() },
 }))
 
-it('offers no year that is empty', async () => {
+it('shows this week in full and the other weeks from Monday to Sunday', async () => {
   vi.useFakeTimers({ toFake: ['Date'] })
-  vi.setSystemTime(new Date(2027, 0, 2))
+  vi.setSystemTime(new Date(2027, 0, 6))
   const { default: AllDays } = await import('./AllDays.vue')
+  const { loadProgram } = await import('../program/current')
   const { refreshLog } = await import('../log/current')
-  const wrapper = mount(AllDays, { props: { today: '2027-01-02' } })
+  await loadProgram()
   await refreshLog()
+  const wrapper = mount(AllDays, { props: { today: '2027-01-06' } })
   await flushPromises()
-  const press = async (text: string) => wrapper.findAll('button').find((button) => button.text() === text)!.trigger('click')
-  const texts = (group: string) => wrapper.findAll(`[aria-label=${group}] button`).map((button) => button.text())
-  await wrapper.findAll('input[name=scope]')[1]!.trigger('change')
-  await press(wrapper.find('[aria-expanded]').text())
-  await press('Everything')
-  await press(wrapper.find('[aria-expanded]').text())
-  expect(texts('Year').filter((year) => year !== '2026')).toEqual(['Everything', '2022', '2024', '2027'])
-  await press('2022')
-  expect(texts('Month')[0]).toEqual('Mar')
-  await press('Everything')
-  expect(wrapper.text()).not.toContain('2023')
+
+  // The week of today, each day with its whole name.
+  expect(wrapper.findAll('.tile.is-row')).toHaveLength(7)
+  expect(wrapper.find('.tile.is-now').text()).toContain('Run intervals')
+  expect(wrapper.find('.tile.is-now').text()).toContain('Min: Jog')
+  expect(wrapper.findAll('h3').map((week) => week.text())).toEqual(['Week of 11th Jan', 'Week of 18th Jan', 'Week of 28th Dec 2026'])
+  const squares = wrapper.findAll('.tile.is-square')
+  expect(squares.slice(0, 3).map((tile) => tile.find('.name').text())).toEqual(['Heavy legs', 'Run', '3 km'])
+  // From the Tuesday the program began on, so Monday's place is empty.
+  expect(squares).toHaveLength(7 + 6 + 6)
+
+  await squares[0]!.find('button').trigger('click')
+  expect(wrapper.emitted('open')).toEqual([['2027-01-11']])
+  // With nothing to follow this one, its place leads to where one is added.
+  await wrapper.find('button.next-program').trigger('click')
+  expect(wrapper.emitted('setup')).toHaveLength(1)
+
+  const { changeProgram } = await import('../program/current')
+  await changeProgram({ name: 'Spring', csv: 'Date,Session,Goal session,15-minute minimum,Type\n2027-02-01,Squat,Go,Go,weight training\n2027-02-08,Run,Go,Go,running' })
+  await flushPromises()
+  expect(wrapper.find('.next-program').text()).toContain('Spring. Starts Mon 1st Feb, 2 weeks.')
+  expect(wrapper.findAll('.next-program .tile')).toHaveLength(8)
   vi.useRealTimers()
 })

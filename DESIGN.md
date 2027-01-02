@@ -97,17 +97,24 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 - More is a button at the top right. Its drawer closes with a tap beside it or a drag to the right. No swipe from the edge to open it, because Android uses that for Back.
 - A day's plan is one line until tapped.
 
-## All days
-- A tile's width is the RPE of its session: 8 to 10 takes a whole row and is tall, 5 to 7 takes two thirds, the rest a third. It never stretches to fill a row, so a row may end with space. Competitions take a whole row.
+## Program
+- Only the program being worked on. No switch to all time and no filter.
+- This week, Monday to Sunday, comes first: a row for each day with its whole name. Today's is by far the biggest, and says the minimum until it is done.
+- The weeks to come are seven squares, Monday to Sunday, with the date in the corner and a short name in the middle, in the bold display lettering. Weeks gone by are below them, in the same way.
+- Every day is the same size as the others of its kind, however hard it was. How hard a day is has no words or size: its exercises say it.
+- A short name is one or two words of at most 7 letters. It is written with the program.
+- A competition has a gold border and gold glitter (the small sparkles), on a square as on a row. No big star.
 - A day that is over without its minimum is grey, on its tile and its card, whatever was planned and however much of it was logged. Today never is.
-- How hard a day is has no words or size: its exercises say it.
+- A day opens its own page.
+- Under the weeks to come is *Next program*, in a dashed outline: its name, when it starts and its weeks, or that there is none, which leads to Program setup. A program that has not started is shown as the program, without that card.
+- The real patterns show at every size, yoga's flower included.
 
 ## Days to come
 - A day that has not come has no circles for goals or RPE, because there is nothing to do yet. Its Log shows what is planned, with the numbers of last time.
 - *Edit* changes that plan in the same way as a log, for that day only, and *Back to the program's plan* undoes it. Nothing can be ticked off. A day changed by hand stays so when a new program is imported.
 
 ## Finding a day
-- Program opens on today. *All days*, at the top, shows the current program from its first day to its last, and today. Nothing after it: upcoming competitions and a program imported early are under All time. A pill that stays in view switches to All time; its year and month filter stays there too, folded to one line. A year with nothing in it is not offered, and is left out of the list.
+- Program opens on this week, with today in view.
 - How far off a day is gets coarser the further it is: days, then weeks and days, and from twenty weeks whole months, then years and months (*2 years, 2 months ago*).
 - All days ever are under Analytics (the streak on Home leads there): pick a year to see all of it small, or a month.
 - A trained day has its training type's colour (an outline if the minimum was not reached), and keeps its date with the tick.

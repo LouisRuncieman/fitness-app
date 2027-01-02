@@ -1,4 +1,5 @@
 import { parseProgram, type ProgramDay } from './program'
+import { shortName } from './short'
 import type { Source } from './current'
 
 export interface Change {
@@ -25,8 +26,12 @@ export function cleanCsv(text: string): string {
   return table.slice(0, end?.index).trim() + '\n'
 }
 
-/** Days stored by older versions still say how hard they are, which is no change. */
-const asText = (day: ProgramDay | undefined) => JSON.stringify(day, (key, value: unknown) => (key === 'effort' ? undefined : value))
+/**
+ * Days stored by older versions still say how hard they are, which is no change. Short names are compared as they
+ * are shown, so an export of a day that had none is no change, and a name given to it is one.
+ */
+const asText = (day: ProgramDay | undefined) =>
+  day && JSON.stringify([{ ...day, shortName: undefined }, shortName(day)], (key, value: unknown) => (key === 'effort' ? undefined : value))
 
 /**
  * Checks a new program and says what it would change. Throws with the reason if it cannot be used.

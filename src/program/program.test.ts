@@ -31,6 +31,7 @@ describe('the bundled program', () => {
     expect(program[0]).toEqual({
       date: '2026-12-29',
       session: 'Squat',
+      shortName: 'Squat',
       goal: 'squat 3×5 at 90–100kg, RPE 6. If tired, use 90kg. Rest 2–3 min.',
       minimum: '15 min: warm up with light squats, then 1–2 sets of 5 at 90kg.',
       minimumExercise: 'Squat technique, 1–2 work sets',

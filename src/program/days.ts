@@ -1,8 +1,7 @@
 import type { LogEntry } from '../log/log'
-import type { Goal } from '../profile/goals'
 import { addDays, type ProgramDay } from './program'
 
-interface DayRow {
+export interface DayRow {
   date: string
   plan?: ProgramDay
   entries: LogEntry[]
@@ -22,11 +21,4 @@ export function listDays(program: ProgramDay[], entries: LogEntry[], today: stri
   const dates = [...rows.keys()].sort()
   for (let date = dates[0]!; date < dates.at(-1)!; date = addDays(date, 1)) rowFor(date)
   return [...rows.values()].sort((a, b) => a.date.localeCompare(b.date))
-}
-
-/** Also the days of competitions before or after all of those. The time in between is left out. */
-export function withCompetitions(days: DayRow[], goals: Goal[]): DayRow[] {
-  const known = new Set(days.map(({ date }) => date))
-  const more = new Set(goals.flatMap(({ isCompetition, date }) => (isCompetition && date && !known.has(date) ? [date] : [])))
-  return [...days, ...[...more].map((date): DayRow => ({ date, entries: [] }))].sort((a, b) => a.date.localeCompare(b.date))
 }
