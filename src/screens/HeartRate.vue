@@ -14,9 +14,10 @@ onMounted(loadProfile)
 
 const curve = computed(() => props.entry.watch!.curve!)
 const points = computed(() =>
-  curve.value.bpm.map((bpm, index): Point => ({ label: `${formatDuration(index * curve.value.every)} in`, value: bpm ?? undefined, text: `${bpm} bpm` })),
+  curve.value.bpm.map((bpm, index): Point => ({ label: formatDuration(index * curve.value.every), value: bpm ?? undefined, text: `${bpm} bpm` })),
 )
 
+const title = computed(() => `${summaryTitle(props.entry, counts)} heart rate`)
 const max = computed(() => maxHeartRate(profile.value.maxHeartRate, props.entries)!)
 const rows = computed(() => {
   const seconds = zoneSeconds(curve.value, max.value.bpm)
@@ -35,9 +36,12 @@ const rows = computed(() => {
 
 <template>
   <section class="panel space-y-4" aria-label="Heart rate">
-    <h2 class="font-display text-xl">Heart rate</h2>
+    <h2 class="font-display text-xl">{{ title }}</h2>
     <TrendChart
-      :title="`${summaryTitle(entry, counts)}, highest ${entry.watch!.maxHeartRate} bpm`"
+      :title="title"
+      untitled
+      scrub
+      :peak="entry.watch!.maxHeartRate ? `${entry.watch!.maxHeartRate} bpm` : undefined"
       kind="line"
       :points="points"
       summary="highest"
