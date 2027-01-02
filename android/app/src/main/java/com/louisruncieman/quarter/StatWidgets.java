@@ -425,12 +425,12 @@ public class StatWidgets {
 
         @Override
         String type() {
-            return "vo2";
+            return "running";
         }
 
         @Override
         String page() {
-            return "running";
+            return "vo2";
         }
 
         /** It moves slowly, so one from another day is still right. */

@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { programProgress } from '../log/history'
 import { log } from '../log/current'
 import { bestDays } from '../profile/bestDays'
+import { isExercise } from '../log/log'
 import { competitionOn, hasResult, typesFor } from '../profile/competitions'
 import { profile } from '../profile/profile'
 import type { DayRow } from '../program/days'
@@ -44,9 +45,9 @@ const name = computed(() => {
 const minimumDone = computed(() => dayProgress(props.day.entries, settings.minimumMinutes).done === 1)
 /** Not only the minimum. */
 const programDone = computed(() => !!props.day.plan && !shown.value.replaced && programProgress(props.day.plan, props.day.entries).done)
-/** Planned or not, a day that is over without its minimum is grey. A competition with a result was done, even if nothing was logged. */
+/** Planned or not, a day that is over without its minimum is grey. A competition with a result, typed or logged, was done. */
 const isMissed = computed(
-  () => !!log.value && date.value < props.today && !minimumDone.value && !programDone.value && !(competition.value && hasResult(competition.value)),
+  () => !!log.value && date.value < props.today && !minimumDone.value && !programDone.value && !(competition.value && (hasResult(competition.value) || props.day.entries.some(isExercise))),
 )
 const label = computed(() => {
   const { plan, entries } = props.day

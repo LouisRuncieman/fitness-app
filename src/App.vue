@@ -130,7 +130,9 @@ const leaveDay = () => (['all', 'programme', 'log'].includes(cameFrom() ?? '') ?
 /** With a date among the days, its day is its page. */
 function openCompetition(id: string) {
   const day = profile.value.targets?.find((goal) => goal.id === id)?.date
-  if (day && day >= first.value && day <= last.value) open(day)
+  // Of two on one date, the day shows the first, so the other keeps a page of its own.
+  const isItsDay = !!day && competitionOn(profile.value.targets ?? [], schedule.value.find(({ date }) => date === day), day)?.id === id
+  if (isItsDay && day >= first.value && day <= last.value) open(day)
   else go('competition', date.value, id)
 }
 const dayCompetition = computed(() => competitionOn(profile.value.targets ?? [], comingPlan.value, date.value)?.id)

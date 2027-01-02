@@ -16,6 +16,8 @@ export const exercisesOf = ({ exercises }: CompetitionEvent): EventExercise[] =>
 export const plannedOf = (goal: Goal): PlannedExercise[] =>
   eventsOf(goal)
     .flatMap(exercisesOf)
+    // One with a result typed in here is done.
+    .filter(({ result }) => !Object.values(result ?? {}).some((text) => text?.trim()))
     .map(({ name, target }) => {
       const { time: _, ...fixed } = target ?? {}
       return { name, ...fixed }
