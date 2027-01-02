@@ -114,7 +114,7 @@ async function share() {
         <p>{{ counts }}. Your log stays as it is.</p>
         <p v-if="preview.source.kept && preview.source.csv !== previous?.csv" class="text-sm text-muted">The {{ preview.source.kept.length === 1 ? 'day' : `${preview.source.kept.length} days` }} before it starts stay as they are.</p>
         <p v-if="todayIsKept" class="text-sm text-muted">Today keeps its plan, because {{ isEdited ? 'you changed it yourself' : 'it is already done' }}.</p>
-        <p v-if="keptLater.length > 0" class="text-sm text-muted">What you changed yourself stays as well: {{ keptLater.map(formatDate).join(', ') }}.</p>
+        <p v-if="keptLater.length > 0" class="text-sm text-muted">What you changed yourself stays as well: {{ keptLater.map((date) => formatDate(date)).join(', ') }}.</p>
         <ul class="divide-y divide-line" aria-label="Changes">
           <li v-for="{ date, before, after } in preview.changes.slice(0, SHOWN)" :key="date" class="py-2">
             <p class="text-sm font-semibold">{{ formatDate(date) }}</p>

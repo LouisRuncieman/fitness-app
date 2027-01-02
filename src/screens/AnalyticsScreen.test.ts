@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { mount } from '@vue/test-utils'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { decodeLog, encodeBody, encodeEntries, encodeNights, type LogEntry } from '../log/log'
 import { addDays } from '../program/program'
 import type { Category } from '../navigation'
@@ -70,6 +70,8 @@ it('adds up the load by week for a longer time, so the bars stay wide enough', a
 })
 
 it('opens the day of a tapped point that is one workout', async () => {
+  // A date of another year has its year.
+  vi.setSystemTime(new Date(`${TODAY}T12:00:00`))
   const wrapper = open('running')
   const opener = () => wrapper.findAll('button').find((button) => button.text().startsWith('Open '))
   expect(opener()).toBeUndefined()
@@ -77,4 +79,5 @@ it('opens the day of a tapped point that is one workout', async () => {
   expect(opener()!.text()).toBe('Open Mon 28th Dec')
   await opener()!.trigger('click')
   expect(wrapper.emitted('open')).toEqual([['2026-12-28']])
+  vi.useRealTimers()
 })

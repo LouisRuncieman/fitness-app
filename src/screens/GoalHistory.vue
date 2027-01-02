@@ -12,7 +12,7 @@ import TypePattern from './TypePattern.vue'
 const props = defineProps<{ today: string; log?: LogContents }>()
 
 const years = computed(() => (props.log ? goalsByYear(check(profile.value.targets ?? [], { entries: props.log.entries, schedule: schedule.value, today: props.today })) : []))
-const day = (date: string) => `${formatDate(date)} ${date.slice(0, 4)}`
+const day = (date: string) => formatDate(date)
 const type = ({ target, isReached }: CheckedGoal) => (target && isReached ? LOOKS[target.kind] : undefined)
 
 function summary(list: CheckedGoal[]): string {

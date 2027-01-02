@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { LogEntry } from '../log/log'
-import { axisDate, pointDate, typeName, type TrainingType } from '../program/program'
+import { axisDate, formatDate, typeName, type TrainingType } from '../program/program'
 import { byWeekday, LEAST_KNOWN_DAYS, loads, loadStatus, minutesByEffort, minutesByType, minutesIn, minutesText, planKept, settled, toWeeks, type TrainedDay } from '../progress/days'
 import settings from '../settings.json'
 import HeartCharts from './HeartCharts.vue'
@@ -25,7 +25,7 @@ const perDay = computed(() => {
 const isDaily = computed(() => props.weeks <= 4)
 const minutePoints = computed((): Point[] =>
   isDaily.value
-    ? days.value.map(({ date, minutes }) => ({ label: pointDate(date, props.today), value: minutes, text: minutesText(minutes), partial: date === props.today, ...(minutes > 0 && { date }) }))
+    ? days.value.map(({ date, minutes }) => ({ label: formatDate(date, props.today), value: minutes, text: minutesText(minutes), partial: date === props.today, ...(minutes > 0 && { date }) }))
     : toWeeks(days.value).map((week) => ({
         label: weekLabel(week, props.today),
         value: minutesIn(week.days),
@@ -42,7 +42,7 @@ const loadEnds = computed((): [string, string] => {
 })
 const allLoads = computed(() => loads(settled(props.all, props.today)))
 const loadPoints = computed(() =>
-  allLoads.value.filter(({ date }) => date >= props.from).map(({ date, load, usual }): Point => ({ label: pointDate(date, props.today), value: load, text: load === undefined ? '' : String(Math.round(load)), ...(usual && { range: usual }) })),
+  allLoads.value.filter(({ date }) => date >= props.from).map(({ date, load, usual }): Point => ({ label: formatDate(date, props.today), value: load, text: load === undefined ? '' : String(Math.round(load)), ...(usual && { range: usual }) })),
 )
 const loadVerdict = computed(() => {
   const status = loadStatus(allLoads.value)

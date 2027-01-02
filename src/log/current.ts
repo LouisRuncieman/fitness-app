@@ -4,7 +4,8 @@ import { dayPlans, loadProgram, plansLoaded, program } from '../program/current'
 import { localDate } from '../program/program'
 import type { LogContents } from './log'
 import { renamed } from './rename'
-import { addChosen, keepPlans, plansSaved, readLog } from './storage'
+import { listsApart } from './sets'
+import { addChosen, changeChosen, keepPlans, plansSaved, readLog } from './storage'
 
 /** The log as it was last read, for every page. Undefined until then. */
 export const log = shallowRef<LogContents>()
@@ -16,7 +17,10 @@ async function readWithPlans(): Promise<LogContents> {
     await loadProgram()
     const contents = await keepPlans(program.value, localDate(new Date()))
     // Old wordings are brought up to the library's.
-    return (await addChosen(({ entries }) => renamed(entries))) > 0 ? await readLog() : contents
+    const named = await addChosen(({ entries }) => renamed(entries))
+    // And a list of reps to the sets it stands for.
+    const apart = (await changeChosen(({ entries, seenIds }) => listsApart(entries, seenIds))).entries.length
+    return named + apart > 0 ? await readLog() : contents
   } catch {
     // The copies can wait for the next time, but the log itself should show.
     return readLog()

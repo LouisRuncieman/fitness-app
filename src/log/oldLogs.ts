@@ -3,6 +3,7 @@ import { isDate } from '../program/program'
 import { EXERCISE_FIELDS, minutesOf, properName, type Exercise } from './exercise'
 import { curatedName, libraryNames, weightedName } from './library'
 import { byDate, createEntry, isExercise, type LogContents, type LogEntry } from './log'
+import { partId, setsApart, wholeId } from './sets'
 
 /*
  * Workouts from before the app, in any shape: the user's own AI app turns them into a table, asking what is unclear,
@@ -30,7 +31,8 @@ const NUMBER = String.raw`\d+(?:\.\d+)?`
 const RANGE = new RegExp(`^${NUMBER}(?:\\s*[–-]\\s*${NUMBER})?$`)
 const CHECKS: Partial<Record<keyof Exercise, [fits: (text: string) => boolean, should: string]>> = {
   sets: [(text) => /^\d+$/.test(text), 'a whole number'],
-  reps: [(text) => /^\d+(\s*[–/-]\s*\d+)?$/.test(text) || /^\d+(\s*,\s*\d+)+$/.test(text), 'a number, such as 5, or 5,5,4 for sets that differ'],
+  // A list of sets is taken apart below.
+  reps: [(text) => /^\d+(\s*,\s*\d+)*$/.test(text), 'a whole number, such as 5, or a list such as 5,5,4 for sets that differ'],
   weight: [(text) => RANGE.test(text), 'kilograms as a number only, such as 62.5'],
   time: [(text) => minutesOf(text) !== undefined, 'minutes, or like 7:30'],
   distance: [(text) => new RegExp(`^${NUMBER}\\s*(km|m|cal)$`).test(text), 'a number with km, m or cal'],
@@ -150,6 +152,8 @@ export function readOldLog(text: string, log: Pick<LogContents, 'entries' | 'see
       exercise[field] = value
     }
     if (!isRight) return
+    const parts = setsApart(exercise)
+    if (parts[0]!.reps?.includes(',')) return problem(`sets is ${exercise.sets}, but reps lists ${exercise.reps!.split(',').length}.`)
     // As written, because what the app makes of a name can change.
     const row = JSON.stringify(COLUMNS.slice(0, -1).map(at))
     const count = (seen.get(row) ?? 0) + 1
@@ -158,13 +162,15 @@ export function readOldLog(text: string, log: Pick<LogContents, 'entries' | 'see
     if (own.has(date)) return void taken.add(date)
     const original = at('original')
     // As if it was saved on that day, so that it does not undo a best that was typed in since.
-    table.set(date, [...(table.get(date) ?? []), { ...createEntry(id, date, new Date(`${date}T12:00:00Z`), exercise), ...(original && { original_text: original }) }])
+    const lines = parts.map((part, at): LogEntry => ({ ...createEntry(partId(id, at), date, new Date(`${date}T12:00:00Z`), part), ...(original && { original_text: original }), ...(at > 0 && { extra: true as const }) }))
+    table.set(date, [...(table.get(date) ?? []), ...lines])
   })
   for (const [date, entries] of table) {
     const there = before.get(date)
     const gone = [...(there ?? [])].filter((id) => !entries.some((entry) => entry.id === id))
     // A row that is missing but was there once was deleted in the app, unless more of the day is different.
-    const isSame = !!there && gone.length === 0 && entries.every(({ id }) => log.seenIds.has(id))
+    // A later line of a list is as old as the line it is part of.
+    const isSame = !!there && gone.length === 0 && entries.every(({ id }) => log.seenIds.has(wholeId(id) ?? id))
     const fresh = isSame ? [] : entries.filter(({ id }) => !there?.has(id))
     if (there && !isSame) {
       result.changed.push(date)
@@ -199,7 +205,7 @@ The table
 - date: like 2024-03-18. Only days before ${today}.
 - exercise: a name from the list below, spelled exactly like it. If nothing in it is the same movement, ask me, then use a short name of your own. Tempo, pauses and grips are notes, not part of the name.
 - sets: a whole number.
-- reps: of each set, such as 5. If the sets differ: "5,5,4", and then leave sets empty.
+- reps: of one set, always a single whole number such as 5, never a list or a range. If the sets differ, write one row for each run of the same number: 10,7,7,7,5 is three rows, 1 set of 10, 3 sets of 7 and 1 set of 5. Reps on each side are written once: 8/8 is 8.
 - weight: kilograms, only the number. Turn pounds into kilograms, rounded to 0.5. For dumbbells, the weight of one. For a pull-up, chin-up or dip, only what was added, under the name that starts with Weighted. Empty if it was bodyweight.
 - time: minutes as a number, or like 7:30. Not the rest between sets.
 - distance: with its unit: km, m or cal.

@@ -111,3 +111,32 @@ it('keeps the order of the table on a day that is corrected', () => {
   const after = decodeLog(encodeEntries(first) + gone.map(encodeDeletion).join('') + encodeEntries(entries) + orders.map(([date, ids]) => encodeOrder(date, ids)).join(''))
   expect(after.entries.map(({ exercise }) => exercise!.name)).toEqual(['Squat', 'Plank'])
 })
+
+it('keeps a list of reps as its sets, in the table and in what was saved before', async () => {
+  const { listsApart } = await import('./sets')
+  const { entries, problems } = read('2025-01-14,Pull-up,,"10,7,7,7,5",,,,,strict,PU 10 7 7 7 5')
+  expect(problems).toEqual([])
+  expect(entries.map(({ exercise, extra }) => [exercise!.sets, exercise!.reps, exercise!.notes, extra])).toEqual([['1', '10', 'strict', undefined], ['3', '7', undefined, true], ['1', '5', undefined, true]])
+  expect(read('2025-01-14,Pull-up,3,"10,7",,,,,,').problems[0]).toContain('reps lists 2')
+  expect(read('2025-01-14,Pull-up,3,8-10,,,,,,').problems[0]).toContain('reps is "8-10"')
+  // As an earlier version saved it: on one line, with another exercise after it.
+  const before = createEntry(entries[0]!.id, '2025-01-14', new Date(), { name: 'Pull-up', sets: '1', reps: '10,7,7,7,5', notes: 'strict' })
+  const after = createEntry('b', '2025-01-14', new Date(), { name: 'Plank', time: '1:00' })
+  const saved = encodeEntries([before, after])
+  const change = listsApart(decodeLog(saved).entries, new Set())
+  const fixed = decodeLog(saved + encodeEntries(change.entries) + change.orders.map(([date, ids]) => encodeOrder(date, ids)).join(''))
+  expect(fixed.entries.map(({ id }) => id)).toEqual([...entries.map(({ id }) => id), 'b'])
+  expect(fixed.entries[0]!.original_text).toBe(before.raw_text)
+  expect(listsApart(fixed.entries, fixed.seenIds).entries).toEqual([])
+  // Typed as a list again, it leaves the other lines where they are, and a time is only counted once.
+  const again = listsApart([{ ...fixed.entries[0]!, exercise: { name: 'Pull-up', reps: '10,9', time: '10' } }], fixed.seenIds).entries
+  expect(again.map(({ id, exercise }) => [id, exercise!.time])).toEqual([[before.id, '10'], [`${before.id}.4`, undefined]])
+  // A restore keeps a deletion or a correction of the whole line, made before it was taken apart.
+  const { mergeLog } = await import('../backup/merge')
+  const split = saved + encodeEntries(change.entries)
+  const idsIn = (current: string, backup: string) => decodeLog(mergeLog(current, backup, TODAY)).entries.map(({ id, exercise }) => `${id === before.id ? 'first' : id === 'b' ? 'b' : 'part'} ${exercise!.reps ?? ''}`.trim()).sort()
+  expect(idsIn(split, saved + encodeDeletion(before.id))).toEqual(['b'])
+  expect(idsIn(split, saved + encodeEntries([{ ...before, exercise: { name: 'Pull-up', sets: '5', reps: '7' } }]))).toEqual(['b', 'first 7'])
+  expect(idsIn(saved + encodeDeletion(before.id), split)).toEqual(idsIn(split, saved + encodeDeletion(before.id)).concat().sort())
+  expect(idsIn(split, saved)).toEqual(['b', 'first 10', 'part 5', 'part 7'])
+})

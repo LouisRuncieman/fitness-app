@@ -2,7 +2,7 @@
 import { computed, onMounted } from 'vue'
 import type { LogEntry } from '../log/log'
 import { loadProfile, profile } from '../profile/profile'
-import { axisDate, pointDate } from '../program/program'
+import { axisDate, formatDate } from '../program/program'
 import { placeOf, weeksFrom } from '../progress/days'
 import { heartLoad, heartWorkouts, intensityMinutes, zoneTotals, type HeartWorkout } from '../progress/heart'
 import settings from '../settings.json'
@@ -40,7 +40,7 @@ const bpm = (value: number) => `${whole(value)} bpm`
 const intensity = computed(() => weekly(intensityMinutes, ' min'))
 const load = computed(() => weekly(heartLoad))
 const highest = computed(() =>
-  workouts.value.map(({ date, kind, highest }): Point => ({ label: `${counts[kind]?.label ?? 'Workout'}, ${pointDate(date, props.today)}`, value: highest, text: `${highest} bpm`, at: placeOf(date, from.value, props.today), date })),
+  workouts.value.map(({ date, kind, highest }): Point => ({ label: `${counts[kind]?.label ?? 'Workout'}, ${formatDate(date, props.today)}`, value: highest, text: `${highest} bpm`, at: placeOf(date, from.value, props.today), date })),
 )
 const goal = settings.heartRate.weeklyMinutes
 </script>

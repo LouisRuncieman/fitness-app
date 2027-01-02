@@ -99,7 +99,7 @@ export function overview(log: LogContents, all: TrainedDay[], schedule: ProgramD
       page: 'records',
       title: 'Personal bests',
       value: latest?.text ?? '–',
-      lines: latest ? [`${latest.label}, ${formatDate(latest.date!)}`] : ['Your longest days and streaks'],
+      lines: latest ? [`${latest.label}, ${formatDate(latest.date!, today)}`] : ['Your longest days and streaks'],
       bars: [],
     }
   })()

@@ -18,7 +18,7 @@ const added = computed(() => log.value?.entries.filter(isOld).length ?? 0)
 const SHOWN = 8
 
 const many = (count: number, word: string, more = `${word}s`) => `${count} ${count === 1 ? word : more}`
-const dateOf = (date: string) => `${formatDate(date)} ${date.slice(0, 4)}`
+const dateOf = (date: string) => formatDate(date, props.today)
 const days = computed(() => [...new Set(found.value?.entries.map(({ date }) => date))].sort())
 
 const copy = (what: string, then: string) =>

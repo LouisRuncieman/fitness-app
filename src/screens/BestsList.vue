@@ -35,7 +35,7 @@ const shown = (id: string, text: string | number) => (draft.value?.id === id ? d
 const hold = (id: string, event: Event) => (draft.value = { id, text: valueOf(event) })
 
 /** Old bests are common, so another year is named. */
-const dateOf = (date: string) => `${formatDate(date)}${date.slice(0, 4) === props.today.slice(0, 4) ? '' : ` ${date.slice(0, 4)}`}`
+const dateOf = (date: string) => formatDate(date, props.today)
 const hint = (typed: string) => (typed.trim() && !parseKg(typed) ? 'Use a number, such as 42.5' : '')
 </script>
 

@@ -14,13 +14,7 @@ const emit = defineEmits<{ open: [] }>()
 
 const types = computed(() => typesFor(props.goal, planFor(props.goal)))
 const days = computed(() => (props.goal.date ? daysUntil(props.goal.date, props.today) : undefined))
-const when = computed(() => {
-  const { date } = props.goal
-  if (!date) return 'No date yet'
-  // The days to go already say which year it is, unless they are many.
-  const isNear = days.value! >= 0 && days.value! < 300
-  return isNear ? formatDate(date) : `${formatDate(date)} ${date.slice(0, 4)}`
-})
+const when = computed(() => (props.goal.date ? formatDate(props.goal.date) : 'No date yet'))
 </script>
 
 <template>
