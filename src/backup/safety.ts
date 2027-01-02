@@ -2,6 +2,7 @@ import { Filesystem } from '@capacitor/filesystem'
 import { ref } from 'vue'
 import { inStorage, readText } from '../files'
 import { decodeLog } from '../log/log'
+import { LOG } from '../log/storage'
 import { decodeProfile } from '../profile/profile'
 import { programToRestore } from '../program/current'
 import { localDate } from '../program/program'
@@ -73,7 +74,7 @@ export function isLogWhole(before: string, now: string): boolean {
 }
 
 async function read(date: string): Promise<Copy> {
-  return { version, date, madeAt: new Date().toISOString(), log: (await readText(inStorage('log.jsonl'))) ?? '', profile: await readPart('profile'), program: await readPart('program') }
+  return { version, date, madeAt: new Date().toISOString(), log: (await readText(LOG)) ?? '', profile: await readPart('profile'), program: await readPart('program') }
 }
 
 /** `removed` is what the last restore or undo took away on purpose. */

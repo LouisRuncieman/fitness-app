@@ -2,7 +2,7 @@ import { isExercise, isTick, isWhole, type HeartCurve, type LogContents, type Lo
 import { isOld } from '../log/oldLogs'
 import { minutesOf } from '../log/exercise'
 import { exerciseOf } from '../log/history'
-import { schedule } from '../program/current'
+import { schedule } from '../program/state'
 import { localDate, type TrainingType } from '../program/program'
 import { counts } from './activity'
 import { programProgress } from '../log/history'
