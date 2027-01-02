@@ -165,3 +165,9 @@ it('does not let a short run brought in later undo a day of old workouts', () =>
   const warmUp: LogEntry = { id: 'w', date: '2025-03-01', logged_at: '', raw_text: 'Run', watch: { kind: 'running', seconds: 480 } }
   expect(dayProgress([lift, warmUp], 15).done).toBe(1)
 })
+
+it('is not undone by a short workout brought in long after', () => {
+  const lift = { id: 'a', date: '2026-06-01', logged_at: '2026-06-01T10:00:00Z', raw_text: 'Squat 5×5', exercise: { name: 'Squat' } }
+  const late = { id: 'watch-1', date: '2026-06-01', logged_at: '2027-01-02T10:00:00Z', raw_text: 'Strength', watch: { kind: 'strengthTraining', seconds: 600 } }
+  expect(dayProgress([lift, late], 15)).toEqual({ done: 1, minutes: 10 })
+})

@@ -70,6 +70,7 @@
       "calisthenics": "calisthenics",
       "yoga": "yoga",
       "hiit": "crossTraining",
+      "fitness_equipment": "other",
       "indoor_cardio": "other",
       "other": "other"
     }
