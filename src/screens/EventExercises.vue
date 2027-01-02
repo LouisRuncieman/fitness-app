@@ -11,15 +11,16 @@ import NameSearch from './NameSearch.vue'
 import NumberBox from './NumberBox.vue'
 
 /** The exercises of one event, each with its target and result side by side. `day` is the log of the competition's date. */
-const props = defineProps<{ exercises: EventExercise[]; day: LogEntry[]; editing: boolean }>()
+const props = defineProps<{ exercises: EventExercise[]; day: LogEntry[]; editing: boolean; /** The results are in the log below. */ logged?: boolean }>()
 const emit = defineEmits<{ change: [exercises: EventExercise[]] }>()
 
 const isChoosing = ref(false)
 const set = (id: string, change: Partial<EventExercise>) => emit('change', props.exercises.map((exercise) => (exercise.id === id ? { ...exercise, ...change } : exercise)))
 
 /* The same boxes as in the log, for what is aimed for and for what was done. */
-const SIDES = ['target', 'result'] as const
-type Side = (typeof SIDES)[number]
+type Side = 'target' | 'result'
+/** One typed here before the log had it stays, to be seen and changed. */
+const sidesOf = (exercise: EventExercise): Side[] => (props.logged && !exercise.result ? ['target'] : ['target', 'result'])
 const amountsOn = (exercise: EventExercise, side: Side): Amounts => (side === 'target' ? (exercise.target ?? {}) : resultOf(exercise, props.day))
 // What the log filled in is kept along with the number that was changed.
 const put = (exercise: EventExercise, side: Side, amounts: Amounts) => set(exercise.id, { [side]: storedAmounts(exercise.name, amounts) })
@@ -64,7 +65,7 @@ const remove = ({ id, name }: EventExercise) => confirm(`Delete "${name}"?`) && 
         <div class="mt-1 grid gap-1.5 text-center text-xs text-muted" :style="{ gridTemplateColumns: `repeat(${columns(exercise).length}, minmax(0, 1fr))` }" aria-hidden="true">
           <span v-for="field in columns(exercise)" :key="field">{{ label(field) }}</span>
         </div>
-        <div v-for="side in SIDES" :key="side" class="mt-1" role="group" :aria-label="`${side} of ${exercise.name}`">
+        <div v-for="side in sidesOf(exercise)" :key="side" class="mt-1" role="group" :aria-label="`${side} of ${exercise.name}`">
           <p class="mb-0.5 text-sm text-muted first-letter:uppercase">{{ side }}</p>
           <div class="grid gap-1.5" :style="{ gridTemplateColumns: `repeat(${columns(exercise).length}, minmax(0, 1fr))` }">
             <NumberBox
@@ -91,7 +92,7 @@ const remove = ({ id, name }: EventExercise) => confirm(`Delete "${name}"?`) && 
       </template>
       <dl v-else class="mt-1 grid grid-cols-2 gap-2">
         <div><dt class="text-sm text-muted">Target</dt><dd class="wrap-anywhere">{{ shown(exercise, 'target') }}</dd></div>
-        <div><dt class="text-sm text-muted">Result</dt><dd class="font-display leading-tight wrap-anywhere">{{ shown(exercise, 'result') }}</dd></div>
+        <div><template v-if="sidesOf(exercise).includes('result')"><dt class="text-sm text-muted">Result</dt><dd class="font-display leading-tight wrap-anywhere">{{ shown(exercise, 'result') }}</dd></template></div>
       </dl>
     </div>
     <template v-if="editing">

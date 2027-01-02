@@ -10,8 +10,9 @@ import EventExercises from './EventExercises.vue'
 import LineIcon from './LineIcon.vue'
 
 /** One competition: what it is, its events with their targets and results, and notes. Everything is saved as it is typed. */
-const props = defineProps<{ id: string; today: string }>()
-const emit = defineEmits<{ open: [date: string]; gone: [] }>()
+/** `embedded` is at the top of its own day, where the log has the results. */
+const props = defineProps<{ id: string; today: string; embedded?: boolean }>()
+const emit = defineEmits<{ open: [date: string]; gone: []; moved: [id: string] }>()
 
 const goal = computed(() => profile.value.targets?.find(({ id }) => id === props.id))
 const types = computed(() => (goal.value ? typesFor(goal.value, planFor(goal.value)) : []))
@@ -38,6 +39,12 @@ const isEditing = ref(isBare.value && !!goal.value && !isOn.value)
 
 const textOf = (event: Event) => (event.target as HTMLInputElement).value
 const set = (change: Partial<Goal>) => editCompetition(props.id, change)
+const isLogged = computed(() => !!props.embedded && isOn.value)
+/** Off this day, so the page goes with it. */
+function setDate(date: string) {
+  set({ date })
+  if (props.embedded) emit('moved', props.id)
+}
 /** It always has a name. */
 function rename(event: Event) {
   if (textOf(event).trim()) set({ title: textOf(event) })
@@ -78,7 +85,7 @@ function remove() {
     <template v-if="goal">
       <p v-if="saveError" class="panel border-2 border-accent" role="alert">{{ saveError }}</p>
       <CompetitionCard :goal="goal" :today="today" />
-      <button v-if="plan || (isOn && goal.date)" class="press min-h-11 px-2 text-sm font-semibold underline" @click="emit('open', goal.date!)">Open the day</button>
+      <button v-if="!embedded && (plan || (isOn && goal.date))" class="press min-h-11 px-2 text-sm font-semibold underline" @click="emit('open', goal.date!)">Open the day</button>
 
       <div class="panel space-y-3">
         <div class="flex items-center justify-between gap-3">
@@ -88,7 +95,7 @@ function remove() {
         <template v-if="isEditing">
           <label class="field-label">Name<input class="field" :value="goal.title" autocomplete="off" autocapitalize="sentences" @focus="nameBefore = goal.title" @input="rename" @blur="putBack" /></label>
           <div class="grid grid-cols-[repeat(auto-fit,minmax(min(8rem,100%),1fr))] gap-3">
-            <label class="field-label">Date<input class="field" type="date" :value="goal.date ?? ''" @input="set({ date: textOf($event) })" /></label>
+            <label class="field-label">Date<input class="field" type="date" :value="goal.date ?? ''" @input="setDate(textOf($event))" /></label>
             <label class="field-label">Start<input class="field" type="time" :value="goal.start ?? ''" @input="set({ start: textOf($event) })" /></label>
           </div>
           <label class="field-label">Where<input class="field" :value="goal.place ?? ''" autocomplete="off" autocapitalize="words" @input="set({ place: textOf($event) })" /></label>
@@ -114,7 +121,7 @@ function remove() {
               <input class="field mt-0 min-w-0 flex-1" :value="event.name" :aria-label="`Event ${index + 1}`" autocomplete="off" autocapitalize="sentences" placeholder="Event" @input="setEvent(event.id, { name: textOf($event) })" />
               <button type="button" class="icon-button -mr-2 shrink-0" :aria-label="`Delete event ${index + 1}`" @click="removeEvent(event)"><LineIcon name="bin" /></button>
             </div>
-            <EventExercises :exercises="exercisesOf(event)" :day="day" editing @change="setEvent(event.id, { exercises: $event })" />
+            <EventExercises :exercises="exercisesOf(event)" :day="day" :logged="isLogged" editing @change="setEvent(event.id, { exercises: $event })" />
             <div class="grid grid-cols-2 gap-2">
               <label class="field-label min-w-0">{{ exercisesOf(event).length > 0 ? 'Overall target' : 'Target' }}<input class="field" :value="event.target ?? ''" autocomplete="off" placeholder="Under 22 min" @input="setEvent(event.id, { target: textOf($event) })" /></label>
               <label class="field-label min-w-0">{{ exercisesOf(event).length > 0 ? 'Overall result' : 'Result' }}<input class="field" :value="event.result ?? ''" autocomplete="off" @input="setEvent(event.id, { result: textOf($event) })" /></label>
@@ -126,15 +133,16 @@ function remove() {
           <li v-for="event in events" :key="event.id" class="py-3 first:pt-0 last:pb-0">
             <!-- Of a single exercise, its name says it all. -->
             <p v-if="events.length > 1 || exercisesOf(event).length !== 1" class="font-semibold wrap-anywhere">{{ event.name || 'Event' }}</p>
-            <EventExercises v-if="exercisesOf(event).length > 0" class="my-1" :exercises="exercisesOf(event)" :day="day" :editing="false" />
+            <EventExercises v-if="exercisesOf(event).length > 0" class="my-1" :exercises="exercisesOf(event)" :day="day" :logged="isLogged" :editing="false" />
             <p v-if="event.target" class="text-sm text-muted wrap-anywhere">Target: {{ event.target }}</p>
             <p v-if="event.result" class="font-display text-lg leading-tight wrap-anywhere">{{ event.result }}</p>
           </li>
         </ul>
         <p v-else class="text-muted">What you will do, with a target for each.</p>
-        <button v-if="!isEditing && isOn && !hasResult(goal)" type="button" class="button w-full" @click="isEditing = true">Add your results</button>
+        <button v-if="!isEditing && !isLogged && isOn && !hasResult(goal)" type="button" class="button w-full" @click="isEditing = true">Add your results</button>
       </div>
 
+      <p v-if="embedded && plan?.goal" class="panel text-sm wrap-anywhere">{{ plan.goal }}</p>
       <div v-if="isEditing || goal.notes?.trim()" class="panel space-y-2">
         <h2 class="font-display text-xl"><label for="competition-notes">Notes</label></h2>
         <textarea v-if="isEditing" id="competition-notes" class="field field-sizing-content block resize-none py-3" rows="2" :value="goal.notes ?? ''" placeholder="Kit, food, travel, how it went" @input="set({ notes: textOf($event) })" />

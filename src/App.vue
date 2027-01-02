@@ -11,6 +11,7 @@ import { onNotificationTap } from './notifications/notifications'
 import { checkTime, dayLine, isLineDue, isLineForced, isMorning, markSeen } from './notifications/today'
 import { choices } from './notifications/choices'
 import { bestDays } from './profile/bestDays'
+import { competitionOn } from './profile/competitions'
 import { check } from './profile/goals'
 import { ifRestored } from './restored'
 import { loadProfile, profile } from './profile/profile'
@@ -126,7 +127,13 @@ function open(day: string) {
 }
 /** From a day, back to the page it was opened from, as it was left. Otherwise to the whole program. */
 const leaveDay = () => (['all', 'programme', 'log'].includes(cameFrom() ?? '') ? void goBack() : show('all'))
-const openCompetition = (id: string) => go('competition', date.value, id)
+/** With a date among the days, its day is its page. */
+function openCompetition(id: string) {
+  const day = profile.value.targets?.find((goal) => goal.id === id)?.date
+  if (day && day >= first.value && day <= last.value) open(day)
+  else go('competition', date.value, id)
+}
+const dayCompetition = computed(() => competitionOn(profile.value.targets ?? [], comingPlan.value, date.value)?.id)
 /** What a widget can ask for by name: a graph, on its page. */
 const GRAPHS: Record<string, View> = { streak: 'training', steps: 'training', sleep: 'recovery', battery: 'recovery', vo2: 'running' }
 /** The page scrolls down to this graph. */
@@ -307,6 +314,7 @@ onUnmounted(() => {
         <p v-if="logProblem" class="panel mb-3" role="alert">{{ logProblem }}</p>
         <HomeScreen class="enter" :today="today" :log="log" @open="open" @show="show" @competition="openCompetition" />
       </template>
+      <CompetitionScreen v-else-if="dayCompetition" :key="dayCompetition" class="enter" :id="dayCompetition" :today="today" embedded @moved="openCompetition" />
       <DayPlan v-else :key="date" class="enter" :date="date" :today="today" :entries="log && shownEntries" @competition="openCompetition" />
       <!-- Nothing can be done yet, so there are no goals, only what is planned. -->
       <ComingUp v-if="view === 'day' && !canLog && comingPlan" :key="`coming ${date}`" class="mt-3" :date="date" :plan="comingPlan" />

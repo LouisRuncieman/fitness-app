@@ -205,3 +205,4 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 195. The Days trained page and card are gone and steps open Training at the steps chart.
 196. Every graph in Analytics can be slid along with a finger.
 197. Each card on Home opens at its own graph, and Training shows the most days in a row for the time chosen.
+198. A competition day is one page, and what is entered there is the log.

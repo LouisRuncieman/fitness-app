@@ -1,3 +1,4 @@
+import type { PlannedExercise } from '../log/exercise'
 import { schedule } from '../program/current'
 import { addDays, TRAINING_TYPES, type ProgramDay, type TrainingType } from '../program/program'
 import { isRun } from '../watch/activity'
@@ -10,6 +11,15 @@ export const eventsOf = ({ events }: Goal): CompetitionEvent[] =>
 
 export const exercisesOf = ({ exercises }: CompetitionEvent): EventExercise[] =>
   Array.isArray(exercises) ? exercises.filter((exercise) => typeof exercise?.id === 'string' && typeof exercise.name === 'string') : []
+
+/** What is ready to log on the day: the exercises of its events. A target time is what was hoped for, so it is not filled in. */
+export const plannedOf = (goal: Goal): PlannedExercise[] =>
+  eventsOf(goal)
+    .flatMap(exercisesOf)
+    .map(({ name, target }) => {
+      const { time: _, ...fixed } = target ?? {}
+      return { name, ...fixed }
+    })
 
 /** Whether anything was typed as a result. */
 export const hasResult = (goal: Goal) => eventsOf(goal).some((event) => !!event.result?.trim() || exercisesOf(event).some(({ result }) => Object.values(result ?? {}).some((text) => text?.trim())))

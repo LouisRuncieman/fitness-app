@@ -960,3 +960,15 @@ describe('a planned circuit', () => {
     expect(parsePlan(formatPlan(exercises), (line) => known.get(line)!)).toEqual(exercises)
   })
 })
+
+describe('a competition day', () => {
+  it('logs the events there, and leaves a target time to be filled in', async () => {
+    files.set('profile.json', JSON.stringify({ targets: [{ id: 'c', title: 'Parkrun', isCompetition: true, date: '2026-12-30', events: [{ id: 'e', name: '', exercises: [{ id: 'x', name: 'Run', target: { distance: '5 km', time: '22' } }] }] }] }))
+    const app = await open('2026-12-30', false)
+    await (await import('../profile/profile')).loadProfile()
+    await flushPromises()
+    expect(app.wrapper.findAll('h2').map((heading) => heading.text())).toContain('Results')
+    await app.press('Did it: Run')
+    expect((await import('../log/current')).log.value!.entries.map(({ exercise }) => exercise)).toEqual([{ name: 'Run', distance: '5 km' }])
+  })
+})

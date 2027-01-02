@@ -165,7 +165,7 @@ const heading = computed(() => {
           </template>
           <span v-else class="font-display text-xl" aria-hidden="true">–</span>
         </button>
-        <h2 class="my-2 flex items-center justify-center gap-1 font-display leading-tight">Time<template v-if="workout?.isGarmin"><span class="sr-only"> and heart rate from </span><GarminMark /></template></h2>
+        <h2 class="my-2 flex flex-col items-center gap-1 font-display leading-tight">Time<template v-if="workout?.isGarmin"><span class="sr-only"> and heart rate from </span><GarminMark /></template></h2>
       </div>
       <!-- Not a goal but a measure, so it has no ring. -->
       <div class="goal flex flex-col items-center text-center">

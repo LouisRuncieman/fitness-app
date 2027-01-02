@@ -13,6 +13,8 @@ import { exerciseOf, isSame, lastTimes, likeLastTime, mostLogged, stillToDo } fr
 import { createEntry, editEntry, isExercise, isWhole, type LogEntry } from '../log/log'
 import { log, logProblem, refreshLog } from '../log/current'
 import { addChosen, addEntries, deleteEntry, saveEffort, saveOrder, saveSkipped, updateEntry } from '../log/storage'
+import { competitionOn, plannedOf } from '../profile/competitions'
+import { profile } from '../profile/profile'
 import { bareExercise } from '../program/bare'
 import { schedule } from '../program/current'
 import { addDays, formatDate } from '../program/program'
@@ -52,8 +54,14 @@ const shown = computed(() => entries.value.filter((entry) => entry.date === prop
 const summaries = computed(() => shown.value.filter(isWhole))
 /** Shown in the log as well, where their notes are. */
 const watched = computed(() => shown.value.filter(isLoggedByWatch))
+/** On a competition day, its events are what there is to log. */
+const competition = computed(() => {
+  const found = competitionOn(profile.value.targets ?? [], schedule.value.find((day) => day.date === props.date), props.date)
+  return found?.id ? found : undefined
+})
 const remaining = computed(() => {
-  const plans = schedule.value.find((day) => day.date === props.date)?.exercises ?? []
+  const events = competition.value ? plannedOf(competition.value) : []
+  const plans = events.length > 0 ? events : (schedule.value.find((day) => day.date === props.date)?.exercises ?? [])
   // Before the log is read, everything would wrongly look undone. Without the program, it would look like a rest day.
   return log.value ? stillToDo(plans, shown.value, log.value.skipped.get(props.date) ?? []) : { todo: [], skipped: [] }
 })
@@ -139,7 +147,7 @@ const lastDid = ({ name }: Exercise) => last(name)?.exercises[0]
 /** What is planned in a circuit is logged into the same one. */
 const circuitOf = ({ circuit }: PlannedExercise, from = 'plan') => circuit && { circuit: `${from}-${props.date}-${circuit}` }
 const fromPlan = (plan: PlannedExercise): LogEntry => ({ ...createEntry(newId(), props.date, new Date(), startFromPlan(plan, lastDid(plan))), planned: formatExercise(plan), ...circuitOf(plan) })
-const canTick = (plan: Exercise) => isExact(plan, lastDid(plan))
+const canTick = (plan: Exercise) => !competition.value && isExact(plan, lastDid(plan))
 
 /** Into the log at once. What the plan leaves open, or is to be changed, is filled in there. A circuit goes in whole. */
 const didPlanned = (plan: PlannedExercise, isChanged: boolean) => {
@@ -436,7 +444,7 @@ onMounted(load)
     <!-- One card: what was done, what the plan still has ready to log, and the ways to add more. -->
     <div class="panel">
       <div class="flex items-center justify-between gap-3">
-        <h2 class="font-display text-xl">Log</h2>
+        <h2 class="font-display text-xl">{{ competition ? 'Results' : 'Log' }}</h2>
         <button v-if="watched.length + exercises.length + planned.length + blanks.length > 0" type="button" class="tap press -my-2 min-h-12 px-2 text-sm font-semibold underline" :aria-label="isEditing ? 'Finish editing the log' : 'Edit the log'" @click="isEditing ? finish() : (isEditing = true)">{{ isEditing ? 'Done' : 'Edit' }}</button>
       </div>
       <ul v-if="watched.length > 0" aria-label="From the watch">
