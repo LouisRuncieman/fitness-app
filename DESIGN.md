@@ -99,8 +99,9 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 
 ## Program
 - Only the program being worked on. No switch to all time and no filter.
-- This week, Monday to Sunday, comes first: a row for each day with its whole name. Today's is by far the biggest, and says the minimum until it is done.
-- The weeks to come are seven squares, Monday to Sunday, with the date in the corner and a short name in the middle, in the bold display lettering. Weeks gone by are below them, in the same way.
+- The weeks run in order. The page opens at this week, and the weeks gone by are a drag above it. No headings between them.
+- This week, Monday to Sunday, is a row for each day with its whole name. Today's is by far the biggest, and says the minimum until it is done.
+- Every other week is seven squares, Monday to Sunday, with the date in the corner and a short name in the middle, in the bold display lettering.
 - Every day is the same size as the others of its kind, however hard it was. How hard a day is has no words or size: its exercises say it.
 - A short name is one or two words of at most 7 letters. It is written with the program.
 - A competition has a gold border and gold glitter (the small sparkles), on a square as on a row. No big star.
@@ -114,7 +115,7 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 - *Edit* changes that plan in the same way as a log, for that day only, and *Back to the program's plan* undoes it. Nothing can be ticked off. A day changed by hand stays so when a new program is imported.
 
 ## Finding a day
-- Program opens on this week, with today in view.
+- The Program tab opens on the whole program, at this week. From a day, *View program* at the top leads there.
 - How far off a day is gets coarser the further it is: days, then weeks and days, and from twenty weeks whole months, then years and months (*2 years, 2 months ago*).
 - All days ever are under Analytics (the streak on Home leads there): pick a year to see all of it small, or a month.
 - A trained day has its training type's colour (an outline if the minimum was not reached), and keeps its date with the tick.

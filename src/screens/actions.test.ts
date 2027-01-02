@@ -155,7 +155,6 @@ it('shows on the day itself what was logged, and tells the widget when the day c
 it('goes back to the same place on Program', async () => {
   await startApp()
   await open('Program')
-  await press('All days')
   Object.defineProperty(window, 'scrollY', { value: 400, configurable: true })
   await press([...document.querySelectorAll('main li button')].at(-1)!.getAttribute('aria-label')!)
   const scrollTo = vi.spyOn(window, 'scrollTo')

@@ -41,7 +41,8 @@ const done = computed(
 )
 
 const list = ref<HTMLElement>()
-const showToday = () => list.value?.querySelector('[aria-current=date]')?.scrollIntoView({ block: 'nearest' })
+/** This week at the top, and the weeks gone by above it, a drag away. */
+const showToday = () => list.value?.querySelector('.this-week')?.scrollIntoView({ block: 'start' })
 defineExpose({ showToday })
 
 // Today, or where the page was, can only be found once it is all there.
@@ -63,7 +64,9 @@ watch(
     <p v-if="span.last < today" class="panel">This program has finished. Set up the next one under More, Program setup.</p>
     <p v-else-if="schedule.length > 0" class="text-sm text-muted">{{ formatDate(span.first, today) }} to {{ formatDate(span.last, today) }}</p>
 
-    <div>
+    <WeekGrid v-if="earlier.length > 0" :days="earlier" :today="today" @open="emit('open', $event)" @competition="emit('competition', $event)" />
+
+    <div class="this-week">
       <div class="mb-1.5 flex justify-between gap-2 text-sm font-semibold">
         <h2>This week</h2>
         <p v-if="planned.length > 0" class="text-muted">{{ done }} of {{ planned.length }} done</p>
@@ -73,10 +76,7 @@ watch(
       </ol>
     </div>
 
-    <div v-if="upcoming.length > 0">
-      <h2 class="mb-2 font-display text-lg">Upcoming weeks</h2>
-      <WeekGrid :days="upcoming" :today="today" @open="emit('open', $event)" @competition="emit('competition', $event)" />
-    </div>
+    <WeekGrid v-if="upcoming.length > 0" :days="upcoming" :today="today" @open="emit('open', $event)" @competition="emit('competition', $event)" />
 
     <div v-if="next" class="next-program">
       <h2 class="font-display text-lg">Next program</h2>
@@ -90,10 +90,5 @@ watch(
       <span class="block font-display text-lg">Next program</span>
       <span class="block text-sm text-muted">None yet. Add one under New program ›</span>
     </button>
-
-    <div v-if="earlier.length > 0">
-      <h2 class="mb-2 font-display text-lg">Earlier weeks</h2>
-      <WeekGrid :days="earlier" :today="today" @open="emit('open', $event)" @competition="emit('competition', $event)" />
-    </div>
   </section>
 </template>

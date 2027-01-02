@@ -79,11 +79,12 @@ const step = async (days: 1 | -1) => {
   await flushPromises()
 }
 /** Program opens on today. */
-const openToday = () => choose('Program')
-const openAll = async () => {
+const openToday = async () => {
   await choose('Program')
-  await press('All days')
+  await app.find('.tile[aria-current] button').trigger('click')
+  await flushPromises()
 }
+const openAll = () => choose('Program')
 const logBoxShown = () => (app.findAll('h2').find((item) => item.text() === 'Log')!.element.closest('section') as HTMLElement).style.display !== 'none'
 
 beforeEach(async () => {
@@ -324,30 +325,30 @@ describe('moving between days', () => {
     await press('ATHX')
     expect(heading()).toBe('ATHX competition')
     expect(app.find('nav[aria-label="Main"] [aria-current=page]').text()).toBe('Program')
-    await press('All days')
+    await press('View program')
     expect(heading()).toBe('Program')
     expect(app.find('.tile').exists()).toBe(true)
     await choose('Program')
-    expect(heading()).toBe('Easy run')
+    expect(heading()).toBe('Program')
   })
 
-  it('scrolls to today each time the list of days is opened, but not when Back returns to it', async () => {
+  it('scrolls to this week each time the list of days is opened, but not when Back returns to it', async () => {
     const scrolled: string[] = []
     Element.prototype.scrollIntoView = function (this: Element) {
-      scrolled.push(this.querySelector('button')!.getAttribute('aria-label')!)
+      scrolled.push(this.textContent!)
     }
     const times = async (action: () => unknown) => {
       scrolled.length = 0
       await action()
       await flushPromises()
-      expect(scrolled.every((label) => label.endsWith('today'))).toBe(true)
+      expect(scrolled.every((text) => text.startsWith('This week'))).toBe(true)
       return scrolled.length
     }
     expect(await times(openAll)).toBe(1)
     await press('ATHX')
     expect(await times(native.back)).toBe(0)
     await press('ATHX')
-    expect(await times(() => press('All days'))).toBe(1)
+    expect(await times(() => press('View program'))).toBe(1)
   })
 
   it('goes back page by page, then leaves the app', async () => {
@@ -362,7 +363,7 @@ describe('moving between days', () => {
     await choose('About')
     await choose('About')
     expect([await back(), await back(), await back()]).toEqual(['ATHX competition', 'Program', 'Easy run'])
-    expect(await back()).toBe('Home')
+    expect([await back(), await back()]).toEqual(['Program', 'Home'])
     expect(native.minimizeApp).not.toHaveBeenCalled()
     await back()
     expect(native.minimizeApp).toHaveBeenCalledOnce()

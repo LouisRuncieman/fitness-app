@@ -733,6 +733,10 @@
     display: flex;
     gap: 0.125rem;
   }
+  /* Scrolled to, it stays clear of the header. */
+  .this-week {
+    scroll-margin-top: calc(4rem + env(safe-area-inset-top));
+  }
   /* What waits to be followed, or the place for it. */
   .next-program {
     border: 2px dashed color-mix(in srgb, var(--ink) 30%, transparent);

@@ -218,4 +218,8 @@ export async function chooseFile(within: string, name: string, text: string) {
 }
 
 /** Program opens on today. */
-export const openToday = () => press('Program')
+export async function openToday() {
+  await press('Program')
+  document.querySelector<HTMLButtonElement>('.tile[aria-current] button')!.click()
+  await settle()
+}

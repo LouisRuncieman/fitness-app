@@ -23,13 +23,13 @@ it('shows this week in full and the other weeks from Monday to Sunday', async ()
   expect(wrapper.findAll('.tile.is-row')).toHaveLength(7)
   expect(wrapper.find('.tile.is-now').text()).toContain('Run intervals')
   expect(wrapper.find('.tile.is-now').text()).toContain('Min: Jog')
-  expect(wrapper.findAll('h3').map((week) => week.text())).toEqual(['Week of 11th Jan', 'Week of 18th Jan', 'Week of 28th Dec 2026'])
+  expect(wrapper.findAll('h3').map((week) => week.text())).toEqual(['Week of 28th Dec 2026', 'Week of 11th Jan', 'Week of 18th Jan'])
   const squares = wrapper.findAll('.tile.is-square')
-  expect(squares.slice(0, 3).map((tile) => tile.find('.name').text())).toEqual(['Heavy legs', 'Run', '3 km'])
+  expect(squares.slice(6, 9).map((tile) => tile.find('.name').text())).toEqual(['Heavy legs', 'Run', '3 km'])
   // From the Tuesday the program began on, so Monday's place is empty.
   expect(squares).toHaveLength(7 + 6 + 6)
 
-  await squares[0]!.find('button').trigger('click')
+  await squares[6]!.find('button').trigger('click')
   expect(wrapper.emitted('open')).toEqual([['2027-01-11']])
   // With nothing to follow this one, its place leads to where one is added.
   await wrapper.find('button.next-program').trigger('click')

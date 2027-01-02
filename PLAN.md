@@ -185,3 +185,4 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 175. A day with a typed workout time and Garmin's asks which to keep, one by one or Garmin's for all.
 176. Program is the current program alone: this week day by day, with today biggest, and the other weeks from Monday to Sunday with a short name in the middle of each day. Programs can carry that name.
 177. Program shows the next program under the current one, or where to add one.
+178. The Program tab opens on the whole program at this week, with the weeks gone by above it.
