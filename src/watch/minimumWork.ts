@@ -31,11 +31,32 @@ const liftsIn = (text: string) =>
 /** A short stretch after a run is not the day's yoga. */
 const yogaSeconds = (entries: LogEntry[]) => entries.reduce((sum, { watch }) => sum + (watch?.kind === 'yoga' ? watch.seconds : 0), 0)
 
+/*
+ * A program that names no minimum exercise may still list the moves in its minimum: "rounds with 12.5kg
+ * dumbbells: 10 front squats, 10 burpees." All of them have to be known, or none is taken.
+ */
+function listedMoves(minimum: string): Exercise[] {
+  const [, lead = '', list = ''] = /^(.*?):\s*(\d+ [^,:;.]+(?:,\s*(?:and\s+)?\d+ [^,:;.]+)+)/s.exec(minimum) ?? []
+  const weight = /(\d+(?:\.\d+)?)\s*kg dumbbells/i.exec(lead)?.[1]
+  const moves = list.split(',').flatMap((part): Exercise[] => {
+    const [, reps, words = ''] = /^\s*(?:and\s+)?(\d+) (.+?)\s*$/.exec(part) ?? []
+    const ways = [words, words.replace(/es$/i, '')]
+    const held = weight ? ways.map((way) => libraryName(`dumbbell ${way}`)).find(Boolean) : undefined
+    const name = held ?? ways.map(libraryName).find(Boolean)
+    return name ? [{ name, reps: reps!, ...(held && { weight }) }] : []
+  })
+  return list && moves.length === list.split(',').length ? moves : []
+}
+
 /** The planned exercises that make up the minimum, for minimum mode. None for a run or yoga. */
 export function minimumMoves(plan: ProgramDay): Exercise[] {
   const text = textOf(plan)
   if (plan.type === 'running' || plan.type === 'yoga') return []
-  if (!text || isOneOf(text)) return plan.exercises
+  if (!text) {
+    const listed = listedMoves(plan.minimum)
+    return listed.length > 0 ? listed : plan.exercises
+  }
+  if (isOneOf(text)) return plan.exercises
   const moves = liftsIn(text).flatMap((needed): Exercise | Exercise[] => {
     if (!needed) return []
     return plan.exercises.find(({ name }) => sameExercise(name, needed)) ?? plan.exercises.find(({ name }) => covers(needed, name)) ?? { name: needed }
