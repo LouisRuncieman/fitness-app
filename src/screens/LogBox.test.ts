@@ -370,15 +370,20 @@ describe('LogBox', () => {
     expect([text.includes('4–6'), text.includes('20 kg')]).toEqual([true, true])
   })
 
-  it('never goes below one rep, and takes the line away below one set', async () => {
+  it('never goes below one set or rep, and crosses off one set of several', async () => {
     files.set('log.jsonl', JSON.stringify({ id: '0', date: '2026-12-30', logged_at: '', raw_text: 'Squat 1×1', exercise: { name: 'Squat', sets: '1', reps: '1', weight: '2.5' } }) + '\n')
     const app = await open('2026-12-30', false)
     await app.press('Edit the log')
     const isOff = (label: string) => app.wrapper.get<HTMLButtonElement>(`[aria-label^="${label}"]`).element.disabled
-    expect(['Sets down', 'Reps down', 'Weight down'].map(isOff)).toEqual([false, true, false])
-    await app.wrapper.get('[aria-label^="Sets down"]').trigger('click')
+    expect(['Sets down', 'Reps down', 'Weight down'].map(isOff)).toEqual([true, true, false])
+    const crosses = () => app.wrapper.findAll('.line-cross')
+    expect(crosses()).toHaveLength(0)
+    await app.wrapper.get('[aria-label^="Add a set"]').trigger('click')
     await flushPromises()
-    expect(app.entries()).toEqual([])
+    expect(crosses()).toHaveLength(2)
+    await crosses()[1]!.trigger('click')
+    await flushPromises()
+    expect([app.entries().length, crosses().length]).toEqual([1, 0])
   })
 
   it('types a number, time, distance, note and name in their place', async () => {
