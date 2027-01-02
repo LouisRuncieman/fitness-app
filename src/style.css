@@ -737,8 +737,8 @@
   .this-week {
     scroll-margin-top: calc(4rem + env(safe-area-inset-top));
   }
-  /* What waits to be followed, or the place for it. */
-  .next-program {
+  /* The place for what is not there yet. */
+  .add-card {
     border: 2px dashed color-mix(in srgb, var(--ink) 30%, transparent);
     border-radius: 1.25rem;
     padding: 0.875rem 0.625rem;

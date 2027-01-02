@@ -107,7 +107,13 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 - A competition has a gold border and gold glitter (the small sparkles), on a square as on a row. No big star.
 - A day that is over without its minimum is grey, on its tile and its card, whatever was planned and however much of it was logged. Today never is.
 - A day opens its own page.
-- Under the weeks to come is *Next program*, in a dashed outline: its name, when it starts and its weeks, or that there is none, which leads to Program setup. A program that has not started is shown as the program, without that card.
+- *All programs*, at the top and under More, leads to every program.
+
+## All programs
+- A card for each program followed, newest first, with its weeks as a small calendar in the training colours, and *Now* or *Next*.
+- What is missing has a dashed card that leads to where it is made: a program to follow this one, and basic sessions.
+- A program's page has its name, how many sessions were done, their types, notes, and its weeks.
+- Only a name and notes are kept of an old program. Its days are those in the log.
 - The real patterns show at every size, yoga's flower included.
 
 ## Days to come
