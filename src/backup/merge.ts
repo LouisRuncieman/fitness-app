@@ -1,8 +1,9 @@
 import { renamed } from '../log/rename'
 import { isOld } from '../log/oldLogs'
 import { asStored } from '../log/units'
+import { listsApart, setsApart, wholeId } from '../log/sets'
 import { exerciseKey, type Exercise } from '../log/exercise'
-import { decodeLog, encodeEntries, encodeRestored, type LogEntry } from '../log/log'
+import { decodeLog, encodeDeletion, encodeEntries, encodeOrder, encodeRestored, type LogEntry } from '../log/log'
 
 /*
  * A restore puts two logs together. The file keeps every version of an entry and of a day's plan, so
@@ -38,7 +39,8 @@ function unnamed({ raw_text: _, original_text: __, ...entry }: LogEntry, exercis
 /** One of only words is written with fields by the app, when it knows the exercise. */
 function typedState(entry: LogEntry, line: string): string {
   const next = entry.exercise ? entry : (renamed([entry])[0] ?? entry)
-  return next.exercise ? unnamed(next, next.exercise) : line
+  // A list of reps and the first of its lines are the same thing: the app takes it apart by itself.
+  return next.exercise ? unnamed(next, setsApart(next.exercise)[0]!) : line
 }
 
 function read(line: string): { kind: Kind; id: string; state: string; entry?: LogEntry } {
@@ -124,13 +126,34 @@ function completed(winner: History, ours: History | undefined, theirs: History |
   return JSON.stringify(entry) === JSON.stringify(kept) ? '' : encodeEntries([entry])
 }
 
+/** With its lists of reps taken apart, as both sides have to be to be compared. */
+function apart(text: string): string {
+  const { entries, seenIds } = decodeLog(text)
+  const change = listsApart(entries, seenIds)
+  return text + encodeEntries(change.entries) + change.orders.map(([date, ids]) => encodeOrder(date, ids)).join('')
+}
+
+/**
+ * Whether this is a later line of a list that the other side does not have, because there the whole line was deleted
+ * or corrected before it could be taken apart. That wins, so the line goes with it.
+ */
+function isLeftOver(id: string, own: Map<string, History>, other: Map<string, History>): boolean {
+  const whole = wholeId(id)
+  const part = own.get(`entry ${id}`)!
+  if (!whole || changes(part.lines).length !== 1) return false
+  const [ours, theirs] = [own.get(`entry ${whole}`), other.get(`entry ${whole}`)]
+  if (!ours || !theirs || !ours.lines.some((line) => setsApart(read(line).entry?.exercise ?? { name: '' }).length > 1)) return false
+  const [here, there] = [changes(ours.lines), changes(theirs.lines)]
+  return there.at(-1) !== here.at(-1) && isOursBetter(theirs, ours)
+}
+
 /**
  * The log after a restore. Nothing in it is ever taken away, apart from versions that lost to a better
  * one. Plans the app copied since then for days before `planned` say nothing about what was planned.
  */
 export function mergeLog(current: string, backup: string, planned: string): string {
-  const here = histories(current)
-  const there = histories(backup)
+  const here = histories(apart(current))
+  const there = histories(apart(backup))
   let inherited = ''
   let own = ''
   for (const key of new Set([...there.keys(), ...here.keys()])) {
@@ -151,6 +174,8 @@ export function mergeLog(current: string, backup: string, planned: string): stri
       for (const line of theirs!.lines) inherited += `\n${line}`
       inherited += completed(theirs!, ours, theirs)
     }
+    if (ours?.kind === 'entry' && !theirs && isLeftOver(ours.id, here, there)) own += encodeDeletion(ours.id)
+    if (theirs?.kind === 'entry' && !ours && isLeftOver(theirs.id, there, here)) inherited += encodeDeletion(theirs.id)
   }
   return inherited + encodeRestored(new Date()) + own
 }

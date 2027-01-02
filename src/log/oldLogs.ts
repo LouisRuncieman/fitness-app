@@ -3,7 +3,7 @@ import { isDate } from '../program/program'
 import { EXERCISE_FIELDS, minutesOf, properName, type Exercise } from './exercise'
 import { curatedName, libraryNames, weightedName } from './library'
 import { byDate, createEntry, isExercise, type LogContents, type LogEntry } from './log'
-import { partId, setsApart } from './sets'
+import { partId, setsApart, wholeId } from './sets'
 
 /*
  * Workouts from before the app, in any shape: the user's own AI app turns them into a table, asking what is unclear,
@@ -169,7 +169,8 @@ export function readOldLog(text: string, log: Pick<LogContents, 'entries' | 'see
     const there = before.get(date)
     const gone = [...(there ?? [])].filter((id) => !entries.some((entry) => entry.id === id))
     // A row that is missing but was there once was deleted in the app, unless more of the day is different.
-    const isSame = !!there && gone.length === 0 && entries.every(({ id }) => log.seenIds.has(id))
+    // A later line of a list is as old as the line it is part of.
+    const isSame = !!there && gone.length === 0 && entries.every(({ id }) => log.seenIds.has(wholeId(id) ?? id))
     const fresh = isSame ? [] : entries.filter(({ id }) => !there?.has(id))
     if (there && !isSame) {
       result.changed.push(date)

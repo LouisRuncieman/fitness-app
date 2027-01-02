@@ -19,7 +19,7 @@ async function readWithPlans(): Promise<LogContents> {
     // Old wordings are brought up to the library's.
     const named = await addChosen(({ entries }) => renamed(entries))
     // And a list of reps to the sets it stands for.
-    const apart = (await changeChosen(({ entries }) => listsApart(entries))).entries.length
+    const apart = (await changeChosen(({ entries, seenIds }) => listsApart(entries, seenIds))).entries.length
     return named + apart > 0 ? await readLog() : contents
   } catch {
     // The copies can wait for the next time, but the log itself should show.

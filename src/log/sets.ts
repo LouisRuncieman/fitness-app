@@ -21,15 +21,24 @@ export function setsApart(exercise: Exercise): Exercise[] {
     if (last?.reps === count) last.sets++
     else runs.push({ reps: count, sets: 1 })
   }
-  const { notes, ...rest } = exercise
-  return runs.map((run, index) => ({ ...rest, sets: String(run.sets), reps: run.reps, ...(index === 0 && notes && { notes }) }))
+  // How long or how far was said of the whole, so it is not counted again on each line.
+  const { notes, time, distance, ...rest } = exercise
+  return runs.map((run, index) => ({ ...rest, sets: String(run.sets), reps: run.reps, ...(index === 0 && { ...(notes && { notes }), ...(time && { time }), ...(distance && { distance }) }) }))
 }
 
 /** The ids of the lines after the first are made from its own, so the same list always gives the same ones. */
 export const partId = (id: string, index: number) => (index === 0 ? id : `${id}.${index + 1}`)
 
 /** The saved entries with a list, as they should be: the lines to add, and the order of their days. */
-export function listsApart(entries: LogEntry[]): { entries: LogEntry[]; gone: string[]; orders: [date: string, ids: string[]][] } {
+export function listsApart(entries: LogEntry[], seenIds: ReadonlySet<string>): { entries: LogEntry[]; gone: string[]; orders: [date: string, ids: string[]][] } {
+  const taken = new Set(seenIds)
+  /** A list typed again on a line that was split before must not take the place of its other lines. */
+  const newId = (id: string, index: number) => {
+    let at = index
+    while (taken.has(partId(id, at))) at++
+    taken.add(partId(id, at))
+    return partId(id, at)
+  }
   const added: LogEntry[] = []
   const orders: [date: string, ids: string[]][] = []
   for (const [date, day] of byDate(entries)) {
@@ -40,7 +49,7 @@ export function listsApart(entries: LogEntry[]): { entries: LogEntry[]; gone: st
       isChanged = true
       const original_text = entry.original_text ?? entry.raw_text
       return parts.map((exercise, index) => {
-        const id = partId(entry.id, index)
+        const id = index === 0 ? entry.id : newId(entry.id, index)
         added.push({ ...entry, id, exercise, raw_text: formatExercise(exercise), original_text, ...(index > 0 && { extra: true as const }) })
         return id
       })
@@ -49,3 +58,6 @@ export function listsApart(entries: LogEntry[]): { entries: LogEntry[]; gone: st
   }
   return { entries: added, gone: [], orders }
 }
+
+/** The id of the line that a later line of a list was made from, by its id. */
+export const wholeId = (id: string) => /^(.+)\.\d+$/.exec(id)?.[1]
