@@ -1,5 +1,5 @@
 <script lang="ts">
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 
 /** How far back, the same on every page and kept until the app is closed. */
 const weeks = ref(4)
@@ -22,7 +22,7 @@ import StepsChart from './StepsChart.vue'
 import StrengthCharts from './StrengthCharts.vue'
 import TrainingCharts from './TrainingCharts.vue'
 
-const props = defineProps<{ page: 'analytics' | Category; log: LogContents; today: string; findSteps?: boolean }>()
+const props = defineProps<{ page: 'analytics' | Category; log: LogContents; today: string; /** The graph asked for by name, from Home or a widget. */ find?: string }>()
 const emit = defineEmits<{ open: [date: string]; show: [view: View]; found: [] }>()
 provide('openDay', (date: string) => emit('open', date))
 
@@ -42,10 +42,24 @@ const start = computed(() => addDays(weekOf(props.today), (1 - weeks.value) * 7)
 /** Not from before the first day. */
 const from = computed(() => [start.value, all.value[0]?.date ?? props.today].sort().at(-1)!)
 const charts = computed(() => ({ entries: props.log.entries, body: props.log.body, from: from.value, today: props.today }))
+
+const section = ref<HTMLElement>()
+watch(
+  () => props.find,
+  (find) => {
+    if (!find) return
+    // Once the charts are drawn, and the page has started at its top.
+    setTimeout(() => {
+      section.value?.querySelector(`[data-graph="${find}"]`)?.scrollIntoView?.({ block: 'start' })
+      emit('found')
+    })
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
-  <section class="space-y-3">
+  <section ref="section" class="space-y-3">
     <h1 class="sr-only">{{ page === 'analytics' ? 'Analytics' : CATEGORIES[page] }}</h1>
     <p v-if="!hasTrained && page !== 'recovery' && page !== 'body'" class="panel">Your charts start with your first workout. Log one, or let your watch do it.</p>
     <AnalyticsOverview v-else-if="page === 'analytics'" :log="log" :all="all" :today="today" @show="emit('show', $event)" />
@@ -67,7 +81,7 @@ const charts = computed(() => ({ entries: props.log.entries, body: props.log.bod
       <StrengthCharts v-else-if="page === 'strength'" v-bind="charts" />
       <BodyCharts v-else-if="page === 'body'" :body="log.body" :from="start" :today="today" />
       <RecoveryCharts v-else :nights="log.nights" :from="start" :today="today" />
-      <StepsChart v-if="page === 'training'" :body="log.body" :from="start" :today="today" :find="findSteps" @found="emit('found')" />
+      <StepsChart v-if="page === 'training'" :body="log.body" :from="start" :today="today" />
       <GarminCharts v-if="GARMIN[page]" :body="log.body" :about="GARMIN[page]!" :from="start" :today="today" />
     </template>
   </section>

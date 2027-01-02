@@ -256,7 +256,7 @@ describe('Home', () => {
     expect(card('Time trained').text()).toContain('this week, on 1 day')
     expect(card('Sleep').text()).toContain('No data yet')
     expect([await tap('Easy run'), await tap('Tomorrow'), await tap('Day streak'), await tap('Training status'), await tap('Sleep')]).toEqual([
-      'Easy run', 'Upper + core', 'Log', 'Training', 'Settings',
+      'Easy run', 'Upper + core', 'Training', 'Training', 'Settings',
     ])
   })
 })

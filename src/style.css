@@ -432,6 +432,10 @@
   .is-compact .tile.is-square button {
     min-height: 4.25rem;
   }
+  /* Scrolled to, a graph stops under the title and the range. */
+  [data-graph] {
+    scroll-margin-top: calc(8rem + env(safe-area-inset-top));
+  }
   /* Under the page's title, which stays too. */
   .log-top {
     top: calc(3.5rem + env(safe-area-inset-top));

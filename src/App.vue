@@ -127,11 +127,12 @@ function open(day: string) {
 /** From a day, back to the page it was opened from, as it was left. Otherwise to the whole program. */
 const leaveDay = () => (['all', 'programme', 'log'].includes(cameFrom() ?? '') ? void goBack() : show('all'))
 const openCompetition = (id: string) => go('competition', date.value, id)
-/** Steps is a part of the Training page, which scrolls down to it. */
-const findSteps = ref(false)
-function show(page: View | 'steps') {
-  findSteps.value = page === 'steps'
-  const target: View = page === 'steps' ? 'training' : page
+/** What a widget can ask for by name: a graph, on its page. */
+const GRAPHS: Record<string, View> = { streak: 'training', steps: 'training', sleep: 'recovery', battery: 'recovery', vo2: 'running' }
+/** The page scrolls down to this graph. */
+const find = ref('')
+function show(target: View, graph = '') {
+  find.value = graph
   // A day asked for by no date is today.
   go(target, target === 'day' ? today.value : date.value)
 }
@@ -174,10 +175,10 @@ function back() {
 }
 
 /** A new day, a tapped notification or widget starts afresh, as if the app was just opened. */
-function restart(page: View | 'steps', day = today.value) {
+function restart(target: View, day = today.value, graph = '') {
   isMoreOpen.value = false
-  findSteps.value = page === 'steps'
-  startAt(page === 'steps' ? 'training' : page, day)
+  find.value = graph
+  startAt(target, day)
 }
 
 function step(days: number) {
@@ -226,7 +227,8 @@ onMounted(() => {
       NativeApp.addListener('appUrlOpen', ({ url }) => {
         refresh()
         const page = /^quarter:\/\/show\/(\w+)$/.exec(url)?.[1]
-        if (page === 'steps' || page === 'analytics' || page === 'all' || (page && Object.hasOwn(CATEGORIES, page))) return restart(page as View | 'steps')
+        if (page && Object.hasOwn(GRAPHS, page)) return restart(GRAPHS[page]!, today.value, page)
+        if (page === 'analytics' || page === 'all' || (page && Object.hasOwn(CATEGORIES, page))) return restart(page as View)
         const day = /^quarter:\/\/day\/(\d{4}-\d{2}-\d{2})$/.exec(url)?.[1]
         // The widgets only have the days around today. The program may still be loading, so it cannot tell which days there are.
         const isNear = day && day >= addDays(today.value, -6) && day <= addDays(today.value, 6)
@@ -312,7 +314,7 @@ onUnmounted(() => {
     <AllDays v-else-if="view === 'all'" ref="allDays" class="enter" :today="today" @open="open" @competition="openCompetition" @programs="show('programs')" @ready="onPageReady(() => allDays?.showToday())" />
     <template v-else-if="view === 'analytics' || isCategory(view)">
       <p v-if="logProblem" class="panel" role="alert">{{ logProblem }}</p>
-      <AnalyticsScreen v-else-if="log" :key="view" class="enter" :page="view" :log="log" :today="today" :find-steps="findSteps" @found="findSteps = false" @open="open" @show="show" />
+      <AnalyticsScreen v-else-if="log" :key="view" class="enter" :page="view" :log="log" :today="today" :find="find" @found="find = ''" @open="open" @show="show" />
     </template>
     <ProgramScreen v-else-if="view === 'program'" class="enter" :today="today" @profile="swap('profile')" />
     <LogScreen v-else-if="view === 'log'" class="enter" :today="today" @open="open" @competition="openCompetition" @ready="onPageReady()" />

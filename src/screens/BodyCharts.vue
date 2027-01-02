@@ -44,11 +44,14 @@ const charts = computed(() =>
     ]
   }),
 )
+
+/** The card on Home that leads to a chart, where its name is not the same. */
+const CARD_OF: Partial<Record<string, string>> = { systolic: 'pressure', diastolic: 'pressure', oxygen: 'breaths' }
 </script>
 
 <template>
   <p v-if="charts.length === 0" class="panel">Nothing measured in this time. Weight, blood pressure, calories and the rest show up here once Garmin or Health Connect has them.</p>
-  <div v-for="chart in charts" :key="chart.key" class="panel">
+  <div v-for="chart in charts" :key="chart.key" class="panel" :data-graph="CARD_OF[chart.key] ?? chart.key">
     <TrendChart :title="chart.title" :kind="chart.kind" :points="chart.points" :ends="chart.ends" :format="chart.format" :average="chart.average">
       <p class="mt-2 text-sm text-muted">{{ chart.about }}</p>
     </TrendChart>

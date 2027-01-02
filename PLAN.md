@@ -202,5 +202,6 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 192. A competition’s events are made of exercises, each with a target and a result, filled in from the day’s log.
 193. Lowercase avg, the bottom bar stays under the clock, Program returns to where it was left, the Log is month by month, a minus takes away the last set, a shorter hold for names, and competition exercises use the log’s boxes.
 194. Minus stops at one set again. A set of several has a cross to delete it, also on cardio machines.
-195. The Days trained page and card are gone (the day streak opens the Log), and steps open Training at the steps chart.
+195. The Days trained page and card are gone and steps open Training at the steps chart.
 196. Every graph in Analytics can be slid along with a finger.
+197. Each card on Home opens at its own graph, and Training shows the most days in a row for the time chosen.

@@ -259,5 +259,5 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 ## Program tab
 - Coming from another page, it is where it was left. Tapped again, it is the whole program.
 - Of several lines of one exercise, each has a small cross on its left that deletes it, with *Undo*. A single line goes with the whole exercise.
-- Steps, on Home and on the widget, open Training scrolled down to the steps chart.
+- A card on Home that shows a number opens its page scrolled to that graph, and so do the round widgets. Training has the most days in a row, for the time chosen.
 - Every graph can be slid along sideways with a finger, and tapped. A move up or down only scrolls.

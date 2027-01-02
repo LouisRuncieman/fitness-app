@@ -261,7 +261,7 @@ public class StatWidgets {
 
         @Override
         String page() {
-            return "all";
+            return "streak";
         }
 
         @Override
@@ -295,7 +295,7 @@ public class StatWidgets {
 
         @Override
         String page() {
-            return "recovery";
+            return "sleep";
         }
 
         @Override
@@ -326,7 +326,7 @@ public class StatWidgets {
 
         @Override
         String page() {
-            return "recovery";
+            return "battery";
         }
 
         @Override
@@ -425,7 +425,7 @@ public class StatWidgets {
 
         @Override
         String type() {
-            return "running";
+            return "vo2";
         }
 
         @Override
