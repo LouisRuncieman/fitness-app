@@ -19,3 +19,10 @@ it('offers Undo for a few minutes after a tick, and later on a tap of the tick',
   await wrapper.find('h2 button').trigger('click')
   expect(undo()).toBe(true)
 })
+
+it('puts the watch’s time and average heart rate in one circle', () => {
+  const run = (id: string, seconds: number, heartRate: number) => ({ id, date: '2027-01-02', logged_at: '', raw_text: 'Run', watch: { kind: 'running', seconds, heartRate } })
+  const wrapper = mount(DayGoals, { props: { date: '2027-01-02', today: '2027-01-02', entries: [run('a', 600, 120), run('b', 1200, 150)] } })
+  expect(wrapper.find('.workout p').text()).toContain('30:00')
+  expect(wrapper.find('.workout p').text()).toContain('140')
+})
