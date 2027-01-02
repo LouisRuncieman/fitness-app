@@ -41,7 +41,7 @@ const isInProgram = (date: string) => date === props.today || (date >= span.valu
 const days = computed(() =>
   everything.value
     // The program being worked on has today too, so there is always a way to it.
-    .filter(({ date }) => (isAllTime.value ? date.startsWith(period.value) : isInProgram(date)))
+    .filter(({ date }) => (isAllTime.value ? date.startsWith(period.value) && years.value.includes(date.slice(0, 4)) : isInProgram(date)))
     .map((day) => {
       const activity = dayActivity(day.plan, day.entries, day.date < props.today)
       const competition = competitionOn(targets.value, day.plan, day.date)
@@ -51,7 +51,9 @@ const days = computed(() =>
       return { ...day, competition, types, main: { label: day.plan?.session ?? competition.title, type: types[0]! }, extras: [], replaced: false }
     }),
 )
-const years = computed(() => [...new Set(everything.value.map(({ date }) => date.slice(0, 4)))])
+/** Days with something to them. The others only fill the gaps, and a year of nothing else is not offered. */
+const filled = computed(() => everything.value.filter((day) => day.entries.length > 0 || day.plan || day.date === props.today || competitionOn(targets.value, day.plan, day.date)))
+const years = computed(() => [...new Set(filled.value.map(({ date }) => date.slice(0, 4)))])
 const year = computed(() => period.value.slice(0, 4))
 const months = computed(() => [...new Set(everything.value.filter(({ date }) => date.startsWith(year.value)).map(({ date }) => date.slice(0, 7)))])
 const monthName = (month: string) => new Date(`${month}-01T12:00:00`).toLocaleDateString('en-GB', { month: 'short' })

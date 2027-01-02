@@ -103,7 +103,8 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 - *Edit* changes that plan in the same way as a log, for that day only, and *Back to the program's plan* undoes it. Nothing can be ticked off. A day changed by hand stays so when a new program is imported.
 
 ## Finding a day
-- Program opens on today. *All days*, at the top, shows the current program from its first day to its last, and today. Nothing after it: upcoming competitions and a program imported early are under All time. A pill that stays in view switches to All time; its year and month filter stays there too, folded to one line.
+- Program opens on today. *All days*, at the top, shows the current program from its first day to its last, and today. Nothing after it: upcoming competitions and a program imported early are under All time. A pill that stays in view switches to All time; its year and month filter stays there too, folded to one line. A year with nothing in it is not offered, and is left out of the list.
+- How far off a day is gets coarser the further it is: days, then weeks and days, and from twenty weeks whole months, then years and months (*2 years, 2 months ago*).
 - All days ever are under Analytics (the streak on Home leads there): pick a year to see all of it small, or a month.
 - A trained day has its training type's colour (an outline if the minimum was not reached), and keeps its date with the tick.
 - What was picked on an analytics page is still picked on coming back.

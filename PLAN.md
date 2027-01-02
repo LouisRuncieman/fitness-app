@@ -179,3 +179,4 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 169. Only a build of main is signed and published. A branch is built and tested.
 170. A circuit can be written in a program and in old logs, and what is ticked in a plan or a minimum done in rounds goes in as one.
 171. One tick logs a whole circuit.
+172. A day far off is counted in months and years, and a year with nothing in it is not offered.
