@@ -163,7 +163,9 @@ const named = (spans: Followed[], own: Source) =>
   spans.map((span, index) => (index === spans.length - 1 && !span.name && shownName(own, '') ? { ...span, name: shownName(own, '') } : span))
 
 /** Every program followed, oldest first. */
-export const programs = (): Followed[] => named(spansOf(source.value, previous.value), source.value)
+export const programs = (): Followed[] =>
+  // What was pasted in used to be named for how it got there.
+  named(spansOf(source.value, previous.value), source.value).map((span) => (span.name ? { ...span, name: span.name.replace(/^Pasted on /, 'Added on ') } : span))
 
 /** Notes what the user calls a program, and has written about it. The program is the one that starts on `first`. */
 export async function describeProgram(first: string, details: Pick<Followed, 'title' | 'notes'>): Promise<void> {

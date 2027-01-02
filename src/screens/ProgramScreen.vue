@@ -149,7 +149,7 @@ async function share() {
         Or paste it here
         <textarea class="field max-h-60 resize-none py-3" rows="3" autocapitalize="off" spellcheck="false" :value="pasted" @input="pasted = ($event.target as HTMLTextAreaElement).value" />
       </label>
-      <button class="button w-full" :disabled="pasted.trim() === ''" @click="check(`Pasted on ${formatDate(today)}`, pasted)">Check it</button>
+      <button class="button w-full" :disabled="pasted.trim() === ''" @click="check(`Added on ${formatDate(today)}`, pasted)">Check it</button>
     </div>
     </template>
   </section>

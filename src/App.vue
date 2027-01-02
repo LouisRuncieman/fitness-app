@@ -55,7 +55,7 @@ import { dayActivity } from './watch/activity'
 import { isTiming, run as clock } from './tools/runner'
 
 const today = ref(localDate(new Date()))
-const { view, date, item, go, swap, back: goBack, onPageReady, startAt, remember, recall } = useNavigation(today.value)
+const { view, date, item, go, swap, back: goBack, cameFrom, onPageReady, startAt, remember, recall } = useNavigation(today.value)
 // Not if a widget or notification has already opened a page.
 ifRestored(() => view.value === 'home' && recall())
 /** Android may stop the app once it is left, so what still waits is done now. */
@@ -113,7 +113,7 @@ const celebration = computed(() => {
 const title = computed(() => {
   // On a day, the way back to all of them takes its place.
   if (view.value === 'day') return 'Program'
-  return { home: 'Home', all: 'Program', analytics: 'Analytics', ...CATEGORIES, program: 'Program setup', tools: 'Tools', profile: 'Program setup', basics: 'Program setup', history: 'Days trained', goals: 'Goals by year', competitions: 'Competitions', competition: 'Competition', programs: 'All programs', programme: 'Program', log: 'Log', settings: 'Settings', about: 'About', debug: 'Debug' }[view.value]
+  return { home: 'Home', all: 'Program', analytics: 'Analytics', ...CATEGORIES, program: 'Program setup', tools: 'Tools', profile: 'Program setup', basics: 'Program setup', history: 'Days trained', goals: 'Goals by year', competitions: 'Competitions', competition: 'Competition', programs: 'All programs', programme: 'Program overview', log: 'Log', settings: 'Settings', about: 'About', debug: 'Debug' }[view.value]
 })
 const planned = computed(() => schedule.value.map((day) => day.date))
 const first = computed(() => [today.value, earliestLogged.value ?? today.value, ...planned.value].sort()[0]!)
@@ -125,6 +125,8 @@ const next = computed(() => (date.value < last.value ? formatDate(addDays(date.v
 function open(day: string) {
   go('day', day)
 }
+/** From a day, back to the page it was opened from, as it was left. Otherwise to the whole program. */
+const leaveDay = () => (['all', 'programme', 'log'].includes(cameFrom() ?? '') ? void goBack() : show('all'))
 const openCompetition = (id: string) => go('competition', date.value, id)
 function show(target: View) {
   // A day asked for by no date is today.
@@ -247,9 +249,9 @@ onUnmounted(() => {
       <span ref="pageTitle" class="min-w-0 truncate font-display text-[min(1.25rem,6.5vw)] outline-none" :class="{ 'sr-only': view === 'day' && date !== today }" tabindex="-1">{{ title }}</span>
       <!-- The quick way back after going through the days. A narrow phone has no room for the title as well. -->
       <button v-if="view === 'day' && date !== today" class="tap press min-h-10 rounded-full bg-ink px-4 text-sm font-semibold text-page" @click="date = today">Today</button>
-      <button v-if="view === 'day'" class="tap press ml-auto flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-card px-3 text-sm font-semibold" @click="show('all')">
+      <button v-if="view === 'day'" class="tap press ml-auto flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-card px-3 text-sm font-semibold" @click="leaveDay">
         <svg class="size-5 fill-none stroke-current stroke-2" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v16H3zM3 10.5h18M8 2v5M16 2v5" /></svg>
-        View program
+        {{ cameFrom() === 'log' ? 'View log' : 'View program' }}
       </button>
       <!-- Opens over the page from the side it is on. -->
       <button ref="moreButton" class="press grid size-12 shrink-0 place-items-center" :class="{ 'ml-auto': view !== 'day' }" aria-haspopup="dialog" :aria-expanded="isMoreOpen" @click="isMoreOpen = !isMoreOpen">

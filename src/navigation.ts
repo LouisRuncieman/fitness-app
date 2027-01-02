@@ -39,6 +39,9 @@ export function useNavigation(today: string) {
     window.scrollTo(0, 0)
   }
 
+  /** The page Back would lead to. */
+  const cameFrom = () => visited.at(-1)?.view
+
   /** False if there is nothing to go back to. */
   function back(): boolean {
     const page = visited.pop()
@@ -81,5 +84,5 @@ export function useNavigation(today: string) {
       // Damaged, so Home.
     }
   }
-  return { view, date, item, go, swap, back, onPageReady, startAt, remember, recall }
+  return { view, date, item, go, swap, back, cameFrom, onPageReady, startAt, remember, recall }
 }

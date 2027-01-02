@@ -38,15 +38,18 @@ const emit = defineEmits<{
 /** Undo is there for a while after a tick. After that, a tap on the tick brings it back. */
 const OFFER_MS = 3 * 60_000
 const offered = ref(false)
+/** Right after the tick it is taken back with Undo. Asked for later, what is done is cleared. */
+const word = ref('Undo')
 let withdraw: ReturnType<typeof setTimeout> | undefined
-function offer(isOffered: boolean) {
+function offer(isOffered: boolean, as = 'Clear') {
+  word.value = as
   clearTimeout(withdraw)
   offered.value = isOffered
   if (isOffered) withdraw = setTimeout(() => (offered.value = false), OFFER_MS)
 }
 onUnmounted(() => clearTimeout(withdraw))
 function tick(kind: 'minimum' | 'program') {
-  offer(true)
+  offer(true, 'Undo')
   emit('tick', kind)
 }
 
@@ -115,7 +118,7 @@ const heading = computed(() => {
           <template v-else>{{ heading }}</template>
         </h2>
         <button v-if="progress.done < 1" class="button-quiet mt-auto px-3 text-sm" :disabled="disabled" @click="tick('minimum')">Tick it off</button>
-        <button v-else-if="isTicked && offered" class="press mt-auto min-h-12 px-4 text-sm font-semibold" aria-label="Undo the minimum’s tick" :disabled="disabled" @click="emit('untick', 'minimum')">Undo</button>
+        <button v-else-if="isTicked && offered" class="press mt-auto min-h-12 px-4 text-sm font-semibold" :aria-label="`${word} the minimum’s tick`" :disabled="disabled" @click="emit('untick', 'minimum')">{{ word }}</button>
       </div>
       <!-- One circle for the day: dotted for the minimum, solid for the session. -->
       <div v-else class="goal flex flex-col items-center text-center">
@@ -131,17 +134,17 @@ const heading = computed(() => {
         <h2 class="my-2 font-display leading-tight">{{ whole.done ? 'Done' : progress.done === 1 ? 'Minimum done' : (progress.missing ? `${progress.missing} not logged` : whole.total > 0 ? 'Exercises done' : 'Session') }}</h2>
         <p v-if="whole.total > 0 && !whole.done" class="sr-only">{{ whole.logged }} of {{ whole.total }} exercises logged.</p>
         <button v-if="!whole.done" class="button-quiet mt-auto px-3 text-sm" :disabled="disabled" @click="tick('program')">Did it all</button>
-        <button v-else-if="whole.ticked && offered" class="press mt-auto min-h-12 px-4 text-sm font-semibold" aria-label="Undo the program’s tick" :disabled="disabled" @click="emit('untick', 'program')">Undo</button>
-        <button v-if="isTicked && offered && !whole.done" class="press min-h-12 px-4 text-sm font-semibold" aria-label="Undo the minimum’s tick" :disabled="disabled" @click="emit('untick', 'minimum')">Undo</button>
+        <button v-else-if="whole.ticked && offered" class="press mt-auto min-h-12 px-4 text-sm font-semibold" :aria-label="`${word} the program’s tick`" :disabled="disabled" @click="emit('untick', 'program')">{{ word }}</button>
+        <button v-if="isTicked && offered && !whole.done" class="press min-h-12 px-4 text-sm font-semibold" :aria-label="`${word} the minimum’s tick`" :disabled="disabled" @click="emit('untick', 'minimum')">{{ word }}</button>
         <!-- A day gone by can still be ticked for its minimum. -->
         <button v-else-if="date < today && progress.done < 1" class="press min-h-12 px-4 text-sm font-semibold underline" :disabled="disabled" @click="tick('minimum')">Tick the minimum</button>
       </div>
       <div v-if="workout" class="workout flex flex-col items-center text-center">
-        <p class="grid size-18 shrink-0 place-content-center rounded-full bg-page leading-tight">
+        <p class="time-circle grid size-18 shrink-0 place-content-center rounded-full leading-tight">
           <span class="font-display" :class="workout.time.length > 5 ? 'text-sm' : 'text-lg'">{{ workout.time }}</span>
           <span v-if="workout.bpm" class="flex items-center justify-center gap-0.5 text-xs font-semibold">
             <svg class="size-3 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15.5 2.5 12 2.5 8.5a4.9 4.9 0 0 1 9.5-1.8 4.9 4.9 0 0 1 9.5 1.8c0 3.5-2.5 7-9.5 12.5z" /></svg>
-            {{ workout.bpm }}<span class="sr-only"> beats a minute on average</span>
+            {{ workout.bpm }} <span aria-hidden="true">AVG</span><span class="sr-only"> beats a minute on average</span>
           </span>
         </p>
         <h2 class="my-2 font-display leading-tight"><template v-if="workout.isGarmin"><span class="sr-only">Time and heart rate from </span><GarminMark /></template><template v-else>Time</template></h2>
