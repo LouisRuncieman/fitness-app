@@ -100,7 +100,7 @@ Only the clock in Tools is bigger. Something inside a card is never as big as th
 ## Program
 - Only the program being worked on. No switch to all time and no filter.
 - The weeks run in order. The page opens at this week, and the weeks gone by are a drag above it. No headings between them.
-- This week, Monday to Sunday, is a row for each day with its whole name. Today's is by far the biggest, and says the minimum until it is done.
+- This week, Monday to Sunday, is a row for each day with its whole name. Today's is the same size as the others, with its date written as theirs and a *Today* pill under it.
 - Every other week is seven squares, Monday to Sunday, with the date in the corner and a short name in the middle, in the bold display lettering.
 - Every day is the same size as the others of its kind, however hard it was. How hard a day is has no words or size: its exercises say it.
 - A short name is one or two words of at most 7 letters. It is written with the program.

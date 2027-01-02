@@ -5,7 +5,6 @@ import { log } from '../log/current'
 import { bestDays } from '../profile/bestDays'
 import { competitionOn, eventsOf, typesFor } from '../profile/competitions'
 import { profile } from '../profile/profile'
-import { bareExercise } from '../program/bare'
 import type { DayRow } from '../program/days'
 import { formatDate } from '../program/program'
 import { shortName, shorten } from '../program/short'
@@ -49,9 +48,6 @@ const programDone = computed(() => !!props.day.plan && !shown.value.replaced && 
 const isMissed = computed(
   () => !!log.value && date.value < props.today && !minimumDone.value && !programDone.value && !(competition.value && eventsOf(competition.value).some(({ result }) => result)),
 )
-/** What is left to do today, at the least. */
-const minimum = computed(() => (props.row && isToday.value && props.day.plan && !minimumDone.value && !programDone.value ? bareExercise(props.day.plan) : undefined))
-
 const label = computed(() => {
   const { plan, entries } = props.day
   const parts = [[main.value?.label ?? 'nothing planned', ...shown.value.extras.map((extra) => extra.label)].join(' and ')]
@@ -86,14 +82,14 @@ const choose = () => (competition.value?.id && !props.day.plan && date.value > p
       <GoldStars v-if="competition" :class="{ 'top-auto! bottom-0.5 w-32!': !row }" />
       <template v-if="row">
         <span class="relative w-[4.25rem] shrink-0 text-[0.8125rem] leading-tight font-semibold">
-          <span v-if="isToday" class="is-today">Today</span>
-          <template v-else>{{ written[0] }}<br />{{ written[1] }}</template>
+          {{ written[0] }}<br />{{ written[1] }}
+          <!-- The date is written as on every row, and today is said under it. -->
+          <span v-if="isToday" class="is-today mt-0.5 block w-fit text-[0.6875rem]">Today</span>
         </span>
         <span class="relative min-w-0 flex-1">
           <span v-if="main" class="name block font-display leading-none">{{ name }}</span>
           <span v-else class="text-sm text-muted">{{ date < today ? 'Nothing' : 'No plan' }}</span>
           <span v-for="extra in shown.extras" :key="extra.label" class="extra mt-1 mr-1 inline-block" :class="`type-${extra.type}`">+ {{ extra.label }}</span>
-          <span v-if="minimum" class="mt-1.5 block text-sm font-semibold">Min: {{ minimum }}</span>
         </span>
       </template>
       <template v-else>
