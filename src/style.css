@@ -428,6 +428,23 @@
     background: #cfe8f7;
     color: #14110f;
   }
+  /* The log shows a whole year, so its squares are shorter than the program’s. */
+  .is-compact .tile.is-square button {
+    min-height: 4.25rem;
+  }
+  .log-choice {
+    min-height: 2.75rem;
+    min-width: 3.25rem;
+    border-radius: 99px;
+    background: var(--card);
+    padding: 0 0.9rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  .log-choice[aria-pressed='true'] {
+    background: var(--ink);
+    color: var(--page);
+  }
   .clock-step {
     width: 3.25rem;
     height: 3.25rem;

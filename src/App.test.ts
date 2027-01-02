@@ -400,9 +400,8 @@ describe('the full log', () => {
   it('is under More, and each day of it opens', async () => {
     await choose('Log')
     expect(heading()).toBe('Log')
-    const day = app.find('.log-day')
-    expect(day.text()).toContain('Squat')
-    await day.find('button').trigger('click')
+    expect(app.find('[aria-label="Year"]').text()).toContain('20')
+    await app.find('.tile button[aria-label*="Squat"]').trigger('click')
     await flushPromises()
     expect(app.find('nav[aria-label="Days"]').exists()).toBe(true)
   })

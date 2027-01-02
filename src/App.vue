@@ -312,7 +312,7 @@ onUnmounted(() => {
       <AnalyticsScreen v-else-if="log" :key="view" class="enter" :page="view" :log="log" :today="today" @open="open" @show="show" />
     </template>
     <ProgramScreen v-else-if="view === 'program'" class="enter" :today="today" @profile="swap('profile')" />
-    <LogScreen v-else-if="view === 'log'" class="enter" :today="today" @open="open" @ready="onPageReady()" />
+    <LogScreen v-else-if="view === 'log'" class="enter" :today="today" @open="open" @competition="openCompetition" @ready="onPageReady()" />
     <ProgramsScreen v-else-if="view === 'programs'" class="enter" :today="today" @open="(first) => go('programme', date, first)" @show="show" />
     <ProgramPage v-else-if="view === 'programme'" :key="item" class="enter" :first="item" :today="today" @open="open" @competition="openCompetition" />
     <ToolsScreen v-else-if="view === 'tools'" @leave="show('day')" />
