@@ -321,9 +321,7 @@ describe('moving between days', () => {
     const label = (tile: number) => app.findAll('.tile button')[tile]!.attributes('aria-label')
     expect(label(0)).toBe('Open Tue 29th Dec: Squat, program done')
     expect(label(1)).toBe('Open Wed 30th Dec: Easy run, today')
-    // A day with no RPE is small.
-    expect(app.findAll('.tile')[0]!.classes()).toEqual(['tile', 'flex'])
-    await press('ATHX competition')
+    await press('ATHX')
     expect(heading()).toBe('ATHX competition')
     expect(app.find('nav[aria-label="Main"] [aria-current=page]').text()).toBe('Program')
     await press('All days')
@@ -346,9 +344,9 @@ describe('moving between days', () => {
       return scrolled.length
     }
     expect(await times(openAll)).toBe(1)
-    await press('ATHX competition')
+    await press('ATHX')
     expect(await times(native.back)).toBe(0)
-    await press('ATHX competition')
+    await press('ATHX')
     expect(await times(() => press('All days'))).toBe(1)
   })
 
@@ -360,7 +358,7 @@ describe('moving between days', () => {
     }
     native.minimizeApp.mockClear()
     await openAll()
-    await press('ATHX competition')
+    await press('ATHX')
     await choose('About')
     await choose('About')
     expect([await back(), await back(), await back()]).toEqual(['ATHX competition', 'Program', 'Easy run'])

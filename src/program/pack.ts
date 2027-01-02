@@ -1,4 +1,5 @@
 import { bareExercise } from './bare'
+import { shortName } from './short'
 import { formatPlan } from '../log/plan'
 import { formatCsv } from '../csv'
 import { formatExercise, formatFeel } from '../log/exercise'
@@ -50,7 +51,7 @@ const PROFILE_LABELS: [ProfileField, string, string?][] = [
   ['other', 'Anything else'],
 ]
 
-const HEADER = ['Date', 'Day', 'Session', 'Goal session', '15-minute minimum', 'Minimum exercise', 'Type', 'Exercises']
+const HEADER = ['Date', 'Day', 'Session', 'Short name', 'Goal session', '15-minute minimum', 'Minimum exercise', 'Type', 'Exercises']
 
 const day = (date: string) => `${date} ${formatDate(date).slice(0, 3)}`
 /** On one line, or it could be read as part of the list around it. */
@@ -89,6 +90,7 @@ const toRow = (plan: ProgramDay) => [
   plan.date,
   formatDate(plan.date).slice(0, 3),
   plan.session,
+  shortName(plan),
   plan.goal,
   plan.minimum,
   bareExercise(plan) ?? '',
@@ -126,8 +128,8 @@ export function createPack(data: PackData, { kind, from, to, wishes }: Request):
   const left = program.filter(({ date }) => date > data.today || (isTodayOpen && date === data.today))
   const minimum = settings.minimumMinutes
   const example = [
-    ['2027-02-01', 'Mon', 'Squat', 'Squat 3×5 at 95kg, RPE 7. Rest 3 min.', `${minimum} min: warm up, then 1–2 sets of 5 at 95kg.`, 'Squat technique, 1–2 work sets', 'weight training', 'Squat 3×5 95kg RPE 7; Plank 0:45'],
-    ['2027-02-02', 'Tue', 'Easy run', '30 min easy, able to talk.', `${minimum} min jog. No walking.`, 'Jog', 'running', ''],
+    ['2027-02-01', 'Mon', 'Squat', 'Squat', 'Squat 3×5 at 95kg, RPE 7. Rest 3 min.', `${minimum} min: warm up, then 1–2 sets of 5 at 95kg.`, 'Squat technique, 1–2 work sets', 'weight training', 'Squat 3×5 95kg RPE 7; Plank 0:45'],
+    ['2027-02-02', 'Tue', 'Easy run', 'Easy', '30 min easy, able to talk.', `${minimum} min jog. No walking.`, 'Jog', 'running', ''],
   ]
   return `${kind === 'next' ? 'Write my next training program.' : 'Adjust the days that are left of my training program to what I have really been doing.'}
 
@@ -162,6 +164,7 @@ First say in a few lines what you changed and why. Then give the whole program a
 - The first line is exactly: ${HEADER.join(',')}
 - Date is YYYY-MM-DD, and Day is its weekday: Mon, Tue, Wed, Thu, Fri, Sat or Sun.
 - Session is a short name, at most 25 characters.
+- Short name is the session on a small square of a calendar: one or two words of at most 7 letters each, such as Squat, Easy run or Heavy legs.
 - Type is one of: ${CHOOSABLE_TYPES.map(typeName).join(', ')}. Use conditioning for metcons, rowing and competitions.
 - An exercise name is the movement, spelled as before. Tempo, drop sets and the like go after the numbers, not in the name.
 - Exercises has each exercise with its numbers, separated by semicolons, such as Squat 3×5 95kg RPE 7; Row 1500 m; Plank 0:30. Leave it empty for runs and yoga, which my watch logs.

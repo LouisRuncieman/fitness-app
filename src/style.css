@@ -209,6 +209,21 @@
       right: 16px;
     }
   }
+  .tile.is-row:not(.is-now) .pattern-middle {
+    scale: 0.6;
+  }
+  .tile.is-row:not(.is-now) .pattern-middle.is-flower {
+    top: 12px;
+  }
+  @container (max-width: 64px) {
+    .pattern-middle {
+      scale: 0.34;
+    }
+    .pattern-middle.is-flower {
+      top: 14px;
+      right: 10px;
+    }
+  }
   .pattern-below {
     --tilt: atan2(100cqh, 100cqw);
     --length: calc(100cqw * sin(var(--tilt)) + 100cqh * cos(var(--tilt)));
@@ -651,20 +666,72 @@
     white-space: pre-wrap;
   }
 
-  .tile {
-    min-width: 0;
-    /* A third of the row, whatever is beside it: the width says how hard the day was. */
-    flex: 0 0 calc((100% - 1rem) / 3);
-    min-height: 5.75rem;
+  /* A day of Program. In this week, a row with its whole name, and today's is the biggest. */
+  .tile.is-row button {
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 4rem;
+    border-radius: 1.25rem;
+    padding: 0.5rem 0.75rem;
+    text-align: left;
   }
-  .tile .title {
-    font-size: 0.9375rem;
-    font-stretch: 104%;
-    hyphens: auto;
+  .tile.is-row .name {
+    font-size: 1.125rem;
+    font-stretch: 108%;
   }
-  /* A day with nothing planned or done only marks its place. */
-  .tile.is-empty {
-    min-height: 3.5rem;
+  .tile.is-row.is-now button {
+    align-items: flex-start;
+    min-height: 9rem;
+    padding-block: 1rem;
+  }
+  .tile.is-row.is-now .name {
+    font-size: min(1.875rem, 7.4vw);
+  }
+  .tile.is-row .marks {
+    position: relative;
+    display: flex;
+    flex-shrink: 0;
+    gap: 0.25rem;
+    align-self: flex-start;
+  }
+  /* A pattern stretched over the whole row would be far coarser than anywhere else. */
+  .tile.is-row svg.pattern {
+    left: 50% !important;
+    width: 50% !important;
+  }
+  /* Of another week: seven side by side, with the short name in the middle. */
+  .tile.is-square button {
+    align-items: center;
+    justify-content: center;
+    min-height: 5.5rem;
+    border-width: 2px;
+    border-radius: 0.875rem;
+    padding: 1.125rem 0.0625rem;
+    text-align: center;
+  }
+  .tile.is-square button.is-gold {
+    border-width: 3px;
+  }
+  .tile.is-square .number {
+    position: absolute;
+    top: 0.25rem;
+    left: 0.3125rem;
+    font-size: min(0.75rem, 3.2vw);
+    font-weight: 700;
+  }
+  /* A word to a line, whatever the text size in Android. */
+  .tile.is-square .name {
+    font-size: min(0.8125rem, 2.9vw);
+    font-stretch: 90%;
+    letter-spacing: -0.02em;
+    line-height: 1.05;
+  }
+  .tile.is-square .marks {
+    position: absolute;
+    right: 0.1875rem;
+    bottom: 0.1875rem;
+    display: flex;
+    gap: 0.125rem;
   }
   /* Something done besides the plan, in its own colour. */
   .extra {
@@ -674,34 +741,11 @@
     font-size: 0.8125rem;
     font-weight: 700;
   }
-  .tile.mid {
-    flex-basis: calc((100% - 1rem) * 2 / 3 + 0.5rem);
-    min-height: 8rem;
-  }
-  .tile.mid .title {
-    font-size: 1.25rem;
-  }
-  .tile.high,
-  .tile.wide {
-    flex-basis: 100%;
-  }
-  .tile.wide:not(.is-empty) {
-    min-height: 9rem;
-  }
-  .tile.high {
-    min-height: 11.5rem;
-  }
-  .tile.high .title,
-  .tile.wide .title {
-    font-size: 2.25rem;
-    font-stretch: 118%;
-    hyphens: manual;
-  }
   /* Every tile has an outline, so today's needs something else. */
   .tile .is-today {
     border-radius: 99px;
     background: var(--on-type);
-    padding: 0.125rem 0.625rem;
+    padding: 0.125rem 0.5rem;
     color: #fff;
   }
   .is-dragged {

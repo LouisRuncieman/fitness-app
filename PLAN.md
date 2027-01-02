@@ -183,3 +183,4 @@ Design: Vue 3 + TypeScript + Vite + Capacitor (Local Notifications, Filesystem, 
 173. Leaving closes the goal form, and a goal with nothing logged yet keeps its empty bar.
 174. Garmin workouts are added to old days that have exercises logged, and earlier years can be brought in again.
 175. A day with a typed workout time and Garmin's asks which to keep, one by one or Garmin's for all.
+176. Program is the current program alone: this week day by day, with today biggest, and the other weeks from Monday to Sunday with a short name in the middle of each day. Programs can carry that name.
