@@ -52,7 +52,7 @@ it('counts down to the next competition only, and shows how goals are going', as
     ...profile.value,
     targets: [{ id: 'b', title: 'Later', date: '2027-02-10', ...comp }, { id: 'a', title: 'Hyrox', date: '2027-01-10', ...comp }, { id: 'c', title: 'Deadlift 200 kg', target: { kind: 'lift', name: 'Deadlift', kg: 200 } }, { id: 'd', title: 'Deadlift 140 kg', target: { kind: 'lift', name: 'Deadlift', kg: 140 } }, { id: 'e', title: 'Touch my toes' }],
   }
-  expect(card('Upcoming competition', contents)).toBe('Upcoming competitionHyroxSun 10th Jan10days to go')
+  expect(card('Upcoming competition', contents)).toBe('Upcoming competitionHyroxSun 10th Jan 202710days to go')
   // The one that was reached is gone.
   expect(card('Goals', contents)).toBe('GoalsDeadlift 200 kgTouch my toes')
 })
