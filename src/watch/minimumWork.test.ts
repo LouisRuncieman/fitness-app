@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { createEntry, type LogEntry } from '../log/log'
 import type { ProgramDay } from '../program/program'
-import { minimumMissing } from './minimumWork'
+import { minimumMissing, minimumMoves } from './minimumWork'
 
 const plan = (minimumExercise: string, type: ProgramDay['type'] = 'powerlifting', exercises: string[] = [], date = '2027-01-04'): ProgramDay => ({
   date, session: 'x', goal: '', minimum: '', minimumExercise, type, exercises: exercises.map((name) => ({ name })),
@@ -35,4 +35,15 @@ it('takes the watch for runs and yoga, and one move for a light day', () => {
 it('asks nothing of earlier days or days without a minimum exercise', () => {
   expect(minimumMissing(plan('Squat', 'powerlifting', [], '2027-01-01'), [])).toBeUndefined()
   expect(minimumMissing(plan(''), [])).toBeUndefined()
+})
+
+it('offers the moves the minimum lists, where the program names none', () => {
+  const metcon = { ...plan('', 'conditioning', ['Sandbag Squat']), minimumExercise: undefined, minimum: 'Home, 15 min, RPE 8. Non-stop rounds with 12.5kg dumbbells: 10 ground to overhead, 10 floor presses, 10 front squats, 10 burpees. Record your rounds.' }
+  expect(minimumMoves(metcon)).toEqual([
+    { name: 'Dumbbell Ground to Overhead', reps: '10', weight: '12.5' },
+    { name: 'Dumbbell Floor Press', reps: '10', weight: '12.5' },
+    { name: 'Dumbbell Front Squat', reps: '10', weight: '12.5' },
+    { name: 'Burpee', reps: '10' },
+  ])
+  expect(minimumMoves({ ...metcon, minimum: 'Rounds: 10 front squats, 10 mystery moves.' })).toEqual(metcon.exercises)
 })
