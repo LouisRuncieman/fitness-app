@@ -89,7 +89,7 @@ A big sheet for 3, 7, 30, 91, 182, 273 and 365 days in a row of the whole progra
 
 ## Updates
 
-The app looks for a newer release on GitHub when it is opened, at most once an hour, and says on Home and About that there is an update (`src/update`). Tapping Update asks again and gets the latest, and only then names its version. It downloads `quarter.apk`, compares its SHA-256 with GitHub's and hands it to Android, which asks before it installs it. The first time, Android also asks to allow installing from Quarter. It only offers versions built from `main`. A build of a branch is a prerelease on GitHub, to download there.
+The app looks for a newer release on GitHub when it is opened, at most once an hour, and says on Home and About that there is an update (`src/update`). Tapping Update asks again and gets the latest, and only then names its version. It downloads `quarter.apk`, compares its SHA-256 with GitHub's and hands it to Android, which asks before it installs it. The first time, Android also asks to allow installing from Quarter. It only offers versions built from `main`. A branch is built and tested, but neither signed nor published.
 
 ## Widget
 
@@ -170,7 +170,7 @@ Rules are tested beside their code. `src/testing/phone.ts` is a phone for tests,
 
 Personal settings are in `src/settings.json`.
 
-`.github/workflows/build.yml` builds the APK on every push to `main` or a `claude/` branch and attaches it to a GitHub release. The version number is the workflow run number.
+`.github/workflows/build.yml` builds and tests on every push to `main` or a `claude/` branch. From `main` it signs the APK and attaches it to a GitHub release. The version number is the workflow run number.
 
 ### Signing
 Two repository secrets are needed. Without them the workflow still builds, but publishes nothing.
