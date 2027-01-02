@@ -60,22 +60,22 @@ it('puts right old entries of only words, and lists those it cannot be sure of',
 
 it('takes a newer list from online, and keeps the one it has if that is broken', async () => {
   const { readList, refreshList, libraryName, libraryNames } = await import('./library')
-  const head = 'name,group,two dumbbells,each arm or leg,other names'
+  const head = 'name,group,two dumbbells,each arm or leg,other names,personal best'
   const bundled = (await import('../../exercises.csv?raw')).default
   expect(readList(bundled).names.length).toBeGreaterThan(200)
-  expect(() => readList(`${head}\nSquat,Squat,maybe,,`)).toThrow()
+  expect(() => readList(`${head}\nSquat,Squat,maybe,,,`)).toThrow()
   expect(() => readList('<html>Not found</html>')).toThrow()
   const answer = (csv: string) => vi.stubGlobal('fetch', vi.fn(async () => new Response(csv)))
-  answer(`${head}\nSquat,Squat,,,`)
+  answer(`${head}\nSquat,Squat,,,,`)
   await refreshList()
   expect(libraryNames()).toContain('Front Squat')
-  answer(`${bundled.trim()}\nSissy Squat,Squat,,yes,sissies\n`)
+  answer(`${bundled.trim()}\nSissy Squat,Squat,,yes,sissies,\n`)
   await refreshList()
   expect(libraryName('sissies')).toBe('Sissy Squat')
   expect((await import('./counting')).countingOf('Sissy Squat')).toEqual({ two: false, sides: true })
   // What was logged is never saved again under a name that only the fetched list gives it.
-  expect(() => readList(`${head}\nSquat,Squat,,,sq\nFront Squat,Squat,,,sq`)).toThrow()
-  answer(bundled.replace(/^Front Squat,.*\n/m, '').replace(/^Squat,Squat,,,back squat$/m, 'Squat,Squat,,,back squat; front squat'))
+  expect(() => readList(`${head}\nSquat,Squat,,,sq,\nFront Squat,Squat,,,sq,`)).toThrow()
+  answer(bundled.replace(/^Front Squat,.*\n/m, '').replace(/^Squat,Squat,,,back squat,yes$/m, 'Squat,Squat,,,back squat; front squat,yes'))
   localStorage.clear()
   await refreshList()
   expect(libraryName('Front Squat')).toBe('Squat')
@@ -86,12 +86,12 @@ it('takes a newer list from online, and keeps the one it has if that is broken',
   const { editEntry } = await import('./log')
   expect(editEntry(front, { ...front.exercise, weight: '65' }).exercise!.name).toBe('Front Squat')
   // An other name that has become an exercise of its own is left alone too.
-  answer(`${bundled.replace('military press', 'army press').trim()}\nMilitary Press,Overhead press,,,\n`)
+  answer(`${bundled.replace('military press', 'army press').trim()}\nMilitary Press,Overhead press,,,,\n`)
   localStorage.clear()
   await refreshList()
   expect(renamed([{ ...front, exercise: { ...front.exercise, name: 'Military Press' } }])).toEqual([])
   // Nor once a newer app ships such a list: only words fixed in the app rewrite what was saved.
-  vi.doMock('../../exercises.csv?raw', () => ({ default: bundled.replace(/^Front Squat,.*\n/m, '').replace(/^Squat,Squat,,,back squat$/m, 'Squat,Squat,,,back squat; front squat') }))
+  vi.doMock('../../exercises.csv?raw', () => ({ default: bundled.replace(/^Front Squat,.*\n/m, '').replace(/^Squat,Squat,,,back squat,yes$/m, 'Squat,Squat,,,back squat; front squat,yes') }))
   vi.resetModules()
   localStorage.clear()
   const later = await import('./rename')

@@ -1,6 +1,6 @@
 import { timesMoved } from '../log/counting'
 import { exerciseKey } from '../log/exercise'
-import { keyNow } from '../log/library'
+import { hasBest, keyNow } from '../log/library'
 import type { LogEntry } from '../log/log'
 import { kilos, liftsIn } from '../progress/lifts'
 import { runsIn } from '../progress/runs'
@@ -55,7 +55,7 @@ const faster = (a: number, b: number) => a < b
 
 const liftsDone = (entries: LogEntry[]) => {
   const saved = new Map(entries.map((entry) => [entry, entry.logged_at]))
-  return [...saved].flatMap(([entry, at]) => liftsIn([entry]).filter(({ reps }) => reps > 0).map((lift) => ({ key: lift.key, name: lift.name, value: lift.weight, reps: lift.reps, id: entry.id, date: lift.date, at })))
+  return [...saved].flatMap(([entry, at]) => liftsIn([entry]).filter(({ name, reps }) => reps > 0 && hasBest(name)).map((lift) => ({ key: lift.key, name: lift.name, value: lift.weight, reps: lift.reps, id: entry.id, date: lift.date, at })))
 }
 
 export interface LiftBest {
